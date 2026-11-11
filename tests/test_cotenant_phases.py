@@ -2,6 +2,7 @@
 runs paced at its rate and stops only at its byte cap, never at the OFF mark; the default mode still stops it at the OFF mark. A fake
 writer (RLKV_COTENANT_WRITER) records its arguments and sleeps, so the test needs no drive and no engine."""
 import os
+import re
 import signal
 import subprocess
 import tempfile
@@ -107,6 +108,54 @@ class TheDriver(unittest.TestCase):
         self.assertNotIn("STOPPED BY ITSELF", log)
         self.assertIn("rate_mbps=max mode=phases", log)
         self.assertIn("--rate-mbps max", open(self.args).read())
+
+    def test_clock_mode_runs_fixed_seconds_from_the_first_completion_whatever_the_arm_does(self):
+        """11-11 (T242): the writer starts at fixed seconds after the arm's first completed request and is stopped a fixed number of
+        seconds later -- the same seconds of a busy drive for a fast arm and a slow one; the request marks play no part."""
+        p = self._start(60, "max", "clock", "2,8", "3")
+        try:
+            self.assertTrue(self._wait_for("DRIVER START"))
+            time.sleep(3)
+            self.assertNotIn("COTENANT ON", open(self.log).read(), "the clock started before the arm's first completed request")
+            self._feed(1)
+            self.assertTrue(self._wait_for("CLOCK START at feed 1"))
+            self.assertTrue(self._wait_for("clock: window 1 at +"))
+            self._feed(40)                                                  # far past every request mark: no effect on the window
+            self.assertTrue(self._wait_for("COTENANT OFF at feed 41 (clock: window 1 ended)"))
+            self.assertTrue(self._wait_for("clock: window 2 at +"))
+            self.assertTrue(self._wait_for("(clock: window 2 ended)"))
+            time.sleep(2)
+        finally:
+            self._stop(p)
+        log = open(self.log).read()
+        self.assertEqual(log.count("COTENANT ON"), 2, log); self.assertEqual(log.count("WINDOW END"), 2, log)
+        self.assertNotIn("WINDOW CUT", log); self.assertNotIn("STOPPED BY ITSELF", log)
+        self.assertIn("mode=clock clock_on=2,8 clock_secs=3", log)
+        for at, m in zip((2, 8), re.findall(r"clock: window \d at \+(\d+) s for 3 s", log)):
+            self.assertLessEqual(abs(int(m) - at), 2, log)
+        for m in re.findall(r"WINDOW END at feed \d+ after (\d+) s", log):
+            self.assertIn(int(m), (3, 4, 5), log)
+        self.assertEqual(log.count("DONE 1 0 0 killed"), 2, "each window's writer was stopped by the driver and reported its bytes")
+        for a in open(self.args).read().splitlines():
+            self.assertIn("--rate-mbps max", a)
+
+    def test_clock_mode_says_when_the_arm_cuts_a_window(self):
+        p = self._start(60, "max", "clock", "1", "30")
+        try:
+            self.assertTrue(self._wait_for("DRIVER START")); self._feed(1)
+            self.assertTrue(self._wait_for("clock: window 1 at +"))
+            time.sleep(1)
+        finally:
+            os.kill(p.pid, signal.SIGTERM); p.wait(timeout=20)
+        log = open(self.log).read()
+        self.assertRegex(log, r"WINDOW CUT by the arm's end at feed 1 after \d+ of 30 s")
+        self.assertTrue(log.rstrip().endswith("DRIVER END"))
+
+    def test_bad_clock_arguments_are_refused(self):
+        for on, secs, why in (("300,200", "60", "overlap"), ("300,330", "60", "overlap"), ("3x", "60", "comma list"), ("300", "0", "positive")):
+            r = subprocess.run(["bash", TOOL, self.feed, self.log, os.path.join(self.d, "w"), "5", "320", "max", "clock", on, secs],
+                               capture_output=True, text=True, cwd=REPO)
+            self.assertEqual(r.returncode, 2, (on, secs)); self.assertIn(why, r.stdout, (on, secs))
 
     def test_a_bad_mode_is_refused(self):
         r = subprocess.run(["bash", TOOL, self.feed, self.log, os.path.join(self.d, "w"), "5", "320", "800", "paced"],

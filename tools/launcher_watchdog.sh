@@ -66,6 +66,7 @@ else
     "scripts/gated_t235_launch.sh|logs/t235_launch.log|=== T235 FINISHED"   # 11-07: E2 on Llama-3.1, six arms (after T232; the user: "I like this plan")
     "scripts/gated_t233_launch.sh|logs/t233_launch.log|=== T233 FINISHED"   # 11-07: E2, the drive gate v2 on Llama-3, six arms (after T235, before T229)
     "scripts/gated_t241_launch.sh|logs/t241_launch.log|=== T241 FINISHED"   # 11-11: HW, the heavy decoupled-writer pilot (after T240; HELD by logs/T241_HOLD until the user's word, logs/T241_GO)
+    "scripts/gated_t242_launch.sh|logs/t242_launch.log|=== T242 FINISHED"   # 11-11: CW, the clock writer (after T241; HELD by logs/T242_HOLD until the user's word, logs/T242_GO)
     "scripts/gated_t240_launch.sh|logs/t240_launch.log|=== T240 FINISHED"   # 11-10: PR, plain preload against the throughput rule (after T239; runs only if T239 did not refute the fix)
     "scripts/gated_t239_launch.sh|logs/t239_launch.log|=== T239 FINISHED"   # 11-10: RN, decision 1 at the current rate (HELD by logs/T239_HOLD until the user's go)
     "scripts/gated_t238_launch.sh|logs/t238_launch.log|=== T238 FINISHED"   # 11-10: FW, the fixed-writer pilot on Llama-3.1 (the user: "go ahead")

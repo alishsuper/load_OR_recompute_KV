@@ -352,6 +352,19 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
         self.assertNotIn("Goal 1 needs a hit worth hiding", svg)
         self.assertIn("By group:", svg)
 
+    def test_slide_02_leads_each_goal_cell_with_the_chance_from_the_logs(self):
+        """11-11 (the user: "update the slide 02 with giving the chances for those models"): each goal cell starts with the chance re-read
+        from every session's logs, the last registered result beneath it; every model that ran carries a number in its chance."""
+        svg = open(os.path.join(self.tmp, "svg", "02_the_models.svg")).read()
+        for text in ("low chance: gated versions tie", "middle chance, best odds: 35 % of", "low chance to win, high to tie:", "low chance: ties recompute",
+                     "re-read from every session's logs on 11-11"):
+            self.assertIn(text, svg, text)
+        self.assertNotIn("Grey: the chance said before the run", svg)
+        by = {m[0]: m for m in F.MODELS_02}
+        for name in ("Llama-3.1-8B", "Llama-3-8B", "Qwen3-8B", "Qwen3-14B", "Qwen2.5-7B", "Llama-2-7B"):
+            for cell in (by[name][7], by[name][8]):
+                self.assertRegex(cell, r"^(low|middle|high) chance", name); self.assertRegex(cell, r"\d", name)
+
     def test_slide_02_groups_every_model_once(self):
         """11-09 (the user): slide 02 groups the models by similarity -- every model of the table in exactly one group, each group named on the slide."""
         names = [m[0] for m in F.MODELS_02]; grouped = [n for _, g in F.MODEL_GROUPS_02 for n in g]

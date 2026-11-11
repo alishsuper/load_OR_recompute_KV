@@ -658,17 +658,17 @@ Q_COL_1 = {"Q1": GREEN, "Q2": BLUE, "Q3": AMBER}
 # (name, params / bf16 size, attention geometry, KV a token, a 6.7k-token hit, fits our two 3090s, what is interesting, goal 1, goal 2, status)
 MODELS_02 = (
     ("Llama-3-8B", "8.0 B, 16 GB", "32 x 8 x 128", "128 KB", "0.86 GB", "TP=2", "GQA: a load costs about what a recompute costs -- the live trade-off; the headline model",
-     "middle chance: decision 2 best in each P2 session, a different version each time", "high chance: the live trade-off", "used"),
+     "low chance: 96-99 % of preloads pay, nothing to gate", "high chance on a busy drive (21 of 21 runs)", "used"),
     ("Qwen2.5-7B", "7.6 B, 15 GB", "28 x 4 x 128", "57 KB", "0.38 GB", "TP=1", "the smallest KV: loads are almost free, so always-load is hard to beat",
-     "low chance: a hit reads in 0.1 s, nothing to hide", "high chance: loads are cheap, the writer makes them wait", "used"),
+     "low chance: a preload moves TTFT by 0.04 s", "high chance on a busy drive (6 of 6 runs)", "used"),
     ("Llama-2-7B", "6.7 B, 13 GB", "32 x 32 x 128 (MHA)", "512 KB", "3.4 GB", "TP=2", "the heaviest KV a token: recomputing is right nearly everywhere",
-     "low chance: nothing should be preloaded", "low chance: trails the best by 1.4 s (the probe); a tie at best", "used"),
+     "low chance to win, high to tie: the rate rule refuses 83-96 %", "low chance: ties recompute (11 of 25 runs)", "used"),
     ("Llama-3.1-8B", "8.0 B, 16 GB", "32 x 8 x 128", "128 KB", "0.86 GB", "TP=2", "Floodgate's headline model; Llama-3's architecture, KV and tokenizer",
-     "middle chance: Llama-3's economics (the second check)", "high chance", "queued (T231)"),
+     "low chance: gated versions tie the plain preload (4 sessions)", "high chance: ahead of recompute in 9 of 9 sessions", "queued (T231)"),
     ("Qwen3-14B", "14.8 B, 29.5 GB", "40 x 8 x 128", "160 KB", "1.07 GB", "TP=2 (14.8 GB a rank)", "the most room for decision 2: 2x the prefill, slower decode, 1.1 GB hits",
-     "middle chance, the best odds: ~0.5 s of load to hide, longer waits", "high chance", "queued (T232)"),
+     "middle chance, best odds: 35 % of preloads do not pay", "high chance: 2 of 2, 3.1 s ahead of recompute", "queued (T232)"),
     ("Qwen3-8B", "8.2 B, 16.4 GB", "36 x 8 x 128", "144 KB", "0.96 GB", "TP=2", "Floodgate's second model; Llama-3's economics; the Qwen workload tokenizes identically",
-     "middle chance: a little less room than Llama-3.1", "high chance", "queued (T229)"),
+     "middle chance: 25-27 % of preloads do not pay", "high chance: 2 of 2; 1.0 s ahead of the estimate", "queued (T229)"),
     ("Gemma-3-4B", "4.3 B, 8.6 GB", "34 x 4 x 256, 5 global layers, window 1,024", "136 KB nominal, ~37 reusable", "~0.26 GB", "TP=2", "Floodgate's third model; hybrid local / global attention (LMCache's sliding-window path)",
      "low chance: little to hide", "middle chance: a tie with always-load is likely", "downloaded, planned"),
     ("Qwen2.5-14B", "14.8 B, 29.5 GB", "48 x 8 x 128", "192 KB", "1.3 GB", "TP=2", "the heaviest standard-attention KV that fits our GPUs",
@@ -676,7 +676,7 @@ MODELS_02 = (
     ("Phi-4", "14.7 B, 29.3 GB", "40 x 10 x 128", "200 KB", "1.3 GB", "TP=2", "a dense 14 B with 10 KV heads; MIT licence",
      "middle chance: as Qwen3-14B", "high chance", "candidate"),
     ("Mistral-7B-v0.3", "7.2 B, 14.5 GB", "32 x 8 x 128", "128 KB", "0.86 GB", "TP=2", "a Llama-3 twin by geometry -- another name, not a new regime",
-     "middle chance: Llama-3's economics", "high chance", "candidate"),
+     "low chance: Llama-3's economics (not run)", "high chance on a busy drive (not run)", "candidate"),
     ("Gemma-3-12B", "12.2 B, 24.4 GB", "48 x 8 x 240, 8 global layers, window 1,024", "360 KB nominal, ~60 reusable", "~0.4 GB", "TP=2", "the larger Gemma; the same windowed layers",
      "low chance: little to hide", "middle chance", "candidate"),
 )
@@ -788,7 +788,7 @@ def fig_02(out):
             "goal 1 (decision 2 best of all) and goal 2 (decision 1 against the three baselines)")
     head(s, "The models: used, queued, considered", "KV a token decides the game: a hit must be worth hiding (goal 1) while recompute still competes (goal 2). Two RTX 3090 (24 GB each).")
     cols = ((40, 176, "MODEL", "params, bf16"), (180, 340, "ATTENTION", "layers x KV heads x dim"), (344, 440, "KV", "per token"), (444, 506, "HIT", "6.7k tokens"),
-            (510, 562, "FITS", ""), (566, 790, "WHAT IS INTERESTING", ""), (794, 964, "GOAL 1", "d2 best of all; result (task)"), (968, 1120, "GOAL 2", "d1 vs baselines; result"), (1124, 1240, "STATE", "tasks by letter"))
+            (510, 562, "FITS", ""), (566, 790, "WHAT IS INTERESTING", ""), (794, 964, "GOAL 1", "d2 best of all: chance, result"), (968, 1120, "GOAL 2", "d1 vs baselines: chance"), (1124, 1240, "STATE", "tasks by letter"))
     row_h = 38; band_h = 17; y0 = 158                                       # 11-09: grouped -- a band per group, rows 44 -> 38 px to fit
     by_name = {m[0]: m for m in MODELS_02}
     layout, y = [], y0
@@ -812,14 +812,11 @@ def fig_02(out):
         chance = lambda t: GREEN if t.startswith(("high", "CONFIRMS", "holds", "TIES")) else (AMBER if t.startswith(("middle", "1 session", "INCONCLUSIVE")) else (RED if t.startswith(("low", "REFUTES", "not ahead")) else INK))  # noqa: E731
         res1, res2 = g1r.get(name, []), g2r.get(name, [])                                 # 11-08: the results first (bold), the chance said before the run beneath
         for x0, x1, w, res, chance_txt in ((794, 964, 166, res1, g1), (968, 1120, 148, res2, g2)):
-            lines = []
+            lines = [(l, chance(chance_txt), "bold") for l in wrap(chance_txt, 9, w)][:2]   # 11-11 (the user): the chance from the logs first
             for r in res:
-                lines += [(l, chance(r), "bold") for l in wrap(r, 9, w)]
-            lines = lines[:3]
-            for l in wrap(chance_txt, 9, w):
-                if len(lines) >= 3:
-                    break
-                lines.append((l, MUTED if res else chance(chance_txt), None))
+                for l in wrap(r, 9, w):
+                    if len(lines) < 3:
+                        lines.append((l, MUTED, None))
             for j, (l, col, wt) in enumerate(lines):
                 fit(s, x0, y + 11 * j, l, 9, right=x1, fill=col, weight=wt)
         stt = state.get(name, {})
@@ -828,7 +825,7 @@ def fig_02(out):
         st_col = BLUE if stt.get("running") or stt.get("queued") else (INK if stt.get("done") or used else MUTED)
         para(s, 1124, y, sum((wrap(l, 9, 112) for l in st_lines), [])[:3], size=9, lh=11, right=1240, fill=st_col, weight="bold" if (stt or used or queued) else None)
         s.line(40, y + 28, 1240, y + 28, GRID, 0.6)
-    fit(s, 40, 660, "Bold: the result so far and the task (its letter) that produced it; one finished session reads 'holds' or 'best of all by', two sessions CONFIRMS. Grey: the chance said before the run.", 10, right=1240, fill=MUTED)
+    fit(s, 40, 660, "Bold: the chance of each goal, re-read from every session's logs on 11-11 (a preload 'pays' when its read took less than recomputing the hit). Grey: the last registered result and its task.", 10, right=1240, fill=MUTED)
     footer(s, 694, takeaway_02(g1r, g2r), 15)                                # 11-10: from the results by group, not the pre-run expectation
     write(s, out)
 
@@ -893,6 +890,7 @@ PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it fee
     ("RN", "T239", "Decision 1, current rate", "Decision 1 at the drive's current rate: does it stop recomputing after the writer?", "decision_2_P_9", ""),
     ("PR", "T240", "Preload vs the rule", "On the fixed decision 1: does the plain preload win, and does the rule keep up with it?", "decision_2_P_10", ""),
     ("HW", "T241", "Heavy-writer pilot", "A harsh but fair writer: does the plain preload lose, and does the drive gate not?", "new slide", ""),
+    ("CW", "T242", "Clock writer", "The writer busy by the clock: is the plain preload still punished, does a gate remove it?", "new slide", ""),
     ("H31", "T237", "Llama-3.1-8B at 32", "P2's nine arms at up to 32, 8 GB tier: longer waits to hide a load in; E2 against E", "decision_2_H31", ""),
     ("E2L", "T235", "E2 on Llama-3.1", "L31 again, E2 as the sixth arm: replicate E's lead on his model and test E2", "decision_2_E2_L31",
      "built 11-07; lands at Llama-3.1's end, then runs after Qwen3-14B"),
@@ -914,8 +912,8 @@ PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it fee
 )
 TASK_LETTER = {tid: letter for letter, tid, *_ in PRIORITY_30 if tid}      # 11-08 (the user): a task is named by its letter on every slide, never by its T-number
 MODELS_30 = {"P": "Llama-3-8B", "B": "Llama-3-8B, Qwen2.5-7B", "P'": "Llama-3-8B", "H": "Llama-3-8B", "L": "Llama-2-7B", "L'": "Llama-2-7B", "H*": "Llama-3-8B", "P2": "Llama-3-8B",
-             "Q": "Qwen2.5-7B", "Q3": "Qwen3-8B", "L31": "Llama-3.1-8B", "Q14": "Qwen3-14B", "Q14*": "Qwen3-14B", "H31": "Llama-3.1-8B", "FW": "Llama-3.1-8B", "RN": "Llama-3.1-8B", "PR": "Llama-3.1-8B", "HW": "Llama-3.1-8B", "E2": "Llama-3-8B", "E2L": "Llama-3.1-8B", "C'": "Llama-3-8B", "S": "all", "G3": "Gemma-3-4B", "SG": "Llama-3-8B", "R": "Llama-3-8B", "P'*": "Llama-3-8B", "D'": "Llama-3-8B", "E": "Llama-3-8B, Qwen2.5-7B", "A": "Llama-3-8B", "D": "Llama-3-8B, Qwen2.5-7B, Llama-2-7B", "F": "Llama-3-8B", "G": "Llama-3-8B, Qwen2.5-7B, Llama-2-7B", "C": "Llama-3-8B"}
-GOAL_30 = {"P": 1, "B": 2, "P'": 1, "H": 1, "P2": 1, "H*": 1, "Q": 1, "Q3": 1, "L31": 1, "Q14": 1, "Q14*": 1, "H31": 1, "FW": 0, "RN": 0, "PR": 1, "HW": 1, "E2": 1, "E2L": 1, "C'": 2, "S": 0, "G3": 2, "SG": 2, "R": 2, "P'*": 1, "L": 2, "L'": 2, "M": 1, "D'": 1, "E": 1, "A": 2, "D": 1, "F": 1, "G": 2, "C": 2}
+             "Q": "Qwen2.5-7B", "Q3": "Qwen3-8B", "L31": "Llama-3.1-8B", "Q14": "Qwen3-14B", "Q14*": "Qwen3-14B", "H31": "Llama-3.1-8B", "FW": "Llama-3.1-8B", "RN": "Llama-3.1-8B", "PR": "Llama-3.1-8B", "HW": "Llama-3.1-8B", "CW": "Llama-3.1-8B", "E2": "Llama-3-8B", "E2L": "Llama-3.1-8B", "C'": "Llama-3-8B", "S": "all", "G3": "Gemma-3-4B", "SG": "Llama-3-8B", "R": "Llama-3-8B", "P'*": "Llama-3-8B", "D'": "Llama-3-8B", "E": "Llama-3-8B, Qwen2.5-7B", "A": "Llama-3-8B", "D": "Llama-3-8B, Qwen2.5-7B, Llama-2-7B", "F": "Llama-3-8B", "G": "Llama-3-8B, Qwen2.5-7B, Llama-2-7B", "C": "Llama-3-8B"}
+GOAL_30 = {"P": 1, "B": 2, "P'": 1, "H": 1, "P2": 1, "H*": 1, "Q": 1, "Q3": 1, "L31": 1, "Q14": 1, "Q14*": 1, "H31": 1, "FW": 0, "RN": 0, "PR": 1, "HW": 1, "CW": 1, "E2": 1, "E2L": 1, "C'": 2, "S": 0, "G3": 2, "SG": 2, "R": 2, "P'*": 1, "L": 2, "L'": 2, "M": 1, "D'": 1, "E": 1, "A": 2, "D": 1, "F": 1, "G": 2, "C": 2}
 
 
 def _queue_status():

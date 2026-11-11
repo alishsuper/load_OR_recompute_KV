@@ -4960,9 +4960,9 @@
       "machine_hours": "10.5",
       "work_hours": "2.0",
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
-      "start": "Wed 11-11 19:30",
-      "eta_end": "Thu 11-12 06:00",
-      "order": 5
+      "start": "Thu 11-12 11:00",
+      "eta_end": "Thu 11-12 21:30",
+      "order": 6
     },
     {
       "priority": "P1",
@@ -4980,9 +4980,9 @@
       "machine_hours": "5.5",
       "work_hours": "1.5",
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
-      "start": "Thu 11-12 06:00",
-      "eta_end": "Thu 11-12 11:30",
-      "order": 6
+      "start": "Thu 11-12 21:30",
+      "eta_end": "Fri 11-13 03:00",
+      "order": 7
     },
     {
       "priority": "P2",
@@ -5289,6 +5289,26 @@
       "claims": [
         "C10"
       ],
+      "id": "T242",
+      "title": "CW: THE CLOCK WRITER ON LLAMA-3.1-8B -- six arms (n a x q j s), two sessions; the other job busy by the clock (two windows of 360 s, not paced): is the plain preload still punished once decision 1 runs at the current rate, and does a gate remove it?",
+      "why": "The user, 11-11: \"ok, start the build now\" (after: \"seems like we need to have busy workload to have some good results\"). The logs (~/rlkv_ops/options/report.md): in ten old sessions the plain preload cost +0.44 to +1.52 engine-seconds a request while the writer ran and the drive gate removed it, 10 of 10 -- with the old decision 1; in T241 (the fix, one session, 430 GB in 252-460 s) it cost nothing. Which holds decides whether a gate has anything to remove.",
+      "notes": "REGISTERED 11-11 (docs/notes/t242_clock_writer_2026-11-11.md); no serving-path change (T241's code and arms + T240's arm s); tools/cotenant_phases.sh gains MODE=clock (windows by seconds from the arm's first completed request; tests); T241's runner otherwise verbatim; sessions k5 forward, m5 reverse; predictions A-E written before the run, read by tools/t242_analysis.py lm_k5 lm_m5; the launcher waits for T241's marker and a quiet engine and HOLDS ITSELF (logs/T242_HOLD unless logs/T242_GO) until the user has read the registration -- to launch: touch logs/T242_GO; rm logs/T242_HOLD.",
+      "passes_if": "PUNISHED (q - x engine time under the writer >= +0.30 s in both sessions) and GATE REMOVES IT (j - q or s - q <= -0.30 s in both); GOAL 2 HOLDS (x - n and x - a <= -1.0 s)",
+      "fails_if": "NOT PUNISHED (q - x <= +0.10 s in both sessions): the fix protects the preload, a gate has nothing to remove on this model",
+      "runner": "scripts/gated_t242_launch.sh (after T241 and a quiet engine; logs/T242_HOLD until the user's word; gate; k5; m5) -> scripts/t242_clock_writer_llama31.sh",
+      "machine_hours": "10.5",
+      "work_hours": "3.0",
+      "status": "built: held (logs/T242_HOLD) for the user's launch word",
+      "start": "Thu 11-12 00:30",
+      "eta_end": "Thu 11-12 11:00",
+      "order": 5
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
       "id": "T237",
       "title": "H31: P2'S NINE ARMS ON LLAMA-3.1-8B AT UP TO 32 -- the 8 GB tier, the writer half the run; does decision 2 gain more where the waits are longer?",
       "why": "The user, 11-08 21:50: yes to Llama-3.1 at 32. L31 confirmed goal 1 at up to 16 with the drive gate E; at 32 E over-refused on Llama-3-8B (H), the failure E2 was built for.",
@@ -5419,9 +5439,9 @@
       "machine_hours": "26.0",
       "work_hours": "2.0",
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
-      "start": "Thu 11-12 11:30",
+      "start": "Fri 11-13 03:00",
       "eta_end": "TBD",
-      "order": 7
+      "order": 8
     },
     {
       "priority": "P1",

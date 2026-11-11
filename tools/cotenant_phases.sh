@@ -15,10 +15,24 @@
 # format). A phase that starts while the previous writer still runs waits for it (logged OVERLAP). Default (MODE=phases, RATE=max): the
 # behaviour above, unchanged, for every runner before T238.
 #
-#   usage: tools/cotenant_phases.sh FEED LOG DIR [PHASE_REQS=250] [MAX_GB=1500] [RATE_MBPS=max] [MODE=phases|fixed]
+# 11-11 (T242; the dive of T241: 430 GB took 252-460 s, so equal bytes were not equal contention, and "until the arm's request mark"
+# gives a slower arm more writes): MODE=clock ties the writer to the CLOCK, not to the arm. Counted from the arm's first completed
+# request, the writer starts at each of CLOCK_ON's seconds (a comma list, e.g. 300,900) and is stopped CLOCK_SECS seconds later --
+# not paced by default, no byte cap that matters (MAX_GB is only a guard) -- so every arm meets the same seconds of a busy drive
+# however fast it runs. The log keeps the parsers' format (COTENANT ON / OFF at feed N) and adds the window's planned and actual
+# seconds. An arm that ends inside a window cuts it, and the log says by how much (the reader refuses such an arm).
+#
+#   usage: tools/cotenant_phases.sh FEED LOG DIR [PHASE_REQS=250] [MAX_GB=1500] [RATE_MBPS=max] [MODE=phases|fixed|clock] [CLOCK_ON=300,900] [CLOCK_SECS=360]
 FEED=${1:?feed}; LOG=${2:?log}; DIR=${3:?writer dir}; PH=${4:-250}; MAXGB=${5:-1500}; RATE=${6:-max}; MODE=${7:-phases}
+CLOCK_ON=${8:-300,900}; CLOCK_SECS=${9:-360}
 case "$DIR" in /mnt/tier/*|/tmp/*|/home/*) ;; *) echo "refusing writer dir '$DIR'"; exit 2;; esac
-case "$MODE" in phases|fixed) ;; *) echo "mode must be phases or fixed, not '$MODE'"; exit 2;; esac
+case "$MODE" in phases|fixed|clock) ;; *) echo "mode must be phases, fixed or clock, not '$MODE'"; exit 2;; esac
+if [ "$MODE" = clock ]; then
+  case "$CLOCK_ON" in *[!0-9,]*|""|,*|*,) echo "CLOCK_ON must be a comma list of seconds, not '$CLOCK_ON'"; exit 2;; esac
+  case "$CLOCK_SECS" in *[!0-9]*|""|0) echo "CLOCK_SECS must be a positive number of seconds, not '$CLOCK_SECS'"; exit 2;; esac
+  IFS=, read -r -a ON_AT <<< "$CLOCK_ON"; PREV=-1
+  for A in "${ON_AT[@]}"; do [ "$A" -ge $((PREV + (PREV >= 0 ? CLOCK_SECS : 1))) ] || { echo "CLOCK_ON windows overlap or are not increasing: '$CLOCK_ON' with $CLOCK_SECS s each"; exit 2; }; PREV=$A; done
+fi
 WRITER=${RLKV_COTENANT_WRITER:-".venv/bin/python3 tools/cotenant_probe.py writer"}   # tests supply a fake writer
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p "$DIR"
@@ -36,11 +50,32 @@ finish() {
     say "WRITER STOPPED BY ITSELF after the arm's last request, after $(( $(date +%s) - WSTART )) s (its cap)"
     say "COTENANT OFF after the arm's end (fixed: the writer reached its cap)"
   fi
+  if [ "$MODE" = clock ] && [ -n "$WPID" ] && kill -0 "$WPID" 2>/dev/null; then
+    say "WINDOW CUT by the arm's end at feed $(wc -l < "$FEED" 2>/dev/null || echo '?') after $(( $(date +%s) - WSTART )) of $CLOCK_SECS s"
+    stop_writer; say "COTENANT OFF after the arm's end (clock: the window was cut)"
+  fi
   stop_writer; find "${DIR:?}" -mindepth 1 -delete 2>/dev/null; say "DRIVER END"; exit 0; }
 trap finish TERM INT EXIT
-say "DRIVER START phase_reqs=$PH max_gb_per_start=$MAXGB rate_mbps=$RATE mode=$MODE feed=$FEED dir=$DIR"
+say "DRIVER START phase_reqs=$PH max_gb_per_start=$MAXGB rate_mbps=$RATE mode=$MODE$( [ "$MODE" = clock ] && echo " clock_on=$CLOCK_ON clock_secs=$CLOCK_SECS" ) feed=$FEED dir=$DIR"
+T0=""; WIN=0
 while true; do
   N=$(wc -l < "$FEED" 2>/dev/null || echo 0); N=${N:-0}
+  if [ "$MODE" = clock ]; then
+    NOW=$(date +%s)
+    if [ -z "$T0" ] && [ "$N" -ge 1 ]; then T0=$NOW; say "CLOCK START at feed $N (the arm's first completed request)"; fi
+    if [ -n "$WPID" ] && ! kill -0 "$WPID" 2>/dev/null; then
+      wait "$WPID" 2>/dev/null; WPID=""
+      say "WRITER STOPPED BY ITSELF at feed $N after $(( NOW - WSTART )) of $CLOCK_SECS s (its byte guard) -- the window is short"
+      say "COTENANT OFF at feed $N (clock: the writer stopped by itself)"
+    elif [ -n "$WPID" ] && [ $(( NOW - WSTART )) -ge "$CLOCK_SECS" ]; then
+      stop_writer; say "WINDOW END at feed $N after $(( $(date +%s) - WSTART )) s (planned $CLOCK_SECS)"; say "COTENANT OFF at feed $N (clock: window $WIN ended)"
+    elif [ -z "$WPID" ] && [ -n "$T0" ] && [ "$WIN" -lt "${#ON_AT[@]}" ] && [ $(( NOW - T0 )) -ge "${ON_AT[$WIN]}" ]; then
+      $WRITER --dir "$DIR" --rate-mbps "$RATE" --max-gb "$MAXGB" --parent-pid $$ >> "$LOG" 2>&1 &
+      WPID=$!; WSTART=$(date +%s); WIN=$((WIN + 1))
+      say "COTENANT ON at feed $N (writer pid $WPID; clock: window $WIN at +$(( WSTART - T0 )) s for $CLOCK_SECS s, $RATE MB/s)"
+    fi
+    sleep 1; continue
+  fi
   PHI=$(( N / PH )); ON=$(( PHI % 2 ))
   [ "$CAPPED" = 1 ] && [ "$PHI" != "$CAPPED_PHASE" ] && CAPPED=0          # a new phase: a fresh writer may start
   if [ -n "$WPID" ] && ! kill -0 "$WPID" 2>/dev/null; then

@@ -1,0 +1,89 @@
+"""T242's runner and launcher (11-11): T241's runner with the other job tied to the clock (two windows of 360 s at +300 s and +900 s
+from the arm's first completed request, not paced) and a sixth arm s (T240's throughput rule with the pinned share 0.5); the launcher
+waits for T241 and a quiet engine, holds itself for the user's word, runs two unused sessions; the watchdog lists it; T241's runner is
+unchanged."""
+import os
+import re
+import subprocess
+import unittest
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RUN = open(os.path.join(REPO, "scripts", "t242_clock_writer_llama31.sh")).read()
+LAUNCH = open(os.path.join(REPO, "scripts", "gated_t242_launch.sh")).read()
+T241 = open(os.path.join(REPO, "scripts", "t241_heavy_writer_llama31.sh")).read()
+T240 = open(os.path.join(REPO, "scripts", "t240_preload_vs_rule_llama31.sh")).read()
+SESSIONS = ("k5", "m5")
+
+
+class TheRunner(unittest.TestCase):
+    def test_the_six_arms_in_order(self):
+        line = RUN.split('LIST="', 1)[1].split("\n", 1)[0]
+        self.assertEqual(re.findall(r"\|1000\|([A-Z])", line), list("NAXQJS"))
+        self.assertEqual(re.findall(r"\$\{LMP\}\$\{P\}([a-z])_s16b4", line), list("naxqjs"))
+        for k in "NAXQJS":
+            self.assertIn(f'{k}) E="$ENV_{k}";;', RUN)
+
+    def test_the_writer_is_tied_to_the_clock(self):
+        self.assertRegex(RUN, r"(?m)^COTENANT_RATE=max; COTENANT_MODE=clock; CLOCK_ON=300,900; CLOCK_SECS=360 ")
+        self.assertIn('"$TIER_DIR/cotenant" $COTENANT_PH $COTENANT_MAX_GB $COTENANT_RATE $COTENANT_MODE $CLOCK_ON $CLOCK_SECS &', RUN)
+        self.assertIn('[ "$COTENANT_RATE" = max ] && [ "$COTENANT_MODE" = clock ] && [ "$CLOCK_ON" = 300,900 ] && [ "$CLOCK_SECS" = 360 ] ||', RUN)
+        self.assertNotIn("COTENANT_MODE=fixed", RUN); self.assertNotIn("COTENANT_MAX_GB=430", RUN)
+        drv = open(os.path.join(REPO, "tools", "cotenant_phases.sh")).read()
+        self.assertIn("CLOCK_ON=${8:-300,900}; CLOCK_SECS=${9:-360}", drv); self.assertIn('MODE" = clock', drv)
+
+    def test_an_arm_is_banked_only_with_two_whole_windows(self):
+        self.assertIn('CT_END=$(grep -c "WINDOW END"', RUN); self.assertIn('CT_CUT=$(grep -c "WINDOW CUT"', RUN)
+        self.assertIn('[ "${CT_ON:-0}" -ne 2 ] || [ "${CT_END:-0}" -ne 2 ] || [ "${CT_CUT:-0}" -ne 0 ] || [ "${CT_SELF:-0}" -ne 0 ]', RUN)
+        self.assertNotIn("0.98 * cap", RUN)                                   # T241's byte check is gone: the bytes are what the drive took
+
+    def test_the_arms_are_t241s_and_t240s_envs_verbatim(self):
+        for line in ('ENV_N="$TIMERS_ENV $MINRET_ENV $FIX_ENV"; ENV_A="$TIMERS_ENV $FIX_ENV";', 'ENV_X="$ENV_Z $NOW_ENV";', 'ENV_Q="$ENV_X $PREFETCH_ENV";',
+                     'ENV_J="$ENV_Z $G2_ENV $DRIVE_ENV $NOW_ENV"', 'G2_ENV="${G_ENV/RLKV_PREFETCH_PIN_FRAC=0.25/RLKV_PREFETCH_PIN_FRAC=0.5}"'):
+            self.assertIn(line, RUN); self.assertIn(line, T241)
+        for line in ('ENV_S="$ENV_Z $NOW_ENV $F2_ENV $RR_ENV"', 'F2_ENV="${F_ENV/RLKV_PREFETCH_PIN_FRAC=0.25/RLKV_PREFETCH_PIN_FRAC=0.5}"',
+                     'RR_ENV="RLKV_PREFETCH_RATE_RULE=1 RLKV_PREFETCH_READ_BATCH=4"'):
+            self.assertIn(line, RUN); self.assertIn(line, T240)
+
+    def test_everything_else_is_t241s(self):
+        def same(t):
+            t = t[t.index("export TIER_DIR="):]
+            return [x for x in t.split("\n") if not re.search(r"t24[12]|T24[12]|COTENANT_(PH|RATE)=|cotenant_phases|co-tenant driver pid|CT_(FULL|END|CUT|SELF)|V2's bytes|LIST=|MODE\" = clock", x)]
+        self.assertEqual(same(RUN), same(T241), "the runner departs from T241's outside the named lines")
+        self.assertIn("tools/t242_analysis.py", RUN); self.assertNotIn("tools/t241_analysis.py", RUN)
+        self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, "scripts", "t242_clock_writer_llama31.sh")]).returncode, 0)
+
+    def test_t241s_runner_is_unchanged(self):
+        self.assertIn("COTENANT_PH=250; COTENANT_MAX_GB=430; COTENANT_FOOT_GB=100", T241); self.assertRegex(T241, r"(?m)^COTENANT_RATE=max; COTENANT_MODE=fixed ")
+        self.assertNotIn("CLOCK_ON", T241); self.assertNotIn("T242", T241)
+
+
+class TheLauncher(unittest.TestCase):
+    def test_it_waits_for_t241_and_a_quiet_engine_and_holds_itself_for_the_users_word(self):
+        self.assertIn("PRED=T241; PREDLOG=logs/t241_launch.log", LAUNCH)
+        self.assertIn("[ -f logs/T242_GO ] || touch logs/T242_HOLD", LAUNCH); self.assertIn("while [ -f logs/T242_HOLD ]; do", LAUNCH)
+        self.assertLess(LAUNCH.index("while [ -f logs/T242_HOLD ]; do"), LAUNCH.index("no engine, no runner and no probe for two minutes"))
+        self.assertIn("pgrep -f 'bash scripts/t[0-9][0-9a-z_]*\\.sh'", LAUNCH)          # T241's relaunched runner keeps it waiting
+        self.assertIn("RUNNER=scripts/t242_clock_writer_llama31.sh", LAUNCH); self.assertIn("=== T242 FINISHED", LAUNCH)
+        self.assertNotIn("T241_HOLD", LAUNCH); self.assertNotIn("t241_heavy_writer", LAUNCH)
+        self.assertIn("the co-tenant driver's clock mode (T242) is not on the tree", LAUNCH)
+        self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, "scripts", "gated_t242_launch.sh")]).returncode, 0)
+
+    def test_it_runs_two_unused_sessions_forward_then_reverse(self):
+        self.assertIn('"${RLKV_T242_SESSIONS:-llama31 k5 forward|llama31 m5 reverse}"', LAUNCH)
+        self.assertIn("tools/t242_analysis.py lm_k5 lm_m5", LAUNCH)
+        for s in SESSIONS:
+            for k in "naxqjs":
+                self.assertIn(f"lm_{s}v{k}_s16b4", LAUNCH)
+                self.assertFalse(os.path.exists(os.path.join(REPO, "results", "prefetch_ceiling", f"lm_{s}v{k}_s16b4.json"))
+                                 and not os.path.exists(os.path.join(REPO, "logs", "t242_launch.log")), "the session name is taken")
+            for other in os.listdir(os.path.join(REPO, "scripts")):
+                if other.startswith("gated_") and other != "gated_t242_launch.sh":
+                    self.assertNotRegex(open(os.path.join(REPO, "scripts", other)).read(), rf"lm_{s}v|llama31 {s} ", f"{other} reserves the session name")
+
+    def test_the_watchdog_lists_it(self):
+        wd = open(os.path.join(REPO, "tools", "launcher_watchdog.sh")).read()
+        self.assertIn('"scripts/gated_t242_launch.sh|logs/t242_launch.log|=== T242 FINISHED"', wd)
+
+
+if __name__ == "__main__":
+    unittest.main()
