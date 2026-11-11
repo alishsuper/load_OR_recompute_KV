@@ -65,6 +65,27 @@ BANNERS = {"n": ((), ("SCHED RULE ACTIVE", "PREFETCH AT ARRIVAL ACTIVE")),
 MIN_RETRIEVE = {"n": 8192, "a": 0}
 _PFW = re.compile(r"Worker_TP0.*RLKV-PF-W req=cmpl-rlkv(\d+)-\S+ disk_keys=\d+ promoted=\d+ pinned=\d+ bytes=(\d+) ms=(\d+)")
 writer_phase = lambda i: 250 <= i < 500 or 750 <= i < 1000  # noqa: E731
+_DECA = re.compile(r"RLKV-DEC req=cmpl-rlkv(\d+)-\S+ .*?hits=(\d+) .*admit_ms=(\d+)")
+_WON = re.compile(r"COTENANT ON at feed (\d+)")
+_WOFF = re.compile(r"(?:STOPPED BY ITSELF|COTENANT OFF) at feed (\d+)")
+
+
+def engine_times(serve_text, by):
+    """{request index: engine seconds} for the hit requests the rule decided: client TTFT - the decision line's admission wait
+    (11-11, the user: engine time beside TTFT -- the queue turns one engine-second into 4-8 s of TTFT)."""
+    out = {}
+    for i, hits, adm in _DECA.findall(serve_text or ""):
+        i = int(i)
+        if int(hits) > 0 and i in by:
+            out[i] = by[i] - int(adm) / 1e3
+    return out
+
+
+def writer_running(cotenant_text):
+    """A selector: was the other job writing when request i completed? From the driver's ON and stop feed counts."""
+    on = [int(x) for x in _WON.findall(cotenant_text or "")]; off = sorted({int(x) for x in _WOFF.findall(cotenant_text or "")})
+    spans = [(o, min([e for e in off if e > o] or [10 ** 9])) for o in on]
+    return lambda i: any(lo <= i < hi for lo, hi in spans)
 
 
 def counter(serve_text, name):
@@ -155,7 +176,8 @@ def session(prefix, root=REPO):
         out[k] = {"arm": arm, "by": by, "whole": statistics.mean(by.values()),
                   "phases": {nm: (statistics.mean(v) if v else None) for nm, v in ((nm, [t for i, t in by.items() if lo <= i < hi]) for nm, lo, hi in PHASES)},
                   "resume": res[0], "looked": res[1], "stop": stop, "writer": w, "bad": bad, "speeds": preload_speeds(serve),
-                  "promote_gb": (counter(serve, "pf_promote_bytes") or 0) / 1e9, "skip_drive": counter(serve, "pf_skip_drive"), "host": host(arm, root)}
+                  "promote_gb": (counter(serve, "pf_promote_bytes") or 0) / 1e9, "skip_drive": counter(serve, "pf_skip_drive"), "host": host(arm, root),
+                  "eng": engine_times(serve, by) if k not in "na" else {}, "under": writer_running(cot)}
     return out
 
 
@@ -247,6 +269,7 @@ def reading(prefix, root=REPO):
 
 # ---------------------------------------------------------------- the addendum of 11-11 22:15: two more sessions (g5, h5)
 REPL_PAIRS = (("j", "q"), ("j", "x"), ("q", "x"), ("x", "n"), ("x", "a"))
+ENG_PAIRS = (("j", "q"), ("j", "x"), ("q", "x"))                      # engine time exists only where the rule decides
 R2_S, R4_S = -0.30, -1.0
 
 
@@ -262,6 +285,17 @@ def replication(sessions, new=("lm_g5", "lm_h5")):
         per = {p: v for p, v in per.items() if v is not None}
         pool = (statistics.mean(v[0] for v in per.values()), sum(v[1] ** 2 for v in per.values()) ** 0.5 / len(per)) if per else None
         d[x + y] = {"per": per, "pool": pool}
+    eng = {}
+    for x, y in ENG_PAIRS:
+        for name, sel in (("whole", lambda s: (lambda i: True)), ("writer", lambda s: (lambda i: s[x]["under"](i) and s[y]["under"](i))),
+                          ("quiet", lambda s: (lambda i: not s[x]["under"](i) and not s[y]["under"](i)))):
+            per = {}
+            for p, s in sessions.items():
+                if x in s and y in s and not s[x]["bad"] and not s[y]["bad"] and s[x].get("eng") and s[y].get("eng"):
+                    v = paired(s[x]["eng"], s[y]["eng"], sel(s))
+                    if v is not None:
+                        per[p] = v
+            eng[f"{x}{y}_{name}"] = {"per": per, "pool": (statistics.mean(v[0] for v in per.values()), sum(v[1] ** 2 for v in per.values()) ** 0.5 / len(per)) if per else None}
     have = [p for p in new if p in d["jx"]["per"] and p in d["jq"]["per"]]
     full = len(have) == len(new)
     def st(ok):
@@ -287,7 +321,7 @@ def replication(sessions, new=("lm_g5", "lm_h5")):
     for k in KINDS:
         w = [s[k]["whole"] for s in sessions.values() if k in s and not s[k]["bad"]]
         spread[k] = (max(w) - min(w)) if len(w) >= 2 else None
-    return {"diffs": d, "R1_jx": r1x, "R1_jq": r1q, "R2": r2, "R3": r3, "R4": r4, "outcome": out, "spread": spread, "sessions_read": sorted(jx["per"])}
+    return {"diffs": d, "R1_jx": r1x, "R1_jq": r1q, "R2": r2, "R3": r3, "R4": r4, "outcome": out, "spread": spread, "sessions_read": sorted(jx["per"]), "engine": eng}
 
 
 def report(prefix, root=REPO, out=print):
@@ -330,6 +364,11 @@ def report_replication(prefixes=("lm_i5", "lm_g5", "lm_h5"), root=REPO, out=prin
     for x, y in REPL_PAIRS:
         e = r["diffs"][x + y]
         out(f"  {x} - {y}     " + "  ".join(pm(e["per"].get(p)) for p in prefixes) + "   " + pm(e["pool"]))
+    out("  engine time (TTFT - admission wait, hit requests), s -- whole run / the writer running in both arms / in neither:")
+    for x, y in ENG_PAIRS:
+        for name in ("whole", "writer", "quiet"):
+            e = r["engine"][f"{x}{y}_{name}"]
+            out(f"  {x} - {y} {name:6} " + "  ".join(pm(e["per"].get(p)) for p in prefixes) + "   " + pm(e["pool"]))
     out("  whole-run spread over the sessions, s: " + ", ".join(f"{k} {'--' if v is None else format(v, '.2f')}" for k, v in r["spread"].items()))
     for name in ("R1_jx", "R1_jq", "R2", "R3", "R4"):
         out(f"{name}: {r[name] or 'not readable yet'}")

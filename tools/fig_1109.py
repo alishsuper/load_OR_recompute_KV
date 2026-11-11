@@ -1724,7 +1724,15 @@ def fig_decision_2_heavy_writer(out):
         for (x, right), p in zip(((334, 450), (454, 570), (574, 690)), HW_SESSIONS):
             fit(s, x, yb + 18 * j, pm(d[key]["per"].get(p)), 12, right=right, fill=INK if p in d[key]["per"] else MUTED)
         fit(s, 794, yb + 18 * j, "pooled  " + pm(d[key]["pool"]), 12, right=1010, fill=INK, weight="bold")
-    yc = yb + 18 * 4 + 12
+    eg = r.get("engine", {})
+    for j, (key, name) in enumerate((("jq_writer", "Engine s, writing: full - plain preload"), ("qx_writer", "Engine s, writing: plain preload - decision 1"),
+                                     ("jx_whole", "Engine s, whole run: full - decision 1"))):
+        e = eg.get(key, {"per": {}, "pool": None}); yy = yb + 18 * 4 + 6 + 16 * j
+        fit(s, 40, yy, name, 10, right=330, fill=MUTED)
+        for (x, right), p in zip(((334, 450), (454, 570), (574, 690)), HW_SESSIONS):
+            fit(s, x, yy, pm(e["per"].get(p)), 11, right=right, fill=INK if p in e["per"] else MUTED)
+        fit(s, 794, yy, "pooled  " + pm(e["pool"]), 11, right=1010, fill=INK)
+    yc = yb + 18 * 4 + 6 + 16 * 3 + 10
     rs = "; ".join(f"{nm}: {r[key] or 'not yet'}" for nm, key in (("R1 not behind decision 1", "R1_jx"), ("R1 not behind the plain preload", "R1_jq"),
                                                                  ("R2 ahead of decision 1, pooled", "R2"), ("R3 ahead of the plain preload, pooled", "R3"), ("R4 goal 2", "R4")))
     para(s, 40, yc, wrap(f"Registered before sessions 2 and 3 -- {rs}.   Outcome: {r['outcome']}.", 12, 1200), size=12, lh=15, right=1240, fill=INK)
@@ -1740,8 +1748,8 @@ def fig_decision_2_heavy_writer(out):
                               + mech + " While the other job writes, the full system is not faster per request than the plain preload; it gains by reading less.", 11, 1200),
          size=11, lh=14, right=1240, fill=INK)
     para(s, 40, yc + 104, wrap("Differences are per request joined by id, +- the standard error from 25-request blocks; pooled = the sessions' mean, each one weight. "
-                               "Bold = the session's fastest arm. Spread = the largest minus the smallest session mean of the arm. Session 1's full-system arm ran "
-                               "three hours after its other arms (another user's GPU job).", 10, 1200), size=10, lh=13, right=1240, fill=MUTED)
+                               "Bold = the session's fastest arm. Spread = the largest minus the smallest session mean. Engine time = TTFT minus the wait for admission "
+                               "(hit requests); the queue turns one engine-second into 4-8 s of TTFT. Session 1's full-system arm ran three hours after the others.", 10, 1200), size=10, lh=13, right=1240, fill=MUTED)
     footer(s, 694, heavy_writer_takeaway(r), 15)
     write(s, out)
 

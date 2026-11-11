@@ -163,7 +163,11 @@ class TheAddendumsReading(unittest.TestCase):
         import random
         rng = random.Random(7)
         mk = lambda m: {i: m + rng.uniform(-noise, noise) for i in range(1000)}  # noqa: E731
-        return {k: {"by": mk(v), "bad": [], "whole": v} for k, v in zip("naxqj", (n, a, x, q, j))}
+        under = lambda i: 250 <= i < 400  # noqa: E731
+        out = {k: {"by": mk(v), "bad": [], "whole": v, "under": under} for k, v in zip("naxqj", (n, a, x, q, j))}
+        for k in "xqj":                                      # engine = TTFT - a 12 s wait, 0.5 s more while the writer runs in arm q only
+            out[k]["eng"] = {i: t - 12.0 + (0.5 if k == "q" and under(i) else 0.0) for i, t in out[k]["by"].items()}
+        return out
 
     def test_it_replicates_when_both_new_sessions_and_the_pools_agree(self):
         ss = {"lm_i5": self._ses(18.6, 21.8, 15.55, 15.54, 14.98, 0.5), "lm_g5": self._ses(18.5, 22.0, 15.6, 15.5, 14.9, 0.5), "lm_h5": self._ses(18.7, 21.5, 15.5, 15.6, 15.0, 0.5)}
@@ -184,6 +188,16 @@ class TheAddendumsReading(unittest.TestCase):
         r = T.replication(ss)
         self.assertEqual(r["outcome"], "RUNNING"); self.assertIsNone(r["R2"]); self.assertIn("lm_g5", r["diffs"]["jx"]["per"])
         self.assertEqual((T.R2_S, T.R4_S), (-0.30, -1.0))
+
+    def test_engine_time_is_read_whole_and_by_the_writers_true_state(self):
+        ss = {"lm_i5": self._ses(18.6, 21.8, 15.5, 15.5, 15.0), "lm_g5": self._ses(18.5, 22.0, 15.5, 15.5, 15.0)}
+        e = T.replication(ss)["engine"]
+        self.assertAlmostEqual(e["qx_writer"]["pool"][0], 0.5, places=6); self.assertAlmostEqual(e["qx_quiet"]["pool"][0], 0.0, places=6)
+        self.assertAlmostEqual(e["qx_whole"]["pool"][0], 0.5 * 150 / 1000, places=6); self.assertAlmostEqual(e["jx_whole"]["per"]["lm_g5"][0], -0.5, places=6)
+        serve = "RLKV-DEC req=cmpl-rlkv000007-0-ab L=6775 gpu=0 hits=3328 hC=13 hS=0 class=cpu admit_ms=12000\nRLKV-DEC req=cmpl-rlkv000008-0-cd L=6775 hits=0 hC=0 admit_ms=9000\n"
+        self.assertEqual(T.engine_times(serve, {7: 13.5, 8: 11.0}), {7: 1.5})
+        u = T.writer_running("21:35 COTENANT ON at feed 251 (writer pid 1; fixed)\n21:40 WRITER STOPPED BY ITSELF at feed 413 after 283 s\n21:40 COTENANT OFF at feed 413 (fixed)\n21:46 COTENANT ON at feed 751 (x)\n")
+        self.assertEqual([u(i) for i in (250, 251, 412, 413, 751, 999)], [False, True, True, False, True, True])
 
 
 if __name__ == "__main__":

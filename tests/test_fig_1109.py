@@ -197,7 +197,7 @@ class TheHeavyWriterSlide(unittest.TestCase):
         if dict(F.FIGURES)["decision_2_P_11_heavy_writer_fixed_work"](out) is False:
             self.skipTest("no T241 arm on this tree")
         svg = open(out).read()
-        for needle in ("DRIVE BUSY", "Full system - plain preload", "pooled", "Registered before sessions 2 and 3"):
+        for needle in ("DRIVE BUSY", "Full system - plain preload", "pooled", "Registered before sessions 2 and 3", "Engine s, writing: full - plain preload"):
             self.assertIn(needle, svg)
 
 
