@@ -176,6 +176,46 @@ class ThePreloadRuleSlide(unittest.TestCase):
         self.assertIn("HITS IN MEMORY", svg); self.assertIn("Bar 2", svg)
 
 
+class TheHeavyWriterSlide(unittest.TestCase):
+    """11-11 (the user: "for every run we should keep a slide with the results"): decision_2_P.11 carries T241 and fills as its sessions bank."""
+    def test_the_footer_follows_the_reading(self):
+        d = lambda jq, jx: {"jq": {"pool": jq}, "jx": {"pool": jx}}  # noqa: E731
+        t = F.heavy_writer_takeaway({"diffs": d((-0.56, 0.66), (-0.57, 0.33)), "outcome": "RUNNING", "sessions_read": ["lm_i5"]})
+        self.assertIn("1 of 3 sessions", t); self.assertIn("ahead of decision 1 alone (-0.57 s)", t); self.assertIn("not yet beyond the noise", t)
+        three = ["lm_g5", "lm_h5", "lm_i5"]
+        self.assertIn("beats decision 1 alone (-0.60 s) and the plain preload (-0.50 s)",
+                      F.heavy_writer_takeaway({"diffs": d((-0.5, 0.2), (-0.6, 0.2)), "outcome": "REPLICATES", "sessions_read": three}))
+        self.assertIn("ties the plain preload", F.heavy_writer_takeaway({"diffs": d((-0.1, 0.4), (-0.6, 0.2)), "outcome": "AHEAD OF DECISION 1 ONLY", "sessions_read": three}))
+        self.assertIn("did not replicate", F.heavy_writer_takeaway({"diffs": d((0.1, 0.4), (0.2, 0.2)), "outcome": "DOES NOT REPLICATE", "sessions_read": three}))
+        self.assertIn("Running", F.heavy_writer_takeaway({"diffs": d(None, None), "outcome": "RUNNING", "sessions_read": []}))
+
+    def test_it_follows_the_t240_slide_and_renders_when_the_arms_are_on_the_tree(self):
+        import tempfile
+        i = F.MAIN_ORDER.index("decision_2_P_10_plain_preload_vs_the_rule")
+        self.assertEqual(F.MAIN_ORDER[i + 1], "decision_2_P_11_heavy_writer_fixed_work")
+        out = os.path.join(tempfile.mkdtemp(), "p11.svg")
+        if dict(F.FIGURES)["decision_2_P_11_heavy_writer_fixed_work"](out) is False:
+            self.skipTest("no T241 arm on this tree")
+        svg = open(out).read()
+        for needle in ("DRIVE BUSY", "Full system - plain preload", "pooled", "Registered before sessions 2 and 3"):
+            self.assertIn(needle, svg)
+
+
+class ThePreloadPaysSlide(unittest.TestCase):
+    """11-11: the appendix slide behind slide 02's chances -- per plain-preload arm, the share of preloads that paid."""
+    def test_the_footer_and_the_placement(self):
+        import tempfile
+        rows = [{"model": "Llama-2-7B", "setting": "no other job, up to 16", "paid": 0.18}, {"model": "Llama-3-8B", "setting": "no other job, up to 32", "paid": 0.96},
+                {"model": "Qwen3-14B", "setting": "earlier heavy writer", "paid": 0.65}, {"model": "Llama-3.1-8B", "setting": "paced writer (T240)", "paid": 0.88}]
+        self.assertEqual(F.preload_pays_takeaway(rows), "A preload pays 96% of the time on a free drive, 65-88% beside a writer, 18% on Llama-2: a gate matters only where it often does not.")
+        name = "decision_2_X3_when_a_preload_pays"
+        self.assertIn(name, F.APPENDIX_ORDER); self.assertNotIn(name, F.MAIN_ORDER)
+        out = os.path.join(tempfile.mkdtemp(), "x3.svg")
+        if dict(F.FIGURES)[name](out) is False:
+            self.skipTest("the plain-preload arms' logs are not on this tree")
+        self.assertIn("TEST STARTS", open(out).read())
+
+
 class TheEarlierSessionsSlides(unittest.TestCase):
     """11-11 (the user: "yes please"): two appendix slides -- the ten old-writer sessions pooled, and why Qwen3 ties (the sticking)."""
     def test_they_are_in_the_appendix_and_render_when_the_arms_are_on_the_tree(self):

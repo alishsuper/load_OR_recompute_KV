@@ -245,6 +245,51 @@ def reading(prefix, root=REPO):
     return {"prefix": prefix, "session": s, "bad": bad, "predictions": P, "outcome": outcome(P)}
 
 
+# ---------------------------------------------------------------- the addendum of 11-11 22:15: two more sessions (g5, h5)
+REPL_PAIRS = (("j", "q"), ("j", "x"), ("q", "x"), ("x", "n"), ("x", "a"))
+R2_S, R4_S = -0.30, -1.0
+
+
+def replication(sessions, new=("lm_g5", "lm_h5")):
+    """The addendum's reading over {prefix: session()}: per pair the per-session (mean, se) and the pool (each session one weight; the
+    pool's se from the sessions' own); R1-R4 as HOLDS / FAILS / None (not readable yet) and the registered outcome."""
+    d = {}
+    for x, y in REPL_PAIRS:
+        per = {}
+        for p, s in sessions.items():
+            if x in s and y in s and not s[x]["bad"] and not s[y]["bad"]:
+                per[p] = paired(s[x]["by"], s[y]["by"])
+        per = {p: v for p, v in per.items() if v is not None}
+        pool = (statistics.mean(v[0] for v in per.values()), sum(v[1] ** 2 for v in per.values()) ** 0.5 / len(per)) if per else None
+        d[x + y] = {"per": per, "pool": pool}
+    have = [p for p in new if p in d["jx"]["per"] and p in d["jq"]["per"]]
+    full = len(have) == len(new)
+    def st(ok):
+        return "HOLDS" if ok else "FAILS"
+    jx, jq = d["jx"], d["jq"]
+    r1x = st(all(jx["per"][p][0] <= 0 for p in new)) if full else None
+    r1q = st(all(jq["per"][p][0] <= 0 for p in new)) if full else None
+    r2 = st(jx["pool"][0] <= R2_S and jx["pool"][0] < -2 * jx["pool"][1]) if full else None
+    r3 = st(jq["pool"][0] < -2 * jq["pool"][1]) if full else None
+    g2 = [p for p in new if p in d["xn"]["per"] and p in d["xa"]["per"]]
+    r4 = st(all(d["xn"]["per"][p][0] <= R4_S and d["xa"]["per"][p][0] <= R4_S for p in new)) if len(g2) == len(new) else None
+    if not full:
+        out = "RUNNING"
+    elif any(jx["per"][p][0] > 0 for p in new):
+        out = "DOES NOT REPLICATE"
+    elif r1x == r1q == r2 == r3 == "HOLDS":
+        out = "REPLICATES"
+    elif r1x == r2 == "HOLDS" and r3 == "FAILS":
+        out = "AHEAD OF DECISION 1 ONLY"
+    else:
+        out = "INCONCLUSIVE"
+    spread = {}
+    for k in KINDS:
+        w = [s[k]["whole"] for s in sessions.values() if k in s and not s[k]["bad"]]
+        spread[k] = (max(w) - min(w)) if len(w) >= 2 else None
+    return {"diffs": d, "R1_jx": r1x, "R1_jq": r1q, "R2": r2, "R3": r3, "R4": r4, "outcome": out, "spread": spread, "sessions_read": sorted(jx["per"])}
+
+
 def report(prefix, root=REPO, out=print):
     out("T241 -- the heavy, decoupled writer pilot. REGISTERED " + REGISTRATION.split("\n")[0])
     for line in REGISTRATION.split("\n")[1:]:
@@ -276,9 +321,28 @@ def report(prefix, root=REPO, out=print):
     return r
 
 
+def report_replication(prefixes=("lm_i5", "lm_g5", "lm_h5"), root=REPO, out=print):
+    ss = {p: session(p, root) for p in prefixes}; ss = {p: s for p, s in ss.items() if s}
+    r = replication(ss, new=tuple(prefixes[1:]))
+    pm = lambda v: "     --     " if v is None else f"{v[0]:+.2f} +- {v[1]:.2f}"  # noqa: E731
+    out("T241, the addendum of 11-11: does the full system's lead of the first session replicate? (whole-run TTFT per request, s)")
+    out("  pair      " + "  ".join(f"{p:>13}" for p in prefixes) + "         pooled")
+    for x, y in REPL_PAIRS:
+        e = r["diffs"][x + y]
+        out(f"  {x} - {y}     " + "  ".join(pm(e["per"].get(p)) for p in prefixes) + "   " + pm(e["pool"]))
+    out("  whole-run spread over the sessions, s: " + ", ".join(f"{k} {'--' if v is None else format(v, '.2f')}" for k, v in r["spread"].items()))
+    for name in ("R1_jx", "R1_jq", "R2", "R3", "R4"):
+        out(f"{name}: {r[name] or 'not readable yet'}")
+    out("OUTCOME: " + r["outcome"])
+    return r
+
+
 def main(argv=None):
-    ap = argparse.ArgumentParser(); ap.add_argument("prefix", nargs="?", default="lm_i5")
-    report(ap.parse_args(argv).prefix)
+    ap = argparse.ArgumentParser(); ap.add_argument("prefix", nargs="*", default=["lm_i5"])
+    a = ap.parse_args(argv).prefix
+    if len(a) > 1:
+        report_replication(tuple(a)); return 0
+    report(a[0])
     return 0
 
 

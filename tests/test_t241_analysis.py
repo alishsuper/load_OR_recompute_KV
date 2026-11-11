@@ -156,5 +156,35 @@ class TheRegisteredNumbers(unittest.TestCase):
         self.assertEqual(len(T.preload_speeds(t, lambda i: i < 250)), 1)
 
 
+class TheAddendumsReading(unittest.TestCase):
+    """11-11 22:15: two more sessions -- R1-R4 and the registered outcome from the per-request differences of each session and their pool."""
+    @staticmethod
+    def _ses(n, a, x, q, j, noise=0.0):
+        import random
+        rng = random.Random(7)
+        mk = lambda m: {i: m + rng.uniform(-noise, noise) for i in range(1000)}  # noqa: E731
+        return {k: {"by": mk(v), "bad": [], "whole": v} for k, v in zip("naxqj", (n, a, x, q, j))}
+
+    def test_it_replicates_when_both_new_sessions_and_the_pools_agree(self):
+        ss = {"lm_i5": self._ses(18.6, 21.8, 15.55, 15.54, 14.98, 0.5), "lm_g5": self._ses(18.5, 22.0, 15.6, 15.5, 14.9, 0.5), "lm_h5": self._ses(18.7, 21.5, 15.5, 15.6, 15.0, 0.5)}
+        r = T.replication(ss)
+        self.assertEqual((r["R1_jx"], r["R1_jq"], r["R2"], r["R3"], r["R4"], r["outcome"]), ("HOLDS",) * 5 + ("REPLICATES",))
+        self.assertAlmostEqual(r["diffs"]["jx"]["pool"][0], -0.59, delta=0.05); self.assertEqual(r["sessions_read"], ["lm_g5", "lm_h5", "lm_i5"])
+        self.assertAlmostEqual(r["spread"]["j"], 0.1, places=6)
+
+    def test_ahead_of_decision_1_only_when_the_plain_preload_ties(self):
+        ss = {"lm_i5": self._ses(18.6, 21.8, 15.55, 14.95, 14.98), "lm_g5": self._ses(18.5, 22.0, 15.6, 14.88, 14.9), "lm_h5": self._ses(18.7, 21.5, 15.5, 14.97, 15.0)}
+        r = T.replication(ss)
+        self.assertEqual((r["R1_jx"], r["R2"], r["R3"], r["outcome"]), ("HOLDS", "HOLDS", "FAILS", "AHEAD OF DECISION 1 ONLY"))
+
+    def test_it_does_not_replicate_when_j_is_behind_x_in_a_new_session_and_it_is_running_until_both_banked(self):
+        ss = {"lm_i5": self._ses(18.6, 21.8, 15.55, 15.54, 14.98), "lm_g5": self._ses(18.5, 22.0, 15.0, 15.5, 15.4), "lm_h5": self._ses(18.7, 21.5, 15.5, 15.6, 15.0)}
+        self.assertEqual(T.replication(ss)["outcome"], "DOES NOT REPLICATE")
+        del ss["lm_h5"]
+        r = T.replication(ss)
+        self.assertEqual(r["outcome"], "RUNNING"); self.assertIsNone(r["R2"]); self.assertIn("lm_g5", r["diffs"]["jx"]["per"])
+        self.assertEqual((T.R2_S, T.R4_S), (-0.30, -1.0))
+
+
 if __name__ == "__main__":
     unittest.main()
