@@ -4962,7 +4962,7 @@
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
       "start": "Wed 11-11 19:30",
       "eta_end": "Thu 11-12 06:00",
-      "order": 6
+      "order": 5
     },
     {
       "priority": "P1",
@@ -4982,7 +4982,7 @@
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
       "start": "Thu 11-12 06:00",
       "eta_end": "Thu 11-12 11:30",
-      "order": 7
+      "order": 6
     },
     {
       "priority": "P2",
@@ -5272,15 +5272,15 @@
       "id": "T241",
       "title": "HW: THE HEAVY, DECOUPLED WRITER ON LLAMA-3.1-8B, A PILOT OF THE SETTING -- five arms (n a x q j), one session; the other job not paced, 430 GB a start at fixed marks: does this setting have room for the two goals?",
       "why": "The user, 11-11: \"ok, let's go with option A\" (and: \"let's be 100% careful about work we do (not just try and fail)\"). The dive of 11-11: under the paced writer a preload still reads at 180-650 MB/s and a gate has at most 0.3 s to gain over the plain preload; under the old unpaced writer it read at 36-48 MB/s and both goals' comparisons had one sign in ten sessions, but slower arms got more writes. Unpaced AND decoupled was never run.",
-      "notes": "REGISTERED 11-11 (docs/notes/t241_heavy_writer_2026-11-11.md); no serving-path change (T239's code; the co-tenant driver's fixed mode at rate max / 430 GB; one new env combination: j = T239's j with RLKV_PREFETCH_PIN_FRAC 0.25 -> 0.5); T240's runner otherwise verbatim; ONE session i5 forward; nine predictions P1-P9 written before the run, read by tools/t241_analysis.py lm_i5; the launcher waits for T240's marker and HOLDS ITSELF (it creates logs/T241_HOLD unless logs/T241_GO exists) until the user has seen the registration -- to launch: touch logs/T241_GO; rm logs/T241_HOLD.",
+      "notes": "DONE 11-11 18:35 (results/notes/t241_result_2026-11-11.md): OUTCOME NO STRESS -- P1 FAILS (median 174 MB/s, bar < 100), the writes unequal in time (430 GB in 252-460 s), P3 / P5 / P6 hold (+6.24 / -0.65 / +1.81 s), arm j NOT RUN (another user's GPU jobs from 17:59; stopped on the user's order of 11-11; logs/T241_HOLD). REGISTERED 11-11 (docs/notes/t241_heavy_writer_2026-11-11.md); no serving-path change (T239's code; the co-tenant driver's fixed mode at rate max / 430 GB; one new env combination: j = T239's j with RLKV_PREFETCH_PIN_FRAC 0.25 -> 0.5); T240's runner otherwise verbatim; ONE session i5 forward; nine predictions P1-P9 written before the run, read by tools/t241_analysis.py lm_i5; the launcher waits for T240's marker and HOLDS ITSELF (it creates logs/T241_HOLD unless logs/T241_GO exists) until the user has seen the registration -- to launch: touch logs/T241_GO; rm logs/T241_HOLD.",
       "passes_if": "ROOM: P1 (preloads under 100 MB/s in the writer phases), P2 (equal writes), P6 (q - x >= +1.0 s there) and P8 (j - q <= -1.0 s) hold",
       "fails_if": "NO STRESS (P1), UNEQUAL WRITES (P2) or NO ROOM FOR GOAL 1 (P6 or P8); DECISION 1 FIRST if P4 or P5 fails",
       "runner": "scripts/gated_t241_launch.sh (after T240; logs/T241_HOLD until the user's word; gate; i5) -> scripts/t241_heavy_writer_llama31.sh llama31 i5; read: tools/t241_analysis.py lm_i5",
       "machine_hours": "4.5",
       "work_hours": "3.0",
-      "status": "running: go 11-11 13:35 (the user); gate 13:58; i5",
-      "start": "Wed 11-11 14:30",
-      "eta_end": "Wed 11-11 19:30",
+      "status": "done 11-11 18:35: NO STRESS (P1 174 MB/s); 4 of 5 arms",
+      "start": "Wed 11-11 14:25",
+      "eta_end": "Wed 11-11 18:35",
       "order": 5
     },
     {
@@ -5421,7 +5421,7 @@
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
       "start": "Thu 11-12 11:30",
       "eta_end": "TBD",
-      "order": 8
+      "order": 7
     },
     {
       "priority": "P1",
