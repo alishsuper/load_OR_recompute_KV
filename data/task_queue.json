@@ -4960,9 +4960,9 @@
       "machine_hours": "10.5",
       "work_hours": "2.0",
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
-      "start": "Wed 11-11 14:30",
-      "eta_end": "Thu 11-12 01:00",
-      "order": 6
+      "start": "Wed 11-11 19:30",
+      "eta_end": "Thu 11-12 06:00",
+      "order": 7
     },
     {
       "priority": "P1",
@@ -4980,9 +4980,9 @@
       "machine_hours": "5.5",
       "work_hours": "1.5",
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
-      "start": "Thu 11-12 01:00",
-      "eta_end": "Thu 11-12 06:30",
-      "order": 7
+      "start": "Thu 11-12 06:00",
+      "eta_end": "Thu 11-12 11:30",
+      "order": 8
     },
     {
       "priority": "P2",
@@ -5269,6 +5269,26 @@
       "claims": [
         "C10"
       ],
+      "id": "T241",
+      "title": "HW: THE HEAVY, DECOUPLED WRITER ON LLAMA-3.1-8B, A PILOT OF THE SETTING -- five arms (n a x q j), one session; the other job not paced, 430 GB a start at fixed marks: does this setting have room for the two goals?",
+      "why": "The user, 11-11: \"ok, let's go with option A\" (and: \"let's be 100% careful about work we do (not just try and fail)\"). The dive of 11-11: under the paced writer a preload still reads at 180-650 MB/s and a gate has at most 0.3 s to gain over the plain preload; under the old unpaced writer it read at 36-48 MB/s and both goals' comparisons had one sign in ten sessions, but slower arms got more writes. Unpaced AND decoupled was never run.",
+      "notes": "REGISTERED 11-11 (docs/notes/t241_heavy_writer_2026-11-11.md); no serving-path change (T239's code; the co-tenant driver's fixed mode at rate max / 430 GB; one new env combination: j = T239's j with RLKV_PREFETCH_PIN_FRAC 0.25 -> 0.5); T240's runner otherwise verbatim; ONE session i5 forward; nine predictions P1-P9 written before the run, read by tools/t241_analysis.py lm_i5; the launcher waits for T240's marker and HOLDS ITSELF (it creates logs/T241_HOLD unless logs/T241_GO exists) until the user has seen the registration -- to launch: touch logs/T241_GO; rm logs/T241_HOLD.",
+      "passes_if": "ROOM: P1 (preloads under 100 MB/s in the writer phases), P2 (equal writes), P6 (q - x >= +1.0 s there) and P8 (j - q <= -1.0 s) hold",
+      "fails_if": "NO STRESS (P1), UNEQUAL WRITES (P2) or NO ROOM FOR GOAL 1 (P6 or P8); DECISION 1 FIRST if P4 or P5 fails",
+      "runner": "scripts/gated_t241_launch.sh (after T240; logs/T241_HOLD until the user's word; gate; i5) -> scripts/t241_heavy_writer_llama31.sh llama31 i5; read: tools/t241_analysis.py lm_i5",
+      "machine_hours": "4.5",
+      "work_hours": "3.0",
+      "status": "built: held (logs/T241_HOLD) for the user's launch word",
+      "start": "Wed 11-11 15:00",
+      "eta_end": "Wed 11-11 19:30",
+      "order": 6
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
       "id": "T237",
       "title": "H31: P2'S NINE ARMS ON LLAMA-3.1-8B AT UP TO 32 -- the 8 GB tier, the writer half the run; does decision 2 gain more where the waits are longer?",
       "why": "The user, 11-08 21:50: yes to Llama-3.1 at 32. L31 confirmed goal 1 at up to 16 with the drive gate E; at 32 E over-refused on Llama-3-8B (H), the failure E2 was built for.",
@@ -5399,9 +5419,9 @@
       "machine_hours": "26.0",
       "work_hours": "2.0",
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
-      "start": "Thu 11-12 06:30",
+      "start": "Thu 11-12 11:30",
       "eta_end": "TBD",
-      "order": 8
+      "order": 9
     },
     {
       "priority": "P1",

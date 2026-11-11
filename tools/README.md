@@ -21,7 +21,7 @@ tools that write slides/11162026/data/*.json for the builder.
 
 one per task: its registered bars, the futility check, the slide's data (`--json`).
 
-`t215_analysis.py`  `t216_analysis.py`  `t217_analysis.py`  `t219_analysis.py`  `t220_analysis.py`  `t221_analysis.py`  `t222_analysis.py`  `t223_analysis.py`  `t225_analysis.py`  `t228_analysis.py`  `t229_analysis.py`  `t231_analysis.py`  `t232_analysis.py`  `t233_analysis.py`  `t234_analysis.py`  `t235_analysis.py`  `t237_analysis.py`  `t238_pilot.py`  `t239_analysis.py`  `t240_analysis.py`
+`t215_analysis.py`  `t216_analysis.py`  `t217_analysis.py`  `t219_analysis.py`  `t220_analysis.py`  `t221_analysis.py`  `t222_analysis.py`  `t223_analysis.py`  `t225_analysis.py`  `t228_analysis.py`  `t229_analysis.py`  `t231_analysis.py`  `t232_analysis.py`  `t233_analysis.py`  `t234_analysis.py`  `t235_analysis.py`  `t237_analysis.py`  `t238_pilot.py`  `t239_analysis.py`  `t240_analysis.py`  `t241_analysis.py`
 
 ## Task readers -- older, kept as libraries
 
