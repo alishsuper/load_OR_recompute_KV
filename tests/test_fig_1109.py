@@ -216,6 +216,25 @@ class ThePreloadPaysSlide(unittest.TestCase):
         self.assertIn("TEST STARTS", open(out).read())
 
 
+class TheStabilitySlide(unittest.TestCase):
+    """11-12: the stability tests (T243) get their slide from the first banked test arm on; none before."""
+    def test_the_footer_the_placement_and_no_slide_without_a_test_arm(self):
+        import tempfile
+        name = "decision_2_X4_what_makes_sessions_differ"
+        self.assertIn(name, F.APPENDIX_ORDER); self.assertNotIn(name, F.MAIN_ORDER)
+        self.assertEqual(F.stability_takeaway({"tests": []}), "No test arm banked yet.")
+        t = F.stability_takeaway({"tests": [{"bad": [], "starts_even": True, "ttft_vs_ref": "inside"}, {"bad": [], "starts_even": False, "ttft_vs_ref": "slower"}]})
+        self.assertIn("2 test arms: 1 inside the three sessions' TTFT range; the other job's two starts within 15 % in 1.", t)
+        d = tempfile.mkdtemp(); os.makedirs(os.path.join(d, "logs"))
+        self.assertEqual(F.stability_prefixes(d), [])
+        open(os.path.join(d, "logs", "t243_stability_a3llama31_chain.log"), "w").close()
+        self.assertEqual(F.stability_prefixes(d), ["lm_a3"])
+        out = os.path.join(d, "x4.svg")
+        if dict(F.FIGURES)[name](out) is False:
+            self.assertFalse(os.path.exists(out)); return
+        self.assertIn("OTHER JOB", open(out).read())
+
+
 class TheEarlierSessionsSlides(unittest.TestCase):
     """11-11 (the user: "yes please"): two appendix slides -- the ten old-writer sessions pooled, and why Qwen3 ties (the sticking)."""
     def test_they_are_in_the_appendix_and_render_when_the_arms_are_on_the_tree(self):

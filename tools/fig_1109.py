@@ -890,6 +890,7 @@ PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it fee
     ("RN", "T239", "Decision 1, current rate", "Decision 1 at the drive's current rate: does it stop recomputing after the writer?", "decision_2_P_9", ""),
     ("PR", "T240", "Preload vs the rule", "On the fixed decision 1: does the plain preload win, and does the rule keep up with it?", "decision_2_P_10", ""),
     ("HW", "T241", "Heavy-writer pilot", "A harsh but fair writer: does the plain preload lose, and does the drive gate not?", "new slide", ""),
+    ("ST", "T243", "Stability tests", "One change at a time on one arm: what makes two sessions differ?", "new slide", ""),
     ("CW", "T242", "Clock writer", "The writer busy by the clock: is the plain preload still punished, does a gate remove it?", "new slide", ""),
     ("H31", "T237", "Llama-3.1-8B at 32", "P2's nine arms at up to 32, 8 GB tier: longer waits to hide a load in; E2 against E", "decision_2_H31", ""),
     ("E2L", "T235", "E2 on Llama-3.1", "L31 again, E2 as the sixth arm: replicate E's lead on his model and test E2", "decision_2_E2_L31",
@@ -912,8 +913,8 @@ PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it fee
 )
 TASK_LETTER = {tid: letter for letter, tid, *_ in PRIORITY_30 if tid}      # 11-08 (the user): a task is named by its letter on every slide, never by its T-number
 MODELS_30 = {"P": "Llama-3-8B", "B": "Llama-3-8B, Qwen2.5-7B", "P'": "Llama-3-8B", "H": "Llama-3-8B", "L": "Llama-2-7B", "L'": "Llama-2-7B", "H*": "Llama-3-8B", "P2": "Llama-3-8B",
-             "Q": "Qwen2.5-7B", "Q3": "Qwen3-8B", "L31": "Llama-3.1-8B", "Q14": "Qwen3-14B", "Q14*": "Qwen3-14B", "H31": "Llama-3.1-8B", "FW": "Llama-3.1-8B", "RN": "Llama-3.1-8B", "PR": "Llama-3.1-8B", "HW": "Llama-3.1-8B", "CW": "Llama-3.1-8B", "E2": "Llama-3-8B", "E2L": "Llama-3.1-8B", "C'": "Llama-3-8B", "S": "all", "G3": "Gemma-3-4B", "SG": "Llama-3-8B", "R": "Llama-3-8B", "P'*": "Llama-3-8B", "D'": "Llama-3-8B", "E": "Llama-3-8B, Qwen2.5-7B", "A": "Llama-3-8B", "D": "Llama-3-8B, Qwen2.5-7B, Llama-2-7B", "F": "Llama-3-8B", "G": "Llama-3-8B, Qwen2.5-7B, Llama-2-7B", "C": "Llama-3-8B"}
-GOAL_30 = {"P": 1, "B": 2, "P'": 1, "H": 1, "P2": 1, "H*": 1, "Q": 1, "Q3": 1, "L31": 1, "Q14": 1, "Q14*": 1, "H31": 1, "FW": 0, "RN": 0, "PR": 1, "HW": 1, "CW": 1, "E2": 1, "E2L": 1, "C'": 2, "S": 0, "G3": 2, "SG": 2, "R": 2, "P'*": 1, "L": 2, "L'": 2, "M": 1, "D'": 1, "E": 1, "A": 2, "D": 1, "F": 1, "G": 2, "C": 2}
+             "Q": "Qwen2.5-7B", "Q3": "Qwen3-8B", "L31": "Llama-3.1-8B", "Q14": "Qwen3-14B", "Q14*": "Qwen3-14B", "H31": "Llama-3.1-8B", "FW": "Llama-3.1-8B", "RN": "Llama-3.1-8B", "PR": "Llama-3.1-8B", "HW": "Llama-3.1-8B", "CW": "Llama-3.1-8B", "ST": "Llama-3.1-8B", "E2": "Llama-3-8B", "E2L": "Llama-3.1-8B", "C'": "Llama-3-8B", "S": "all", "G3": "Gemma-3-4B", "SG": "Llama-3-8B", "R": "Llama-3-8B", "P'*": "Llama-3-8B", "D'": "Llama-3-8B", "E": "Llama-3-8B, Qwen2.5-7B", "A": "Llama-3-8B", "D": "Llama-3-8B, Qwen2.5-7B, Llama-2-7B", "F": "Llama-3-8B", "G": "Llama-3-8B, Qwen2.5-7B, Llama-2-7B", "C": "Llama-3-8B"}
+GOAL_30 = {"P": 1, "B": 2, "P'": 1, "H": 1, "P2": 1, "H*": 1, "Q": 1, "Q3": 1, "L31": 1, "Q14": 1, "Q14*": 1, "H31": 1, "FW": 0, "RN": 0, "PR": 1, "HW": 1, "CW": 1, "ST": 0, "E2": 1, "E2L": 1, "C'": 2, "S": 0, "G3": 2, "SG": 2, "R": 2, "P'*": 1, "L": 2, "L'": 2, "M": 1, "D'": 1, "E": 1, "A": 2, "D": 1, "F": 1, "G": 2, "C": 2}
 
 
 def _queue_status():
@@ -1794,6 +1795,73 @@ def fig_preload_pays(out):
     write(s, out)
 
 
+def stability_prefixes(root=None):
+    """The test sessions of T243 on this tree, oldest first: from their chain logs' names."""
+    import glob
+    d = os.path.join(root or os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "logs")
+    fs = sorted(glob.glob(os.path.join(d, "t243_stability_*llama31_chain.log")), key=os.path.getmtime)
+    return ["lm_" + os.path.basename(f)[len("t243_stability_"):-len("llama31_chain.log")] for f in fs]
+
+
+def stability_takeaway(r):
+    """The slide's footer from tools/t243_analysis.py reading()."""
+    t = [x for x in r["tests"] if not x["bad"]]
+    if not t:
+        return "No test arm banked yet."
+    even = sum(1 for x in t if x["starts_even"]); inside = sum(1 for x in t if x["ttft_vs_ref"] == "inside")
+    return (f"{len(t)} test arm{'s' if len(t) != 1 else ''}: {inside} inside the three sessions' TTFT range; the other job's two starts within 15 % in {even}. "
+            "Read each row's change against its target.")
+
+
+def fig_stability(out):
+    import t243_analysis as TS
+    tests = stability_prefixes()
+    if not tests:
+        return False
+    r = TS.reading(tests)
+    if not r["tests"]:
+        return False
+    s = Svg("Appendix slide: the stability tests (T243) -- arm x (decision 1 at the current rate) of T241's three sessions as the reference, then one test arm a "
+            "change (a GPU power cap, the SSD conditioned before the arm, the processes pinned to cores, a plain repeat); per arm the mean TTFT, the engine "
+            "time, the seconds the other job's two starts took, each GPU's clock while serving and the power limit")
+    qline(s, "Q2", "why sessions differ")
+    head(s, "What makes two sessions of one arm differ? One change at a time",
+         "Decision 1 at the current rate on the heavy-writer setting. Reference: the same arm in the three sessions; then one test arm a change.")
+    cols = ((40, 330, "ARM", "the change"), (334, 440, "TTFT", "mean, s"), (444, 550, "ENGINE", "s a request"), (554, 760, "OTHER JOB", "s a start (second / first)"),
+            (764, 930, "GPU 0 CLOCK", "MHz, mean (lowest)"), (934, 1100, "GPU 1 CLOCK", "MHz, mean (lowest)"), (1104, 1240, "POWER", "limit, W"))
+    rows = [("ref", x) for x in r["ref"]] + [("test", x) for x in r["tests"]]
+    y0 = 176; row_h = min(40, int(400 / max(1, len(rows))))
+    two_row_header(s, cols, y0 + (len(rows) - 1) * row_h + 24)
+    def change(x):
+        sw = x["switches"]
+        if sw is None:
+            return "reference, session " + x["prefix"][3:]
+        on = [n for n, v in (("SSD conditioned", sw[0]), ("pinned to cores", sw[1])) if v] + (["power cap"] if sw[2] and max(sw[2]) < 349 else [])
+        return (" + ".join(on) if on else "plain repeat") + f" ({x['prefix'][3:]})"
+    for i, (kind, x) in enumerate(rows):
+        y = y0 + i * row_h; col = MUTED if kind == "ref" else INK
+        fit(s, 40, y, change(x), 12, right=330, fill=col, weight=None if kind == "ref" else "bold")
+        tcol = col if kind == "ref" else {"inside": INK, "faster": GREEN, "slower": RED}.get(x.get("ttft_vs_ref"), INK)
+        fit(s, 334, y, f"{x['ttft']:.2f}", 14, right=440, fill=tcol); fit(s, 444, y, "--" if x["engine"] is None else f"{x['engine']:.2f}", 14, right=550, fill=col)
+        rt = "" if x["ratio"] is None else f" (x{x['ratio']:.2f})"
+        fit(s, 554, y, " / ".join(str(t) for t in x["secs"]) + rt, 14, right=760, fill=col if kind == "ref" or x.get("starts_even") is None else (GREEN if x["starts_even"] else INK))
+        g = x["gpu"] or {}
+        for (xx, right), k in zip(((764, 930), (934, 1100)), ("0", "1")):
+            fit(s, xx, y, f"{g[k]['clock_mean']:,.0f} ({g[k]['clock_min']:,.0f})" if k in g else "--", 14, right=right, fill=col)
+        sw = x["switches"]
+        fit(s, 1104, y, "350 / 350" if sw is None else " / ".join(f"{w:.0f}" for w in sw[2]), 13, right=1240, fill=col)
+        s.line(40, y + row_h - 14, 1240, y + row_h - 14, GRID, 0.6)
+    yb = y0 + len(rows) * row_h + 10
+    para(s, 40, yb, wrap("What each change targets: the power cap -- GPU 0's clock, which runs lower and less steadily than GPU 1's because GPU 0 is hotter; the SSD "
+                         "conditioning -- the drive's carried-over state, seen in the other job's second start being slower than its first; the pinning -- "
+                         "the scheduler moving processes. One arm cannot show that sessions agree; it shows whether the target moved.", 11, 1200),
+         size=11, lh=14, right=1240, fill=INK)
+    para(s, 40, yb + 50, wrap("TTFT green / red = faster / slower than every reference session. Engine = TTFT minus the wait for admission, hit requests. Clocks over the "
+                              "samples where the GPU was working. Tool: tools/t243_analysis.py.", 10, 1200), size=10, lh=13, right=1240, fill=MUTED)
+    footer(s, 694, stability_takeaway(r), 15)
+    write(s, out)
+
+
 # ---------------------------------------------------------------------------------------------- appendix: the old-writer sessions re-read (11-11)
 OW_ROWS = {("z", "n", "ALL"): "Decision 1 vs always-recompute", ("z", "a", "ALL"): "Decision 1 vs always-load", ("z", "e", "ALL"): "Decision 1 vs the estimate",
            ("d", "p", "ALL"): "Drive gate vs plain preload", ("d", "p", "Llama"): "   on the Llama models", ("d", "p", "Qwen3"): "   on the Qwen3 models",
@@ -2193,7 +2261,7 @@ def fig_decision_2_H(out):
 
 FIGURES = (("00_feedback_1102", fig_00), ("01_the_questions", fig_01), ("02_the_models", fig_02), ("14_ttft_vs_lmcache", fig_14), ("14_1_what_the_rule_did", fig_14_1), ("17_the_preload_on_llama3", fig_17),
            ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1), ("30_directions_and_plan", fig_30), ("30_1_done", fig_30_1), ("30_2_planned", fig_30_2), ("decision_1_G", fig_decision_1_G), ("decision_2_P", fig_decision_2_P), ("decision_2_H", fig_decision_2_H),
-           ("decision_2_L31", fig_decision_2_L31), ("decision_2_Q14", fig_decision_2_Q14), ("decision_2_Q3", fig_decision_2_Q3), ("decision_2_P_2_models", fig_decision_2_models), ("decision_2_P_3_every_arm", fig_decision_2_every_arm), ("decision_2_P_4_the_drive_under_the_writer", fig_decision_2_writer), ("decision_2_P_5_why_sessions_differ", fig_decision_2_sessions), ("decision_2_P_6_the_plan", fig_decision_2_plan), ("decision_2_P_7_how_d1_d2_change", fig_decision_2_changes), ("decision_2_P_8_the_fixed_writer_pilot", fig_decision_2_pilot), ("decision_2_P_9_decision_1_at_the_current_rate", fig_decision_2_rate_now), ("decision_2_P_10_plain_preload_vs_the_rule", fig_decision_2_preload_rule), ("decision_2_P_11_heavy_writer_fixed_work", fig_decision_2_heavy_writer), ("decision_2_X3_when_a_preload_pays", fig_preload_pays), ("decision_2_X1_earlier_sessions_pooled", fig_old_writer_pooled), ("decision_2_X2_why_qwen3_ties", fig_qwen3_tie), ("decision_2_E2_L31", fig_decision_2_E2_L31), ("decision_2_H31", fig_decision_2_H31),
+           ("decision_2_L31", fig_decision_2_L31), ("decision_2_Q14", fig_decision_2_Q14), ("decision_2_Q3", fig_decision_2_Q3), ("decision_2_P_2_models", fig_decision_2_models), ("decision_2_P_3_every_arm", fig_decision_2_every_arm), ("decision_2_P_4_the_drive_under_the_writer", fig_decision_2_writer), ("decision_2_P_5_why_sessions_differ", fig_decision_2_sessions), ("decision_2_P_6_the_plan", fig_decision_2_plan), ("decision_2_P_7_how_d1_d2_change", fig_decision_2_changes), ("decision_2_P_8_the_fixed_writer_pilot", fig_decision_2_pilot), ("decision_2_P_9_decision_1_at_the_current_rate", fig_decision_2_rate_now), ("decision_2_P_10_plain_preload_vs_the_rule", fig_decision_2_preload_rule), ("decision_2_P_11_heavy_writer_fixed_work", fig_decision_2_heavy_writer), ("decision_2_X3_when_a_preload_pays", fig_preload_pays), ("decision_2_X4_what_makes_sessions_differ", fig_stability), ("decision_2_X1_earlier_sessions_pooled", fig_old_writer_pooled), ("decision_2_X2_why_qwen3_ties", fig_qwen3_tie), ("decision_2_E2_L31", fig_decision_2_E2_L31), ("decision_2_H31", fig_decision_2_H31),
            ("16_1_what_the_rule_did_on_the_shared_drive", fig_16_1), ("16_all_three_baselines_on_the_shared_drive", fig_16_2), ("16_4_gemma_on_the_shared_drive", fig_16_2_G3),   # 11-07: 16_2 is slide 16 (the user); the 11-02 table (fig_16) retired from the deck
            ("17_1_where_the_time_goes_as_the_wait_grows", fig_17_1))
 
@@ -2209,7 +2277,7 @@ MAIN_ORDER = ("00_feedback_1102", "01_the_questions", "02_the_models",
               "30_directions_and_plan", "30_1_done", "30_2_planned")
 APPENDIX_ORDER = ("14_ttft_vs_lmcache", "14_1_what_the_rule_did", "16_all_three_baselines_on_the_shared_drive", "16_1_what_the_rule_did_on_the_shared_drive",
                   "16_3_attainment_on_the_shared_drive", "17_the_preload_on_llama3", "17_1_where_the_time_goes_as_the_wait_grows", "17_2_attainment_by_load",
-                  "20_decision_1_and_2_vs_lmcache", "20_1_where_the_time_goes", "decision_1_G", "decision_1_G_1_attainment", "decision_2_P", "decision_2_P_1_attainment", "decision_2_H", "decision_2_H_1_attainment", "decision_2_E2", "decision_2_X1_earlier_sessions_pooled", "decision_2_X2_why_qwen3_ties", "decision_2_X3_when_a_preload_pays")
+                  "20_decision_1_and_2_vs_lmcache", "20_1_where_the_time_goes", "decision_1_G", "decision_1_G_1_attainment", "decision_2_P", "decision_2_P_1_attainment", "decision_2_H", "decision_2_H_1_attainment", "decision_2_E2", "decision_2_X1_earlier_sessions_pooled", "decision_2_X2_why_qwen3_ties", "decision_2_X3_when_a_preload_pays", "decision_2_X4_what_makes_sessions_differ")
 # the papers (40-44) follow the main part; anything registered later and not placed goes to the appendix
 
 
