@@ -176,6 +176,18 @@ class ThePreloadRuleSlide(unittest.TestCase):
         self.assertIn("HITS IN MEMORY", svg); self.assertIn("Bar 2", svg)
 
 
+class TheEarlierSessionsSlides(unittest.TestCase):
+    """11-11 (the user: "yes please"): two appendix slides -- the ten old-writer sessions pooled, and why Qwen3 ties (the sticking)."""
+    def test_they_are_in_the_appendix_and_render_when_the_arms_are_on_the_tree(self):
+        import tempfile
+        for name, needle in (("decision_2_X1_earlier_sessions_pooled", "FASTER IN"), ("decision_2_X2_why_qwen3_ties", "RECOMPUTED AFTER")):
+            self.assertIn(name, F.APPENDIX_ORDER); self.assertNotIn(name, F.MAIN_ORDER)
+            out = os.path.join(tempfile.mkdtemp(), "x.svg")
+            if dict(F.FIGURES)[name](out) is False:
+                self.skipTest("the old-writer arms are not on this tree")
+            self.assertIn(needle, open(out).read())
+
+
 class Slide30IsInRunOrder(unittest.TestCase):
     """11-07 (the user): slide 30 lists the running task first, then the queued ones in the order the chain will run them."""
     def test_the_rows_follow_the_queue(self):

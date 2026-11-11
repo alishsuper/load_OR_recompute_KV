@@ -1665,6 +1665,86 @@ def fig_decision_2_preload_rule(out):
     write(s, out)
 
 
+# ---------------------------------------------------------------------------------------------- appendix: the old-writer sessions re-read (11-11)
+OW_ROWS = {("z", "n", "ALL"): "Decision 1 vs always-recompute", ("z", "a", "ALL"): "Decision 1 vs always-load", ("z", "e", "ALL"): "Decision 1 vs the estimate",
+           ("d", "p", "ALL"): "Drive gate vs plain preload", ("d", "p", "Llama"): "   on the Llama models", ("d", "p", "Qwen3"): "   on the Qwen3 models",
+           ("d", "z", "Llama"): "Drive gate vs decision 1, Llama", ("d", "z", "Qwen3"): "Drive gate vs decision 1, Qwen3"}
+
+
+def fig_old_writer_pooled(out):
+    import old_writer_review as OW
+    rows = OW.pooled()
+    if len(rows) < len(OW.COMPARISONS):
+        return False
+    s = Svg("Appendix slide: the ten sessions run under the earlier, unpaced writer, re-read with the goals' own comparisons -- per comparison the "
+            "number of sessions, in how many the first arm is faster, and the pooled per-request difference over the run, in the writer phases "
+            "and in the quiet phases")
+    qline(s, "Q2", "earlier sessions")
+    head(s, "The earlier sessions, pooled: the same direction in every one",
+         "Ten sessions, four models, the earlier writer (slower arms got more writes: sizes are inflated). Seconds; negative = first arm faster.")
+    cols = ((40, 400, "COMPARISON", ""), (404, 560, "FASTER IN", "sessions"), (564, 790, "WHOLE RUN", "s, pooled +- SE"),
+            (794, 1015, "WRITER PHASES", "s, pooled +- SE"), (1019, 1240, "QUIET PHASES", "s, pooled +- SE"))
+    y0, row_h = 166, 46
+    two_row_header(s, cols, y0 + (len(rows) - 1) * row_h + 26)
+    for i, r in enumerate(rows):
+        y = y0 + i * row_h
+        sub = OW_ROWS[(r["x"], r["y"], r["group"])].startswith("   ")
+        fit(s, 40 if not sub else 60, y, OW_ROWS[(r["x"], r["y"], r["group"])].strip(), 13, right=400, fill=INK, weight=None if sub else "bold")
+        ok = r["faster_in"] == r["n"]
+        fit(s, 404, y, f"{r['faster_in']} of {r['n']}", 15, right=560, fill=GREEN if ok else RED, weight="bold")
+        for (x, right), key in zip(((564, 790), (794, 1015), (1019, 1240)), ("whole", "writer", "quiet")):
+            m, se = r[key]
+            fit(s, x, y, f"{m:+.2f} +- {se:.2f}", 15, right=right, fill=INK, weight="bold" if key == "whole" else None)
+        s.line(40, y + 26, 1240, y + 26, GRID, 0.6)
+    yb = y0 + len(rows) * row_h + 6
+    para(s, 40, yb, wrap("Read the signs, not the sizes: that writer ran until the arm reached a request mark, so a slower arm received more writes and fell further "
+                         "behind. The fair test of the same setting -- an unpaced writer with the same bytes for every arm -- is the pilot T241.", 12, 1200),
+         size=12, lh=15, right=1240, fill=INK)
+    para(s, 40, yb + 40, wrap("Per request joined by id; a session's standard error from its 25-request block means; a pool weighs every session equally. Writer phases: "
+                              "requests 250-499 and 750-999; quiet phases: 0-249 and 500-749. Always-load and the estimate ran in 8 of the 10 sessions. "
+                              "Tool: tools/old_writer_review.py.", 10, 1200), size=10, lh=13, right=1240, fill=MUTED)
+    d = {(r["x"], r["y"], r["group"]): r for r in rows}
+    footer(s, 694, (f"Decision 1 beats every baseline and the drive gate beats the plain preload in every session; the gate leads decision 1 "
+                    f"only on the Llamas ({d[('d', 'z', 'Llama')]['whole'][0]:+.2f} s)."), 15)
+    write(s, out)
+
+
+def fig_qwen3_tie(out):
+    import old_writer_review as OW
+    rows = OW.by_phase()
+    if len(rows) < 8:
+        return False
+    s = Svg("Appendix slide: why decision 1 + the drive gate only ties decision 1 alone on Qwen3 in the earlier sessions -- per session the "
+            "difference by phase, and the share of hits each arm recomputed right after the writer stopped")
+    qline(s, "Q2", "earlier sessions")
+    head(s, "Why the drive gate only ties decision 1 on Qwen3: the phase after the writer",
+         "Drive gate minus decision 1 alone, by phase, seconds (negative = the gate arm is faster); earlier writer; decision 1 before its fix.")
+    cols = ((40, 250, "MODEL", "session"), (254, 400, "BEFORE", "the writer"), (404, 550, "WRITER 1", ""), (554, 720, "AFTER", "the writer"),
+            (724, 870, "WRITER 2", ""), (874, 1050, "RECOMPUTED AFTER", "decision 1 alone"), (1054, 1240, "RECOMPUTED AFTER", "the gate arm"))
+    y0, row_h = 166, 44
+    two_row_header(s, cols, y0 + (len(rows) - 1) * row_h + 26)
+    for i, r in enumerate(rows):
+        y = y0 + i * row_h
+        fit(s, 40, y, f"{r['model']}, {r['session']}", 13, right=250, fill=INK, weight="bold")
+        for (x, right), key in zip(((254, 400), (404, 550), (554, 720), (724, 870)), ("Q1", "W1", "Q2", "W2")):
+            v = r[key]
+            fit(s, x, y, f"{v:+.2f}", 15, right=right, fill=(GREEN if v < 0 else RED) if key == "Q2" else INK, weight="bold" if key == "Q2" else None)
+        for (x, right), key, other in (((874, 1050), "rec_z", "rec_d"), ((1054, 1240), "rec_d", "rec_z")):
+            v, o = r[key], r[other]
+            fit(s, x, y, "--" if v is None else f"{v:.0%}", 15, right=right, fill=MUTED if v is None else (RED if o is not None and v > o + 0.05 else INK))
+        s.line(40, y + 26, 1240, y + 26, GRID, 0.6)
+    yb = y0 + len(rows) * row_h + 6
+    para(s, 40, yb, wrap("After the other job stops writing, the old decision 1 could stay in recompute for many decisions (its drive-rate estimate was fed only by its own "
+                         "reads). Whichever arm stuck longer lost that phase by seconds: the control in two Llama-3.1 sessions, the gate arm in both Qwen3-8B sessions. "
+                         "That, not the gate, sets the whole-run sign. T239's fix (the drive priced at its current rate) removes the sticking: loading resumes "
+                         "after 2-14 decisions instead of 21-115.", 12, 1200), size=12, lh=15, right=1240, fill=INK)
+    para(s, 40, yb + 70, wrap("Recomputed after: the share of hit requests 500-749 that the rule recomputed; red = the arm that recomputed more. Outside that phase the gate arm "
+                              "is ahead in 12 of 12 Llama-3.1 phase-sessions and 9 of 12 Qwen3 ones. Tool: tools/old_writer_review.py.", 10, 1200),
+         size=10, lh=13, right=1240, fill=MUTED)
+    footer(s, 694, "The Qwen3 tie is decision 1 sticking in recompute after the writer, in whichever arm -- the fault T239 fixed -- not the gate.", 15)
+    write(s, out)
+
+
 # ---------------------------------------------------------------------------------------------- slide decision_2_P.5: why sessions differ
 # 11-09 (the user): "dive deep why the session results are different (even flip)? maybe create a slide explaining this"
 SESS_NAMES = {"n": "Always-recompute", "a": "Always-load", "e": "The estimate", "z": "Decision 1", "p": "+ plain preload", "g": "+ decision 2 (gate)",
@@ -1984,7 +2064,7 @@ def fig_decision_2_H(out):
 
 FIGURES = (("00_feedback_1102", fig_00), ("01_the_questions", fig_01), ("02_the_models", fig_02), ("14_ttft_vs_lmcache", fig_14), ("14_1_what_the_rule_did", fig_14_1), ("17_the_preload_on_llama3", fig_17),
            ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1), ("30_directions_and_plan", fig_30), ("30_1_done", fig_30_1), ("30_2_planned", fig_30_2), ("decision_1_G", fig_decision_1_G), ("decision_2_P", fig_decision_2_P), ("decision_2_H", fig_decision_2_H),
-           ("decision_2_L31", fig_decision_2_L31), ("decision_2_Q14", fig_decision_2_Q14), ("decision_2_Q3", fig_decision_2_Q3), ("decision_2_P_2_models", fig_decision_2_models), ("decision_2_P_3_every_arm", fig_decision_2_every_arm), ("decision_2_P_4_the_drive_under_the_writer", fig_decision_2_writer), ("decision_2_P_5_why_sessions_differ", fig_decision_2_sessions), ("decision_2_P_6_the_plan", fig_decision_2_plan), ("decision_2_P_7_how_d1_d2_change", fig_decision_2_changes), ("decision_2_P_8_the_fixed_writer_pilot", fig_decision_2_pilot), ("decision_2_P_9_decision_1_at_the_current_rate", fig_decision_2_rate_now), ("decision_2_P_10_plain_preload_vs_the_rule", fig_decision_2_preload_rule), ("decision_2_E2_L31", fig_decision_2_E2_L31), ("decision_2_H31", fig_decision_2_H31),
+           ("decision_2_L31", fig_decision_2_L31), ("decision_2_Q14", fig_decision_2_Q14), ("decision_2_Q3", fig_decision_2_Q3), ("decision_2_P_2_models", fig_decision_2_models), ("decision_2_P_3_every_arm", fig_decision_2_every_arm), ("decision_2_P_4_the_drive_under_the_writer", fig_decision_2_writer), ("decision_2_P_5_why_sessions_differ", fig_decision_2_sessions), ("decision_2_P_6_the_plan", fig_decision_2_plan), ("decision_2_P_7_how_d1_d2_change", fig_decision_2_changes), ("decision_2_P_8_the_fixed_writer_pilot", fig_decision_2_pilot), ("decision_2_P_9_decision_1_at_the_current_rate", fig_decision_2_rate_now), ("decision_2_P_10_plain_preload_vs_the_rule", fig_decision_2_preload_rule), ("decision_2_X1_earlier_sessions_pooled", fig_old_writer_pooled), ("decision_2_X2_why_qwen3_ties", fig_qwen3_tie), ("decision_2_E2_L31", fig_decision_2_E2_L31), ("decision_2_H31", fig_decision_2_H31),
            ("16_1_what_the_rule_did_on_the_shared_drive", fig_16_1), ("16_all_three_baselines_on_the_shared_drive", fig_16_2), ("16_4_gemma_on_the_shared_drive", fig_16_2_G3),   # 11-07: 16_2 is slide 16 (the user); the 11-02 table (fig_16) retired from the deck
            ("17_1_where_the_time_goes_as_the_wait_grows", fig_17_1))
 
@@ -2000,7 +2080,7 @@ MAIN_ORDER = ("00_feedback_1102", "01_the_questions", "02_the_models",
               "30_directions_and_plan", "30_1_done", "30_2_planned")
 APPENDIX_ORDER = ("14_ttft_vs_lmcache", "14_1_what_the_rule_did", "16_all_three_baselines_on_the_shared_drive", "16_1_what_the_rule_did_on_the_shared_drive",
                   "16_3_attainment_on_the_shared_drive", "17_the_preload_on_llama3", "17_1_where_the_time_goes_as_the_wait_grows", "17_2_attainment_by_load",
-                  "20_decision_1_and_2_vs_lmcache", "20_1_where_the_time_goes", "decision_1_G", "decision_1_G_1_attainment", "decision_2_P", "decision_2_P_1_attainment", "decision_2_H", "decision_2_H_1_attainment", "decision_2_E2")
+                  "20_decision_1_and_2_vs_lmcache", "20_1_where_the_time_goes", "decision_1_G", "decision_1_G_1_attainment", "decision_2_P", "decision_2_P_1_attainment", "decision_2_H", "decision_2_H_1_attainment", "decision_2_E2", "decision_2_X1_earlier_sessions_pooled", "decision_2_X2_why_qwen3_ties")
 # the papers (40-44) follow the main part; anything registered later and not placed goes to the appendix
 
 
