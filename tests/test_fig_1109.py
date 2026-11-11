@@ -235,6 +235,32 @@ class TheStabilitySlide(unittest.TestCase):
         self.assertIn("OTHER JOB", open(out).read())
 
 
+class TheMondayDraft(unittest.TestCase):
+    """11-11 (the user: "you can prepare the monday slides"): four new slides and a draft order of nine; nothing leaves the deck."""
+    def test_the_draft_order_names_slides_that_exist_and_the_new_ones_render(self):
+        import tempfile
+        names = dict(F.FIGURES)
+        self.assertEqual(len(F.MONDAY_ORDER), 9); self.assertEqual(len(set(F.MONDAY_ORDER)), 9)
+        for n in F.MONDAY_ORDER:
+            self.assertIn(n, names, n)
+        d = tempfile.mkdtemp()
+        for n, needle in (("M2_what_changed", "prices the drive at its current rate"), ("M7_where_each_claim_stands", "One or few sessions"), ("M8_the_plan", "THE QUESTION IT ANSWERS")):
+            self.assertIn(n, F.APPENDIX_ORDER)                                  # in the full deck they sit in the appendix until the user cuts the order
+            out = os.path.join(d, n + ".svg"); names[n](out)
+            self.assertIn(needle, open(out).read(), n)
+        out = os.path.join(d, "m3.svg")
+        if names["M3_goal_2_across_settings"](out) is not False:
+            self.assertIn("VS ALWAYS-RECOMPUTE", open(out).read())
+
+    def test_goal_2s_footer_counts_the_session_comparisons(self):
+        rows = [("a", 10, {"n": (-1.46, 0.26, 10, 10), "a": (-22.2, 2.1, 8, 8), "e": (-17.2, 1.8, 8, 8)}), ("b", 4, {"n": (-3.4, 0.3, 4, 4), "a": None, "e": None})]
+        self.assertEqual(F.goal2_takeaway(rows), "Decision 1 is faster than the baseline in 30 of 30 session-comparisons across 2 settings: goal 2 holds.")
+        rows[1][2]["n"] = (-3.4, 0.3, 3, 4)
+        self.assertIn("29 of 30", F.goal2_takeaway(rows)); self.assertIn("exceptions", F.goal2_takeaway(rows))
+        self.assertEqual(F.goal2_takeaway([]), "No session on this tree.")
+        self.assertEqual(set(F.M_STATUS), {"Solid", "One or few sessions", "Open"}); self.assertEqual(len(F.M_PLAN), 5)
+
+
 class TheEarlierSessionsSlides(unittest.TestCase):
     """11-11 (the user: "yes please"): two appendix slides -- the ten old-writer sessions pooled, and why Qwen3 ties (the sticking)."""
     def test_they_are_in_the_appendix_and_render_when_the_arms_are_on_the_tree(self):
