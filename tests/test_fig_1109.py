@@ -152,6 +152,30 @@ class TheRateNowSlide(unittest.TestCase):
         self.assertIn("LOADING RESUMED AFTER", svg); self.assertIn("Bar A", svg)
 
 
+class ThePreloadRuleSlide(unittest.TestCase):
+    """11-11: decision_2_P.10 carries T240 (the plain preload against the throughput rule); its footer follows the reader's bars."""
+    def test_the_footer_follows_the_reading(self):
+        ses = {k: {"whole": 14.0} for k in "xqrs"}
+        base = {"sessions": [ses, ses], "win": [-1.05, -0.68], "keep": [0.09, -0.10], "bar_1": "CONFIRMS", "bar_2": "CONFIRMS", "verdict": "CONFIRMS"}
+        self.assertIn("3 of 8 arms banked", F.preload_rule_takeaway({"sessions": [{"x": {}, "q": {}, "r": {}}, {}], "bad": []}))
+        self.assertIn("not read", F.preload_rule_takeaway({"sessions": [ses, {}], "bad": ["x"]}))
+        t = F.preload_rule_takeaway(base)
+        self.assertIn("gains 1.05 / 0.68 s", t); self.assertIn("matches it (+0.09 / -0.10 s)", t); self.assertIn("Sessions agree", t); self.assertLessEqual(len(t), 150)
+        self.assertIn("Not every bar", F.preload_rule_takeaway({**base, "verdict": "INCONCLUSIVE"}))
+        self.assertIn("no longer wins", F.preload_rule_takeaway({**base, "bar_1": "REFUTES", "verdict": "REFUTES"}))
+        self.assertIn("stays behind", F.preload_rule_takeaway({**base, "bar_2": "REFUTES", "verdict": "REFUTES"}))
+
+    def test_it_follows_p9_and_renders_once_an_arm_is_banked(self):
+        import tempfile
+        i = F.MAIN_ORDER.index("decision_2_P_9_decision_1_at_the_current_rate")
+        self.assertEqual(F.MAIN_ORDER[i + 1], "decision_2_P_10_plain_preload_vs_the_rule")
+        out = os.path.join(tempfile.mkdtemp(), "p10.svg")
+        if dict(F.FIGURES)["decision_2_P_10_plain_preload_vs_the_rule"](out) is False:
+            self.skipTest("no T240 arm on this tree")
+        svg = open(out).read()
+        self.assertIn("HITS IN MEMORY", svg); self.assertIn("Bar 2", svg)
+
+
 class Slide30IsInRunOrder(unittest.TestCase):
     """11-07 (the user): slide 30 lists the running task first, then the queued ones in the order the chain will run them."""
     def test_the_rows_follow_the_queue(self):

@@ -4962,7 +4962,7 @@
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
       "start": "Wed 11-11 19:30",
       "eta_end": "Thu 11-12 06:00",
-      "order": 7
+      "order": 6
     },
     {
       "priority": "P1",
@@ -4982,7 +4982,7 @@
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
       "start": "Thu 11-12 06:00",
       "eta_end": "Thu 11-12 11:30",
-      "order": 8
+      "order": 7
     },
     {
       "priority": "P2",
@@ -5252,15 +5252,15 @@
       "id": "T240",
       "title": "PR: THE PLAIN PRELOAD AGAINST THE THROUGHPUT RULE ON LLAMA-3.1-8B, BOTH ON DECISION 1 AT THE CURRENT RATE -- four arms (x q r s) on T239's setting and writer",
       "why": "The user, 11-10: \"build them now and run them after t239 if it makes sense\". T238's logs: the plain preload led both sessions (14.09 / 14.17 s); the gated versions preloaded 49-78 GB against 145 GB -- refused by their gates and by stricter settings (1 GB pinned against 2 GB).",
-      "notes": "REGISTERED 11-10 (docs/notes/t240_preload_vs_rule_2026-11-10.md); no serving-path change (T239's code, two new env combinations: q = x + arm p's preload env; s = r with RLKV_PREFETCH_PIN_FRAC 0.25 -> 0.5); T239's runner otherwise verbatim; sessions z8 forward, l8 reverse; the launcher runs it only if T239's verdict is not REFUTES (else it creates logs/T240_HOLD and waits for the user; logs/T240_GO overrides); read with tools/t240_analysis.py lm_z8 lm_l8.",
+      "notes": "DONE 11-11 13:57 (results/notes/t240_result_2026-11-11.md): bar 1 CONFIRMS (q - x -1.05 / -0.68 s), bar 2 CONFIRMS (s - q +0.09 / -0.10 s), bar 3 CONFIRMS (gaps 0.01-0.19 s). REGISTERED 11-10 (docs/notes/t240_preload_vs_rule_2026-11-10.md); no serving-path change (T239's code, two new env combinations: q = x + arm p's preload env; s = r with RLKV_PREFETCH_PIN_FRAC 0.25 -> 0.5); T239's runner otherwise verbatim; sessions z8 forward, l8 reverse; the launcher runs it only if T239's verdict is not REFUTES (else it creates logs/T240_HOLD and waits for the user; logs/T240_GO overrides); read with tools/t240_analysis.py lm_z8 lm_l8.",
       "passes_if": "1: q - x <= -0.30 s in both sessions; 2: s - q <= +0.30 s in both; 3: each arm's session gap <= 0.30 s",
       "fails_if": "q no better than x in both sessions, or s more than 0.30 s behind q in both",
       "runner": "scripts/gated_t240_launch.sh (after T239, only if its verdict is not REFUTES; gate; z8; l8) -> scripts/t240_preload_vs_rule_llama31.sh llama31 z8|l8; read: tools/t240_analysis.py lm_z8 lm_l8",
       "machine_hours": "7.0",
       "work_hours": "2.5",
-      "status": "running: gate 07:12 (T239 INCONCLUSIVE); z8 then l8",
-      "start": "Wed 11-11 07:30",
-      "eta_end": "Wed 11-11 14:30",
+      "status": "done 11-11 13:57: CONFIRMS (q -1.05/-0.68; s keeps up)",
+      "start": "Wed 11-11 07:36",
+      "eta_end": "Wed 11-11 13:57",
       "order": 5
     },
     {
@@ -5278,10 +5278,10 @@
       "runner": "scripts/gated_t241_launch.sh (after T240; logs/T241_HOLD until the user's word; gate; i5) -> scripts/t241_heavy_writer_llama31.sh llama31 i5; read: tools/t241_analysis.py lm_i5",
       "machine_hours": "4.5",
       "work_hours": "3.0",
-      "status": "built: held (logs/T241_HOLD) for the user's launch word",
-      "start": "Wed 11-11 15:00",
+      "status": "running: go 11-11 13:35 (the user); gate 13:58; i5",
+      "start": "Wed 11-11 14:30",
       "eta_end": "Wed 11-11 19:30",
-      "order": 6
+      "order": 5
     },
     {
       "priority": "P1",
@@ -5421,7 +5421,7 @@
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
       "start": "Thu 11-12 11:30",
       "eta_end": "TBD",
-      "order": 9
+      "order": 8
     },
     {
       "priority": "P1",

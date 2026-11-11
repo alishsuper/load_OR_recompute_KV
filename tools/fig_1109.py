@@ -891,7 +891,7 @@ PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it fee
     ("Q14*", "T236", "Qwen3-14B, session 2", "P2's design on Qwen3-14B again (q6): is 'best of all by 0.27 s' repeatable?", "decision_2_Q14", ""),
     ("FW", "T238", "Fixed-writer pilot", "E2L's 6 arms, the other job's writes made equal: do two sessions agree within 0.3 s?", "decision_2_P_8", ""),
     ("RN", "T239", "Decision 1, current rate", "Decision 1 at the drive's current rate: does it stop recomputing after the writer?", "decision_2_P_9", ""),
-    ("PR", "T240", "Preload vs the rule", "On the fixed decision 1: does the plain preload win, and does the rule keep up with it?", "new slide", ""),
+    ("PR", "T240", "Preload vs the rule", "On the fixed decision 1: does the plain preload win, and does the rule keep up with it?", "decision_2_P_10", ""),
     ("HW", "T241", "Heavy-writer pilot", "A harsh but fair writer: does the plain preload lose, and does the drive gate not?", "new slide", ""),
     ("H31", "T237", "Llama-3.1-8B at 32", "P2's nine arms at up to 32, 8 GB tier: longer waits to hide a load in; E2 against E", "decision_2_H31", ""),
     ("E2L", "T235", "E2 on Llama-3.1", "L31 again, E2 as the sixth arm: replicate E's lead on his model and test E2", "decision_2_E2_L31",
@@ -1596,6 +1596,75 @@ def fig_decision_2_rate_now(out):
     write(s, out)
 
 
+# ---------------------------------------------------------------------------------------------- slide decision_2_P.10: plain preload vs the rule (PR, T240)
+PR_NAMES = {"x": "Decision 1, current rate", "q": "+ plain preload", "r": "+ throughput rule, 1 GB", "s": "+ throughput rule, 2 GB"}
+
+
+def preload_rule_takeaway(r):
+    """The slide's footer from the reader's result (tools/t240_analysis.py reading())."""
+    n = sum(len(x) for x in r["sessions"])
+    if "verdict" not in r:
+        if r.get("bad"):
+            return "An arm did not run as registered -- the test is not read until it is re-run."
+        return f"Running: {n} of 8 arms banked. The bars and the verdict need both sessions."
+    w, k = r["win"], r["keep"]
+    if r["bar_1"] == "REFUTES":
+        return f"On the fixed decision 1 the plain preload no longer wins ({w[0]:+.2f} / {w[1]:+.2f} s against decision 1 alone)."
+    if r["bar_2"] == "REFUTES":
+        return f"Even with the same pinned memory the rule stays behind the plain preload ({k[0]:+.2f} / {k[1]:+.2f} s)."
+    lead = f"Preloading gains {-w[0]:.2f} / {-w[1]:.2f} s over decision 1 alone; with the same memory the rule matches it ({k[0]:+.2f} / {k[1]:+.2f} s)."
+    return lead + (" Sessions agree." if r["verdict"] == "CONFIRMS" else " Not every bar is met yet.")
+
+
+def fig_decision_2_preload_rule(out):
+    import t240_analysis as TB
+    r = TB.reading(["lm_z8", "lm_l8"])
+    if not any(r["sessions"]):
+        return False
+    s = Svg("Slide decision_2_P.10: the plain preload against the throughput rule on Llama-3.1-8B, both on decision 1 at the current rate -- "
+            "four arms, two sessions, the paced writer; per arm the mean TTFT of each session, the gap between the sessions, the gigabytes "
+            "preloaded and the hits fully in memory at admission")
+    qline(s, "Q2", "the plan, step 2")
+    head(s, "On the fixed decision 1: does the plain preload win, and does the rule keep up?",
+         "Llama-3.1-8B, the pilot's setting and paced writer. The rule runs with 1 GB and with the plain preload's 2 GB of pinned memory.")
+    cols = ((40, 330, "ARM", ""), (334, 480, "SESSION 1", "mean TTFT, s"), (484, 630, "SESSION 2", "mean TTFT, s"), (634, 780, "GAP", "s, bar 0.30"),
+            (784, 1010, "PRELOADED", "GB, session 1 / 2"), (1014, 1240, "HITS IN MEMORY", "at admission, session 1 / 2"))
+    y0, row_h = 176, 56
+    two_row_header(s, cols, y0 + 3 * row_h + 26)
+    a, b = (r["sessions"] + [{}, {}])[:2]
+    gaps = r.get("gaps", {})
+    best = [min((k for k in ses), key=lambda k: ses[k]["whole"]) if ses else None for ses in (a, b)]
+    for i, k in enumerate(TB.KINDS):
+        y = y0 + i * row_h
+        fit(s, 40, y, PR_NAMES[k], 14, right=330, fill=INK, weight="bold")
+        for (x, right, ses), bk in zip(((334, 480, a), (484, 630, b)), best):
+            fit(s, x, y, f"{ses[k]['whole']:.2f}" if k in ses else "--", 16, right=right, fill=INK if k in ses else MUTED, weight="bold" if k == bk else None)
+        g = gaps.get(k)
+        fit(s, 634, y, "--" if g is None else f"{g:.2f}", 16, right=780, fill=MUTED if g is None else (GREEN if g <= TB.GAP_BAR else RED), weight="bold")
+        for x, right, key, sc in ((784, 1010, "pf_promote_bytes", 1e9), (1014, 1240, "pf_admit_cpu_only", 1)):
+            v = [(ses[k]["counters"].get(key) or 0) / sc for ses in (a, b) if k in ses]
+            fit(s, x, y, " / ".join(f"{z:.0f}" for z in v) if v and k != "x" else "--", 16, right=right, fill=INK if k != "x" else MUTED)
+        s.line(40, y + 28, 1240, y + 28, GRID, 0.6)
+    yb = y0 + 4 * row_h + 10
+    if "verdict" in r:
+        l2 = (f"Bar 1 -- the plain preload against decision 1 alone, per request: {r['win'][0]:+.2f} / {r['win'][1]:+.2f} s (at most {TB.WIN_BAR:+.2f}): {r['bar_1']}.   "
+              f"Bar 2 -- the rule with 2 GB against the plain preload: {r['keep'][0]:+.2f} / {r['keep'][1]:+.2f} s (at most {TB.KEEP_BAR:+.2f}): {r['bar_2']}.   "
+              f"Bar 3 -- each arm's gap at most {TB.GAP_BAR:.2f} s: {r['bar_3']}.   Verdict: {r['verdict']}.   The second GB alone: {r['mem'][0]:+.2f} / {r['mem'][1]:+.2f} s.")
+    else:
+        l2 = (f"Bar 1: the plain preload at least {-TB.WIN_BAR:.2f} s ahead of decision 1 alone in both sessions. Bar 2: the rule with 2 GB at most {TB.KEEP_BAR:.2f} s "
+              f"behind the plain preload. Bar 3: each arm's gap at most {TB.GAP_BAR:.2f} s. All registered before the run.")
+    para(s, 40, yb, wrap(l2, 12, 1200), size=12, lh=15, right=1240, fill=INK)
+    para(s, 40, yb + 52, wrap("From the logs: TTFT here is about 90 % waiting for admission, so an arm gains by having more hits in memory when a request is admitted. "
+                              "The paced writer leaves the drive usable, so refusing a preload under it costs time: the rule is behind the plain preload in the "
+                              "second writer phase and ahead right after the first. This setting cannot show the rule ahead of the plain preload.", 11, 1200),
+         size=11, lh=14, right=1240, fill=INK)
+    para(s, 40, yb + 106, wrap("Mean TTFT over the arm's 1,000 requests; gap = the difference between the two sessions; bold = the session's leading arm. "
+                               "Preloaded: bytes the preloads moved from the SSD to the CPU tier. In memory at admission: hit requests whose whole hit was in the "
+                               "CPU tier when the request was admitted.", 10, 1200), size=10, lh=13, right=1240, fill=MUTED)
+    footer(s, 694, preload_rule_takeaway(r), 15)
+    write(s, out)
+
+
 # ---------------------------------------------------------------------------------------------- slide decision_2_P.5: why sessions differ
 # 11-09 (the user): "dive deep why the session results are different (even flip)? maybe create a slide explaining this"
 SESS_NAMES = {"n": "Always-recompute", "a": "Always-load", "e": "The estimate", "z": "Decision 1", "p": "+ plain preload", "g": "+ decision 2 (gate)",
@@ -1915,7 +1984,7 @@ def fig_decision_2_H(out):
 
 FIGURES = (("00_feedback_1102", fig_00), ("01_the_questions", fig_01), ("02_the_models", fig_02), ("14_ttft_vs_lmcache", fig_14), ("14_1_what_the_rule_did", fig_14_1), ("17_the_preload_on_llama3", fig_17),
            ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1), ("30_directions_and_plan", fig_30), ("30_1_done", fig_30_1), ("30_2_planned", fig_30_2), ("decision_1_G", fig_decision_1_G), ("decision_2_P", fig_decision_2_P), ("decision_2_H", fig_decision_2_H),
-           ("decision_2_L31", fig_decision_2_L31), ("decision_2_Q14", fig_decision_2_Q14), ("decision_2_Q3", fig_decision_2_Q3), ("decision_2_P_2_models", fig_decision_2_models), ("decision_2_P_3_every_arm", fig_decision_2_every_arm), ("decision_2_P_4_the_drive_under_the_writer", fig_decision_2_writer), ("decision_2_P_5_why_sessions_differ", fig_decision_2_sessions), ("decision_2_P_6_the_plan", fig_decision_2_plan), ("decision_2_P_7_how_d1_d2_change", fig_decision_2_changes), ("decision_2_P_8_the_fixed_writer_pilot", fig_decision_2_pilot), ("decision_2_P_9_decision_1_at_the_current_rate", fig_decision_2_rate_now), ("decision_2_E2_L31", fig_decision_2_E2_L31), ("decision_2_H31", fig_decision_2_H31),
+           ("decision_2_L31", fig_decision_2_L31), ("decision_2_Q14", fig_decision_2_Q14), ("decision_2_Q3", fig_decision_2_Q3), ("decision_2_P_2_models", fig_decision_2_models), ("decision_2_P_3_every_arm", fig_decision_2_every_arm), ("decision_2_P_4_the_drive_under_the_writer", fig_decision_2_writer), ("decision_2_P_5_why_sessions_differ", fig_decision_2_sessions), ("decision_2_P_6_the_plan", fig_decision_2_plan), ("decision_2_P_7_how_d1_d2_change", fig_decision_2_changes), ("decision_2_P_8_the_fixed_writer_pilot", fig_decision_2_pilot), ("decision_2_P_9_decision_1_at_the_current_rate", fig_decision_2_rate_now), ("decision_2_P_10_plain_preload_vs_the_rule", fig_decision_2_preload_rule), ("decision_2_E2_L31", fig_decision_2_E2_L31), ("decision_2_H31", fig_decision_2_H31),
            ("16_1_what_the_rule_did_on_the_shared_drive", fig_16_1), ("16_all_three_baselines_on_the_shared_drive", fig_16_2), ("16_4_gemma_on_the_shared_drive", fig_16_2_G3),   # 11-07: 16_2 is slide 16 (the user); the 11-02 table (fig_16) retired from the deck
            ("17_1_where_the_time_goes_as_the_wait_grows", fig_17_1))
 
@@ -1927,7 +1996,7 @@ FIGURES = FIGURES + ((("decision_2_E2", fig_decision_2_E2),) if "decision_2_E2" 
 
 # ---------------------------------------------------------------------------------------------- the deck's order (11-08, the user): main, a divider, the appendix
 MAIN_ORDER = ("00_feedback_1102", "01_the_questions", "02_the_models",
-              "decision_2_L31", "decision_2_L31_1_attainment", "decision_2_E2_L31", "decision_2_E2_L31_1_attainment", "decision_2_H31", "decision_2_H31_1_attainment", "decision_2_Q14", "decision_2_Q14_1_attainment", "decision_2_Q3", "decision_2_Q3_1_attainment", "16_4_gemma_on_the_shared_drive", "decision_2_P_2_models", "decision_2_P_3_every_arm", "decision_2_P_4_the_drive_under_the_writer", "decision_2_P_5_why_sessions_differ", "decision_2_P_6_the_plan", "decision_2_P_7_how_d1_d2_change", "decision_2_P_8_the_fixed_writer_pilot", "decision_2_P_9_decision_1_at_the_current_rate",
+              "decision_2_L31", "decision_2_L31_1_attainment", "decision_2_E2_L31", "decision_2_E2_L31_1_attainment", "decision_2_H31", "decision_2_H31_1_attainment", "decision_2_Q14", "decision_2_Q14_1_attainment", "decision_2_Q3", "decision_2_Q3_1_attainment", "16_4_gemma_on_the_shared_drive", "decision_2_P_2_models", "decision_2_P_3_every_arm", "decision_2_P_4_the_drive_under_the_writer", "decision_2_P_5_why_sessions_differ", "decision_2_P_6_the_plan", "decision_2_P_7_how_d1_d2_change", "decision_2_P_8_the_fixed_writer_pilot", "decision_2_P_9_decision_1_at_the_current_rate", "decision_2_P_10_plain_preload_vs_the_rule",
               "30_directions_and_plan", "30_1_done", "30_2_planned")
 APPENDIX_ORDER = ("14_ttft_vs_lmcache", "14_1_what_the_rule_did", "16_all_three_baselines_on_the_shared_drive", "16_1_what_the_rule_did_on_the_shared_drive",
                   "16_3_attainment_on_the_shared_drive", "17_the_preload_on_llama3", "17_1_where_the_time_goes_as_the_wait_grows", "17_2_attainment_by_load",
