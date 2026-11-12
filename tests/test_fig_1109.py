@@ -267,7 +267,7 @@ class TheMondayDraft(unittest.TestCase):
     def test_the_draft_order_names_slides_that_exist_and_the_new_ones_render(self):
         import tempfile
         names = dict(F.FIGURES)
-        self.assertEqual(len(F.MONDAY_ORDER), 9); self.assertEqual(len(set(F.MONDAY_ORDER)), 9)
+        self.assertEqual(len(F.MONDAY_ORDER), 10); self.assertEqual(len(set(F.MONDAY_ORDER)), 10)       # 11-12: + T244's slide, after T241's
         for n in F.MONDAY_ORDER:
             self.assertIn(n, names, n)
         d = tempfile.mkdtemp()

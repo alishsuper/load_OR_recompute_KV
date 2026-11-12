@@ -2088,7 +2088,8 @@ def fig_m_plan(out):
 
 # the Monday draft's main order (the user cuts it; every other slide of the deck follows as the appendix)
 MONDAY_ORDER = ("01_the_questions", "M2_what_changed", "M3_goal_2_across_settings", "decision_2_P_9_decision_1_at_the_current_rate",
-                "decision_2_P_10_plain_preload_vs_the_rule", "decision_2_P_11_heavy_writer_fixed_work", "decision_2_X1_earlier_sessions_pooled",
+                "decision_2_P_10_plain_preload_vs_the_rule", "decision_2_P_11_heavy_writer_fixed_work", "decision_2_P_12_heavy_writer_qwen3",
+                "decision_2_X1_earlier_sessions_pooled",
                 "M7_where_each_claim_stands", "M8_the_plan")
 
 
