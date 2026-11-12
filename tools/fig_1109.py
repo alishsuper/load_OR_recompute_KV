@@ -890,6 +890,7 @@ PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it fee
     ("RN", "T239", "Decision 1, current rate", "Decision 1 at the drive's current rate: does it stop recomputing after the writer?", "decision_2_P_9", ""),
     ("PR", "T240", "Preload vs the rule", "On the fixed decision 1: does the plain preload win, and does the rule keep up with it?", "decision_2_P_10", ""),
     ("HW", "T241", "Heavy-writer pilot", "A harsh but fair writer: does the plain preload lose, and does the drive gate not?", "new slide", ""),
+    ("HQ", "T244", "Heavy writer, Qwen3-8B", "T241's five arms and writer on the second model: does the full system's lead carry over?", "new slide", ""),
     ("ST", "T243", "Stability tests", "One change at a time on one arm: what makes two sessions differ?", "new slide", ""),
     ("CW", "T242", "Clock writer", "The writer busy by the clock: is the plain preload still punished, does a gate remove it?", "new slide", ""),
     ("H31", "T237", "Llama-3.1-8B at 32", "P2's nine arms at up to 32, 8 GB tier: longer waits to hide a load in; E2 against E", "decision_2_H31", ""),
@@ -913,8 +914,8 @@ PRIORITY_30 = (   # (letter, queue id or None, name, what it tests, slide it fee
 )
 TASK_LETTER = {tid: letter for letter, tid, *_ in PRIORITY_30 if tid}      # 11-08 (the user): a task is named by its letter on every slide, never by its T-number
 MODELS_30 = {"P": "Llama-3-8B", "B": "Llama-3-8B, Qwen2.5-7B", "P'": "Llama-3-8B", "H": "Llama-3-8B", "L": "Llama-2-7B", "L'": "Llama-2-7B", "H*": "Llama-3-8B", "P2": "Llama-3-8B",
-             "Q": "Qwen2.5-7B", "Q3": "Qwen3-8B", "L31": "Llama-3.1-8B", "Q14": "Qwen3-14B", "Q14*": "Qwen3-14B", "H31": "Llama-3.1-8B", "FW": "Llama-3.1-8B", "RN": "Llama-3.1-8B", "PR": "Llama-3.1-8B", "HW": "Llama-3.1-8B", "CW": "Llama-3.1-8B", "ST": "Llama-3.1-8B", "E2": "Llama-3-8B", "E2L": "Llama-3.1-8B", "C'": "Llama-3-8B", "S": "all", "G3": "Gemma-3-4B", "SG": "Llama-3-8B", "R": "Llama-3-8B", "P'*": "Llama-3-8B", "D'": "Llama-3-8B", "E": "Llama-3-8B, Qwen2.5-7B", "A": "Llama-3-8B", "D": "Llama-3-8B, Qwen2.5-7B, Llama-2-7B", "F": "Llama-3-8B", "G": "Llama-3-8B, Qwen2.5-7B, Llama-2-7B", "C": "Llama-3-8B"}
-GOAL_30 = {"P": 1, "B": 2, "P'": 1, "H": 1, "P2": 1, "H*": 1, "Q": 1, "Q3": 1, "L31": 1, "Q14": 1, "Q14*": 1, "H31": 1, "FW": 0, "RN": 0, "PR": 1, "HW": 1, "CW": 1, "ST": 0, "E2": 1, "E2L": 1, "C'": 2, "S": 0, "G3": 2, "SG": 2, "R": 2, "P'*": 1, "L": 2, "L'": 2, "M": 1, "D'": 1, "E": 1, "A": 2, "D": 1, "F": 1, "G": 2, "C": 2}
+             "Q": "Qwen2.5-7B", "Q3": "Qwen3-8B", "L31": "Llama-3.1-8B", "Q14": "Qwen3-14B", "Q14*": "Qwen3-14B", "H31": "Llama-3.1-8B", "FW": "Llama-3.1-8B", "RN": "Llama-3.1-8B", "PR": "Llama-3.1-8B", "HW": "Llama-3.1-8B", "HQ": "Qwen3-8B", "CW": "Llama-3.1-8B", "ST": "Llama-3.1-8B", "E2": "Llama-3-8B", "E2L": "Llama-3.1-8B", "C'": "Llama-3-8B", "S": "all", "G3": "Gemma-3-4B", "SG": "Llama-3-8B", "R": "Llama-3-8B", "P'*": "Llama-3-8B", "D'": "Llama-3-8B", "E": "Llama-3-8B, Qwen2.5-7B", "A": "Llama-3-8B", "D": "Llama-3-8B, Qwen2.5-7B, Llama-2-7B", "F": "Llama-3-8B", "G": "Llama-3-8B, Qwen2.5-7B, Llama-2-7B", "C": "Llama-3-8B"}
+GOAL_30 = {"P": 1, "B": 2, "P'": 1, "H": 1, "P2": 1, "H*": 1, "Q": 1, "Q3": 1, "L31": 1, "Q14": 1, "Q14*": 1, "H31": 1, "FW": 0, "RN": 0, "PR": 1, "HW": 1, "HQ": 1, "CW": 1, "ST": 0, "E2": 1, "E2L": 1, "C'": 2, "S": 0, "G3": 2, "SG": 2, "R": 2, "P'*": 1, "L": 2, "L'": 2, "M": 1, "D'": 1, "E": 1, "A": 2, "D": 1, "F": 1, "G": 2, "C": 2}
 
 
 def _queue_status():
@@ -1745,9 +1746,17 @@ def fig_decision_2_heavy_writer(out):
                 f"against {' / '.join(str(t) for t in q_['writer']['secs'])} s beside the plain preload, so the drive was busy for less time.")
     sp_ = sorted(q_["speeds"]) if q_ and q_["speeds"] else []
     med = f"the plain preload's reads in the writer phases ran at a median of {sp_[len(sp_) // 2]:.0f} MB/s; the bar was under {TH.P1_MBPS:.0f}" if sp_ else "the preload's reads were not measured"
-    para(s, 40, yc + 40, wrap(f"Session 1 as a pilot of the setting: {'; '.join(TH.outcome(P))} ({med})."
-                              + mech + " While the other job writes, the full system is not faster per request than the plain preload; it gains by reading less.", 11, 1200),
-         size=11, lh=14, right=1240, fill=INK)
+    text = (f"Session 1 as a pilot of the setting: {'; '.join(TH.outcome(P))} ({med})."
+            + mech + " While the other job writes, the full system is not faster per request than the plain preload; it gains by reading less.")
+    if len(r["sessions_read"]) == len(HW_SESSIONS):                         # 11-12: the three-session dive replaces the pilot's paragraph
+        def state(k, busy):
+            v = [(lambda x: sum(x) / len(x))([tt for i, tt in ss[p][k]["by"].items() if ss[p][k]["under"](i) == busy]) for p in HW_SESSIONS]
+            return f"{min(v):.1f}-{max(v):.1f} s"
+        secs = lambda k: (lambda v: f"{min(v)}-{max(v)} s")([sum(ss[p][k]["writer"]["secs"]) for p in HW_SESSIONS])  # noqa: E731
+        text = (f"Why: while the other job is not writing, the full system reads {state('j', False)} against decision 1's {state('x', False)}; while it writes "
+                f"they tie ({state('j', True)} against {state('x', True)}). The plain preload is as fast on the quiet drive ({state('q', False)}) but keeps "
+                f"the drive busy longer: the other job's two writes took {secs('q')} beside it, {secs('j')} beside the full system and {secs('x')} beside decision 1.")
+    para(s, 40, yc + 40, wrap(text, 11, 1200), size=11, lh=14, right=1240, fill=INK)
     para(s, 40, yc + 104, wrap("Differences are per request joined by id, +- the standard error from 25-request blocks; pooled = the sessions' mean, each one weight. "
                                "Bold = the session's fastest arm. Spread = the largest minus the smallest session mean. Engine time = TTFT minus the wait for admission "
                                "(hit requests); the queue turns one engine-second into 4-8 s of TTFT. Session 1's full-system arm ran three hours after the others.", 10, 1200), size=10, lh=13, right=1240, fill=MUTED)
@@ -1975,16 +1984,18 @@ M_STATUS = {
         ("The fix un-sticks decision 1 after a writer", "loading resumes after 2-14 decisions, was 21-115; four sessions"),
         ("Preloading while a request waits beats decision 1 alone on a free or lightly busy drive", "-1.05 / -0.68 s, two sessions that agree within 0.2 s"),
         ("Sessions agree once the writer is the same for every arm", "gaps 0.01-0.19 s, bar 0.30 s"),
+        ("Beside a heavy job with fixed work, the full system is the fastest arm", "three sessions: -0.53 +- 0.23 s against decision 1 alone, -0.99 +- 0.46 s against the plain preload"),
     )),
-    "One or few sessions": (AMBER, (
-        ("Beside a heavy job with fixed work, the full system is the fastest arm", "see the heavy-writer slide: sessions and spread"),
-        ("It wins by reading less, so the other job finishes sooner", "the gate refused 303 preloads; the drive was busy 283 / 395 s against 454 / 456 s"),
+    "One model so far": (AMBER, (
+        ("The full system gains on the quiet drive and ties decision 1 while the other job writes", "quiet 11.9-12.5 s against 13.2-13.7 s; writing 19.4-20.8 s against 20.1-20.2 s"),
+        ("The plain preload loses by making the other job's work last longer", "the drive was busy 910-925 s beside it, 673-692 s beside the full system"),
         ("A preload pays 96 % of the time on a free drive, 65-88 % beside a writer, 18-42 % on Llama-2", "ten arms' logs; not yet a run of its own"),
     )),
     "Open": (RED, (
         ("Does a gate beat the plain preload per second of a busy drive?", "the clock-writer run is built, not run"),
         ("One rule that is never behind either fixed policy on any model", "needs Llama-2 with the throughput rule"),
-        ("Why one arm differs between sessions under a heavy writer", "GPU 0's clock, the drive's state: tests on 11-12"),
+        ("Does the heavy-writer result carry to Qwen3-8B?", "the same five arms, three sessions: registered, not run"),
+        ("Why the plain preload differs between sessions", "its spread is 1.54 s; the other four arms 0.05-0.31 s"),
         ("The estimate baseline in the fair settings", "in the final re-run's arm list"),
     )),
 }
@@ -2004,16 +2015,16 @@ def fig_m_status(out):
             para(s, x + 16, y + 15 * len(cl) + 2, el, size=10, lh=13, right=x + w - 10, fill=MUTED)
             y += 15 * len(cl) + 13 * len(el) + 16
         x += w + 12
-    footer(s, 694, "Goal 2 is solid. Goal 1 holds against decision 1 alone; against the plain preload it depends on how busy the drive is.", 15)
+    footer(s, 694, "Goal 2 is solid. Goal 1 holds in three sessions on Llama-3.1-8B beside a heavy job; the second model is next.", 15)
     write(s, out)
 
 
 M_PLAN = (  # (step, the question it answers, cost, chance / what follows)
-    ("1  Stability tests", "What makes one arm differ between sessions under a heavy writer: GPU 0's clock, the drive's carried-over state?", "1 arm a change, 50 min each", "running 11-12"),
+    ("1  Qwen3-8B beside the heavy job", "Does the full system's lead on Llama-3.1-8B carry to the second model, with the same five arms and writer?", "5 arms x 3 sessions, 14 h", "built and registered; about even"),
     ("2  Clock-writer run", "Per second of a busy drive, is the plain preload still punished once decision 1 is fixed -- does a gate remove it?", "6 arms x 2 sessions, 10.5 h", "built; about 30 % that a gate has something to remove"),
     ("3  Llama-2 with the throughput rule", "One rule that preloads on Llama-3.1 and refuses on Llama-2: never behind either fixed policy.", "1 night, no new code", "the logs say the rule would refuse 83-96 % of Llama-2's preloads"),
     ("4  Qwen3-14B beside a heavy job", "The model where most preloads fail to pay (35 %): the largest room for a gate.", "2 nights", "only if step 2 shows room"),
-    ("5  The final re-run", "Both goals on Llama-3.1-8B and Qwen3-8B, all three baselines, three sessions, bars from the measured noise.", "about 3 nights", "after steps 1-3"),
+    ("5  The final re-run", "Both goals on Llama-3.1-8B and Qwen3-8B, all three baselines, three sessions, bars from the measured noise.", "about 3 nights", "after steps 1-3; adds the estimate arm"),
 )
 
 
@@ -2030,7 +2041,7 @@ def fig_m_plan(out):
         para(s, 804, y, wrap(cost, 12, 180), size=12, lh=15, right=990, fill=INK)
         para(s, 994, y, wrap(chance, 12, 240), size=12, lh=15, right=1240, fill=INK)
         s.line(40, y + row_h - 28, 1240, y + row_h - 28, GRID, 0.6)
-    footer(s, 694, "Order: make sessions agree, test the busy drive fairly, add the second model family, then the final re-run.", 15)
+    footer(s, 694, "Order: the second model, the busy drive tested per second, the model where preloads do not pay, then the final re-run.", 15)
     write(s, out)
 
 
@@ -2486,6 +2497,8 @@ def deck_order(deck):
     placed = set(MAIN_ORDER) | set(papers) | set(APPENDIX_ORDER) | {"A0_appendix"}
     rest = [n for n in names if n not in placed]
     order = list(MAIN_ORDER) + papers + ["A0_appendix"] + list(APPENDIX_ORDER) + rest
+    # 11-12 (the user: "can you change their order?"): the Monday talk's slides lead; every other slide follows the divider
+    order = list(MONDAY_ORDER) + ["A0_appendix"] + [n for n in order if n not in MONDAY_ORDER and n != "A0_appendix"]
     paths = [os.path.join(deck, "svg", n + ".svg") for n in order]
     return [p for p in paths if os.path.exists(p)]
 

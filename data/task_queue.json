@@ -4960,8 +4960,8 @@
       "machine_hours": "10.5",
       "work_hours": "2.0",
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
-      "start": "Fri 11-13 07:30",
-      "eta_end": "Fri 11-13 18:00",
+      "start": "Fri 11-13 19:30",
+      "eta_end": "Sat 11-14 06:00",
       "order": 8
     },
     {
@@ -4980,8 +4980,8 @@
       "machine_hours": "5.5",
       "work_hours": "1.5",
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
-      "start": "Fri 11-13 18:00",
-      "eta_end": "Fri 11-13 23:30",
+      "start": "Sat 11-14 06:00",
+      "eta_end": "Sat 11-14 11:30",
       "order": 9
     },
     {
@@ -5272,15 +5272,35 @@
       "id": "T241",
       "title": "HW: THE HEAVY, DECOUPLED WRITER ON LLAMA-3.1-8B, A PILOT OF THE SETTING -- five arms (n a x q j), one session; the other job not paced, 430 GB a start at fixed marks: does this setting have room for the two goals?",
       "why": "The user, 11-11: \"ok, let's go with option A\" (and: \"let's be 100% careful about work we do (not just try and fail)\"). The dive of 11-11: under the paced writer a preload still reads at 180-650 MB/s and a gate has at most 0.3 s to gain over the plain preload; under the old unpaced writer it read at 36-48 MB/s and both goals' comparisons had one sign in ten sessions, but slower arms got more writes. Unpaced AND decoupled was never run.",
-      "notes": "RUNNING AGAIN 11-11 22:20: two more sessions g5 (reverse), h5 (forward), the addendum in the registration (R1-R4: does j's lead of i5 replicate). DONE 11-11 21:54 (results/notes/t241_result_2026-11-11.md): OUTCOME NO STRESS -- P1 FAILS (median 174 MB/s, bar < 100), the writes unequal in time (430 GB in 252-460 s), P3 / P5 / P6 hold (+6.24 / -0.65 / +1.81 s), P7 / P8 fail (+0.19 / -0.56 s), P9 holds (-0.57 s); arm j ran 21:29-21:54 after another user's GPU jobs stopped it at 18:35 (the user's relaunch, 20:06): the fastest arm, 14.98 s. REGISTERED 11-11 (docs/notes/t241_heavy_writer_2026-11-11.md); no serving-path change (T239's code; the co-tenant driver's fixed mode at rate max / 430 GB; one new env combination: j = T239's j with RLKV_PREFETCH_PIN_FRAC 0.25 -> 0.5); T240's runner otherwise verbatim; ONE session i5 forward; nine predictions P1-P9 written before the run, read by tools/t241_analysis.py lm_i5; the launcher waits for T240's marker and HOLDS ITSELF (it creates logs/T241_HOLD unless logs/T241_GO exists) until the user has seen the registration -- to launch: touch logs/T241_GO; rm logs/T241_HOLD.",
+      "notes": "DONE 11-12 07:03 (results/notes/t241_result_2026-11-11.md): three sessions i5 / g5 / h5, the addendum's outcome REPLICATES -- j first in each (14.98 / 15.29 / 15.17 s), j - x -0.53 +- 0.23 s, j - q -0.99 +- 0.46 s, x - n -2.91 +- 0.36 s, x - a -6.02 +- 1.92 s; spread n 0.05, a 0.24, x 0.30, j 0.31, q 1.54 s. RUNNING AGAIN 11-11 22:20: two more sessions g5 (reverse), h5 (forward), the addendum in the registration (R1-R4: does j's lead of i5 replicate). DONE 11-11 21:54 (results/notes/t241_result_2026-11-11.md): OUTCOME NO STRESS -- P1 FAILS (median 174 MB/s, bar < 100), the writes unequal in time (430 GB in 252-460 s), P3 / P5 / P6 hold (+6.24 / -0.65 / +1.81 s), P7 / P8 fail (+0.19 / -0.56 s), P9 holds (-0.57 s); arm j ran 21:29-21:54 after another user's GPU jobs stopped it at 18:35 (the user's relaunch, 20:06): the fastest arm, 14.98 s. REGISTERED 11-11 (docs/notes/t241_heavy_writer_2026-11-11.md); no serving-path change (T239's code; the co-tenant driver's fixed mode at rate max / 430 GB; one new env combination: j = T239's j with RLKV_PREFETCH_PIN_FRAC 0.25 -> 0.5); T240's runner otherwise verbatim; ONE session i5 forward; nine predictions P1-P9 written before the run, read by tools/t241_analysis.py lm_i5; the launcher waits for T240's marker and HOLDS ITSELF (it creates logs/T241_HOLD unless logs/T241_GO exists) until the user has seen the registration -- to launch: touch logs/T241_GO; rm logs/T241_HOLD.",
       "passes_if": "ROOM: P1 (preloads under 100 MB/s in the writer phases), P2 (equal writes), P6 (q - x >= +1.0 s there) and P8 (j - q <= -1.0 s) hold",
       "fails_if": "NO STRESS (P1), UNEQUAL WRITES (P2) or NO ROOM FOR GOAL 1 (P6 or P8); DECISION 1 FIRST if P4 or P5 fails",
       "runner": "scripts/gated_t241_launch.sh (after T240; logs/T241_HOLD until the user's word; gate; i5) -> scripts/t241_heavy_writer_llama31.sh llama31 i5; read: tools/t241_analysis.py lm_i5",
       "machine_hours": "13.5",
       "work_hours": "3.0",
-      "status": "running: +2 sessions g5 h5 (the user's go 11-11 22:10)",
+      "status": "done 11-12 07:03: REPLICATES (j -0.53 vs x, -0.99 vs q)",
       "start": "Wed 11-11 22:20",
-      "eta_end": "Thu 11-12 07:30",
+      "eta_end": "Thu 11-12 07:03",
+      "order": 5
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T244",
+      "title": "HQ: THE HEAVY WRITER WITH FIXED WORK ON QWEN3-8B -- T241's five arms (n a x q j) and writer, three sessions: does the full system's lead carry to the second model?",
+      "why": "The user, 11-12: \"ok, option 1, and prepare the Qwen3-8B runner\". T241 on Llama-3.1-8B REPLICATES over three sessions (j first in each; j - x -0.53 +- 0.23 s, j - q -0.99 +- 0.46 s). Qwen3-8B (Prof. Du's Floodgate model) never ran decision 1 at the current rate nor this writer; under the old writer its decision 1 stayed in recompute on the quiet drive (16.5 s there against always-load's 13.9 s) and a preload gained 1.0-1.5 s there.",
+      "notes": "REGISTERED 11-12 (docs/notes/t244_heavy_writer_qwen3_2026-11-12.md); no serving-path change; scripts/t244_heavy_writer_qwen3.sh = T241's runner + T229's qwen3 phase (workload hiloc4800, arm letter w); sessions a3 forward, b3 reverse, e3 forward; bars G2 / G1x / G1q from T241's measured noise, mechanism predictions M1-M3, futility after session one; read by tools/t244_analysis.py; the launcher is started by hand and HOLDS ITSELF (logs/T244_HOLD unless logs/T244_GO).",
+      "passes_if": "CARRIES OVER: x ahead of n and a, j ahead of x and of q, in every session and each pooled difference beyond two standard errors",
+      "fails_if": "DECISION 1 DOES NOT CARRY (pooled x - n above zero; futility stop after session one if beyond two standard errors) or DOES NOT CARRY (j behind x in two or more sessions)",
+      "runner": "scripts/gated_t244_launch.sh (by hand; logs/T244_HOLD until the user's word; gate) -> scripts/t244_heavy_writer_qwen3.sh qwen3 a3|b3|e3; read: tools/t244_analysis.py",
+      "machine_hours": "14.0",
+      "work_hours": "2.0",
+      "status": "built: held (logs/T244_HOLD) for the user's word",
+      "start": "Thu 11-12 12:30",
+      "eta_end": "Fri 11-13 02:30",
       "order": 5
     },
     {
@@ -5298,9 +5318,9 @@
       "runner": "scripts/gated_t243_launch.sh (by hand, RLKV_T243_SESSIONS; logs/T243_HOLD until the user's word; gate) -> scripts/t243_stability_llama31.sh",
       "machine_hours": "5.5",
       "work_hours": "3.0",
-      "status": "built: held (logs/T243_HOLD) for the user's word at 08:00",
-      "start": "Thu 11-12 08:00",
-      "eta_end": "Thu 11-12 14:00",
+      "status": "held: skipped 11-12 (spread 0.30 s; the user's option 1)",
+      "start": "Fri 11-13 03:00",
+      "eta_end": "Fri 11-13 08:30",
       "order": 6
     },
     {
@@ -5319,8 +5339,8 @@
       "machine_hours": "10.5",
       "work_hours": "3.0",
       "status": "built: held (logs/T242_HOLD) for the user's launch word",
-      "start": "Thu 11-12 21:00",
-      "eta_end": "Fri 11-13 07:30",
+      "start": "Fri 11-13 09:00",
+      "eta_end": "Fri 11-13 19:30",
       "order": 7
     },
     {
@@ -5459,7 +5479,7 @@
       "machine_hours": "26.0",
       "work_hours": "2.0",
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
-      "start": "Fri 11-13 23:30",
+      "start": "Sat 11-14 11:30",
       "eta_end": "TBD",
       "order": 10
     },

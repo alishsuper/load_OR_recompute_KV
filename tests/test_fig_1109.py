@@ -63,10 +63,11 @@ class TheDeckOrder(unittest.TestCase):
             self.assertIn(n, F.APPENDIX_ORDER)
         import tempfile
         tmp = tempfile.mkdtemp(); os.makedirs(os.path.join(tmp, "svg"))
-        for n in ("02_the_models", "decision_2_P", "A0_appendix", "41_waferllm"):
+        for n in ("02_the_models", "decision_2_P", "A0_appendix", "41_waferllm", "M8_the_plan", "01_the_questions"):
             open(os.path.join(tmp, "svg", n + ".svg"), "w").write("<svg/>")
         got = [os.path.basename(p)[:-4] for p in F.deck_order(tmp)]
-        self.assertEqual(got, ["02_the_models", "41_waferllm", "A0_appendix", "decision_2_P"])   # main, papers, the divider, the appendix; missing slides skipped
+        # 11-12: the Monday talk's slides lead, then the divider, then the earlier main part, the papers and the appendix; missing slides skipped
+        self.assertEqual(got, ["01_the_questions", "M8_the_plan", "A0_appendix", "02_the_models", "41_waferllm", "decision_2_P"])
 
 
 class TheSessionSlidesAreInTheDeck(unittest.TestCase):
@@ -244,7 +245,7 @@ class TheMondayDraft(unittest.TestCase):
         for n in F.MONDAY_ORDER:
             self.assertIn(n, names, n)
         d = tempfile.mkdtemp()
-        for n, needle in (("M2_what_changed", "prices the drive at its current rate"), ("M7_where_each_claim_stands", "One or few sessions"), ("M8_the_plan", "THE QUESTION IT ANSWERS")):
+        for n, needle in (("M2_what_changed", "prices the drive at its current rate"), ("M7_where_each_claim_stands", "One model so far"), ("M8_the_plan", "THE QUESTION IT ANSWERS")):
             self.assertIn(n, F.APPENDIX_ORDER)                                  # in the full deck they sit in the appendix until the user cuts the order
             out = os.path.join(d, n + ".svg"); names[n](out)
             self.assertIn(needle, open(out).read(), n)
@@ -258,7 +259,7 @@ class TheMondayDraft(unittest.TestCase):
         rows[1][2]["n"] = (-3.4, 0.3, 3, 4)
         self.assertIn("29 of 30", F.goal2_takeaway(rows)); self.assertIn("exceptions", F.goal2_takeaway(rows))
         self.assertEqual(F.goal2_takeaway([]), "No session on this tree.")
-        self.assertEqual(set(F.M_STATUS), {"Solid", "One or few sessions", "Open"}); self.assertEqual(len(F.M_PLAN), 5)
+        self.assertEqual(set(F.M_STATUS), {"Solid", "One model so far", "Open"}); self.assertEqual(len(F.M_PLAN), 5)
 
 
 class TheEarlierSessionsSlides(unittest.TestCase):
