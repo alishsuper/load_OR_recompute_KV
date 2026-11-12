@@ -280,11 +280,17 @@ class TheMondayDraft(unittest.TestCase):
             svg = open(out).read()
             self.assertIn("VS ALWAYS-RECOMPUTE", svg)
             # 11-12 (the user: "how about other model such as qwen?"): one row a model for the earlier sessions, and Qwen3-8B's own fixed-work row
-            names_ = [r[0] for r in F.goal2_rows()]
-            self.assertNotIn("Earlier heavy writer, four models", names_)
-            for m in ("Llama-3-8B", "Llama-3.1-8B", "Qwen3-14B", "Qwen3-8B"):
-                if f"Earlier heavy writer, {m}" in names_:
-                    self.assertIn(m, svg)
+            # 11-12 (the user): the main slide keeps the heavy writer with fixed work and the current decision 1, one row a model;
+            # the earlier writer (by model) and the paced writer (by decision-1 version) are an appendix slide
+            main, app = [r[0] for r in F.goal2_rows("main")], [r[0] for r in F.goal2_rows("appendix")]
+            self.assertTrue(set(main) <= {"Llama-3.1-8B", "Qwen3-8B"}, main); self.assertIn("beside a heavy job", svg)
+            self.assertTrue(all(n.startswith(("Earlier writer, earlier decision 1: ", "Paced writer, ")) for n in app), app)
+            self.assertEqual(F.goal2_rows("all"), F.goal2_rows("appendix") + F.goal2_rows("main"))
+            self.assertIn("decision_2_X5_goal_2_earlier_settings", F.APPENDIX_ORDER); self.assertNotIn("decision_2_X5_goal_2_earlier_settings", F.MONDAY_ORDER)
+            out5 = os.path.join(d, "x5.svg")
+            if names["decision_2_X5_goal_2_earlier_settings"](out5) is not False:
+                svg5 = open(out5).read()
+                self.assertIn("by model and decision-1 version", svg5); self.assertIn("Qwen3-14B", svg5); self.assertIn("current decision 1", svg5)
 
     def test_goal_2s_footer_counts_the_session_comparisons(self):
         rows = [("a", 10, {"n": (-1.46, 0.26, 10, 10), "a": (-22.2, 2.1, 8, 8), "e": (-17.2, 1.8, 8, 8)}), ("b", 4, {"n": (-3.4, 0.3, 4, 4), "a": None, "e": None})]
