@@ -202,6 +202,32 @@ class TheHeavyWriterSlide(unittest.TestCase):
             self.assertIn(needle, svg)
 
 
+class TheHeavyWriterSlideOnQwen3(unittest.TestCase):
+    """11-12 (T244): the same table for Qwen3-8B, with its own sessions, bars and outcome; it appears with the run's first banked arm."""
+    def test_the_footer_follows_t244s_reading(self):
+        d = lambda jq, jx, xn=(-1.5, 0.4), n=3: {"jq": {"pool": jq, "per": dict.fromkeys(range(n))}, "jx": {"pool": jx, "per": dict.fromkeys(range(n))}, "xn": {"pool": xn}}  # noqa: E731
+        T = F.heavy_writer_qwen3_takeaway
+        three = ["lm_a3", "lm_b3", "lm_e3"]
+        self.assertIn("carries to Qwen3-8B", T({"diffs": d((-0.9, 0.3), (-0.5, 0.2)), "outcome": "CARRIES OVER", "sessions_read": three}))
+        self.assertIn("ties the plain preload (-0.10 s)", T({"diffs": d((-0.1, 0.3), (-0.5, 0.2)), "outcome": "AHEAD OF DECISION 1 ONLY", "sessions_read": three}))
+        self.assertIn("behind always-recompute (+0.80 s)", T({"diffs": d((-0.1, 0.3), (-0.5, 0.2), xn=(0.8, 0.3)), "outcome": "DECISION 1 DOES NOT CARRY", "sessions_read": three}))
+        self.assertIn("does not carry", T({"diffs": d((0.1, 0.3), (0.4, 0.2)), "outcome": "DOES NOT CARRY", "sessions_read": three}))
+        self.assertIn("not settled", T({"diffs": d((-0.1, 0.3), (-0.2, 0.2)), "outcome": "INCONCLUSIVE", "sessions_read": three}))
+        self.assertIn("Running, 1 of 3 sessions", T({"diffs": d((-0.4, 0.6), (-0.3, 0.4), n=1), "outcome": "RUNNING", "sessions_read": ["lm_a3"]}))
+        self.assertIn("not banked yet", T({"diffs": d(None, None, n=0), "outcome": "RUNNING", "sessions_read": ["lm_a3"]}))
+
+    def test_it_follows_t241s_slide_and_is_skipped_until_its_first_arm(self):
+        import tempfile
+        i = F.MAIN_ORDER.index("decision_2_P_11_heavy_writer_fixed_work")
+        self.assertEqual(F.MAIN_ORDER[i + 1], "decision_2_P_12_heavy_writer_qwen3")
+        out = os.path.join(tempfile.mkdtemp(), "p12.svg")
+        if dict(F.FIGURES)["decision_2_P_12_heavy_writer_qwen3"](out) is False:
+            self.skipTest("no T244 arm on this tree")
+        svg = open(out).read()
+        for needle in ("Qwen3-8B", "DRIVE BUSY", "Registered before the run", "Outcome:"):
+            self.assertIn(needle, svg)
+
+
 class ThePreloadPaysSlide(unittest.TestCase):
     """11-11: the appendix slide behind slide 02's chances -- per plain-preload arm, the share of preloads that paid."""
     def test_the_footer_and_the_placement(self):

@@ -1687,28 +1687,35 @@ def heavy_writer_takeaway(r):
     return f"Three sessions do not settle it: {jx[0]:+.2f} s against decision 1 alone, {jq[0]:+.2f} s against the plain preload."
 
 
-def fig_decision_2_heavy_writer(out):
+def fig_decision_2_heavy_writer(out, qwen3=False):
+    """T241's result slide (Llama-3.1-8B); with qwen3=True the same table for T244 (Qwen3-8B, its own sessions, bars and outcome)."""
     import t241_analysis as TH
-    ss = {p: TH.session(p) for p in HW_SESSIONS}; ss = {p: v for p, v in ss.items() if v}
-    if not ss.get("lm_i5"):
+    if qwen3:
+        import t244_analysis as TQ
+        sess, read, model, sid = TQ.SESSIONS, TQ.session, "Qwen3-8B", "decision_2_P.12"
+    else:
+        sess, read, model, sid = HW_SESSIONS, TH.session, "Llama-3.1-8B", "decision_2_P.11"
+    ss = {p: read(p) for p in sess}; ss = {p: v for p, v in ss.items() if v}
+    if not ss.get(sess[0]):
         return False
-    r = TH.replication(ss, new=HW_SESSIONS[1:])
-    s = Svg("Slide decision_2_P.11: a heavy other job with a fixed amount of work on Llama-3.1-8B (T241) -- five arms, up to three sessions; per arm the mean "
+    r = TH.replication(ss, new=sess[1:])
+    rq = TQ.reading(ss) if qwen3 else None
+    s = Svg(f"Slide {sid}: a heavy other job with a fixed amount of work on {model} ({'T244' if qwen3 else 'T241'}) -- five arms, up to three sessions; per arm the mean "
             "TTFT of each session, the spread between sessions, how long the other job kept the drive busy and what the arm preloaded; the "
             "comparisons of the full system with the plain preload and with decision 1 alone, per session and pooled")
     qline(s, "Q2", "a heavy other job")
-    head(s, "A heavy other job with fixed work: which arm is fastest?",
-         "Llama-3.1-8B, up to 16 offered. The other job writes 430 GB, not paced, from requests 250 and 750. Mean TTFT over 1,000 requests, s.")
+    head(s, "The second model, Qwen3-8B: which arm is fastest beside the heavy job?" if qwen3 else "A heavy other job with fixed work: which arm is fastest?",
+         f"{model}, up to 16 offered. The other job writes 430 GB, not paced, from requests 250 and 750. Mean TTFT over 1,000 requests, s.")
     cols = ((40, 330, "ARM", ""), (334, 450, "SESSION 1", "forward"), (454, 570, "SESSION 2", "reverse"), (574, 690, "SESSION 3", "forward"),
             (694, 790, "SPREAD", "s"), (794, 1010, "DRIVE BUSY", "s a start, session 1"), (1014, 1240, "PRELOADED", "GB (refused), session 1"))
     y0, row_h = 176, 44
     two_row_header(s, cols, y0 + 4 * row_h + 26)
-    one = ss["lm_i5"]
+    one = ss[sess[0]]
     best = {p: min(v, key=lambda k: v[k]["whole"]) for p, v in ss.items()}
     for i, k in enumerate(TH.KINDS):
         y = y0 + i * row_h
         fit(s, 40, y, HW_NAMES[k], 14, right=330, fill=INK, weight="bold")
-        for (x, right), p in zip(((334, 450), (454, 570), (574, 690)), HW_SESSIONS):
+        for (x, right), p in zip(((334, 450), (454, 570), (574, 690)), sess):
             v = ss.get(p, {}).get(k)
             fit(s, x, y, f"{v['whole']:.2f}" if v else "--", 16, right=right, fill=INK if v else MUTED, weight="bold" if v and best[p] == k else None)
         sp = r["spread"].get(k)
@@ -1723,7 +1730,7 @@ def fig_decision_2_heavy_writer(out):
     d = r["diffs"]
     for j, (key, name) in enumerate((("jq", "Full system - plain preload"), ("jx", "Full system - decision 1 alone"), ("xn", "Decision 1 - always-recompute"), ("xa", "Decision 1 - always-load"))):
         fit(s, 40, yb + 18 * j, name, 12, right=330, fill=INK, weight="bold")
-        for (x, right), p in zip(((334, 450), (454, 570), (574, 690)), HW_SESSIONS):
+        for (x, right), p in zip(((334, 450), (454, 570), (574, 690)), sess):
             fit(s, x, yb + 18 * j, pm(d[key]["per"].get(p)), 12, right=right, fill=INK if p in d[key]["per"] else MUTED)
         fit(s, 794, yb + 18 * j, "pooled  " + pm(d[key]["pool"]), 12, right=1010, fill=INK, weight="bold")
     eg = r.get("engine", {})
@@ -1731,14 +1738,20 @@ def fig_decision_2_heavy_writer(out):
                                      ("jx_whole", "Engine s, whole run: full - decision 1"))):
         e = eg.get(key, {"per": {}, "pool": None}); yy = yb + 18 * 4 + 6 + 16 * j
         fit(s, 40, yy, name, 10, right=330, fill=MUTED)
-        for (x, right), p in zip(((334, 450), (454, 570), (574, 690)), HW_SESSIONS):
+        for (x, right), p in zip(((334, 450), (454, 570), (574, 690)), sess):
             fit(s, x, yy, pm(e["per"].get(p)), 11, right=right, fill=INK if p in e["per"] else MUTED)
         fit(s, 794, yy, "pooled  " + pm(e["pool"]), 11, right=1010, fill=INK)
     yc = yb + 18 * 4 + 6 + 16 * 3 + 10
     rs = "; ".join(f"{nm}: {r[key] or 'not yet'}" for nm, key in (("R1 not behind decision 1", "R1_jx"), ("R1 not behind the plain preload", "R1_jq"),
                                                                  ("R2 ahead of decision 1, pooled", "R2"), ("R3 ahead of the plain preload, pooled", "R3"), ("R4 goal 2", "R4")))
-    para(s, 40, yc, wrap(f"Registered before sessions 2 and 3 -- {rs}.   Outcome: {r['outcome']}.", 12, 1200), size=12, lh=15, right=1240, fill=INK)
-    P = TH.predictions(one)
+    if qwen3:
+        rs = "; ".join(f"{nm}: {rq[key] or 'not yet'}" for nm, key in (("goal 2", "G2"), ("ahead of decision 1", "G1x"), ("ahead of the plain preload", "G1q"),
+                                                                     ("the saving is on the quiet drive", "M1"), ("the plain preload lengthens the other job", "M2"),
+                                                                     ("always-recompute repeats", "M3")))
+        para(s, 40, yc, wrap(f"Registered before the run -- {rs}.   Outcome: {rq['outcome']}.", 12, 1200), size=12, lh=15, right=1240, fill=INK)
+    else:
+        para(s, 40, yc, wrap(f"Registered before sessions 2 and 3 -- {rs}.   Outcome: {r['outcome']}.", 12, 1200), size=12, lh=15, right=1240, fill=INK)
+    P = TH.predictions(one) if not qwen3 else None
     q_, j_ = one.get("q"), one.get("j")
     mech = ""
     if q_ and j_:
@@ -1746,22 +1759,50 @@ def fig_decision_2_heavy_writer(out):
                 f"against {' / '.join(str(t) for t in q_['writer']['secs'])} s beside the plain preload, so the drive was busy for less time.")
     sp_ = sorted(q_["speeds"]) if q_ and q_["speeds"] else []
     med = f"the plain preload's reads in the writer phases ran at a median of {sp_[len(sp_) // 2]:.0f} MB/s; the bar was under {TH.P1_MBPS:.0f}" if sp_ else "the preload's reads were not measured"
-    text = (f"Session 1 as a pilot of the setting: {'; '.join(TH.outcome(P))} ({med})."
-            + mech + " While the other job writes, the full system is not faster per request than the plain preload; it gains by reading less.")
-    if len(r["sessions_read"]) == len(HW_SESSIONS):                         # 11-12: the three-session dive replaces the pilot's paragraph
+    if qwen3:
+        text = (f"{len(ss)} of 3 sessions started. The same arms and writer on Llama-3.1-8B, three sessions: the full system 15.15 s, decision 1 alone 15.68 s, "
+                "the plain preload 16.14 s, always-recompute 18.59 s, always-load 21.70 s." + mech)
+    else:
+        text = (f"Session 1 as a pilot of the setting: {'; '.join(TH.outcome(P))} ({med})."
+                + mech + " While the other job writes, the full system is not faster per request than the plain preload; it gains by reading less.")
+    if all(all(k in ss.get(p, {}) and not ss[p][k]["bad"] for k in "xqj") for p in sess):                         # 11-12: the three-session dive replaces the pilot's paragraph
         def state(k, busy):
-            v = [(lambda x: sum(x) / len(x))([tt for i, tt in ss[p][k]["by"].items() if ss[p][k]["under"](i) == busy]) for p in HW_SESSIONS]
+            v = [(lambda x: sum(x) / len(x))([tt for i, tt in ss[p][k]["by"].items() if ss[p][k]["under"](i) == busy]) for p in sess]
             return f"{min(v):.1f}-{max(v):.1f} s"
-        secs = lambda k: (lambda v: f"{min(v)}-{max(v)} s")([sum(ss[p][k]["writer"]["secs"]) for p in HW_SESSIONS])  # noqa: E731
+        secs = lambda k: (lambda v: f"{min(v)}-{max(v)} s")([sum(ss[p][k]["writer"]["secs"]) for p in sess])  # noqa: E731
         text = (f"Why: while the other job is not writing, the full system reads {state('j', False)} against decision 1's {state('x', False)}; while it writes "
-                f"they tie ({state('j', True)} against {state('x', True)}). The plain preload is as fast on the quiet drive ({state('q', False)}) but keeps "
+                f"they read {state('j', True)} against {state('x', True)}. The plain preload is as fast on the quiet drive ({state('q', False)}) but keeps "
                 f"the drive busy longer: the other job's two writes took {secs('q')} beside it, {secs('j')} beside the full system and {secs('x')} beside decision 1.")
     para(s, 40, yc + 40, wrap(text, 11, 1200), size=11, lh=14, right=1240, fill=INK)
     para(s, 40, yc + 104, wrap("Differences are per request joined by id, +- the standard error from 25-request blocks; pooled = the sessions' mean, each one weight. "
                                "Bold = the session's fastest arm. Spread = the largest minus the smallest session mean. Engine time = TTFT minus the wait for admission "
-                               "(hit requests); the queue turns one engine-second into 4-8 s of TTFT. Session 1's full-system arm ran three hours after the others.", 10, 1200), size=10, lh=13, right=1240, fill=MUTED)
-    footer(s, 694, heavy_writer_takeaway(r), 15)
+                               "(hit requests); the queue turns one engine-second into 4-8 s of TTFT." + ("" if qwen3 else " Session 1's full-system arm ran three hours after the others."), 10, 1200), size=10, lh=13, right=1240, fill=MUTED)
+    footer(s, 694, heavy_writer_qwen3_takeaway(rq) if qwen3 else heavy_writer_takeaway(r), 15)
     write(s, out)
+
+
+def heavy_writer_qwen3_takeaway(rq):
+    """T244's footer from tools/t244_analysis.py reading()."""
+    d = rq["diffs"]; jx, jq, xn = d["jx"]["pool"], d["jq"]["pool"], d["xn"]["pool"]
+    n = len(rq["sessions_read"])
+    if rq["outcome"] == "RUNNING":
+        if jx is None or jq is None:
+            return f"Running: {n} of 3 sessions have decision 1 and always-recompute; the full system's arms are not banked yet."
+        return (f"Running, {len(d['jx']['per'])} of 3 sessions: the full system is {'ahead of' if jx[0] < 0 else 'behind'} decision 1 alone ({jx[0]:+.2f} s) and "
+                f"{'ahead of' if jq[0] < 0 else 'behind'} the plain preload ({jq[0]:+.2f} s).")
+    if rq["outcome"] == "CARRIES OVER":
+        return f"The result carries to Qwen3-8B: the full system beats decision 1 alone ({jx[0]:+.2f} s) and the plain preload ({jq[0]:+.2f} s)."
+    if rq["outcome"] == "AHEAD OF DECISION 1 ONLY":
+        return f"On Qwen3-8B the full system beats decision 1 alone ({jx[0]:+.2f} s) and ties the plain preload ({jq[0]:+.2f} s)."
+    if rq["outcome"] == "DECISION 1 DOES NOT CARRY":
+        return f"On Qwen3-8B decision 1 is behind always-recompute ({xn[0]:+.2f} s): goal 2 is lost in this setting."
+    if rq["outcome"] == "DOES NOT CARRY":
+        return f"The full system's lead does not carry to Qwen3-8B: {jx[0]:+.2f} s against decision 1 alone over three sessions."
+    return f"Qwen3-8B, three sessions, not settled: {jx[0]:+.2f} s against decision 1 alone, {jq[0]:+.2f} s against the plain preload."
+
+
+def fig_decision_2_heavy_writer_qwen3(out):
+    return fig_decision_2_heavy_writer(out, qwen3=True)
 
 
 def preload_pays_takeaway(rows):
@@ -2450,7 +2491,7 @@ def fig_decision_2_H(out):
 
 FIGURES = (("00_feedback_1102", fig_00), ("01_the_questions", fig_01), ("02_the_models", fig_02), ("14_ttft_vs_lmcache", fig_14), ("14_1_what_the_rule_did", fig_14_1), ("17_the_preload_on_llama3", fig_17),
            ("20_decision_1_and_2_vs_lmcache", fig_20), ("20_1_where_the_time_goes", fig_20_1), ("30_directions_and_plan", fig_30), ("30_1_done", fig_30_1), ("30_2_planned", fig_30_2), ("decision_1_G", fig_decision_1_G), ("decision_2_P", fig_decision_2_P), ("decision_2_H", fig_decision_2_H),
-           ("decision_2_L31", fig_decision_2_L31), ("decision_2_Q14", fig_decision_2_Q14), ("decision_2_Q3", fig_decision_2_Q3), ("decision_2_P_2_models", fig_decision_2_models), ("decision_2_P_3_every_arm", fig_decision_2_every_arm), ("decision_2_P_4_the_drive_under_the_writer", fig_decision_2_writer), ("decision_2_P_5_why_sessions_differ", fig_decision_2_sessions), ("decision_2_P_6_the_plan", fig_decision_2_plan), ("decision_2_P_7_how_d1_d2_change", fig_decision_2_changes), ("decision_2_P_8_the_fixed_writer_pilot", fig_decision_2_pilot), ("decision_2_P_9_decision_1_at_the_current_rate", fig_decision_2_rate_now), ("decision_2_P_10_plain_preload_vs_the_rule", fig_decision_2_preload_rule), ("decision_2_P_11_heavy_writer_fixed_work", fig_decision_2_heavy_writer), ("decision_2_X3_when_a_preload_pays", fig_preload_pays), ("decision_2_X4_what_makes_sessions_differ", fig_stability), ("M2_what_changed", fig_m_changes), ("M3_goal_2_across_settings", fig_m_goal2), ("M7_where_each_claim_stands", fig_m_status), ("M8_the_plan", fig_m_plan), ("decision_2_X1_earlier_sessions_pooled", fig_old_writer_pooled), ("decision_2_X2_why_qwen3_ties", fig_qwen3_tie), ("decision_2_E2_L31", fig_decision_2_E2_L31), ("decision_2_H31", fig_decision_2_H31),
+           ("decision_2_L31", fig_decision_2_L31), ("decision_2_Q14", fig_decision_2_Q14), ("decision_2_Q3", fig_decision_2_Q3), ("decision_2_P_2_models", fig_decision_2_models), ("decision_2_P_3_every_arm", fig_decision_2_every_arm), ("decision_2_P_4_the_drive_under_the_writer", fig_decision_2_writer), ("decision_2_P_5_why_sessions_differ", fig_decision_2_sessions), ("decision_2_P_6_the_plan", fig_decision_2_plan), ("decision_2_P_7_how_d1_d2_change", fig_decision_2_changes), ("decision_2_P_8_the_fixed_writer_pilot", fig_decision_2_pilot), ("decision_2_P_9_decision_1_at_the_current_rate", fig_decision_2_rate_now), ("decision_2_P_10_plain_preload_vs_the_rule", fig_decision_2_preload_rule), ("decision_2_P_11_heavy_writer_fixed_work", fig_decision_2_heavy_writer), ("decision_2_P_12_heavy_writer_qwen3", fig_decision_2_heavy_writer_qwen3), ("decision_2_X3_when_a_preload_pays", fig_preload_pays), ("decision_2_X4_what_makes_sessions_differ", fig_stability), ("M2_what_changed", fig_m_changes), ("M3_goal_2_across_settings", fig_m_goal2), ("M7_where_each_claim_stands", fig_m_status), ("M8_the_plan", fig_m_plan), ("decision_2_X1_earlier_sessions_pooled", fig_old_writer_pooled), ("decision_2_X2_why_qwen3_ties", fig_qwen3_tie), ("decision_2_E2_L31", fig_decision_2_E2_L31), ("decision_2_H31", fig_decision_2_H31),
            ("16_1_what_the_rule_did_on_the_shared_drive", fig_16_1), ("16_all_three_baselines_on_the_shared_drive", fig_16_2), ("16_4_gemma_on_the_shared_drive", fig_16_2_G3),   # 11-07: 16_2 is slide 16 (the user); the 11-02 table (fig_16) retired from the deck
            ("17_1_where_the_time_goes_as_the_wait_grows", fig_17_1))
 
@@ -2462,7 +2503,7 @@ FIGURES = FIGURES + ((("decision_2_E2", fig_decision_2_E2),) if "decision_2_E2" 
 
 # ---------------------------------------------------------------------------------------------- the deck's order (11-08, the user): main, a divider, the appendix
 MAIN_ORDER = ("00_feedback_1102", "01_the_questions", "02_the_models",
-              "decision_2_L31", "decision_2_L31_1_attainment", "decision_2_E2_L31", "decision_2_E2_L31_1_attainment", "decision_2_H31", "decision_2_H31_1_attainment", "decision_2_Q14", "decision_2_Q14_1_attainment", "decision_2_Q3", "decision_2_Q3_1_attainment", "16_4_gemma_on_the_shared_drive", "decision_2_P_2_models", "decision_2_P_3_every_arm", "decision_2_P_4_the_drive_under_the_writer", "decision_2_P_5_why_sessions_differ", "decision_2_P_6_the_plan", "decision_2_P_7_how_d1_d2_change", "decision_2_P_8_the_fixed_writer_pilot", "decision_2_P_9_decision_1_at_the_current_rate", "decision_2_P_10_plain_preload_vs_the_rule", "decision_2_P_11_heavy_writer_fixed_work",
+              "decision_2_L31", "decision_2_L31_1_attainment", "decision_2_E2_L31", "decision_2_E2_L31_1_attainment", "decision_2_H31", "decision_2_H31_1_attainment", "decision_2_Q14", "decision_2_Q14_1_attainment", "decision_2_Q3", "decision_2_Q3_1_attainment", "16_4_gemma_on_the_shared_drive", "decision_2_P_2_models", "decision_2_P_3_every_arm", "decision_2_P_4_the_drive_under_the_writer", "decision_2_P_5_why_sessions_differ", "decision_2_P_6_the_plan", "decision_2_P_7_how_d1_d2_change", "decision_2_P_8_the_fixed_writer_pilot", "decision_2_P_9_decision_1_at_the_current_rate", "decision_2_P_10_plain_preload_vs_the_rule", "decision_2_P_11_heavy_writer_fixed_work", "decision_2_P_12_heavy_writer_qwen3",
               "30_directions_and_plan", "30_1_done", "30_2_planned")
 APPENDIX_ORDER = ("14_ttft_vs_lmcache", "14_1_what_the_rule_did", "16_all_three_baselines_on_the_shared_drive", "16_1_what_the_rule_did_on_the_shared_drive",
                   "16_3_attainment_on_the_shared_drive", "17_the_preload_on_llama3", "17_1_where_the_time_goes_as_the_wait_grows", "17_2_attainment_by_load",
