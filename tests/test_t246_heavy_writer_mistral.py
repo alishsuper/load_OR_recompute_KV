@@ -45,8 +45,13 @@ class TheRunner(unittest.TestCase):
         self.assertIn('mistral) OFF_C="${RLKV_T246_OFF_C:-RLKV_SCHED_OFFLINE_P_US=243 RLKV_SCHED_OFFLINE_RS_MBPS=2198}";;', RUN)
         self.assertIn("COTENANT_PH=250; COTENANT_MAX_GB=430; COTENANT_FOOT_GB=100", RUN); self.assertRegex(RUN, r"(?m)^COTENANT_RATE=max; COTENANT_MODE=fixed ")
         r = subprocess.run(["bash", "-c", 'LMP=lm_f3; P=m; WL=hiloc4800MiL; ' + [x for x in RUN.split("\n") if x.startswith('LIST=""; for K in')][0].split("   #")[0] + '; echo $LIST'],
-                           capture_output=True, text=True)
+                           capture_output=True, text=True, env={k: v for k, v in os.environ.items() if k != "RLKV_T246_KINDS"})   # the pilot's gate exports it (11-12)
         self.assertEqual(re.findall(r"lm_f3m([a-z])_s16b4\|4\|stoch_a_w16\|hiloc4800MiL\|1000\|([A-Z])", r.stdout), [(k, k.upper()) for k in "naexqj"])
+
+    def test_the_selection_takes_the_pilots_single_arm(self):
+        line = [x for x in RUN.split("\n") if x.startswith('LIST=""; for K in')][0].split("   #")[0]
+        r = subprocess.run(["bash", "-c", 'LMP=lm_n3; P=m; WL=hiloc4800MiL; ' + line + '; echo $LIST'], capture_output=True, text=True, env=dict(os.environ, RLKV_T246_KINDS="x"))
+        self.assertEqual(r.stdout.split(), ["lm_n3mx_s16b4|4|stoch_a_w16|hiloc4800MiL|1000|X"])
 
     def test_t244s_runner_is_unchanged(self):
         self.assertNotIn("mistral", T244); self.assertNotIn("T246", T244)
