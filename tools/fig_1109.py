@@ -1952,10 +1952,18 @@ def goal2_rows():
     import t239_analysis as TA
     import t241_analysis as TH
     rows = []
-    po = {(r["x"], r["y"], r["group"]): r for r in OW.pooled()}
-    if ("z", "n", "ALL") in po:
-        cell = lambda y: (lambda r: (r["whole"][0], r["whole"][1], r["faster_in"], r["n"]) if r else None)(po.get(("z", y, "ALL")))  # noqa: E731
-        rows.append(("Earlier heavy writer, four models", po[("z", "n", "ALL")]["n"], {"n": cell("n"), "a": cell("a"), "e": cell("e")}))
+    # 11-12 (the user: "how about other model such as qwen?"): the earlier heavy writer's sessions by MODEL, not pooled into one row
+    by_model = {}
+    for model, pfx in OW.SESSIONS:
+        z = OW.ttft(pfx, "z")
+        for y in "nae":
+            b = OW.ttft(pfx, y)
+            v = TH.paired(z, b) if z and b else None
+            if v:
+                by_model.setdefault(model, {}).setdefault(y, []).append(v)
+    pool = lambda v: (sum(a for a, _ in v) / len(v), sum(s ** 2 for _, s in v) ** 0.5 / len(v), sum(1 for a, _ in v if a < 0), len(v)) if v else None  # noqa: E731
+    for model, c in by_model.items():
+        rows.append((f"Earlier heavy writer, {model}", max(len(v) for v in c.values()), {y: pool(c.get(y)) for y in "nae"}))
     per = []
     for pfx, d1 in (("lm_r8", "z"), ("lm_s8", "z"), ("lm_t8", "x"), ("lm_u8", "x")):
         a, b = TA.ttft_by_index(TA.arm_name(pfx, d1)), TA.ttft_by_index(TA.arm_name(pfx, "n"))
@@ -1972,6 +1980,14 @@ def goal2_rows():
         n = max(len(d["xn"]["per"]), len(d["xa"]["per"]))
         if n:
             rows.append(("Heavy writer with fixed work, Llama-3.1-8B", n, {"n": cell("xn"), "a": cell("xa"), "e": None}))
+    import t244_analysis as TQ
+    sq = {p: TQ.session(p) for p in TQ.SESSIONS}; sq = {p: v for p, v in sq.items() if v}
+    if sq:
+        d = TH.replication(sq, new=TQ.SESSIONS[1:])["diffs"]
+        cell = lambda k: (d[k]["pool"][0], d[k]["pool"][1], sum(1 for v in d[k]["per"].values() if v[0] < 0), len(d[k]["per"])) if d[k]["pool"] else None  # noqa: E731
+        n = max(len(d["xn"]["per"]), len(d["xa"]["per"]))
+        if n:
+            rows.append(("Heavy writer with fixed work, Qwen3-8B", n, {"n": cell("xn"), "a": cell("xa"), "e": None}))
     return rows
 
 
@@ -1994,7 +2010,7 @@ def fig_m_goal2(out):
          "Mean TTFT difference per request, decision 1 minus the baseline, s; negative = decision 1 faster. Pooled over the setting's sessions.")
     cols = ((40, 400, "SETTING", ""), (404, 500, "SESSIONS", ""), (504, 740, "VS ALWAYS-RECOMPUTE", "s (faster in)"), (744, 990, "VS ALWAYS-LOAD", "s (faster in)"),
             (994, 1240, "VS THE ESTIMATE", "s (faster in)"))
-    y0, row_h = 190, 70
+    y0, row_h = 184, (70 if len(rows) <= 4 else 46)
     two_row_header(s, cols, y0 + (len(rows) - 1) * row_h + 34)
     for i, (name, n, cells) in enumerate(rows):
         y = y0 + i * row_h
@@ -2006,12 +2022,12 @@ def fig_m_goal2(out):
                 fit(s, x, y, "not run", 13, right=right, fill=MUTED); continue
             fit(s, x, y, f"{c[0]:+.2f} +- {c[1]:.2f}", 16, right=right, fill=GREEN if c[0] < -2 * c[1] else INK, weight="bold")
             fit(s, x, y + 18, f"faster in {c[2]} of {c[3]}", 11, right=right, fill=MUTED)
-        s.line(40, y + 40, 1240, y + 40, GRID, 0.6)
-    yb = y0 + len(rows) * row_h + 4
+        s.line(40, y + row_h - 8, 1240, y + row_h - 8, GRID, 0.6)
+    yb = y0 + len(rows) * row_h + 6
     para(s, 40, yb, wrap("Always-load collapses whenever the drive is busy (86 s a request while the other job writes); always-recompute wastes the quiet periods; "
                          "the estimate cannot see the drive change. Decision 1 switches between loading and recomputing per hit, from what it measures in the run. "
                          "With the fix it also stopped losing the writing phases to always-recompute (-0.65 s there, from +2.46 s).", 12, 1200), size=12, lh=16, right=1240, fill=INK)
-    para(s, 40, yb + 62, wrap("Earlier heavy writer: Llama-3-8B, Llama-3.1-8B, Qwen3-8B, Qwen3-14B; its sizes are inflated (slower arms got more writes), its signs are not. "
+    para(s, 40, yb + 62, wrap("Earlier heavy writer: its sizes are inflated (slower arms got more writes), its signs are not; on Qwen3-8B the estimate recomputed everything, so it equals always-recompute there. "
                               "Paced and fixed-work rows use the fixed decision 1 where it existed. The estimate is in the final re-run's arm list. Green = more than two standard errors.", 10, 1200),
          size=10, lh=13, right=1240, fill=MUTED)
     footer(s, 694, goal2_takeaway(rows), 15)

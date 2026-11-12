@@ -277,7 +277,14 @@ class TheMondayDraft(unittest.TestCase):
             self.assertIn(needle, open(out).read(), n)
         out = os.path.join(d, "m3.svg")
         if names["M3_goal_2_across_settings"](out) is not False:
-            self.assertIn("VS ALWAYS-RECOMPUTE", open(out).read())
+            svg = open(out).read()
+            self.assertIn("VS ALWAYS-RECOMPUTE", svg)
+            # 11-12 (the user: "how about other model such as qwen?"): one row a model for the earlier sessions, and Qwen3-8B's own fixed-work row
+            names_ = [r[0] for r in F.goal2_rows()]
+            self.assertNotIn("Earlier heavy writer, four models", names_)
+            for m in ("Llama-3-8B", "Llama-3.1-8B", "Qwen3-14B", "Qwen3-8B"):
+                if f"Earlier heavy writer, {m}" in names_:
+                    self.assertIn(m, svg)
 
     def test_goal_2s_footer_counts_the_session_comparisons(self):
         rows = [("a", 10, {"n": (-1.46, 0.26, 10, 10), "a": (-22.2, 2.1, 8, 8), "e": (-17.2, 1.8, 8, 8)}), ("b", 4, {"n": (-3.4, 0.3, 4, 4), "a": None, "e": None})]
