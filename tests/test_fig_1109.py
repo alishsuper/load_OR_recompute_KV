@@ -267,7 +267,20 @@ class TheMondayDraft(unittest.TestCase):
     def test_the_draft_order_names_slides_that_exist_and_the_new_ones_render(self):
         import tempfile
         names = dict(F.FIGURES)
-        self.assertEqual(len(F.MONDAY_ORDER), 10); self.assertEqual(len(set(F.MONDAY_ORDER)), 10)       # 11-12: + T244's slide, after T241's
+        self.assertEqual(len(F.MONDAY_ORDER), 11); self.assertEqual(len(set(F.MONDAY_ORDER)), 11)
+        # 11-12 (the user): the main slides carry the current version only, by drive condition -- the overview and goal 1 by condition are in,
+        # the old-against-new decision 1 slide (T239) is not (the full deck keeps it)
+        self.assertNotIn("decision_2_P_9_decision_1_at_the_current_rate", F.MONDAY_ORDER); self.assertIn("decision_2_P_9_decision_1_at_the_current_rate", F.MAIN_ORDER)
+        self.assertEqual(F.MONDAY_ORDER[2:5], ("M4_results_by_drive_condition", "M3_goal_2_across_settings", "M5_goal_1_by_drive_condition"))
+        self.assertEqual([(r[0], r[2]) for r in F.COND_ROWS], [(c, m) for c in ("Quiet drive", "Paced writer", "Heavy writer") for m in ("Llama-3.1-8B", "Qwen3-8B")])
+        for _, _, _, arms, _ in F.COND_ROWS:
+            self.assertFalse(set(arms) - set("naxqj"), "a main-slide row names an arm of an earlier version")       # z (the earlier decision 1) never
+        self.assertIsNone(F.cond_means({}, "x", "all")); self.assertIsNone(F.cond_diff({"x": ((), "v")}, "j", "x", "all"))
+        d5 = tempfile.mkdtemp()
+        for n5, needle in (("M4_results_by_drive_condition", "FULL SYSTEM"), ("M5_goal_1_by_drive_condition", "FULL SYSTEM - DECISION 1")):
+            o5 = os.path.join(d5, n5 + ".svg")
+            if names[n5](o5) is not False:
+                self.assertIn(needle, open(o5).read(), n5)
         for n in F.MONDAY_ORDER:
             self.assertIn(n, names, n)
         d = tempfile.mkdtemp()
@@ -481,7 +494,7 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
         """11-11 (the user: "update the slide 02 with giving the chances for those models"): each goal cell starts with the chance re-read
         from every session's logs, the last registered result beneath it; every model that ran carries a number in its chance."""
         svg = open(os.path.join(self.tmp, "svg", "02_the_models.svg")).read()
-        for text in ("low chance: gated versions tie", "middle chance, best odds: 35 % of", "low chance to win, high to tie:", "low chance: ties recompute",
+        for text in ("high chance: fastest arm in", "middle chance, best odds: 35 % of", "low chance to win, high to tie:", "low chance: ties recompute",
                      "re-read from every session's logs on 11-11"):
             self.assertIn(text, svg, text)
         self.assertNotIn("Grey: the chance said before the run", svg)
