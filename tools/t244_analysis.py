@@ -31,6 +31,9 @@ REGISTERED 2026-11-12 (docs/notes/t244_heavy_writer_qwen3_2026-11-12.md), before
   CHECKS before any bar: T241's -- n no rule and min_retrieve_tokens 8192; a no rule, probe or preload and min_retrieve_tokens 0;
   x the rule + the current rate; q the plain preload alone; j the drive gate + the outcome gate; q and j pinned 2 GB; the writer two
   starts of 430 GB +-2 %, no overlap. An arm that fails a check is not read.
+  AMENDED 11-12 13:20, after the first preload arm banked and before any difference with it was read: "pinned 2 GB" is checked as
+  "the pinned bytes peaked within 64 MB below the 2 GB cap and never above it" (the banner states the cap; Qwen3-8B's chunks do not
+  fill it exactly: 2,132,803,584 of 2,147,483,648 bytes). No bar, prediction or outcome changes.
 """
 import argparse
 import os
@@ -44,16 +47,26 @@ REPO = TH.REPO
 LETTER = "w"                                  # Qwen3-8B's arm letter (T229)
 SESSIONS = ("lm_a3", "lm_b3", "lm_e3")
 M2_RATIO, M3_S = 1.15, 0.30
+PIN_SLACK = 64 << 20                           # one 256-token chunk of Qwen3-8B is 36.9 MB: the cap is reached when less than a chunk is left
 
 
 def session(prefix, root=REPO):
-    """T241's session() on Qwen3-8B's arm names."""
-    keep = TH.A.LETTER
-    TH.A.LETTER = LETTER
+    """T241's session() on Qwen3-8B's arm names. The pinned-share check is T244's own (11-12, found on the first preload arm): T241's
+    reader wants the pinned bytes' peak to EQUAL the 2 GB cap, which Llama-3.1's chunks fill exactly and Qwen3-8B's do not (peak
+    2,132,803,584 bytes: the next chunk does not fit). Here the arm is the treatment if its peak is within PIN_SLACK below the cap
+    and never above it."""
+    keep, pin = TH.A.LETTER, TH.PINNED
+    TH.A.LETTER = LETTER; TH.PINNED = {}
     try:
-        return TH.session(prefix, root)
+        s = TH.session(prefix, root)
+        for k, cap in pin.items():
+            if k in s:
+                peak = TH.counter(TH.A._text(os.path.join(root, "logs", f"serve_lmcache_{s[k]['arm']}.log")) or "", "pf_pinned_bytes")
+                if peak is None or not cap - PIN_SLACK <= peak <= cap:
+                    s[k]["bad"].append(f"pinned at most {peak} bytes, registered within {PIN_SLACK >> 20} MB below {cap}")
+        return s
     finally:
-        TH.A.LETTER = keep
+        TH.A.LETTER = keep; TH.PINNED = pin
 
 
 def _st(ok):

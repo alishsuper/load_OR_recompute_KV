@@ -32,6 +32,11 @@ n no rule and min_retrieve_tokens 8192; a no rule, probe or preload and min_retr
 plain preload alone; j the drive gate + the outcome gate; q and j pinned 2 GB; the writer two starts of 430 GB +-2 %, no overlap.
 An arm that fails a check is not read.
 
+**Amended 11-12 13:20** (after the first preload arm, a3's q, banked; before any difference with it was read): T241's reader checks
+"pinned 2 GB" as the pinned bytes' peak being EQUAL to the cap. Llama-3.1's chunks fill 2 GB exactly; Qwen3-8B's do not (peak
+2,132,803,584 of 2,147,483,648 bytes -- the next 36.9 MB chunk does not fit), so the reader refused a correctly run arm. T244's reader
+checks it as "the peak is within 64 MB below the cap and never above it". No bar, prediction or outcome changes.
+
 ## 4. The bars (differences per request joined by id, s, +- the 25-request block standard error; pooled = each session one weight)
 The noise is T241's: per session 0.33-0.47 s on j - x and 0.62 s on x - n; pooled over three sessions 0.23 s and 0.36 s.
 - **G2 (goal 2):** x - n < 0 and x - a < 0 in every session, each pooled difference more than two standard errors below zero.

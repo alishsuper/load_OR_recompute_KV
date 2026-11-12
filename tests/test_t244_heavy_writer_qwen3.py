@@ -102,6 +102,18 @@ class TheReading(unittest.TestCase):
         self.assertEqual(s["x"]["arm"], "lm_a3wx_s16b4"); self.assertEqual(sorted(s), sorted("naxqj"))
         self.assertEqual(Q.TH.A.LETTER, "v"); self.assertFalse(any(s[k]["bad"] for k in s), {k: s[k]["bad"] for k in s})
 
+    def test_the_pinned_share_is_read_as_reaching_the_cap_not_as_equal_to_it(self):
+        """11-12, session a3's plain-preload arm: Qwen3-8B's chunks leave 14.7 MB of the 2 GB cap unused -- T241's equality refused the arm."""
+        self._session("lm_a3")
+        f = os.path.join(self.root, "logs", "serve_lmcache_lm_a3wq_s16b4.log")
+        base = open(f).read()
+        for peak, ok in ((2132803584, True), (2147483648, True), (2147483648 - (64 << 20) - 1, False), (2147483649, False), (490733568, False)):
+            open(f, "w").write(base.replace("pf_pinned_bytes=2147483648", f"pf_pinned_bytes={peak}"))
+            bad = Q.session("lm_a3", self.root)["q"]["bad"]
+            self.assertEqual(bad == [], ok, (peak, bad))
+        self.assertEqual(Q.TH.PINNED, {"q": 2 << 30, "j": 2 << 30}); self.assertEqual(Q.PIN_SLACK, 64 << 20)
+        self.assertIn("AMENDED 11-12", Q.__doc__)
+
     def test_one_or_two_sessions_read_running(self):
         self._session("lm_a3"); r = self._read()
         self.assertEqual(r["outcome"], "RUNNING"); self.assertIsNone(r["G2"]); self.assertIsNone(r["M2"])
