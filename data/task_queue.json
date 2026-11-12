@@ -4962,7 +4962,7 @@
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
       "start": "Sat 11-14 16:30",
       "eta_end": "Sun 11-15 03:00",
-      "order": 10
+      "order": 9
     },
     {
       "priority": "P1",
@@ -4982,7 +4982,7 @@
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
       "start": "Sun 11-15 03:00",
       "eta_end": "Sun 11-15 08:30",
-      "order": 11
+      "order": 10
     },
     {
       "priority": "P2",
@@ -5292,15 +5292,15 @@
       "id": "T244",
       "title": "HQ: THE HEAVY WRITER WITH FIXED WORK ON QWEN3-8B -- T241's five arms (n a x q j) and writer, three sessions: does the full system's lead carry to the second model?",
       "why": "The user, 11-12: \"ok, option 1, and prepare the Qwen3-8B runner\". T241 on Llama-3.1-8B REPLICATES over three sessions (j first in each; j - x -0.53 +- 0.23 s, j - q -0.99 +- 0.46 s). Qwen3-8B (Prof. Du's Floodgate model) never ran decision 1 at the current rate nor this writer; under the old writer its decision 1 stayed in recompute on the quiet drive (16.5 s there against always-load's 13.9 s) and a preload gained 1.0-1.5 s there.",
-      "notes": "REGISTERED 11-12 (docs/notes/t244_heavy_writer_qwen3_2026-11-12.md); no serving-path change; scripts/t244_heavy_writer_qwen3.sh = T241's runner + T229's qwen3 phase (workload hiloc4800, arm letter w); sessions a3 forward, b3 reverse, e3 forward; bars G2 / G1x / G1q from T241's measured noise, mechanism predictions M1-M3, futility after session one; read by tools/t244_analysis.py; the launcher is started by hand and HOLDS ITSELF (logs/T244_HOLD unless logs/T244_GO).",
+      "notes": "DONE 11-12 22:49 (results/notes/t244_result_2026-11-12.md): means n 20.02, a 23.80, x 17.28, q 17.95, j 16.80 s; x - n -2.74 +- 0.39, x - a -6.52 +- 2.30 (G2 HOLDS); j - x -0.48 +- 0.23 (a3 a tie: G1x FAILS on the per-session clause), j - q -1.15 +- 0.72 (G1q FAILS); OUTCOME INCONCLUSIVE as registered. REGISTERED 11-12 (docs/notes/t244_heavy_writer_qwen3_2026-11-12.md); no serving-path change; scripts/t244_heavy_writer_qwen3.sh = T241's runner + T229's qwen3 phase (workload hiloc4800, arm letter w); sessions a3 forward, b3 reverse, e3 forward; bars G2 / G1x / G1q from T241's measured noise, mechanism predictions M1-M3, futility after session one; read by tools/t244_analysis.py; the launcher is started by hand and HOLDS ITSELF (logs/T244_HOLD unless logs/T244_GO).",
       "passes_if": "CARRIES OVER: x ahead of n and a, j ahead of x and of q, in every session and each pooled difference beyond two standard errors",
       "fails_if": "DECISION 1 DOES NOT CARRY (pooled x - n above zero; futility stop after session one if beyond two standard errors) or DOES NOT CARRY (j behind x in two or more sessions)",
       "runner": "scripts/gated_t244_launch.sh (by hand; logs/T244_HOLD until the user's word; gate) -> scripts/t244_heavy_writer_qwen3.sh qwen3 a3|b3|e3; read: tools/t244_analysis.py",
       "machine_hours": "14.0",
       "work_hours": "2.0",
-      "status": "running: a3 done (x -2.88 vs n; j ties x), b3, e3 to come",
+      "status": "done 11-12 22:49: goal 2 HOLDS; goal 1 INCONCL. (j -0.48)",
       "start": "Thu 11-12 12:30",
-      "eta_end": "Fri 11-13 00:10",
+      "eta_end": "Thu 11-12 22:49",
       "order": 5
     },
     {
@@ -5318,10 +5318,10 @@
       "runner": "scripts/gated_t245_launch.sh (by hand; after T244; logs/T245_HOLD until the user's word; gate) -> scripts/t245_estimate_addon.sh llama31 c3 | qwen3 d3; read: tools/t245_analysis.py",
       "machine_hours": "5.5",
       "work_hours": "1.5",
-      "status": "built: armed after T244 (the user's word 11-12 15:35)",
-      "start": "Fri 11-13 00:15",
-      "eta_end": "Fri 11-13 05:45",
-      "order": 6
+      "status": "armed: after the Mistral pilot (the user's order 11-12)",
+      "start": "Fri 11-13 00:30",
+      "eta_end": "Fri 11-13 06:15",
+      "order": 5
     },
     {
       "priority": "P1",
@@ -5338,10 +5338,10 @@
       "runner": "scripts/gated_t246_launch.sh (by hand; logs/T246_HOLD until the user's word; gate) -> scripts/t246_heavy_writer_mistral.sh mistral n3 (pilot, arm x) | f3 | k3 | m3; read: tools/t246_analysis.py",
       "machine_hours": "17.0",
       "work_hours": "2.5",
-      "status": "built: held (logs/T246_HOLD) -- discuss with the user 11-13",
+      "status": "running: pilot (arm x, n3); the 3 sessions held",
       "start": "Fri 11-13 06:30",
       "eta_end": "Fri 11-13 23:30",
-      "order": 7
+      "order": 6
     },
     {
       "priority": "P1",
@@ -5361,7 +5361,7 @@
       "status": "held: skipped 11-12 (spread 0.30 s; the user's option 1)",
       "start": "Sat 11-14 00:00",
       "eta_end": "Sat 11-14 05:30",
-      "order": 8
+      "order": 7
     },
     {
       "priority": "P1",
@@ -5381,7 +5381,7 @@
       "status": "built: held (logs/T242_HOLD) for the user's launch word",
       "start": "Sat 11-14 06:00",
       "eta_end": "Sat 11-14 16:30",
-      "order": 9
+      "order": 8
     },
     {
       "priority": "P1",
@@ -5521,7 +5521,7 @@
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
       "start": "Sun 11-15 08:30",
       "eta_end": "TBD",
-      "order": 12
+      "order": 11
     },
     {
       "priority": "P1",
