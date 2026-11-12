@@ -668,7 +668,7 @@ MODELS_02 = (
     ("Qwen3-14B", "14.8 B, 29.5 GB", "40 x 8 x 128", "160 KB", "1.07 GB", "TP=2 (14.8 GB a rank)", "the most room for decision 2: 2x the prefill, slower decode, 1.1 GB hits",
      "middle chance, best odds: 35 % of preloads do not pay", "high chance: 2 of 2, 3.1 s ahead of recompute", "queued (T232)"),
     ("Qwen3-8B", "8.2 B, 16.4 GB", "36 x 8 x 128", "144 KB", "0.96 GB", "TP=2", "Floodgate's second model; Llama-3's economics; the Qwen workload tokenizes identically",
-     "middle chance: leads decision 1 in 1 session of 2 so far", "high chance: 2.9 s ahead of recompute, current version", "queued (T229)"),
+     "middle chance: lowest mean, ahead in 2 of 3 sessions", "high chance: 2.9 s ahead of recompute, current version", "queued (T229)"),
     ("Gemma-3-4B", "4.3 B, 8.6 GB", "34 x 4 x 256, 5 global layers, window 1,024", "136 KB nominal, ~37 reusable", "~0.26 GB", "TP=2", "Floodgate's third model; hybrid local / global attention (LMCache's sliding-window path)",
      "low chance: little to hide", "middle chance: a tie with always-load is likely", "downloaded, planned"),
     ("Qwen2.5-14B", "14.8 B, 29.5 GB", "48 x 8 x 128", "192 KB", "1.3 GB", "TP=2", "the heaviest standard-attention KV that fits our GPUs",
@@ -1946,6 +1946,18 @@ def fig_m_changes(out):
     write(s, out)
 
 
+def hw_estimate_cell(prefix, letter):
+    """Decision 1 against the estimate beside the heavy writer, from T245's add-on session of that model: (x - e, its se, sessions in
+    which x is faster, sessions) -- or None while the session has not banked both arms clean. One session a model, so the cell says 1 of 1."""
+    import t241_analysis as TH
+    import t245_analysis as TE
+    s = TE.session(prefix, letter)
+    if any(k not in s or s[k]["bad"] for k in "xe"):
+        return None
+    d = TH.paired(s["x"]["by"], s["e"]["by"])
+    return (d[0], d[1], int(d[0] < 0), 1)
+
+
 def goal2_rows(part="main"):
     """Goal 2 by setting: (setting, sessions, {baseline: (mean, se, faster_in, n) or None}) from the tools' own readings.
     11-12 (the user: "only keep heavy writer but only the current decision 1 version, others just go to appendix"): part "main" = the
@@ -1984,7 +1996,7 @@ def goal2_rows(part="main"):
         cell = lambda k: (d[k]["pool"][0], d[k]["pool"][1], sum(1 for v in d[k]["per"].values() if v[0] < 0), len(d[k]["per"])) if d[k]["pool"] else None  # noqa: E731
         n = max(len(d["xn"]["per"]), len(d["xa"]["per"]))
         if n:
-            rows.append(("Llama-3.1-8B", n, {"n": cell("xn"), "a": cell("xa"), "e": None}))
+            rows.append(("Llama-3.1-8B", n, {"n": cell("xn"), "a": cell("xa"), "e": hw_estimate_cell("lm_c3", "v")}))
     import t244_analysis as TQ
     sq = {p: TQ.session(p) for p in TQ.SESSIONS}; sq = {p: v for p, v in sq.items() if v}
     if sq:
@@ -1992,7 +2004,7 @@ def goal2_rows(part="main"):
         cell = lambda k: (d[k]["pool"][0], d[k]["pool"][1], sum(1 for v in d[k]["per"].values() if v[0] < 0), len(d[k]["per"])) if d[k]["pool"] else None  # noqa: E731
         n = max(len(d["xn"]["per"]), len(d["xa"]["per"]))
         if n:
-            rows.append(("Qwen3-8B", n, {"n": cell("xn"), "a": cell("xa"), "e": None}))
+            rows.append(("Qwen3-8B", n, {"n": cell("xn"), "a": cell("xa"), "e": hw_estimate_cell("lm_d3", "w")}))
     return rows if part == "all" else rows[:early] if part == "appendix" else rows[early:]
 
 
@@ -2043,7 +2055,7 @@ def fig_m_goal2(out):
                  "recomputing per hit, from what it measures in the run: it loads on the quiet drive and recomputes under the writer, where it is level with "
                  "always-recompute (-0.65 and -0.54 s). After a writer it resumes loading within 2-14 decisions (the earlier version: 21-115).",
                  "Pooled over the sessions, each one weight; +- the standard error from 25-request blocks. Green = more than two standard errors. The earlier writer, the paced "
-                 "writer and the earlier decision 1 are in the appendix (goal 2 in the earlier settings). The estimate is in the final re-run's arm list.", "MODEL")
+                 "writer and the earlier decision 1 are in the appendix (goal 2 in the earlier settings). The estimate: one session a model (11-13); it loaded every hit, as always-load does.", "MODEL")
 
 
 def fig_goal2_earlier(out):
@@ -2075,13 +2087,14 @@ M_STATUS = {
         ("The full system gains on the quiet drive and ties decision 1 while the other job writes", "quiet 11.9-12.5 s against 13.2-13.7 s; writing 19.4-20.8 s against 20.1-20.2 s"),
         ("The plain preload loses by making the other job's work last longer", "the drive was busy 910-925 s beside it, 673-692 s beside the full system"),
         ("A preload pays 96 % of the time on a free drive, 65-88 % beside a writer, 18-42 % on Llama-2", "ten arms' logs; not yet a run of its own"),
+        ("On Qwen3-8B the full system has the lowest mean, with one session of three a tie", "-0.48 +- 0.23 s against decision 1 alone, -1.15 +- 0.72 s against the plain preload"),
     )),
     "Open": (RED, (
         ("Does a gate beat the plain preload per second of a busy drive?", "the clock-writer run is built, not run"),
         ("One rule that is never behind either fixed policy on any model", "needs Llama-2 with the throughput rule"),
-        ("Does the heavy-writer result carry to Qwen3-8B?", "the same five arms, three sessions: registered, not run"),
+        ("A third model family", "Mistral-7B: the pilot passed (decision 1 at 15.77 s, bands met); three sessions built, held"),
         ("Why the plain preload differs between sessions", "its spread is 1.54 s; the other four arms 0.05-0.31 s"),
-        ("The estimate baseline in the fair settings", "in the final re-run's arm list"),
+        ("Decision 1 against the estimate beside a heavy job", "one session a model: 6.3 / 6.1 s ahead, but 1.9 / 1.6 standard errors; needs more sessions"),
     )),
 }
 
@@ -2100,16 +2113,16 @@ def fig_m_status(out):
             para(s, x + 16, y + 15 * len(cl) + 2, el, size=10, lh=13, right=x + w - 10, fill=MUTED)
             y += 15 * len(cl) + 13 * len(el) + 16
         x += w + 12
-    footer(s, 694, "Goal 2 is solid. Goal 1 holds in three sessions on Llama-3.1-8B beside a heavy job; the second model is next.", 15)
+    footer(s, 694, "Goal 2 is solid on two models. Goal 1: the full system has the lowest mean on both; on Qwen3-8B one session of three is a tie.", 15)
     write(s, out)
 
 
 M_PLAN = (  # (step, the question it answers, cost, chance / what follows)
-    ("1  Qwen3-8B beside the heavy job", "Does the full system's lead on Llama-3.1-8B carry to the second model, with the same five arms and writer?", "5 arms x 3 sessions, 14 h", "built and registered; about even"),
+    ("1  Qwen3-8B beside the heavy job", "Does the full system's lead on Llama-3.1-8B carry to the second model, with the same five arms and writer?", "5 arms x 3 sessions, 14 h", "done 11-12: goal 2 holds; the full system 0.48 s ahead of decision 1, one session a tie"),
     ("2  Clock-writer run", "Per second of a busy drive, is the plain preload still punished once decision 1 is fixed -- does a gate remove it?", "6 arms x 2 sessions, 10.5 h", "built; about 30 % that a gate has something to remove"),
     ("3  Llama-2 with the throughput rule", "One rule that preloads on Llama-3.1 and refuses on Llama-2: never behind either fixed policy.", "1 night, no new code", "the logs say the rule would refuse 83-96 % of Llama-2's preloads"),
     ("4  Qwen3-14B beside a heavy job", "The model where most preloads fail to pay (35 %): the largest room for a gate.", "2 nights", "only if step 2 shows room"),
-    ("5  The final re-run", "Both goals on Llama-3.1-8B and Qwen3-8B, all three baselines, three sessions, bars from the measured noise.", "about 3 nights", "after steps 1-3; adds the estimate arm"),
+    ("5  The final re-run", "Both goals on Llama-3.1-8B and Qwen3-8B, all three baselines, three sessions, bars from the measured noise.", "about 3 nights", "after steps 2-3; the estimate arm has one session a model so far"),
 )
 
 
@@ -2134,13 +2147,13 @@ def fig_m_plan(out):
 # ---------------------------------------------------------------- 11-12: the current version by drive condition (the user: "the main
 # slides should always contain only the latest implemented version"; quiet, paced and heavy on the main slides)
 COND_ROWS = (  # (condition, what it is, model, {arm: (sessions, arm letter)}, the requests read: "q1" = the first 250, "all")
-    ("Quiet drive", "first 250 requests, before the other job starts", "Llama-3.1-8B", {k: (("lm_i5", "lm_g5", "lm_h5"), "v") for k in "naxqj"}, "q1"),
-    ("Quiet drive", "first 250 requests, before the other job starts", "Qwen3-8B", {k: (("lm_a3", "lm_b3", "lm_e3"), "w") for k in "naxqj"}, "q1"),
+    ("Quiet drive", "first 250 requests, before the other job starts", "Llama-3.1-8B", {**{k: (("lm_i5", "lm_g5", "lm_h5"), "v") for k in "naxqj"}, "e": (("lm_c3",), "v")}, "q1"),
+    ("Quiet drive", "first 250 requests, before the other job starts", "Qwen3-8B", {**{k: (("lm_a3", "lm_b3", "lm_e3"), "w") for k in "naxqj"}, "e": (("lm_d3",), "w")}, "q1"),
     ("Paced writer", "800 MB/s, whole run", "Llama-3.1-8B",
      {"n": (("lm_t8", "lm_u8"), "v"), "x": (("lm_t8", "lm_u8", "lm_l8", "lm_z8"), "v"), "q": (("lm_l8", "lm_z8"), "v"), "j": (("lm_t8", "lm_u8"), "v")}, "all"),
     ("Paced writer", "800 MB/s, whole run", "Qwen3-8B", {}, "all"),
-    ("Heavy writer", "430 GB a start, not paced, whole run", "Llama-3.1-8B", {k: (("lm_i5", "lm_g5", "lm_h5"), "v") for k in "naxqj"}, "all"),
-    ("Heavy writer", "430 GB a start, not paced, whole run", "Qwen3-8B", {k: (("lm_a3", "lm_b3", "lm_e3"), "w") for k in "naxqj"}, "all"),
+    ("Heavy writer", "430 GB a start, not paced, whole run", "Llama-3.1-8B", {**{k: (("lm_i5", "lm_g5", "lm_h5"), "v") for k in "naxqj"}, "e": (("lm_c3",), "v")}, "all"),
+    ("Heavy writer", "430 GB a start, not paced, whole run", "Qwen3-8B", {**{k: (("lm_a3", "lm_b3", "lm_e3"), "w") for k in "naxqj"}, "e": (("lm_d3",), "w")}, "all"),
 )
 _COND_SEL = {"q1": lambda i: i < 250, "all": lambda i: True}
 
@@ -2189,9 +2202,10 @@ def cond_diff(arms, a, b, part):
 def fig_m_overview(out):
     s = Svg("Monday draft, slide M4: the current version by drive condition and model -- mean TTFT of each arm on a quiet drive, beside a paced writer and beside "
             "a heavy writer; the fastest arm of each row in green")
-    head(s, "Current version: mean TTFT by drive condition and model", "Mean TTFT, s (sessions; lowest to highest session). Green = the fastest arm of the row. Recompute and load are the two fixed policies.")
-    arms_ = (("n", "RECOMPUTE"), ("a", "LOAD"), ("x", "DECISION 1"), ("q", "+ PRELOAD"), ("j", "FULL SYSTEM"))
-    cols = [(40, 300, "DRIVE CONDITION", ""), (304, 430, "MODEL", "")] + [(434 + 162 * i, 434 + 162 * i + 158, nm, "s (sessions)") for i, (_, nm) in enumerate(arms_)]
+    head(s, "Current version: mean TTFT by drive condition and model", "Mean TTFT, s (sessions; lowest to highest session). Green = the fastest arm of the row. Recompute, load and the offline estimate are the baselines.")
+    arms_ = (("n", "RECOMPUTE"), ("a", "LOAD"), ("e", "ESTIMATE"), ("x", "DECISION 1"), ("q", "+ PRELOAD"), ("j", "FULL SYSTEM"))   # 11-13: the estimate (T245)
+    CW = 135
+    cols = [(40, 300, "DRIVE CONDITION", ""), (304, 430, "MODEL", "")] + [(434 + CW * i, 434 + CW * i + CW - 4, nm, "s (sessions)") for i, (_, nm) in enumerate(arms_)]
     y0, rh = 184, 72
     two_row_header(s, cols, y0 + (len(COND_ROWS) - 1) * rh + 44)
     any_ = False
@@ -2204,17 +2218,18 @@ def fig_m_overview(out):
         best = min(have, key=lambda k: have[k][0]) if have else None
         any_ = any_ or bool(have)
         for i, (k, _) in enumerate(arms_):
-            x = 434 + 162 * i; c = cells[k]
+            x = 434 + CW * i; c = cells[k]
             if not c:
-                fit(s, x, y, "not run", 13, right=x + 158, fill=MUTED); continue
-            fit(s, x, y, f"{c[0]:.2f}", 18, right=x + 158, fill=GREEN if k == best else INK, weight="bold" if k == best else None)
-            fit(s, x, y + 20, f"{c[1]} session{'s' if c[1] > 1 else ''}" + (f": {c[2]:.2f}-{c[3]:.2f}" if c[1] > 1 else ""), 10, right=x + 158, fill=MUTED)
+                fit(s, x, y, "not run", 13, right=x + CW - 4, fill=MUTED); continue
+            fit(s, x, y, f"{c[0]:.2f}", 18, right=x + CW - 4, fill=GREEN if k == best else INK, weight="bold" if k == best else None)
+            fit(s, x, y + 20, f"{c[1]} session{'s' if c[1] > 1 else ''}" + (f": {c[2]:.2f}-{c[3]:.2f}" if c[1] > 1 else ""), 10, right=x + CW - 4, fill=MUTED)
         s.line(40, y + rh - 14, 1240, y + rh - 14, GRID, 0.6)
     if not any_:
         return False
     yb = y0 + len(COND_ROWS) * rh + 2
     para(s, 40, yb, wrap("Quiet rows: the first 250 requests of the heavy-writer sessions, not a run of their own. Paced writer: always-recompute, decision 1 and the gated "
-                         "preload from one pair of sessions, the plain preload from another pair (decision 1 is in both); always-load was not run there. A row's cells "
+                         "preload from one pair of sessions, the plain preload from another pair (decision 1 is in both); always-load was not run there. The estimate: one "
+                         "add-on session a model, with its own recompute and decision 1 beside it (on the goal-2 slide). A row's cells "
                          "can average different numbers of sessions while a run is in progress: compare arms on the goal-1 and goal-2 slides, which pair them by session.",
                          11, 1200), size=11, lh=14, right=1240, fill=INK)
     footer(s, 694, "Decision 1 follows the better fixed policy as the drive changes; the full system is the fastest arm or within 0.2 s of it.", 15)

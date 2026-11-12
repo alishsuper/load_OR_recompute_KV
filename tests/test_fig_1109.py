@@ -274,10 +274,19 @@ class TheMondayDraft(unittest.TestCase):
         self.assertEqual(F.MONDAY_ORDER[2:5], ("M4_results_by_drive_condition", "M3_goal_2_across_settings", "M5_goal_1_by_drive_condition"))
         self.assertEqual([(r[0], r[2]) for r in F.COND_ROWS], [(c, m) for c in ("Quiet drive", "Paced writer", "Heavy writer") for m in ("Llama-3.1-8B", "Qwen3-8B")])
         for _, _, _, arms, _ in F.COND_ROWS:
-            self.assertFalse(set(arms) - set("naxqj"), "a main-slide row names an arm of an earlier version")       # z (the earlier decision 1) never
+            self.assertFalse(set(arms) - set("naexqj"), "a main-slide row names an arm of an earlier version")       # z (the earlier decision 1) never
+        # 11-13 (T245): the estimate is a column of the overview and a cell of goal 2's heavy-writer rows, from the add-on's one session a model
+        for r in F.COND_ROWS:
+            if r[0] != "Paced writer":
+                self.assertEqual(r[3]["e"], (("lm_c3",), "v") if r[2] == "Llama-3.1-8B" else (("lm_d3",), "w"))
+        c = F.hw_estimate_cell("lm_c3", "v")
+        if c is not None:
+            self.assertEqual(c[3], 1); self.assertEqual(c[2], int(c[0] < 0))
+            self.assertEqual([r[2]["e"] for r in F.goal2_rows("main") if r[0] == "Llama-3.1-8B"], [c])
+        self.assertIsNone(F.hw_estimate_cell("lm_no_such_session", "v"))
         self.assertIsNone(F.cond_means({}, "x", "all")); self.assertIsNone(F.cond_diff({"x": ((), "v")}, "j", "x", "all"))
         d5 = tempfile.mkdtemp()
-        for n5, needle in (("M4_results_by_drive_condition", "FULL SYSTEM"), ("M5_goal_1_by_drive_condition", "FULL SYSTEM - DECISION 1")):
+        for n5, needle in (("M4_results_by_drive_condition", "FULL SYSTEM"), ("M4_results_by_drive_condition", "ESTIMATE"), ("M5_goal_1_by_drive_condition", "FULL SYSTEM - DECISION 1")):
             o5 = os.path.join(d5, n5 + ".svg")
             if names[n5](o5) is not False:
                 self.assertIn(needle, open(o5).read(), n5)
