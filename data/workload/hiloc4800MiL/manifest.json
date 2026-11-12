@@ -1,0 +1,20 @@
+{
+ "name": "hiloc4800MiL",
+ "n_requests": 4800,
+ "corpus_size": 200,
+ "top_k": 2,
+ "target_input_tokens": 6800,
+ "measured_mean_input_tokens": 6770.958333333333,
+ "measured_kv_reuse_ratio": 0.7833333333333333,
+ "measured_repetition_ratio": 0.60625,
+ "target_repetition_ratio": 0.4,
+ "output_tokens": 16,
+ "embed_model": "sentence-transformers/all-MiniLM-L6-v2",
+ "serving_model_tokenizer": "mistralai/Mistral-7B-Instruct-v0.3",
+ "oversampled": true,
+ "seed": 0,
+ "measured_max_input_tokens": 6800,
+ "derived_from": "hiloc4800L",
+ "docs_shorter_than_budget": 0,
+ "note": "same request sequence as hiloc4800L; only the per-document token cut differs"
+}

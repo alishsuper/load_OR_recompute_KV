@@ -4960,9 +4960,9 @@
       "machine_hours": "10.5",
       "work_hours": "2.0",
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
-      "start": "Fri 11-13 22:30",
-      "eta_end": "Sat 11-14 09:00",
-      "order": 9
+      "start": "Sat 11-14 16:30",
+      "eta_end": "Sun 11-15 03:00",
+      "order": 10
     },
     {
       "priority": "P1",
@@ -4980,9 +4980,9 @@
       "machine_hours": "5.5",
       "work_hours": "1.5",
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
-      "start": "Sat 11-14 09:00",
-      "eta_end": "Sat 11-14 14:30",
-      "order": 10
+      "start": "Sun 11-15 03:00",
+      "eta_end": "Sun 11-15 08:30",
+      "order": 11
     },
     {
       "priority": "P2",
@@ -5329,6 +5329,26 @@
       "claims": [
         "C10"
       ],
+      "id": "T246",
+      "title": "HM: THE HEAVY WRITER WITH FIXED WORK ON MISTRAL-7B-v0.3 -- a third model family with Llama-3's KV geometry: a one-arm pilot, then six arms (n a e x q j), three sessions",
+      "why": "The user, 11-12: \"prepare mistral on that schedule but don't run those three sessions yet, we should discuss tomorrow morning first\". Goal 1 holds on Llama-3.1-8B (128 KB of KV a token) and is undecided on Qwen3-8B (144 KB); Mistral-7B-v0.3 has Llama-3's geometry exactly, under another family name.",
+      "notes": "REGISTERED 11-12 (docs/notes/t246_heavy_writer_mistral_2026-11-12.md); no serving-path change; scripts/t246_heavy_writer_mistral.sh = T244's runner + a mistral phase (--tokenizer-mode hf), the workload hiloc4800MiL (hiloc4800L's sequence cut by Mistral's tokenizer: prompts 6,760-6,800 tokens, hits 3,328 / 6,656), six arms with the estimate; the pilot (session n3, arm x) fits the estimate's constants; sessions f3 forward, k3 reverse, m3 forward; read by tools/t246_analysis.py; the launcher is started by hand and ALWAYS HOLDS ITSELF (logs/T246_HOLD; no GO before the user's word).",
+      "passes_if": "BOTH GOALS: x ahead of n, a and e; j ahead of x and of q -- in every session, each pooled difference beyond two standard errors",
+      "fails_if": "the pilot misses a band (KV 128 KB a token +-10 %, p 200-300 us): re-register; DECISION 1 DOES NOT CARRY (pooled x - n above zero; futility after session one)",
+      "runner": "scripts/gated_t246_launch.sh (by hand; logs/T246_HOLD until the user's word; gate) -> scripts/t246_heavy_writer_mistral.sh mistral n3 (pilot, arm x) | f3 | k3 | m3; read: tools/t246_analysis.py",
+      "machine_hours": "17.0",
+      "work_hours": "2.5",
+      "status": "built: held (logs/T246_HOLD) -- discuss with the user 11-13",
+      "start": "Fri 11-13 06:30",
+      "eta_end": "Fri 11-13 23:30",
+      "order": 7
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
       "id": "T243",
       "title": "ST: STABILITY TESTS ON T241'S SETTING -- one arm (decision 1) at a time with ONE change: a GPU power cap, the SSD conditioned before the arm, the processes pinned to cores; a plain repeat as the noise reference",
       "why": "The user, 11-11: \"did we try all the options to reduce the session mismatch?\" ... \"other options from the list sounds reasonable too\" ... \"we can try those options around 8am\". Known from the logs: GPU 0's clock drifts (1,768-1,835 MHz at 82-83 C against GPU 1's 1,908-1,918), and the other job's second start is always 1.4-1.6 times slower than its first.",
@@ -5339,9 +5359,9 @@
       "machine_hours": "5.5",
       "work_hours": "3.0",
       "status": "held: skipped 11-12 (spread 0.30 s; the user's option 1)",
-      "start": "Fri 11-13 06:00",
-      "eta_end": "Fri 11-13 11:30",
-      "order": 7
+      "start": "Sat 11-14 00:00",
+      "eta_end": "Sat 11-14 05:30",
+      "order": 8
     },
     {
       "priority": "P1",
@@ -5359,9 +5379,9 @@
       "machine_hours": "10.5",
       "work_hours": "3.0",
       "status": "built: held (logs/T242_HOLD) for the user's launch word",
-      "start": "Fri 11-13 12:00",
-      "eta_end": "Fri 11-13 22:30",
-      "order": 8
+      "start": "Sat 11-14 06:00",
+      "eta_end": "Sat 11-14 16:30",
+      "order": 9
     },
     {
       "priority": "P1",
@@ -5499,9 +5519,9 @@
       "machine_hours": "26.0",
       "work_hours": "2.0",
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
-      "start": "Sat 11-14 14:30",
+      "start": "Sun 11-15 08:30",
       "eta_end": "TBD",
-      "order": 11
+      "order": 12
     },
     {
       "priority": "P1",
