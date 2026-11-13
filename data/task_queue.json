@@ -4962,7 +4962,7 @@
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
       "start": "Fri 11-20 08:30",
       "eta_end": "Fri 11-20 19:00",
-      "order": 13
+      "order": 12
     },
     {
       "priority": "P1",
@@ -4982,7 +4982,7 @@
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
       "start": "Fri 11-20 19:00",
       "eta_end": "Sat 11-21 00:30",
-      "order": 14
+      "order": 13
     },
     {
       "priority": "P2",
@@ -5332,15 +5332,15 @@
       "id": "T246",
       "title": "HM: THE HEAVY WRITER WITH FIXED WORK ON MISTRAL-7B-v0.3 -- a third model family with Llama-3's KV geometry: a one-arm pilot, then six arms (n a e x q j), three sessions",
       "why": "The user, 11-12: \"prepare mistral on that schedule but don't run those three sessions yet, we should discuss tomorrow morning first\". Goal 1 holds on Llama-3.1-8B (128 KB of KV a token) and is undecided on Qwen3-8B (144 KB); Mistral-7B-v0.3 has Llama-3's geometry exactly, under another family name.",
-      "notes": "GO 11-13 09:30 (the user: \"ok, go, start mistral now and chain the other two\"). PILOT 11-13 00:33-01:02 (arm x, n3): PASS -- KV 128 KB a token, p 267 us (band 200-300), TTFT 15.77 s, 1,000 ok; the estimate's constants 267 us / 2,182 MB/s. The three sessions stay held (logs/T246_HOLD) for the user's word. REGISTERED 11-12 (docs/notes/t246_heavy_writer_mistral_2026-11-12.md); no serving-path change; scripts/t246_heavy_writer_mistral.sh = T244's runner + a mistral phase (--tokenizer-mode hf), the workload hiloc4800MiL (hiloc4800L's sequence cut by Mistral's tokenizer: prompts 6,760-6,800 tokens, hits 3,328 / 6,656), six arms with the estimate; the pilot (session n3, arm x) fits the estimate's constants; sessions f3 forward, k3 reverse, m3 forward; read by tools/t246_analysis.py; the launcher is started by hand and ALWAYS HOLDS ITSELF (logs/T246_HOLD; no GO before the user's word).",
+      "notes": "DONE 11-14 01:47 (results/notes/t246_result_2026-11-14.md): means n 18.35, a 21.85, e 21.90, x 15.78, q 16.28, j 14.86 s; x - n -2.57 +- 0.37, x - a -6.07 +- 1.87, x - e -6.12 +- 1.86 (G2 HOLDS); j - x -0.92 +- 0.22 (G1x HOLDS), j - q -1.42 +- 0.48 (G1q HOLDS); M1-M3 HOLD; every difference negative in every session: OUTCOME BOTH GOALS. GO 11-13 09:30 (the user: \"ok, go, start mistral now and chain the other two\"). PILOT 11-13 00:33-01:02 (arm x, n3): PASS -- KV 128 KB a token, p 267 us (band 200-300), TTFT 15.77 s, 1,000 ok; the estimate's constants 267 us / 2,182 MB/s. The three sessions stay held (logs/T246_HOLD) for the user's word. REGISTERED 11-12 (docs/notes/t246_heavy_writer_mistral_2026-11-12.md); no serving-path change; scripts/t246_heavy_writer_mistral.sh = T244's runner + a mistral phase (--tokenizer-mode hf), the workload hiloc4800MiL (hiloc4800L's sequence cut by Mistral's tokenizer: prompts 6,760-6,800 tokens, hits 3,328 / 6,656), six arms with the estimate; the pilot (session n3, arm x) fits the estimate's constants; sessions f3 forward, k3 reverse, m3 forward; read by tools/t246_analysis.py; the launcher is started by hand and ALWAYS HOLDS ITSELF (logs/T246_HOLD; no GO before the user's word).",
       "passes_if": "BOTH GOALS: x ahead of n, a and e; j ahead of x and of q -- in every session, each pooled difference beyond two standard errors",
       "fails_if": "the pilot misses a band (KV 128 KB a token +-10 %, p 200-300 us): re-register; DECISION 1 DOES NOT CARRY (pooled x - n above zero; futility after session one)",
       "runner": "scripts/gated_t246_launch.sh (by hand; logs/T246_HOLD until the user's word; gate) -> scripts/t246_heavy_writer_mistral.sh mistral n3 (pilot, arm x) | f3 | k3 | m3; read: tools/t246_analysis.py",
       "machine_hours": "17.0",
       "work_hours": "2.5",
-      "status": "running: 3 sessions f3 k3 m3 (the user's go 11-13)",
+      "status": "done 11-14 01:47: BOTH GOALS (x-n -2.57, j-x -0.92)",
       "start": "Fri 11-13 09:40",
-      "eta_end": "Sat 11-14 03:00",
+      "eta_end": "Sat 11-14 01:47",
       "order": 5
     },
     {
@@ -5361,7 +5361,7 @@
       "status": "held: skipped 11-12 (spread 0.30 s; the user's option 1)",
       "start": "Fri 11-20 03:00",
       "eta_end": "Fri 11-20 08:30",
-      "order": 12
+      "order": 11
     },
     {
       "priority": "P1",
@@ -5381,7 +5381,7 @@
       "status": "chained after T246 (the user's go 11-13)",
       "start": "Sat 11-14 03:25",
       "eta_end": "Sat 11-14 14:30",
-      "order": 6
+      "order": 5
     },
     {
       "priority": "P1",
@@ -5401,7 +5401,7 @@
       "status": "chained after T242, before T247 (the user 11-13)",
       "start": "Sun 11-15 10:35",
       "eta_end": "Sun 11-15 17:45",
-      "order": 8
+      "order": 7
     },
     {
       "priority": "P1",
@@ -5421,7 +5421,7 @@
       "status": "chained last, after T249 (it releases T247's hold)",
       "start": "Sun 11-15 18:50",
       "eta_end": "Mon 11-16 05:15",
-      "order": 9
+      "order": 8
     },
     {
       "priority": "P1",
@@ -5441,7 +5441,7 @@
       "status": "held: built after T248 reads; runs only if it separates",
       "start": "Mon 11-16 06:20",
       "eta_end": "Thu 11-19 17:30",
-      "order": 10
+      "order": 9
     },
     {
       "priority": "P1",
@@ -5461,7 +5461,7 @@
       "status": "held: optional (14 TB of writes); the user's word",
       "start": "Thu 11-19 18:30",
       "eta_end": "Fri 11-20 02:30",
-      "order": 11
+      "order": 10
     },
     {
       "priority": "P1",
@@ -5481,7 +5481,7 @@
       "status": "chained after T248; amended 11-13: 7 arms, 3 sessions",
       "start": "Sat 11-14 15:35",
       "eta_end": "Sun 11-15 09:30",
-      "order": 7
+      "order": 6
     },
     {
       "priority": "P1",
@@ -5621,7 +5621,7 @@
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
       "start": "Sat 11-21 00:30",
       "eta_end": "TBD",
-      "order": 15
+      "order": 14
     },
     {
       "priority": "P1",
