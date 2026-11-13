@@ -4960,8 +4960,8 @@
       "machine_hours": "10.5",
       "work_hours": "2.0",
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
-      "start": "Sat 11-14 16:30",
-      "eta_end": "Sun 11-15 03:00",
+      "start": "Sun 11-15 14:00",
+      "eta_end": "Mon 11-16 00:30",
       "order": 8
     },
     {
@@ -4980,8 +4980,8 @@
       "machine_hours": "5.5",
       "work_hours": "1.5",
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
-      "start": "Sun 11-15 03:00",
-      "eta_end": "Sun 11-15 08:30",
+      "start": "Mon 11-16 00:30",
+      "eta_end": "Mon 11-16 06:00",
       "order": 9
     },
     {
@@ -5332,15 +5332,15 @@
       "id": "T246",
       "title": "HM: THE HEAVY WRITER WITH FIXED WORK ON MISTRAL-7B-v0.3 -- a third model family with Llama-3's KV geometry: a one-arm pilot, then six arms (n a e x q j), three sessions",
       "why": "The user, 11-12: \"prepare mistral on that schedule but don't run those three sessions yet, we should discuss tomorrow morning first\". Goal 1 holds on Llama-3.1-8B (128 KB of KV a token) and is undecided on Qwen3-8B (144 KB); Mistral-7B-v0.3 has Llama-3's geometry exactly, under another family name.",
-      "notes": "PILOT 11-13 00:33-01:02 (arm x, n3): PASS -- KV 128 KB a token, p 267 us (band 200-300), TTFT 15.77 s, 1,000 ok; the estimate's constants 267 us / 2,182 MB/s. The three sessions stay held (logs/T246_HOLD) for the user's word. REGISTERED 11-12 (docs/notes/t246_heavy_writer_mistral_2026-11-12.md); no serving-path change; scripts/t246_heavy_writer_mistral.sh = T244's runner + a mistral phase (--tokenizer-mode hf), the workload hiloc4800MiL (hiloc4800L's sequence cut by Mistral's tokenizer: prompts 6,760-6,800 tokens, hits 3,328 / 6,656), six arms with the estimate; the pilot (session n3, arm x) fits the estimate's constants; sessions f3 forward, k3 reverse, m3 forward; read by tools/t246_analysis.py; the launcher is started by hand and ALWAYS HOLDS ITSELF (logs/T246_HOLD; no GO before the user's word).",
+      "notes": "GO 11-13 09:30 (the user: \"ok, go, start mistral now and chain the other two\"). PILOT 11-13 00:33-01:02 (arm x, n3): PASS -- KV 128 KB a token, p 267 us (band 200-300), TTFT 15.77 s, 1,000 ok; the estimate's constants 267 us / 2,182 MB/s. The three sessions stay held (logs/T246_HOLD) for the user's word. REGISTERED 11-12 (docs/notes/t246_heavy_writer_mistral_2026-11-12.md); no serving-path change; scripts/t246_heavy_writer_mistral.sh = T244's runner + a mistral phase (--tokenizer-mode hf), the workload hiloc4800MiL (hiloc4800L's sequence cut by Mistral's tokenizer: prompts 6,760-6,800 tokens, hits 3,328 / 6,656), six arms with the estimate; the pilot (session n3, arm x) fits the estimate's constants; sessions f3 forward, k3 reverse, m3 forward; read by tools/t246_analysis.py; the launcher is started by hand and ALWAYS HOLDS ITSELF (logs/T246_HOLD; no GO before the user's word).",
       "passes_if": "BOTH GOALS: x ahead of n, a and e; j ahead of x and of q -- in every session, each pooled difference beyond two standard errors",
       "fails_if": "the pilot misses a band (KV 128 KB a token +-10 %, p 200-300 us): re-register; DECISION 1 DOES NOT CARRY (pooled x - n above zero; futility after session one)",
       "runner": "scripts/gated_t246_launch.sh (by hand; logs/T246_HOLD until the user's word; gate) -> scripts/t246_heavy_writer_mistral.sh mistral n3 (pilot, arm x) | f3 | k3 | m3; read: tools/t246_analysis.py",
       "machine_hours": "17.0",
       "work_hours": "2.5",
-      "status": "pilot done 01:02 (15.77 s, bands met); 3 sessions held",
-      "start": "Fri 11-13 06:30",
-      "eta_end": "Fri 11-13 23:30",
+      "status": "running: 3 sessions f3 k3 m3 (the user's go 11-13)",
+      "start": "Fri 11-13 09:40",
+      "eta_end": "Sat 11-14 03:00",
       "order": 5
     },
     {
@@ -5359,9 +5359,9 @@
       "machine_hours": "5.5",
       "work_hours": "3.0",
       "status": "held: skipped 11-12 (spread 0.30 s; the user's option 1)",
-      "start": "Sat 11-14 00:00",
-      "eta_end": "Sat 11-14 05:30",
-      "order": 6
+      "start": "Sun 11-15 08:30",
+      "eta_end": "Sun 11-15 14:00",
+      "order": 7
     },
     {
       "priority": "P1",
@@ -5378,10 +5378,10 @@
       "runner": "scripts/gated_t242_launch.sh (after T241 and a quiet engine; logs/T242_HOLD until the user's word; gate; k5; m5) -> scripts/t242_clock_writer_llama31.sh",
       "machine_hours": "10.5",
       "work_hours": "3.0",
-      "status": "built: held (logs/T242_HOLD) for the user's launch word",
-      "start": "Sat 11-14 06:00",
-      "eta_end": "Sat 11-14 16:30",
-      "order": 7
+      "status": "chained after T246 + estimate sessions (the user's go 11-13)",
+      "start": "Sat 11-14 14:00",
+      "eta_end": "Sun 11-15 08:00",
+      "order": 6
     },
     {
       "priority": "P1",
@@ -5519,7 +5519,7 @@
       "machine_hours": "26.0",
       "work_hours": "2.0",
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
-      "start": "Sun 11-15 08:30",
+      "start": "Mon 11-16 06:00",
       "eta_end": "TBD",
       "order": 10
     },
