@@ -27,6 +27,11 @@ With PUNISHED: GATE REMOVES IT if B holds for the same gate in every session.
 GOAL 1 HAS ROOM if C holds for the same gate in every session; GOAL 2 HOLDS if D holds in every session.
 NOT READABLE while an arm a prediction needs is missing or did not run as registered (banners, pinned bytes, the writer's windows).
 Expected by the author before the run: NOT PUNISHED about 60 %, GOAL 2 HOLDS; one session cannot show an effect under ~0.5-1 s of TTFT.
+AMENDED 2026-11-13, before any arm ran (the user: "consider this as a final run"): three sessions (k5 forward, m5 reverse, t4 forward)
+and a seventh arm e, the offline estimate (after Mooncake; T245's constants for this setting: p 243 us, R_S 2,198 MB/s). The
+predictions A-E and their outcome lines are unchanged and read over the sessions given. Added, and not part of those lines:
+F goal 2 against the estimate (TTFT, whole run): x - e <= -1.0 s in every session AND pooled over the sessions (each one weight)
+more than two standard errors below zero -> BEATS THE ESTIMATE; else NOT SHOWN AGAINST THE ESTIMATE.
 """
 import argparse
 import os
@@ -40,8 +45,8 @@ import t241_analysis as H  # noqa: E402
 
 REPO = A.REPO
 REGISTRATION = __doc__.split("REGISTERED", 1)[1].strip()
-KINDS = ("n", "a", "x", "q", "j", "s")
-NAMES = {"n": "always-recompute", "a": "always-load", "x": "decision 1, current rate", "q": "x + plain preload", "j": "x + drive gate, 2 GB pinned",
+KINDS = ("n", "a", "e", "x", "q", "j", "s")
+NAMES = {"n": "always-recompute", "a": "always-load", "e": "the offline estimate", "x": "decision 1, current rate", "q": "x + plain preload", "j": "x + drive gate, 2 GB pinned",
          "s": "x + throughput rule, 2 GB pinned"}
 GATES = ("j", "s")
 CLOCK_ON, CLOCK_SECS, CLOCK_TOL = (300, 900), 360, 5
@@ -49,6 +54,7 @@ A_PUNISHED, A_NOT, B_REMOVES, C_AHEAD, D_AHEAD = 0.30, 0.10, -0.30, -0.5, -1.0
 PINNED = {"q": 2 << 30, "j": 2 << 30, "s": 2 << 30}
 BANNERS = dict(H.BANNERS)
 BANNERS["s"] = (H.RULE + ("PREFETCH RATE RULE ACTIVE",), ("PREFETCH DRIVE GATE ACTIVE", "PREFETCH OUTCOME GATE ACTIVE"))
+BANNERS["e"] = (("SCHED RULE ACTIVE", "SCHED OFFLINE ESTIMATE ACTIVE"), ("SCHED CURRENT RATE ACTIVE", "SCHED PROBE ACTIVE", "PREFETCH AT ARRIVAL ACTIVE"))   # T245's
 MIN_RETRIEVE = H.MIN_RETRIEVE
 _ON = re.compile(r"COTENANT ON at feed (\d+) \(writer pid \d+; clock: window (\d+) at \+(\d+) s for (\d+) s")
 _END = re.compile(r"WINDOW END at feed (\d+) after (\d+) s")
@@ -108,7 +114,7 @@ def session(prefix, root=REPO):
             mr = sorted({int(x) for x in re.findall(r"'min_retrieve_tokens': (\d+)", serve)})
             if mr != [MIN_RETRIEVE[k]]:
                 bad.append(f"min_retrieve_tokens {mr}, registered {MIN_RETRIEVE[k]}")
-        u = under(w["windows"]); eng = engine(serve, by) if k not in "na" else {}
+        u = under(w["windows"]); eng = engine(serve, by) if k not in "nae" else {}
         mean = lambda v: statistics.mean(v) if v else None  # noqa: E731
         out[k] = {"arm": arm, "by": by, "eng": eng, "under": u, "writer": w, "bad": bad, "whole": statistics.mean(by.values()),
                   "busy": mean([t for i, t in by.items() if u(i)]), "quiet": mean([t for i, t in by.items() if not u(i)]),
@@ -132,6 +138,7 @@ def diffs(s):
     d["D_n"] = H.paired(s["x"]["by"], s["n"]["by"]) if has("x", "n") else None
     d["D_a"] = H.paired(s["x"]["by"], s["a"]["by"]) if has("x", "a") else None
     d["qx"] = H.paired(s["q"]["by"], s["x"]["by"]) if has("q", "x") else None
+    d["F_e"] = H.paired(s["x"]["by"], s["e"]["by"]) if has("x", "e") else None      # 11-13: against the estimate
     return d
 
 
@@ -167,7 +174,17 @@ def reading(prefixes, root=REPO):
     bad = [f"{s[k]['arm']}: {b}" for s in ss.values() for k in KINDS if k in s for b in s[k]["bad"]]
     missing = [A.arm_name(p, k) for p, s in ss.items() for k in KINDS if k not in s]
     ds = {p: diffs(s) if all(k in s for k in ("x", "q")) else {} for p, s in ss.items()}
-    return {"sessions": ss, "bad": bad, "missing": missing, "diffs": ds, "outcome": outcome(list(ds.values()))}
+    return {"sessions": ss, "bad": bad, "missing": missing, "diffs": ds, "outcome": outcome(list(ds.values())) + [estimate_line(list(ds.values()))]}
+
+
+def estimate_line(ds):
+    """F (amended 11-13): decision 1 against the estimate over the sessions given."""
+    v = [d["F_e"] for d in ds if d and d.get("F_e")]
+    if not v or len(v) < len(ds):
+        return "AGAINST THE ESTIMATE: NOT READABLE"
+    mu = sum(a for a, _ in v) / len(v); se = sum(b ** 2 for _, b in v) ** 0.5 / len(v)
+    ok = all(a <= D_AHEAD for a, _ in v) and mu < -2 * se
+    return ("BEATS THE ESTIMATE" if ok else "NOT SHOWN AGAINST THE ESTIMATE") + f" (x - e pooled {mu:+.2f} +- {se:.2f} over {len(v)} session(s))"
 
 
 def report(prefixes, root=REPO, out=print):
@@ -198,6 +215,7 @@ def report(prefixes, root=REPO, out=print):
                 out(f"  B  {k} - q engine, writer on in both: {g(d[f'B_{k}'])}   (removes it at <= {B_REMOVES:.2f})")
                 out(f"  C  {k} - q TTFT whole {g(d[f'C_{k}q'])}; {k} - x TTFT whole {g(d[f'C_{k}x'])}   (room at <= {C_AHEAD:.1f} and <= 0)")
             out(f"  D  x - n TTFT whole {g(d['D_n'])}; x - a TTFT whole {g(d['D_a'])}   (holds at <= {D_AHEAD:.1f} each);  q - x TTFT whole {g(d['qx'])}")
+            out(f"  F  x - e TTFT whole {g(d['F_e'])}   (the estimate; <= {D_AHEAD:.1f} in every session and pooled beyond two standard errors)")
     if r["missing"]:
         out("not banked: " + " ".join(r["missing"]))
     if r["bad"]:
@@ -209,7 +227,7 @@ def report(prefixes, root=REPO, out=print):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(); ap.add_argument("prefixes", nargs="*", default=["lm_k5", "lm_m5"])
+    ap = argparse.ArgumentParser(); ap.add_argument("prefixes", nargs="*", default=["lm_k5", "lm_m5", "lm_t4"])
     report(ap.parse_args(argv).prefixes)
     return 0
 

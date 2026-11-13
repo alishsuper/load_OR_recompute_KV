@@ -25,6 +25,7 @@ DONE 410000000000 0 0 ''
 21:25:00 DRIVER END
 """
 SERVE = {"n": "'min_retrieve_tokens': 8192", "a": "'min_retrieve_tokens': 0",
+         "e": "SCHED RULE ACTIVE SCHED OFFLINE ESTIMATE ACTIVE",
          "x": "SCHED RULE ACTIVE SCHED CURRENT RATE ACTIVE",
          "q": "SCHED RULE ACTIVE SCHED CURRENT RATE ACTIVE PREFETCH AT ARRIVAL ACTIVE RLKV-PF-STATS pf_pinned_bytes=2147483648",
          "j": "SCHED RULE ACTIVE SCHED CURRENT RATE ACTIVE PREFETCH DRIVE GATE ACTIVE PREFETCH OUTCOME GATE ACTIVE RLKV-PF-STATS pf_pinned_bytes=2147483648",
@@ -64,12 +65,12 @@ class SyntheticSessions(unittest.TestCase):
         arm = A.arm_name(prefix, k); u = T.under(T.writer(GOOD)["windows"])
         res = [{"index": i, "ttft": wait + (busy_eng if u(i) else quiet_eng), "error": None} for i in range(1000)]
         json.dump({"summary": {"duration_s": 1500}, "results": res}, open(os.path.join(self.root, "results", "prefetch_ceiling", f"{arm}.json"), "w"))
-        dec = "".join(f"RLKV-DEC req=cmpl-rlkv{i:06d}-0-x L=6000 gpu=0 hits=3328 hC=0 hS=13 class=all admit_ms={int(wait * 1000)}\n" for i in range(1000)) if k not in "na" else ""
+        dec = "".join(f"RLKV-DEC req=cmpl-rlkv{i:06d}-0-x L=6000 gpu=0 hits=3328 hC=0 hS=13 class=all admit_ms={int(wait * 1000)}\n" for i in range(1000)) if k not in "nae" else ""
         open(os.path.join(self.root, "logs", f"serve_lmcache_{arm}.log"), "w").write(SERVE[k] + "\n" + dec)
         open(os.path.join(self.root, "logs", f"cotenant_{arm}.log"), "w").write(log)
 
     def _session(self, p, q_busy, j_busy, s_busy=2.3, **kw):
-        self._arm(p, "n", 6.0, 6.0); self._arm(p, "a", 9.0, 2.0); self._arm(p, "x", 2.3, 1.3)
+        self._arm(p, "n", 6.0, 6.0); self._arm(p, "a", 9.0, 2.0); self._arm(p, "e", 9.5, 1.9); self._arm(p, "x", 2.3, 1.3)
         self._arm(p, "q", q_busy, 1.1); self._arm(p, "j", j_busy, 1.1, **kw); self._arm(p, "s", s_busy, 1.3)
 
     def test_punished_and_removed_by_the_drive_gate_in_both_sessions(self):
@@ -99,7 +100,17 @@ class SyntheticSessions(unittest.TestCase):
 
     def test_the_registered_thresholds(self):
         self.assertEqual((T.A_PUNISHED, T.A_NOT, T.B_REMOVES, T.C_AHEAD, T.D_AHEAD), (0.30, 0.10, -0.30, -0.5, -1.0))
-        self.assertEqual((T.CLOCK_ON, T.CLOCK_SECS, T.CLOCK_TOL), ((300, 900), 360, 5)); self.assertEqual(T.KINDS, ("n", "a", "x", "q", "j", "s"))
+        self.assertEqual((T.CLOCK_ON, T.CLOCK_SECS, T.CLOCK_TOL), ((300, 900), 360, 5)); self.assertEqual(T.KINDS, ("n", "a", "e", "x", "q", "j", "s"))
+
+
+class TheEstimateLine(unittest.TestCase):
+    """11-13 (the amendment): F, decision 1 against the estimate -- every session <= -1.0 s and pooled beyond two standard errors."""
+    def test_each_reading(self):
+        self.assertTrue(T.estimate_line([{"F_e": (-6.0, 2.0)}, {"F_e": (-5.0, 2.0)}, {"F_e": (-7.0, 2.0)}]).startswith("BEATS THE ESTIMATE (x - e pooled -6.00 +- 1.15 over 3"))
+        self.assertTrue(T.estimate_line([{"F_e": (-6.0, 3.5)}]).startswith("NOT SHOWN"))                    # one session, under two standard errors
+        self.assertTrue(T.estimate_line([{"F_e": (-6.0, 1.0)}, {"F_e": (-0.5, 1.0)}]).startswith("NOT SHOWN"))  # a session short of -1.0 s
+        self.assertEqual(T.estimate_line([{"F_e": (-6.0, 1.0)}, {"F_e": None}]), "AGAINST THE ESTIMATE: NOT READABLE")
+        self.assertIn("F goal 2 against the estimate", T.__doc__); self.assertEqual(T.KINDS, ("n", "a", "e", "x", "q", "j", "s"))
 
 
 if __name__ == "__main__":

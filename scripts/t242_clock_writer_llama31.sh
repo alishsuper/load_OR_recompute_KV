@@ -6,7 +6,8 @@
 # (T241: the same 430 GB took 252-460 s; the old writer ran until the arm's request mark). Six arms: n a x q j (T241's) + s (T240's
 # throughput rule with the pinned share 0.5). No serving-path change. T241's runner verbatim except the named lines.
 #
-# PRE-REGISTERED in docs/notes/t242_clock_writer_2026-11-11.md.
+# PRE-REGISTERED in docs/notes/t242_clock_writer_2026-11-11.md. AMENDED 11-13 before any arm (the user: "consider this as a final run"):
+# a seventh arm e, the offline estimate with T245's constants for this setting (p 243 us, R_S 2,198 MB/s), and a third session.
 #
 #   usage: scripts/t242_clock_writer_llama31.sh <llama|qwen|llama3|llama31> <suffix> [forward|reverse]
 PHASE=${1:?llama|qwen|llama3}; SUFFIX=${2:?suffix, e.g. i8}; ORDER=${3:-forward}
@@ -102,7 +103,7 @@ say "  T202: the gate's banner with window 8 under its env ${G_ON:-0} (want >= 1
 [ "$KSEEN" = "$K_TOKENS" ] || PRE_OK=0
 [ -n "$KSHIP" ] && [ "$KSHIP" -lt "$K_TOKENS" ] || PRE_OK=0
 [ "$PRE_OK" = 1 ] || { say "ABORT: the treatment preflight FAILED -- an arm would run under an env that does not do what its name says"; exit 1; }
-case "$PHASE" in llama3) OFF_C="RLKV_SCHED_OFFLINE_P_US=250 RLKV_SCHED_OFFLINE_RS_MBPS=2355";; qwen) OFF_C="RLKV_SCHED_OFFLINE_P_US=270 RLKV_SCHED_OFFLINE_RS_MBPS=2809";; llama31) OFF_C="RLKV_SCHED_OFFLINE_P_US=250 RLKV_SCHED_OFFLINE_RS_MBPS=2355";; llama) OFF_C="RLKV_SCHED_OFFLINE_P_US=288 RLKV_SCHED_OFFLINE_RS_MBPS=608";; esac   # T220: fitted from the quiet halves of slide 16's runs (T195 / T168 / T192), the drive with no other job
+case "$PHASE" in llama3) OFF_C="RLKV_SCHED_OFFLINE_P_US=250 RLKV_SCHED_OFFLINE_RS_MBPS=2355";; qwen) OFF_C="RLKV_SCHED_OFFLINE_P_US=270 RLKV_SCHED_OFFLINE_RS_MBPS=2809";; llama31) OFF_C="RLKV_SCHED_OFFLINE_P_US=243 RLKV_SCHED_OFFLINE_RS_MBPS=2198";; llama) OFF_C="RLKV_SCHED_OFFLINE_P_US=288 RLKV_SCHED_OFFLINE_RS_MBPS=608";; esac   # T220: fitted from the quiet halves of slide 16's runs (T195 / T168 / T192), the drive with no other job
 OFF_ENV="RLKV_SCHED_OFFLINE=1 $OFF_C RLKV_SCHED_OFFLINE_WS_MS=0 RLKV_SCHED_OFFLINE_T0_MS=60 RLKV_SCHED_OFFLINE_RC_MBPS=0"   # T220: the estimate after Mooncake (T215's mode): no queue term, no probe
 OFF_BANNER=$(env $RULE_ENV $OFF_ENV RLKV_SCHED_KEY=preflight PYTHONPATH="$PWD/lmcache_hook" .venv_lmcache/bin/python3 -c "pass" 2>&1 | grep -c "SCHED OFFLINE ESTIMATE ACTIVE")
 say "  T220: offline-estimate banner under its env $OFF_BANNER (want >= 1); constants: $OFF_C"; [ "${OFF_BANNER:-0}" -ge 1 ] || { say "ABORT: the treatment preflight FAILED -- the offline estimate did not announce itself"; exit 1; }
@@ -284,7 +285,7 @@ ENV_X="$ENV_Z $NOW_ENV"; ENV_J="$ENV_D $NOW_ENV"; ENV_K="$ENV_F $NOW_ENV"; ENV_R
 ENV_Q="$ENV_X $PREFETCH_ENV"; ENV_S="$ENV_Z $NOW_ENV $F2_ENV $RR_ENV"   # T240: q = x + the plain preload (arm p's env); s = r with the pinned share 0.5
 ENV_J="$ENV_Z $G2_ENV $DRIVE_ENV $NOW_ENV"   # T241: j = T239's j (ENV_D + the current rate: z + T202's gated timing choice + the drive gate) with the pinned share 0.5
 case "$PHASE" in llama) P=l; WL=hiloc4800L;; qwen) P=q; WL=hiloc4800;; llama3) P=t; WL=hiloc4800T3L;; llama31) P=v; WL=hiloc4800T3L;; esac   # T216: the model's arm letter and workload; T231: v = Llama-3.1-8B
-LIST="${LMP}${P}n_s16b4|4|stoch_a_w16|${WL}|1000|N ${LMP}${P}a_s16b4|4|stoch_a_w16|${WL}|1000|A ${LMP}${P}x_s16b4|4|stoch_a_w16|${WL}|1000|X ${LMP}${P}q_s16b4|4|stoch_a_w16|${WL}|1000|Q ${LMP}${P}j_s16b4|4|stoch_a_w16|${WL}|1000|J ${LMP}${P}s_s16b4|4|stoch_a_w16|${WL}|1000|S"   # T242: six arms -- always-recompute, always-load, decision 1 at the current rate, + the plain preload, + the drive gate (2 GB pinned), + the throughput rule (2 GB pinned)
+LIST="${LMP}${P}n_s16b4|4|stoch_a_w16|${WL}|1000|N ${LMP}${P}a_s16b4|4|stoch_a_w16|${WL}|1000|A ${LMP}${P}e_s16b4|4|stoch_a_w16|${WL}|1000|E ${LMP}${P}x_s16b4|4|stoch_a_w16|${WL}|1000|X ${LMP}${P}q_s16b4|4|stoch_a_w16|${WL}|1000|Q ${LMP}${P}j_s16b4|4|stoch_a_w16|${WL}|1000|J ${LMP}${P}s_s16b4|4|stoch_a_w16|${WL}|1000|S"   # T242: six arms -- always-recompute, always-load, decision 1 at the current rate, + the plain preload, + the drive gate (2 GB pinned), + the throughput rule (2 GB pinned)
 [ "$ORDER" = reverse ] && LIST=$(echo $LIST | tr ' ' '\n' | tac | tr '\n' ' ')
 say "cell order ($ORDER): $(echo $LIST | tr ' ' '\n' | cut -d'|' -f1 | tr '\n' ' ')"
 ARMS=""

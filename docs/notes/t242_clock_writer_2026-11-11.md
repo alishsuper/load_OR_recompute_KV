@@ -78,3 +78,18 @@ which the clock writer removes by design. My expectation moves to NOT PUNISHED, 
 - The box is shared: another user's GPU job stops the affected arm (it is voided, not banked) and the reading says which arms are missing.
 - The clock mode is new: its tests cover the windows, an arm that cuts one, and bad arguments; the first arm's writer log is checked
   by hand at +11 minutes (window 1 ended after 360 s) before the night is left to run.
+
+## AMENDMENT 2026-11-13, before any arm ran
+The user, 11-13: "ok, go, start mistral now and chain the other two", "can we just run all the sessions so we don't need to re-run
+something again, consider this as a final run".
+- **A seventh arm, e:** the offline estimate (after Mooncake), with T245's constants for this setting (p 243 us, R_S 2,198 MB/s),
+  between a and x. The three-baselines rule: this run's arm list left it for "the confirming sessions"; a final run carries it.
+- **A third session, t4 (forward),** after k5 (forward) and m5 (reverse). About 50 min an arm with its cool-down: about 5.8 h a session,
+  about 18 h with the gate.
+- **Predecessor:** T247's FINISHED / NOT RUN marker (the estimate sessions), not T241's.
+- **Launcher:** scripts/gated_t242b_launch.sh (own hold: logs/T242B_HOLD / logs/T242B_GO). The 11-11 launcher is armed and held and is
+  left untouched; it stays on logs/T242_HOLD.
+- **Predictions A-E and their outcome lines are unchanged,** read over the three sessions.
+- **Added, F (not part of those lines):** x - e <= -1.0 s in every session and pooled (each session one weight) more than two
+  standard errors below zero -> BEATS THE ESTIMATE; else NOT SHOWN AGAINST THE ESTIMATE. From T245 / T247's noise: one session's
+  error against a load-everything policy is 3.3-3.9 s under the fixed-bytes writer; under the clock writer it is not yet known.
