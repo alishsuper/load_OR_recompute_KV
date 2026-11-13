@@ -4960,9 +4960,9 @@
       "machine_hours": "10.5",
       "work_hours": "2.0",
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
-      "start": "Mon 11-16 03:00",
-      "eta_end": "Mon 11-16 13:30",
-      "order": 10
+      "start": "Fri 11-20 08:30",
+      "eta_end": "Fri 11-20 19:00",
+      "order": 13
     },
     {
       "priority": "P1",
@@ -4973,16 +4973,16 @@
       "id": "T217",
       "title": "A: MIXED HIT LENGTHS IN ONE RUN, LLAMA-3 AT UP TO 8 -- never-load, the rule alone, LMCache as shipped on hiloc4800T3M (documents cut to 128-3,328 tokens each)",
       "why": "Slide 30's direction 1 (decision 1 beats both fixed policies where the better policy changes within the run); the user, 11-03: A after D for the night run.",
-      "notes": "REGISTERED 11-03 (docs/notes/t217_mixed_hits_2026-11-03.md); no serving-path change; the generator's --mixed option; after T216's marker; sessions k8 forward, m8 reverse; T217_HOLD between sessions.",
+      "notes": "REGISTERED 11-03 (docs/notes/t217_mixed_hits_2026-11-03.md); no serving-path change; the generator's --mixed option; after T216's marker; sessions k8 forward, m8 reverse; T217_HOLD between sessions. 11-13: its workload (hiloc4800T3M) runs beside the heavy writer as T249.",
       "passes_if": "z - n < -300 ms and z - a < -300 ms in both sessions",
       "fails_if": "z - n >= -300 or z - a >= -300 in both sessions",
       "runner": "scripts/gated_t217_launch.sh (after T216; gate; RLKV_T217_SESSIONS) -> scripts/t217_mixed_hits.sh llama3m k8|m8 <order> 8; read: tools/t217_analysis.py lm_k8 lm_m8",
       "machine_hours": "5.5",
       "work_hours": "1.5",
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
-      "start": "Mon 11-16 13:30",
-      "eta_end": "Mon 11-16 19:00",
-      "order": 11
+      "start": "Fri 11-20 19:00",
+      "eta_end": "Sat 11-21 00:30",
+      "order": 14
     },
     {
       "priority": "P2",
@@ -5359,9 +5359,9 @@
       "machine_hours": "5.5",
       "work_hours": "3.0",
       "status": "held: skipped 11-12 (spread 0.30 s; the user's option 1)",
-      "start": "Sun 11-15 21:30",
-      "eta_end": "Mon 11-16 03:00",
-      "order": 9
+      "start": "Fri 11-20 03:00",
+      "eta_end": "Fri 11-20 08:30",
+      "order": 12
     },
     {
       "priority": "P1",
@@ -5389,19 +5389,79 @@
       "claims": [
         "C10"
       ],
+      "id": "T249",
+      "title": "MS: REQUESTS OF MIXED SIZES BESIDE THE HEAVY WRITER, LLAMA-3.1-8B -- T241's runner on hiloc4800T3M (prompts about 600-6,300 tokens, cached prefixes 512-6,144), the other job writing 215 GB a start; arms n a x j; three sessions",
+      "why": "The user, 11-13: \"maybe try to use more requests? or use another input? ... now every request has the same size, right?\" and \"i like the order you proposed, please built everything and queue them\". Every result so far has one prompt size (about 6,770 tokens) and two cached-prefix sizes; Floodgate (Prof. Du's group) evaluates on requests of varied length.",
+      "notes": "REGISTERED 11-13 (docs/notes/t249_mixed_sizes_2026-11-13.md); no serving-path change; MODEL Llama-3.1-8B; T241's runner with two named changes (the workload; 215 GB a start, since a run is half as long); reader tools/t249_analysis.py (pooled over three sessions; a table by cached-prefix size); its slide goes to slides/11232026; when it ends it releases logs/T247_HOLD.",
+      "passes_if": "CARRIES: pooled x - n and pooled x - a each more than two standard errors below zero and below zero in every session; decision 2 not more than two standard errors behind decision 1",
+      "fails_if": "CARRIES AGAINST ONE BASELINE or DOES NOT CARRY (the claim is then stated by cached-prefix size); DECISION 2 BEHIND",
+      "runner": "scripts/gated_t249_launch.sh (by hand; after a NEW T242 marker; logs/T249_HOLD unless logs/T249_GO; gate) -> scripts/t249_mixed_sizes_llama31.sh x 3 sessions (q4, r4, s4)",
+      "machine_hours": "7.0",
+      "work_hours": "3.0",
+      "status": "chained after T242, before T247 (the user 11-13)",
+      "start": "Sun 11-15 10:35",
+      "eta_end": "Sun 11-15 17:45",
+      "order": 8
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
       "id": "T247",
       "title": "ES: THE ESTIMATE IN THE HEAVY-WRITER SETTING, TWO MORE SESSIONS A MODEL -- T245's runner (n e x) on c4, e4 (Llama-3.1-8B) and d4, e5 (Qwen3-8B): three sessions a model, as the other rows",
       "why": "The user, 11-13: \"will you run estimate three times too as other ones? ... consider this as a final run\" and \"ok, go, start mistral now and chain the other two\". T245 tied as registered on one session a model (1.9 / 1.6 standard errors); always-load needed three sessions pooled to pass two.",
       "notes": "REGISTERED 11-13 (docs/notes/t247_estimate_sessions_2026-11-13.md); no serving-path change; T245's runner and constants unchanged; reader tools/t247_analysis.py pools three sessions a model.",
       "passes_if": "BEATS THE ESTIMATE on both models: pooled x - e over three sessions more than two standard errors below zero and below zero in every session; each session's x - n within 1.0 s of -2.91 / -2.88",
       "fails_if": "TIES or BEHIND THE ESTIMATE on a model; NOT THE SETTING (a session's x - n off by more than 1.0 s: that session is not read)",
-      "runner": "scripts/gated_t247_launch.sh (by hand; after a NEW T242 marker; logs/T247_HOLD unless logs/T247_GO; gate) -> scripts/t245_estimate_addon.sh x 4 sessions",
+      "runner": "scripts/gated_t247_launch.sh (by hand; after a NEW T242 marker AND T249's release of logs/T247_HOLD; gate) -> scripts/t245_estimate_addon.sh x 4 sessions",
       "machine_hours": "10.0",
       "work_hours": "1.5",
-      "status": "chained last, after T242 (the user 11-13: swap)",
-      "start": "Sun 11-15 10:35",
-      "eta_end": "Sun 11-15 21:00",
-      "order": 8
+      "status": "chained last, after T249 (it releases T247's hold)",
+      "start": "Sun 11-15 18:50",
+      "eta_end": "Mon 11-16 05:15",
+      "order": 9
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T250",
+      "title": "RS2: THE FULL OFFERED-RATE SWEEP, LLAMA-3.1-8B AND QWEN3-8B -- T248's open-loop setting with the offline estimate added (n a e x j), three sessions a rate and model: deadline attainment with error bars",
+      "why": "The user, 11-13: \"let's queue all of them\" (step 5 of the plan slide). T248 is a first look (one session a rate, one model); the deadline view needs three sessions and both models to carry error bars, as SlackServe's figures do.",
+      "notes": "NOT BUILT, NOT REGISTERED: the user's standing order of 11-11 is a log-based case before any run, and its case is T248's reading (Sat 11-14 about 14:30) -- the rates, and whether the policies separate at all. Built and registered after that reading, then held for the user's word. MODELS Llama-3.1-8B and Qwen3-8B. 5 policies x 3 rates x 3 sessions x 2 models = 90 runs at about 55 min: about 83 h, not the '3 nights' first said. Slides to slides/11232026.",
+      "passes_if": "to be registered after T248 reads",
+      "fails_if": "to be registered after T248 reads; not run if T248 shows no difference between the policies at any rate",
+      "runner": "not built (after T248's reading): T248's runner with the estimate arm, and its Qwen3-8B twin",
+      "machine_hours": "83.0",
+      "work_hours": "6.0",
+      "status": "held: built after T248 reads; runs only if it separates",
+      "start": "Mon 11-16 06:20",
+      "eta_end": "Thu 11-19 17:30",
+      "order": 10
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T251",
+      "title": "LR: A LONGER RUN, LLAMA-3.1-8B -- T241's setting over 4,000 requests with the other job writing eight times (n a x j), one session: does the lead hold over a run four times as long?",
+      "why": "The user, 11-13: \"maybe try to use more requests?\" and \"let's queue all of them\" (step 7 of the plan slide). Floodgate runs 40,000 short requests; at 6,770 tokens a prompt 4,000 is what one night allows.",
+      "notes": "NOT BUILT, NOT REGISTERED: it needs the other job's driver (tools/cotenant_phases.sh) to start more than twice, and that driver serves the weekend's final chain, so it is built after the chain ends (Mon 11-16). MODEL Llama-3.1-8B. Optional (the user's word needed): about 3.4 TB of writes a run, about 14 TB in all, on an SSD at 171 % of its rated wear; three sessions of 1,000 requests already show the same four policies. Slides to slides/11232026.",
+      "passes_if": "to be registered when built",
+      "fails_if": "to be registered when built",
+      "runner": "not built (after the weekend's chain): T241's runner with 4,000 requests and a writer that starts eight times",
+      "machine_hours": "8.0",
+      "work_hours": "4.0",
+      "status": "held: optional (14 TB of writes); the user's word",
+      "start": "Thu 11-19 18:30",
+      "eta_end": "Fri 11-20 02:30",
+      "order": 11
     },
     {
       "priority": "P1",
@@ -5559,9 +5619,9 @@
       "machine_hours": "26.0",
       "work_hours": "2.0",
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
-      "start": "Mon 11-16 19:00",
+      "start": "Sat 11-21 00:30",
       "eta_end": "TBD",
-      "order": 12
+      "order": 15
     },
     {
       "priority": "P1",
