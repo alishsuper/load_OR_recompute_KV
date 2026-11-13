@@ -6,7 +6,7 @@
 # -- and "let's be 100% careful": the launcher holds itself (it creates logs/T242B_HOLD at arming unless logs/T242B_GO exists) until the
 # user has read the registration. To launch: touch logs/T242B_GO; rm logs/T242B_HOLD. Sessions k5 (forward) and m5 (reverse).
 # AMENDED 11-13 (the user: "ok, go ... chain the other two", "consider this as a final run"): seven arms (the estimate e added),
-# a third session t4 (forward), and the predecessor is T247's FINISHED / NOT RUN marker.
+# a third session t4 (forward), and the predecessor is T248's FINISHED / NOT RUN marker (the rate sweep; the estimate sessions run last).
 #
 # THIS FILE (gated_t242b_launch.sh, 11-13) is the amended run's launcher: scripts/gated_t242_launch.sh was armed on 11-11 and is still
 # waiting on logs/T242_HOLD (a running script is never rewritten), so the amendment lives here with its own hold (logs/T242B_HOLD /
@@ -22,7 +22,7 @@ cd "$MAIN" || exit 1
 V='vllm '   # split literal: this file must not read as an engine to any pgrep in the tree
 TRAILER="Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0153om8A5f47E54J4T2zFvgW"
-PRED=T247; PREDLOG=logs/t247_launch.log      # 11-13: chained behind the estimate sessions (the user: "chain the other two")
+PRED=T248; PREDLOG=logs/t248_launch.log      # 11-13: chained behind the rate sweep (the user: "chain the other two", "maybe swap with estimate sessions")
 # the user, 11-11: "be 100% careful" -- the pilot starts only on the user's word: held from arming unless logs/T242B_GO exists
 [ -f logs/T242B_GO ] || touch logs/T242B_HOLD
 say "armed; waiting for $PRED's FINISHED marker, then logs/T242B_HOLD if present; sessions ${RLKV_T242_SESSIONS:-the default}"

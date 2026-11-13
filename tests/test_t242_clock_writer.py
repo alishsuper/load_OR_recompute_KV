@@ -64,7 +64,7 @@ class TheRunner(unittest.TestCase):
 
 class TheLauncher(unittest.TestCase):
     def test_it_waits_for_t241_and_a_quiet_engine_and_holds_itself_for_the_users_word(self):
-        self.assertIn("PRED=T247; PREDLOG=logs/t247_launch.log", LAUNCH)                       # 11-13: chained behind the estimate sessions
+        self.assertIn("PRED=T248; PREDLOG=logs/t248_launch.log", LAUNCH)                       # 11-13: chained behind the estimate sessions
         self.assertIn("[ -f logs/T242B_GO ] || touch logs/T242B_HOLD", LAUNCH); self.assertIn("while [ -f logs/T242B_HOLD ]; do", LAUNCH)
         self.assertIn("while [ -f logs/T242_HOLD ]; do", OLD_LAUNCH); self.assertNotIn("T242B", OLD_LAUNCH); self.assertNotIn("lm_t4v", OLD_LAUNCH)   # the armed one is untouched
         self.assertLess(LAUNCH.index("while [ -f logs/T242B_HOLD ]; do"), LAUNCH.index("no engine, no runner and no probe for two minutes"))

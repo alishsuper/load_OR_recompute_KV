@@ -86,7 +86,7 @@ something again, consider this as a final run".
   between a and x. The three-baselines rule: this run's arm list left it for "the confirming sessions"; a final run carries it.
 - **A third session, t4 (forward),** after k5 (forward) and m5 (reverse). About 50 min an arm with its cool-down: about 5.8 h a session,
   about 18 h with the gate.
-- **Predecessor:** T247's FINISHED / NOT RUN marker (the estimate sessions), not T241's.
+- **Predecessor:** T248's FINISHED / NOT RUN marker (the rate sweep), not T241's.
 - **Launcher:** scripts/gated_t242b_launch.sh (own hold: logs/T242B_HOLD / logs/T242B_GO). The 11-11 launcher is armed and held and is
   left untouched; it stays on logs/T242_HOLD.
 - **Predictions A-E and their outcome lines are unchanged,** read over the three sessions.

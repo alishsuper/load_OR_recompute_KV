@@ -17,7 +17,8 @@ something again, consider this as a final run" and "ok, go, start mistral now an
   (Llama-3.1-8B p 243 us / R_S 2,198 MB/s; Qwen3-8B 267 / 1,376). No serving-path change.
 - Four unused sessions: Llama-3.1-8B c4 (reverse), e4 (forward); Qwen3-8B d4 (reverse), e5 (forward). With T245's c3 / d3 (forward)
   each model has two forward sessions and one reverse.
-- After T246 (Mistral). About 2.3 h a session, about 10 h with the gate. About 2.6 TB of writes a session.
+- Last in the chain, after T242 (the user, 11-13: "maybe swap with estimate sessions, i really feel they are not that important,
+  just to make slides table fair"). About 2.3 h a session, about 10 h with the gate. About 2.6 TB of writes a session.
 
 ## 3. The bars (set from the measured noise above, before the new sessions run)
 Per model, pooled over the three sessions, each one weight, se = sqrt(sum se^2) / 3:

@@ -19,8 +19,8 @@ def sess(n, e, x, bad=()):
 
 
 class TheLauncher(unittest.TestCase):
-    def test_it_runs_t245s_runner_behind_a_new_t246_marker_and_holds_itself(self):
-        self.assertIn("PRED=T246; PREDLOG=logs/t246_launch.log; N0=$(grep -cE", LAUNCH); self.assertIn('-gt "${N0:-0}" ]; do sleep 60; done', LAUNCH)
+    def test_it_runs_t245s_runner_behind_a_new_t242_marker_and_holds_itself(self):
+        self.assertIn("PRED=T242; PREDLOG=logs/t242_launch.log; N0=$(grep -cE", LAUNCH)        # 11-13: last in the chain; self.assertIn('-gt "${N0:-0}" ]; do sleep 60; done', LAUNCH)
         self.assertIn("[ -f logs/T247_GO ] || touch logs/T247_HOLD", LAUNCH); self.assertIn("while [ -f logs/T247_HOLD ]; do", LAUNCH)
         self.assertEqual(LAUNCH.count("RUNNER=scripts/t245_estimate_addon.sh"), 2); self.assertIn("=== T247 FINISHED", LAUNCH)
         self.assertNotIn("T245_HOLD", LAUNCH); self.assertNotIn("t245_launch", LAUNCH); self.assertIn("tools/t247_analysis.py >>", LAUNCH)

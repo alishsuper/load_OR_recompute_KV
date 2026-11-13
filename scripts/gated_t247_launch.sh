@@ -1,7 +1,8 @@
 #!/bin/bash
 # T247 LAUNCHER (2026-11-13; the estimate in the heavy-writer setting, two more sessions a model) -- runs T247's runner
 # (scripts/t245_estimate_addon.sh: n e x, constants unchanged) on four unused sessions, so the estimate has three sessions a model as
-# the other policies do. No serving-path change. Predecessor: a NEW T246 FINISHED / NOT RUN marker (no condition on its outcome).
+# the other policies do. No serving-path change. Predecessor: a NEW T242 FINISHED / NOT RUN marker (no condition on its outcome;
+# the user, 11-13: "maybe swap with estimate sessions, i really feel they are not that important" -- they run last).
 # It holds itself (logs/T247_HOLD at arming unless logs/T247_GO exists); the user, 11-13: "ok, go, start mistral now and chain the
 # other two" and "consider this as a final run". Sessions: llama31 c4 (reverse), llama31 e4 (forward), qwen3 d4 (reverse), qwen3 e5
 # (forward). Not in the watchdog's list.
@@ -18,7 +19,7 @@ TRAILER="Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0153om8A5f47E54J4T2zFvgW"
 # the user, 11-11: "be 100% careful" -- the run starts only on the user's word: held from arming unless logs/T247_GO exists
 [ -f logs/T247_GO ] || touch logs/T247_HOLD
-PRED=T246; PREDLOG=logs/t246_launch.log; N0=$(grep -cE "=== $PRED (FINISHED|NOT RUN)" "$PREDLOG" 2>/dev/null)
+PRED=T242; PREDLOG=logs/t242_launch.log; N0=$(grep -cE "=== $PRED (FINISHED|NOT RUN)" "$PREDLOG" 2>/dev/null)
 say "armed; waiting for a NEW $PRED FINISHED / NOT RUN marker ($N0 at arming), then logs/T247_HOLD if present; sessions ${RLKV_T247_SESSIONS:-the default}"
 until [ "$(grep -cE "=== $PRED (FINISHED|NOT RUN)" "$PREDLOG" 2>/dev/null)" -gt "${N0:-0}" ]; do sleep 60; done
 say "$PRED ended: $(grep -E "=== $PRED (FINISHED|NOT RUN)" "$PREDLOG" | tail -1)"
