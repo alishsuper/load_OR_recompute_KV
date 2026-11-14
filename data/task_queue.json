@@ -4962,7 +4962,7 @@
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
       "start": "Fri 11-20 08:30",
       "eta_end": "Fri 11-20 19:00",
-      "order": 12
+      "order": 11
     },
     {
       "priority": "P1",
@@ -4982,7 +4982,7 @@
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
       "start": "Fri 11-20 19:00",
       "eta_end": "Sat 11-21 00:30",
-      "order": 13
+      "order": 12
     },
     {
       "priority": "P2",
@@ -5361,7 +5361,7 @@
       "status": "held: skipped 11-12 (spread 0.30 s; the user's option 1)",
       "start": "Fri 11-20 03:00",
       "eta_end": "Fri 11-20 08:30",
-      "order": 11
+      "order": 10
     },
     {
       "priority": "P1",
@@ -5372,15 +5372,15 @@
       "id": "T248",
       "title": "RS: THE OFFERED-RATE SWEEP ON LLAMA-3.1-8B BESIDE THE HEAVY WRITER -- open loop (Poisson) at 0.35, 0.50, 0.65 requests/s; arms n a x j; deadline attainment (2x, 4x, 6x) as in SlackServe; one session a rate",
       "why": "The user, 11-13: \"maybe we can plan a new experiments that aligns with Professor Du's papers ... do it only if it really makes sense\", \"run the rate sweep\", \"let's go with option 1\", \"maybe swap with estimate sessions\". SlackServe reports deadline attainment against the offered rate; our table is a mean at one closed-loop load, where 3-30 % of requests of any policy meet a deadline.",
-      "notes": "REGISTERED 11-13 (docs/notes/t248_rate_sweep_2026-11-13.md); no serving-path change; T241's runner with the load open loop; a first look (one session a rate), its own slide; the results table is not touched.",
+      "notes": "DONE 11-14 14:32 (results/notes/t248_result_2026-11-14.md): one session a rate, every request answered. A HOLDS (0.65: 6x attainment x - n +44.3, x - a +30.4 points); B not as predicted (0.35: x mean 0.78 s below n, 53.7 s below a); C HOLDS (j - x +0.5 / +0.0 / +3.6 points). NOT in the readings: at 0.50 x is behind n on the mean (8.25 vs 5.25 s) -- its cost while the other job writes (18.9 vs 5.2 s there) at a rate right at always-recompute's capacity. REGISTERED 11-13 (docs/notes/t248_rate_sweep_2026-11-13.md); no serving-path change; T241's runner with the load open loop; a first look (one session a rate), its own slide; the results table is not touched.",
       "passes_if": "AHEAD AT THE HIGH RATE: at 0.65 requests/s decision 1's 6x attainment is >= 10 points above always-recompute's and always-load's; beside it LIGHT LOAD LEVEL and PRELOAD NOT BEHIND",
       "fails_if": "NOT AHEAD (x - n or x - a under +10 points at 0.65); PRELOAD BEHIND (j - x under -5 points at a rate) is a finding about decision 2 at light load; NOT READABLE if an arm did not run as registered",
       "runner": "scripts/gated_t248_launch.sh (by hand; after a NEW T246 marker; logs/T248_HOLD unless logs/T248_GO; gate) -> scripts/t248_rate_sweep_llama31.sh x 3 rates",
       "machine_hours": "11.0",
       "work_hours": "2.5",
-      "status": "chained after T246 (the user's go 11-13)",
-      "start": "Sat 11-14 03:25",
-      "eta_end": "Sat 11-14 14:30",
+      "status": "done 11-14 14:32: ahead at 0.35 / 0.65; behind n at 0.50",
+      "start": "Sat 11-14 02:24",
+      "eta_end": "Sat 11-14 14:32",
       "order": 5
     },
     {
@@ -5401,7 +5401,7 @@
       "status": "chained after T242, before T247 (the user 11-13)",
       "start": "Sun 11-15 10:35",
       "eta_end": "Sun 11-15 17:45",
-      "order": 7
+      "order": 6
     },
     {
       "priority": "P1",
@@ -5421,7 +5421,7 @@
       "status": "chained last, after T249 (it releases T247's hold)",
       "start": "Sun 11-15 18:50",
       "eta_end": "Mon 11-16 05:15",
-      "order": 8
+      "order": 7
     },
     {
       "priority": "P1",
@@ -5438,10 +5438,10 @@
       "runner": "not built (after T248's reading): T248's runner with the estimate arm, and its Qwen3-8B twin",
       "machine_hours": "83.0",
       "work_hours": "6.0",
-      "status": "held: built after T248 reads; runs only if it separates",
+      "status": "held: read T248's 0.50 finding first; the user's word",
       "start": "Mon 11-16 06:20",
       "eta_end": "Thu 11-19 17:30",
-      "order": 9
+      "order": 8
     },
     {
       "priority": "P1",
@@ -5461,7 +5461,7 @@
       "status": "held: optional (14 TB of writes); the user's word",
       "start": "Thu 11-19 18:30",
       "eta_end": "Fri 11-20 02:30",
-      "order": 10
+      "order": 9
     },
     {
       "priority": "P1",
@@ -5478,10 +5478,10 @@
       "runner": "scripts/gated_t242b_launch.sh (11-13; after T248; logs/T242B_HOLD unless logs/T242B_GO; gate) -> scripts/t242_clock_writer_llama31.sh x 3 sessions",
       "machine_hours": "18.0",
       "work_hours": "3.0",
-      "status": "chained after T248; amended 11-13: 7 arms, 3 sessions",
+      "status": "running: 3 sessions, 7 arms (chained after T248)",
       "start": "Sat 11-14 15:35",
       "eta_end": "Sun 11-15 09:30",
-      "order": 6
+      "order": 5
     },
     {
       "priority": "P1",
@@ -5621,7 +5621,7 @@
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
       "start": "Sat 11-21 00:30",
       "eta_end": "TBD",
-      "order": 14
+      "order": 13
     },
     {
       "priority": "P1",
