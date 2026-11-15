@@ -16,6 +16,7 @@ three sessions readable); "; DECISION 2 BEHIND" is added when M3 fails.
 Described, no bar: x - n and x - a by the size of the request's cached prefix (none, under 1,024, 1,024-2,047, 2,048 tokens and
 up), and the share of cached prefixes decision 1 recomputed in each size class on the quiet SSD and while the other job wrote.
 CHECKS: T241's banners per arm; the writer started twice and each start wrote 215 GB +-2 %. An arm that fails a check is not read.
+AMENDED 11-15 (see pinned_bad): arm j's pinned preload bytes are checked as above 0 and at most the 2 GB cap, not equal to it.
 
     tools/t249_analysis.py [prefix ...]
 """
@@ -36,13 +37,28 @@ DEC = re.compile(r"RLKV-DEC req=cmpl-rlkv(\d+)-\S+ .*?hits=(\d+) .*?class=(\w+)"
 
 def session(prefix, root=REPO):
     """T241's session reader with this task's writer cap; only this task's four arms."""
-    old = TH.CAP_GB
-    TH.CAP_GB = CAP_GB
+    old, pin = TH.CAP_GB, TH.PINNED
+    TH.CAP_GB = CAP_GB; TH.PINNED = {}
     try:
         s = TH.session(prefix, root)
+        for k, cap in pin.items():
+            if k in s and k in KINDS:
+                bad = pinned_bad(TH.counter(TH.A._text(os.path.join(root, "logs", f"serve_lmcache_{s[k]['arm']}.log")) or "", "pf_pinned_bytes"), cap)
+                if bad:
+                    s[k]["bad"].append(bad)
     finally:
-        TH.CAP_GB = old
+        TH.CAP_GB = old; TH.PINNED = pin
     return {k: v for k, v in s.items() if k in KINDS}
+
+
+def pinned_bad(peak, cap):
+    """AMENDED 2026-11-15, after session q4 banked and before any difference with arm j was read (the user: "ok, amend the pinned
+    bytes check"). T241's reader wants the pinned bytes' peak to EQUAL the 2 GB cap -- true when every cached prefix is 3,328 or 6,656
+    tokens and the preloads fill the cap. With mixed sizes the preloads need less (q4's j: peak 1,862,270,976 bytes, pf_no_room 0: no
+    preload was refused for room). Here the arm is the treatment if it pinned something and never more than the cap."""
+    if peak is None or not 0 < peak <= cap:
+        return f"pinned at most {peak} bytes, registered above 0 and at most {cap}"
+    return None
 
 
 def pool(v):

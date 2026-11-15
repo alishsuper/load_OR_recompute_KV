@@ -127,5 +127,17 @@ class TheReading(unittest.TestCase):
         self.assertIn("What is not blind", note); self.assertIn("Risks named before the run", note); self.assertIn("215 GB", note)
 
 
+class PinnedCheckAmended(unittest.TestCase):
+    """11-15: with mixed sizes the preloads do not fill the 2 GB cap; the arm is read if it pinned something and never above the cap."""
+
+    def test_under_the_cap_is_read(self):
+        self.assertIsNone(S.pinned_bad(1862270976, 2147483648))
+        self.assertIsNone(S.pinned_bad(2147483648, 2147483648))
+
+    def test_none_zero_or_above_is_not_read(self):
+        for peak in (None, 0, 2147483649):
+            self.assertIn("pinned", S.pinned_bad(peak, 2147483648))
+
+
 if __name__ == "__main__":
     unittest.main()

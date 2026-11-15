@@ -4960,9 +4960,9 @@
       "machine_hours": "10.5",
       "work_hours": "2.0",
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
-      "start": "Fri 11-20 08:30",
-      "eta_end": "Fri 11-20 19:00",
-      "order": 10
+      "start": "Sat 11-21 12:30",
+      "eta_end": "Sat 11-21 23:00",
+      "order": 12
     },
     {
       "priority": "P1",
@@ -4980,9 +4980,9 @@
       "machine_hours": "5.5",
       "work_hours": "1.5",
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
-      "start": "Fri 11-20 19:00",
-      "eta_end": "Sat 11-21 00:30",
-      "order": 11
+      "start": "Sat 11-21 23:00",
+      "eta_end": "Sun 11-22 04:30",
+      "order": 13
     },
     {
       "priority": "P2",
@@ -5359,9 +5359,9 @@
       "machine_hours": "5.5",
       "work_hours": "3.0",
       "status": "held: skipped 11-12 (spread 0.30 s; the user's option 1)",
-      "start": "Fri 11-20 03:00",
-      "eta_end": "Fri 11-20 08:30",
-      "order": 9
+      "start": "Sat 11-21 07:00",
+      "eta_end": "Sat 11-21 12:30",
+      "order": 11
     },
     {
       "priority": "P1",
@@ -5429,6 +5429,46 @@
       "claims": [
         "C10"
       ],
+      "id": "T253",
+      "title": "RV: THE RATE VARIANT OF DECISION 2 BESIDE THE HEAVY WRITER, LLAMA-3.1-8B -- T241's setting exactly with seven arms (n a e x q j s): is the throughput rule (s) at least as good as the drive gate (j)? three sessions",
+      "why": "The user, 11-15: \"ok, write the registration and queue it held\". T242 (the clock writer, three sessions): the throughput rule s is ahead of decision 1 (-1.45 +- 0.33 s pooled) and of the plain preload (-1.03 +- 0.62 s) in every session and steadier than the drive gate j (level with the plain preload in two sessions of three); but s has run in one setting on one model, and the three-model heavy-writer result is j's.",
+      "notes": "REGISTERED 11-15 (docs/notes/t253_rate_variant_2026-11-15.md); no serving-path change; MODEL Llama-3.1-8B; T241's runner with one named change (seven arms: e with T245's constants 243 us / 2,198 MB/s, s as T242 ran it); reader tools/t253_analysis.py (pooled over three sessions; a first look after session one); HELD: nothing runs without the user's word. Cost: about 6 h and 6.0 TB of the other job's writes a session, 18 h and about 18 TB in all, on an SSD at 176 % of its rated wear (0 media errors). The option: one session first (RLKV_T253_SESSIONS=\"llama31 f4 forward\"), then the user decides. If LEADS or LEVEL: the same run on Qwen3-8B before s replaces j on the main slides.",
+      "passes_if": "RATE VARIANT LEADS or RATE VARIANT LEVEL: s - x and s - q <= 0 in every session and each pooled more than two standard errors below zero; pooled s - j more than two standard errors below zero (LEADS) or within two of zero (LEVEL)",
+      "fails_if": "KEEP THE DRIVE GATE (pooled s - j more than two standard errors above zero, or s - x fails its bar); INCONCLUSIVE otherwise",
+      "runner": "scripts/gated_t253_launch.sh (by hand; after a NEW T247 marker; logs/T253_HOLD unless logs/T253_GO) -> scripts/t253_rate_variant_llama31.sh x 3 sessions (f4, u4, v4)",
+      "machine_hours": "18.0",
+      "work_hours": "3.0",
+      "status": "held: registered 11-15; the user's word",
+      "start": "Mon 11-16 04:45",
+      "eta_end": "Mon 11-16 23:30",
+      "order": 7
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T252",
+      "title": "BP: DECISION 1'S TEST READ OFF THE REQUEST PATH, LLAMA-3.1-8B -- a background read of stored chunks replaces the request that is turned into a test read (RLKV_SCHED_PROBE_BG=1); a pilot of two sessions: open loop at 0.50 requests/s (n x y k), closed loop (n x y j k)",
+      "why": "The user, 11-14: \"ok, now fix the test read problem\"; 11-15: \"can we queue it too?\". T248: at 0.50 requests/s decision 1 is behind always-recompute on the mean (8.25 against 5.25 s); with the other job writing its test reads hold the engine 46-62 s an arm (7.4-8.5 % of the writer's time), because a 150 ms read takes about 1.5 s on the busy drive and LMCache's retrieve holds the engine meanwhile.",
+      "notes": "REGISTERED 11-15 (docs/notes/t252_bg_probe_2026-11-15.md); A SERVING-PATH CHANGE (one flag, off by default); MODEL Llama-3.1-8B; built on branch t252_bg_probe, the suite green there (1,944 tests OK, 6 skipped); NOT committed and its runner NOT built -- both after the current chain ends (the pre-commit hook refuses a serving-path commit while a run is in progress); HELD for the user's word. Session A open loop 0.50 requests/s (n x y k, about 4 h), session B closed loop (n x y j k, about 4.5 h); about 0.9 TB of writes an arm on an SSD at 176 % of its rated wear.",
+      "passes_if": "FIXED: in the open loop P1 (other job writing: y at most always-recompute + 3 s), P2 (y's whole-run mean below always-recompute's) and P3 (quiet drive: y within 0.5 s of x) hold, and in the closed loop P4 (y - x at most +0.3 s) holds",
+      "fails_if": "FIXED IN THE OPEN LOOP ONLY (P4 fails); NOT THE PROBE (P1 fails with the checks green); REFUTED FOR DECISION 2 (P5 fails: k - y above +0.3 s)",
+      "runner": "not built (after the chain ends: commit branch t252_bg_probe, then a runner that checks the banner SCHED BG PROBE ACTIVE)",
+      "machine_hours": "8.5",
+      "work_hours": "4.0",
+      "status": "held: built, not committed; pilot on the user's word",
+      "start": "Tue 11-17 00:30",
+      "eta_end": "Tue 11-17 09:15",
+      "order": 8
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
       "id": "T250",
       "title": "RS2: THE FULL OFFERED-RATE SWEEP, LLAMA-3.1-8B AND QWEN3-8B -- T248's open-loop setting with the offline estimate added (n a e x j), three sessions a rate and model: deadline attainment with error bars",
       "why": "The user, 11-13: \"let's queue all of them\" (step 5 of the plan slide). T248 is a first look (one session a rate, one model); the deadline view needs three sessions and both models to carry error bars, as SlackServe's figures do.",
@@ -5439,9 +5479,9 @@
       "machine_hours": "83.0",
       "work_hours": "6.0",
       "status": "held: read T248's 0.50 finding first; the user's word",
-      "start": "Mon 11-16 06:20",
-      "eta_end": "Thu 11-19 17:30",
-      "order": 7
+      "start": "Tue 11-17 10:20",
+      "eta_end": "Fri 11-20 21:30",
+      "order": 9
     },
     {
       "priority": "P1",
@@ -5459,9 +5499,9 @@
       "machine_hours": "8.0",
       "work_hours": "4.0",
       "status": "held: optional (14 TB of writes); the user's word",
-      "start": "Thu 11-19 18:30",
-      "eta_end": "Fri 11-20 02:30",
-      "order": 8
+      "start": "Fri 11-20 22:30",
+      "eta_end": "Sat 11-21 06:30",
+      "order": 10
     },
     {
       "priority": "P1",
@@ -5619,9 +5659,9 @@
       "machine_hours": "26.0",
       "work_hours": "2.0",
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
-      "start": "Sat 11-21 00:30",
+      "start": "Sun 11-22 04:30",
       "eta_end": "TBD",
-      "order": 12
+      "order": 14
     },
     {
       "priority": "P1",
