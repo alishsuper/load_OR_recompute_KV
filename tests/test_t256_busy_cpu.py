@@ -131,7 +131,7 @@ def _arm(whole, busy_extra, seed, bad=(), share=(97.0, 96.0)):
 
 
 def _session(x=(5.0, 1.0), n=(8.0, 1.0), a=(5.1, 1.2), share=(97.0, 96.0), bad=None, drop=()):
-    s = {"n": _arm(*n, 1), "a": _arm(*a, 2), "h": _arm(4.9, 1.0, 3), "e": _arm(5.2, 1.2, 4), "x": _arm(*x, 5, share=share), "q": _arm(4.9, 1.0, 6), "j": _arm(4.9, 1.0, 7)}
+    s = {"n": _arm(*n, 1), "a": _arm(*a, 2), "h": _arm(4.9, 1.0, 3), "e": _arm(5.2, 1.2, 4), "x": _arm(*x, 5, share=share), "q": _arm(4.9, 1.0, 6), "j": _arm(4.9, 1.0, 7), "s": _arm(4.9, 1.0, 8)}
     for k in (bad or ()):
         s[k]["bad"] = ["a check failed"]
     for k in drop:
@@ -163,9 +163,10 @@ class TheReading(unittest.TestCase):
         self.assertNotIn("xh", r["pairs"]); self.assertNotIn("jq", r["pairs"]); self.assertIn("qx", r["pairs"])
         self.assertEqual(len(r["not_read"]), 2)
 
-    def test_running_until_all_seven_arms_are_there(self):
+    def test_running_until_all_eight_arms_are_there(self):
         self.assertEqual(B.reading(_session(drop=("j",)))["outcome"], "RUNNING")
-        self.assertEqual(B.KINDS, ("n", "a", "h", "e", "x", "q", "j"))
+        self.assertEqual(B.reading(_session(drop=("s",)))["outcome"], "RUNNING")                       # the eighth arm, amended 11-15
+        self.assertEqual(B.KINDS, ("n", "a", "h", "e", "x", "q", "j", "s"))            # s: amended 11-15 before the start
 
     def test_the_new_arm_is_named_as_the_policy_not_their_system(self):
         self.assertEqual(B.NAMES["h"], "always load + preload (CachedAttention-style)")
@@ -213,8 +214,13 @@ class TheRunner(unittest.TestCase):
     def test_seven_arms_in_the_registered_order(self):
         line = next(l for l in self.t.split("\n") if l.startswith('LIST="'))
         cells = line.split('"')[1].split(" ")
-        self.assertEqual([c.split("|")[0][-7:] for c in cells], [k + "_s16b4" for k in "nahexqj"])
-        self.assertEqual([c.split("|")[5] for c in cells], ["N", "A", "H", "E", "X", "Q", "J"])
+        self.assertEqual([c.split("|")[0][-7:] for c in cells], [k + "_s16b4" for k in "nahexqjs"])   # s last: the amendment of 11-15
+        self.assertEqual([c.split("|")[5] for c in cells], ["N", "A", "H", "E", "X", "Q", "J", "S"])
+        self.assertIn('S) E="$ENV_S";;', self.t)
+        self.assertIn('ENV_S="$ENV_Z $NOW_ENV $F2_ENV $RR_ENV"', self.t)                                # T242's arm s, unchanged
+        self.assertEqual(B.S_BANNERS[0][-1], "PREFETCH RATE RULE ACTIVE")
+        for p in (("s", "x"), ("s", "q"), ("s", "j")):
+            self.assertIn(p, B.PAIRS)
         self.assertIn('H) E="$ENV_H";;', self.t)
 
     def test_always_load_plus_preload_is_t179s_arm_with_the_pinned_share_of_q_and_j(self):

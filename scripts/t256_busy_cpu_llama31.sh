@@ -7,7 +7,11 @@
 #       256 MB buffer back and forth) is driven by tools/cotenant_phases.sh through RLKV_COTENANT_WRITER in mode "phases": on from
 #       completion 250 to 500 and from 750 to 1,000, stopped by the driver at the OFF mark -- the same requests beside every
 #       policy. The SSD stays quiet for the whole run. The driver's byte cap is passed and ignored (the job writes no byte).
-#   (2) SEVEN arms, in this order -- n always-recompute; a always-load; h ALWAYS LOAD + PRELOAD (the CachedAttention-style policy in
+#   (2) EIGHT arms (seven as registered; the eighth, s, AMENDED 11-15 BEFORE THE START -- the user: "we don't need a separate rule for
+#       ssd and cpu and compare them separately, we must use combined rule": s = x + decision 2's rate variant, the throughput
+#       rule as T242 ran it (ENV_S: a preload is gated on how fast recent preloads complete end to end, whatever slows them; no
+#       drive gate, no outcome gate; 2 GB pinned), run LAST so the seven registered arms are untouched), in this order --
+#       n always-recompute; a always-load; h ALWAYS LOAD + PRELOAD (the CachedAttention-style policy in
 #       our engine: every hit is loaded and every waiting hit that fits in the pinned 2 GB is preloaded -- T179's tf arm: the
 #       scheduler hook in coin mode at P(load) = 1.00 with T150's preload at arrival; no probe, no current rate, no gate; not their
 #       system: no eviction scheme of theirs, no layer-wise GPU loading); e the offline estimate (243 us / 2,198 MB/s: T245's
@@ -172,7 +176,7 @@ echo "$CPU_SELF" | grep -q "^CPUJOB START t=[0-9]* workers=1 buf_mb=16" && echo 
   || { say "ABORT: the treatment preflight FAILED -- the CPU job's selftest did not copy: $(echo "$CPU_SELF" | tail -1)"; exit 1; }
 say "  T256: the CPU job's selftest: $(echo "$CPU_SELF" | grep -E '^CPUJOB t=' | tail -1); for the arms: $CPU_WORKERS workers x $CPU_BUF_MB MB (nproc $(nproc))"
 say "treatment preflight PASSED"
-say "T256 a busy CPU in place of the busy SSD (n a e x q j) on Llama-3.1-8B at up to 16 on a shared host | phase=$PHASE order=$ORDER | up to 16 offered (stoch_a_w16), 1,000 requests, B=4, CPU tier 4 GB per rank, the other job LOADING THE CPU ($CPU_WORKERS workers x $CPU_BUF_MB MB copies) from completion 250 to 500 and from 750 to the end, writing NOTHING to the SSD; seven arms; cells ${RLKV_T155_CELLS:-all seven}"
+say "T256 a busy CPU in place of the busy SSD (n a h e x q j s) on Llama-3.1-8B at up to 16 on a shared host | phase=$PHASE order=$ORDER | up to 16 offered (stoch_a_w16), 1,000 requests, B=4, CPU tier 4 GB per rank, the other job LOADING THE CPU ($CPU_WORKERS workers x $CPU_BUF_MB MB copies) from completion 250 to 500 and from 750 to the end, writing NOTHING to the SSD; seven arms; cells ${RLKV_T155_CELLS:-all seven}"
 say "  disk=1 (LM_DISK_GB per phase); requests per arm: 1000; --concurrency is a CAP of $CONC_CAP, the schedule is the load"
 Q=0
 say "waiting for 5 quiet minutes (no engine)"
@@ -322,7 +326,7 @@ ENV_Q="$ENV_X $PREFETCH_ENV"; ENV_S="$ENV_Z $NOW_ENV $F2_ENV $RR_ENV"   # T240: 
 ENV_H="$TIMERS_ENV $MEASURE_ENV_L $RULE_ENV $LOAD_ALL_ENV $FIX_ENV $PREFETCH_ENV"   # T256: always load + preload -- T179's tf arm (ENV_F there), the pinned share 0.5 as q and j
 ENV_J="$ENV_Z $G2_ENV $DRIVE_ENV $NOW_ENV"   # T241: j = T239's j (ENV_D + the current rate: z + T202's gated timing choice + the drive gate) with the pinned share 0.5
 case "$PHASE" in llama) P=l; WL=hiloc4800L;; qwen) P=q; WL=hiloc4800;; llama3) P=t; WL=hiloc4800T3L;; llama31) P=v; WL=hiloc4800T3L;; esac   # T216: the model's arm letter and workload; T231: v = Llama-3.1-8B
-LIST="${LMP}${P}n_s16b4|4|stoch_a_w16|${WL}|1000|N ${LMP}${P}a_s16b4|4|stoch_a_w16|${WL}|1000|A ${LMP}${P}h_s16b4|4|stoch_a_w16|${WL}|1000|H ${LMP}${P}e_s16b4|4|stoch_a_w16|${WL}|1000|E ${LMP}${P}x_s16b4|4|stoch_a_w16|${WL}|1000|X ${LMP}${P}q_s16b4|4|stoch_a_w16|${WL}|1000|Q ${LMP}${P}j_s16b4|4|stoch_a_w16|${WL}|1000|J"   # T256: the share slide's six policies and always load + preload (h)
+LIST="${LMP}${P}n_s16b4|4|stoch_a_w16|${WL}|1000|N ${LMP}${P}a_s16b4|4|stoch_a_w16|${WL}|1000|A ${LMP}${P}h_s16b4|4|stoch_a_w16|${WL}|1000|H ${LMP}${P}e_s16b4|4|stoch_a_w16|${WL}|1000|E ${LMP}${P}x_s16b4|4|stoch_a_w16|${WL}|1000|X ${LMP}${P}q_s16b4|4|stoch_a_w16|${WL}|1000|Q ${LMP}${P}j_s16b4|4|stoch_a_w16|${WL}|1000|J ${LMP}${P}s_s16b4|4|stoch_a_w16|${WL}|1000|S"   # T256: the share slide's six policies, always load + preload (h), and -- amended 11-15 before the start -- decision 2's rate variant (s, T242's arm) last
 [ "$ORDER" = reverse ] && LIST=$(echo $LIST | tr ' ' '\n' | tac | tr '\n' ' ')
 say "cell order ($ORDER): $(echo $LIST | tr ' ' '\n' | cut -d'|' -f1 | tr '\n' ' ')"
 ARMS=""

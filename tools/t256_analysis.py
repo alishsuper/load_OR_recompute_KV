@@ -16,9 +16,11 @@ with index 250-499 and 750-999 (by request index, the same requests beside every
   DECISION 1 ADAPTS: it holds AND the share of cached prefixes it loads on the busy requests differs from the quiet requests by 20
     points or more (the prices it compared are printed beside it).
   DECISION 1 LOSES: x is behind the better fixed policy by more than two standard errors (whole run or busy requests).
-  NOT READ: the CPU was not loaded as registered in n, a or x, or one of them failed a check. RUNNING: an arm of the seven is missing.
+  NOT READ: the CPU was not loaded as registered in n, a or x, or one of them failed a check. RUNNING: an arm of the eight is missing.
 Expected: the SSD is quiet, so on the quiet requests decision 1 ties always load (as on the Crucial's quiet phases); the open question
 is the busy requests. One session: differences between single runs.
+AMENDED 11-15 before the start: an eighth arm s = x + decision 2's rate variant (T242's arm; a preload is gated on the preloads' own
+throughput, whatever slows them), run last; described, no bar: s - x, s - q, s - j and its preloads started / done on the busy requests.
 Described, no bar: x - e, q - x, j - x, j - q (decision 2's gate reads the SSD, which is quiet: expected level with q); x - h, q - h,
 j - h (always load + preload: on a quiet SSD every load is cheap and hidden in the wait, so h is expected among the fastest; the
 busy-SSD comparison is a later heavy-writer session, not this run); the preloads of h, q and j; from arm x's decision lines per phase the hits, loaded, recomputed, and the medians of the SSD rate, the SSD wait, the
@@ -48,13 +50,14 @@ import t255_analysis as TR  # noqa: E402
 A = TH.A
 REPO = TH.REPO
 SESSION = "lm_b1"
-KINDS = ("n", "a", "h", "e", "x", "q", "j")
-NAMES = {"n": "always recompute", "a": "always load", "h": "always load + preload (CachedAttention-style)", "e": "offline estimate", "x": "decision 1", "q": "decision 1 + preload", "j": "decision 1 + decision 2"}
+KINDS = ("n", "a", "h", "e", "x", "q", "j", "s")   # s: amended 11-15 before the start (the rate variant of decision 2, T242's arm), run last
+NAMES = {"n": "always recompute", "a": "always load", "h": "always load + preload (CachedAttention-style)", "e": "offline estimate", "x": "decision 1", "q": "decision 1 + preload", "j": "decision 1 + decision 2", "s": "decision 1 + decision 2's rate variant"}
 BUSY = ((250, 500), (750, 1000))
-PAIRS = (("x", "n"), ("x", "a"), ("x", "e"), ("q", "x"), ("j", "x"), ("j", "q"), ("x", "h"), ("q", "h"), ("j", "h"))
+PAIRS = (("x", "n"), ("x", "a"), ("x", "e"), ("q", "x"), ("j", "x"), ("j", "q"), ("x", "h"), ("q", "h"), ("j", "h"), ("s", "x"), ("s", "q"), ("s", "j"))
 H_BANNERS = (("SCHED RULE ACTIVE", "SCHED COIN MODE ACTIVE p_load=1.00", "PREFETCH AT ARRIVAL ACTIVE"),
              ("SCHED PROBE ACTIVE", "SCHED CURRENT RATE ACTIVE", "SCHED OFFLINE ESTIMATE ACTIVE", "PREFETCH LEVERS ACTIVE", "PREFETCH RATE RULE ACTIVE",
               "DRIVE GATE ACTIVE", "OUTCOME GATE ACTIVE", "PREFETCH WHOLE HIT ACTIVE"))
+S_BANNERS = (TH.RULE + ("PREFETCH RATE RULE ACTIVE",), ("PREFETCH DRIVE GATE ACTIVE", "PREFETCH OUTCOME GATE ACTIVE"))   # T242's check of arm s
 CPU_MIN, COPY_SHARE, SKIP_S, ADAPT_POINTS = 85.0, 0.90, 5, 20.0
 P_US, RS_MBPS, PIN_CAP = 243, 2198, 2 << 30
 _JOB = re.compile(r"^CPUJOB t=(\d+) workers=(\d+) gb_s=([0-9.]+)", re.M)
@@ -144,6 +147,20 @@ def decisions(serve):
     return out
 
 
+def preloads_by_phase(serve):
+    """{'busy' | 'quiet': (preloads started, of which every chunk was promoted)} of one arm, by the request's index (rank 0's lines)."""
+    pf = {}
+    for i, dk, pr, pn, b, ms in TR._PFW.findall(serve):
+        i, dk, pr = int(i), int(dk), int(pr)
+        if dk > 0:
+            o = pf.setdefault(i, [0, 0]); o[0] += dk; o[1] += pr
+    out = {}
+    for nm, sel in (("busy", busy), ("quiet", quiet)):
+        v = [o for i, o in pf.items() if sel(i)]
+        out[nm] = (len(v), sum(1 for dk, pr in v if pr >= dk))
+    return out
+
+
 def session(prefix=SESSION, root=REPO, workers=None):
     out = {}
     for k in KINDS:
@@ -152,13 +169,13 @@ def session(prefix=SESSION, root=REPO, workers=None):
         if by is None:
             continue
         serve = A._text(os.path.join(root, "logs", f"serve_lmcache_{arm}.log")) or ""
-        want, never = TM.EST if k == "e" else H_BANNERS if k == "h" else TH.BANNERS[k]
+        want, never = TM.EST if k == "e" else H_BANNERS if k == "h" else S_BANNERS if k == "s" else TH.BANNERS[k]
         bad = [f"{b} missing" for b in want if b not in serve] + [f"{b} present" for b in never if b in serve]
         if k in TH.MIN_RETRIEVE:
             mr = sorted({int(x) for x in re.findall(r"'min_retrieve_tokens': (\d+)", serve)})
             if mr != [TH.MIN_RETRIEVE[k]]:
                 bad.append(f"min_retrieve_tokens {mr}, registered {TH.MIN_RETRIEVE[k]}")
-        if k in "hqj":
+        if k in "hqjs":
             b = TR.pinned_bad(TH.counter(serve, "pf_pinned_bytes"), PIN_CAP)
             if b:
                 bad.append(b)
@@ -168,6 +185,8 @@ def session(prefix=SESSION, root=REPO, workers=None):
                 bad.append(f"{TH.counter(serve, 'sched_coin_load')} hit(s) loaded and {rec} recomputed (registered: every hit loaded)")
             if not TR.cut_short(serve)["completed"]:
                 bad.append("no preload completed")
+        if k == "s" and not TR.cut_short(serve)["preloads"]:
+            bad.append("no preload started")
         if k == "e":
             n_dec, n_off = TH.counter(serve, "sched_decisions"), TH.counter(serve, "sched_offline_decisions")
             if not n_dec or n_dec != n_off:
@@ -179,7 +198,7 @@ def session(prefix=SESSION, root=REPO, workers=None):
         bad += cpu["bad"]
         mean = lambda sel: (lambda v: statistics.mean(v) if v else None)([t for i, t in by.items() if sel(i)])  # noqa: E731
         out[k] = {"arm": arm, "by": by, "whole": statistics.mean(by.values()), "busy": mean(busy), "quiet": mean(quiet), "bad": bad, "cpu": cpu,
-                  "dec": decisions(serve) if k not in "nah" else None, "pre": TR.cut_short(serve) if k in "hqj" else None}
+                  "dec": decisions(serve) if k not in "nah" else None, "pre": dict(TR.cut_short(serve), by_phase=preloads_by_phase(serve)) if k in "hqjs" else None}
     return out
 
 
@@ -224,7 +243,8 @@ def report(prefix=SESSION, root=REPO, out=print, workers=None):
         v = s[k]; c = v["cpu"]
         out(f"  {k} {NAMES[k]}: whole {v['whole']:.2f}  busy {f(v['busy'])}  quiet {f(v['quiet'])}" + (" (NOT READ: " + "; ".join(v["bad"]) + ")" if v["bad"] else "")
             + f" | the other job: {c['starts']} start(s), {c['workers']} workers, {f(c['gb_s'], 0)} GB/s copied, CPU {f(c['util_busy'], 0)} % while it ran, {f(c['util_quiet'], 0)} % otherwise"
-            + (f" | preloads {v['pre']['preloads']} (completed {v['pre']['completed']}), pf_no_room {v['pre']['no_room']}" if v["pre"] else ""))
+            + (f" | preloads {v['pre']['preloads']} (completed {v['pre']['completed']}), pf_no_room {v['pre']['no_room']}; started / done on the busy requests "
+               f"{v['pre']['by_phase']['busy'][0]} / {v['pre']['by_phase']['busy'][1]}, on the quiet {v['pre']['by_phase']['quiet'][0]} / {v['pre']['by_phase']['quiet'][1]}" if v["pre"] else ""))
     if "x" in s:
         for nm in ("quiet", "busy"):
             d = s["x"]["dec"][nm]
