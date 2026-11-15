@@ -91,6 +91,18 @@ def tier_of(arm, root=REPO):
     return t.get("drive"), t.get("serial")
 
 
+_SERIAL = re.compile(r"substrate PRE-REGISTERED \(Kingston[^\n]*?; serial (\S+);")
+
+
+def logged_serial(prefix, root=REPO):
+    """The serial the runner read with tools/tier_ident.sh and logged at the session's start (None without the line). AMENDED 11-15
+    after arm n of k8 banked and before any difference was read: the client's stamp in a result carries the drive and its model but
+    no serial, so the reader's serial check refused every arm; the serial is the one the runner logged for the same session."""
+    text = TH.A._text(os.path.join(root, "logs", f"t254_second_ssd_{prefix[3:]}llama31_chain.log")) or ""
+    m = _SERIAL.search(text)
+    return m.group(1) if m else None
+
+
 def pinned_bad(peak, cap):
     """T249's amended form, registered here before any arm: the arm is the treatment if it pinned something and never more than the cap."""
     if peak is None or not 0 < peak <= cap:
@@ -165,6 +177,8 @@ def session(prefix, root=REPO, drive=DRIVE, serial=SERIAL, est_from="first"):
         s["e"] = {"arm": arm, "by": by, "whole": statistics.mean(by.values()), "bad": bad, "writer": w}
     for k, v in s.items():
         d, sn = tier_of(v["arm"], root)
+        if sn is None and serial:
+            sn = logged_serial(prefix, root)          # amended 11-15: the stamp has no serial; the runner's log line has it
         if d != drive or (serial and sn != serial):
             v["bad"].append(f"stamped with drive {d} serial {sn}, registered {drive} {serial or ''}".strip())
     return {k: v for k, v in s.items() if k in KINDS}

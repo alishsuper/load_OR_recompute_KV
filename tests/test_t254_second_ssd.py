@@ -531,6 +531,21 @@ class TheDriveStamp(unittest.TestCase):
         finally:
             shutil.rmtree(d, ignore_errors=True)
 
+    def test_a_stamp_without_a_serial_takes_the_serial_the_runner_logged(self):
+        # 11-15, arm n of k8: the client's stamp is {dir, device, model, drive, mount, ...} -- no serial; the reader refused the arm
+        d = tempfile.mkdtemp(prefix="t254_serial_"); self.addCleanup(shutil.rmtree, d, True)
+        os.makedirs(os.path.join(d, "logs")); os.makedirs(os.path.join(d, "results", "prefetch_ceiling"))
+        with open(os.path.join(d, "results", "prefetch_ceiling", "lm_k8vn_s16b4.json"), "w") as fh:
+            json.dump({"summary": {"provenance": {"tier": {"drive": "kingston", "model": "KINGSTON SFYRD2000G"}}}}, fh)
+        self.assertEqual(K.tier_of("lm_k8vn_s16b4", d), ("kingston", None))
+        self.assertIsNone(K.logged_serial("lm_k8", d))
+        with open(os.path.join(d, "logs", "t254_second_ssd_k8llama31_chain.log"), "w") as fh:
+            fh.write("18:03:06 substrate PRE-REGISTERED (Kingston, the system disk): TIER_DIR='x' on /dev/nvme0n1p2 rw, 762G free; serial %s; window w\n" % K.SERIAL)
+        self.assertEqual(K.logged_serial("lm_k8", d), K.SERIAL)
+        with open(os.path.join(d, "logs", "t254_second_ssd_k8llama31_chain.log"), "w") as fh:
+            fh.write("18:03:06 substrate PRE-REGISTERED (Kingston, the system disk): TIER_DIR='x'; serial 22333AE0D6F7; window w\n")
+        self.assertNotEqual(K.logged_serial("lm_k8", d), K.SERIAL)
+
     def test_a_kingston_arm_with_the_registered_serial_carries_no_stamp_line(self):
         d = self._root("kingston", K.SERIAL)
         try:
