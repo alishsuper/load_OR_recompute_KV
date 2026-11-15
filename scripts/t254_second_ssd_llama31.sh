@@ -4,9 +4,14 @@
 # current result is on one consumer SSD, the Crucial. The question: does the ORDER of the six policies of the three-model slide hold
 # on another drive? This is T241's runner and setting (the other job: 430 GB a start, not paced, at completions 250 and 750, fixed
 # work; LMCache's disk 200 GB a rank) with the offline estimate as T245 ran it, and with these NAMED changes only:
-#   (1) SIX arms -- n always-recompute; a always-load; e the offline estimate (T245's constants, FITTED ON THE CRUCIAL and carried
-#       over unchanged: p 243 us, R_S 2,198 MB/s); x decision 1 at the current rate; q = x + the plain preload; j = x + the drive
-#       gate, 2 GB pinned. Arm s is not run (its preflight lines are kept: they cost nothing and keep this file T241's).
+#   (1) SIX arms -- n always-recompute; a always-load; x decision 1 at the current rate; e the offline estimate; q = x + the plain
+#       preload; j = x + the drive gate, 2 GB pinned. Arm s is not run (its preflight lines are kept: they cost nothing and keep this
+#       file T241's). THE ESTIMATE'S READ CONSTANT IS THE KINGSTON'S OWN, measured by T245's procedure (T225's rule): the median R_S
+#       over the first 250 requests -- the quiet part, before the other job's first start -- of arm x of this drive's FIRST session
+#       (tools/t254_analysis.py --offc). So x runs before e, the constant is written once to logs/t254_offc_kingston.env and reused
+#       by later sessions, and e does not run without it. The recompute constant is the model's and stays (p 243 us). The Crucial's
+#       2,198 MB/s is used by the preflight's banner check only and never reaches an arm: a baseline tuned for another drive would
+#       not be a fair baseline. No extra engine start.
 #   (2) THE DRIVE: both scratch directories live under ONE dedicated directory on the Kingston, K2_ROOT=/home/alisher/kingston_tier
 #       (ssd_tier for the other job, lmcache_disk for LMCache). The identity is checked by serial (tools/tier_ident.sh must say
 #       kingston) -- a result stamped kingston can never pair with a Crucial arm (tools/arm_banked.sh, tools/t254_analysis.py).
@@ -191,7 +196,7 @@ say "  T241: arm j (x + arm d's env, pinned share 0.5) -- drive-gate banner ${J_
 [ "${J_ON:-0}" -ge 1 ] && [ "${J_GATE:-0}" -ge 1 ] && [ "${J_NOW:-0}" -ge 1 ] && [ "${J_BAD:-0}" = 0 ] && [ "${A_BAD:-0}" = 0 ] || { say "ABORT: the treatment preflight FAILED -- T241's arm j or always-load did not announce itself as registered"; exit 1; }
 [ "$COTENANT_RATE" = max ] && [ "$COTENANT_MAX_GB" = 430 ] && [ "$COTENANT_MODE" = fixed ] || { say "ABORT: the treatment preflight FAILED -- the writer is not T241's (rate max, 430 GB a start, fixed)"; exit 1; }
 say "treatment preflight PASSED"
-say "T254 the heavy writer on the second SSD, the Kingston (n a e x q j) on Llama-3.1-8B at up to 16 on a shared host | phase=$PHASE order=$ORDER | up to 16 offered (stoch_a_w16), 1,000 requests, B=4, CPU tier 4 GB per rank, the other job starting at completions 250 and 750, writing NOT PACED (rate ${COTENANT_RATE}) to ${COTENANT_MAX_GB} GB each time ($COTENANT_MODE mode); six arms (n a e x q j); cells ${RLKV_T155_CELLS:-all six}"
+say "T254 the heavy writer on the second SSD, the Kingston (n a x e q j) on Llama-3.1-8B at up to 16 on a shared host | phase=$PHASE order=$ORDER | up to 16 offered (stoch_a_w16), 1,000 requests, B=4, CPU tier 4 GB per rank, the other job starting at completions 250 and 750, writing NOT PACED (rate ${COTENANT_RATE}) to ${COTENANT_MAX_GB} GB each time ($COTENANT_MODE mode); six arms (n a x e q j); cells ${RLKV_T155_CELLS:-all six}"
 say "  disk=1 (LM_DISK_GB per phase); requests per arm: 1000; --concurrency is a CAP of $CONC_CAP, the schedule is the load"
 Q=0
 say "waiting for 5 quiet minutes (no engine)"
@@ -356,7 +361,7 @@ run_cell() { MNS=$2; SCHED=$3; WORKLOAD=$PWD/data/workload/$4/requests.jsonl; LM
   say "cell $1: B=$2 load=$3 workload=$4 requests=$6 kind=$7"
   lm_run "$1" 1 "$5"; }
 ENV_N="$TIMERS_ENV $MINRET_ENV $FIX_ENV"; ENV_A="$TIMERS_ENV $FIX_ENV"; ENV_Z="$TIMERS_ENV $MEASURE_ENV_L $RULE_ENV $PROBE_ENV $FIX_ENV"; ENV_P="$ENV_Z $PREFETCH_ENV"; ENV_O="$ENV_Z $O_ENV"; ENV_G="$ENV_Z $G_ENV"   # T202
-ENV_E="$TIMERS_ENV $MEASURE_ENV_L $RULE_ENV $FIX_ENV $OFF_ENV"   # T220: the estimate -- the rule's cuts from constants, no probe
+ENV_E=""   # T254 (1): composed at the arm from the Kingston's own read constant (K2_OFFC_FILE); T220's line with the Crucial's constant is NOT used
 ENV_C="$ENV_G $ROOM_ENV"   # T221: g + the CPU-room check
 ENV_D="$ENV_G $DRIVE_ENV"   # T224 (E): g + the drive gate
 ENV_F="$ENV_D RLKV_PREFETCH_DRIVE_RECENT_N=3 RLKV_PREFETCH_ABANDON=1 RLKV_PREFETCH_INFLIGHT_MB=512"
@@ -364,7 +369,8 @@ ENV_X="$ENV_Z $NOW_ENV"; ENV_J="$ENV_D $NOW_ENV"; ENV_K="$ENV_F $NOW_ENV"; ENV_R
 ENV_Q="$ENV_X $PREFETCH_ENV"; ENV_S="$ENV_Z $NOW_ENV $F2_ENV $RR_ENV"   # T240: q = x + the plain preload (arm p's env); s = r with the pinned share 0.5
 ENV_J="$ENV_Z $G2_ENV $DRIVE_ENV $NOW_ENV"   # T241: j = T239's j (ENV_D + the current rate: z + T202's gated timing choice + the drive gate) with the pinned share 0.5
 case "$PHASE" in llama) P=l; WL=hiloc4800L;; qwen) P=q; WL=hiloc4800;; llama3) P=t; WL=hiloc4800T3L;; llama31) P=v; WL=hiloc4800T3L;; esac   # T216: the model's arm letter and workload; T231: v = Llama-3.1-8B
-LIST="${LMP}${P}n_s16b4|4|stoch_a_w16|${WL}|1000|N ${LMP}${P}a_s16b4|4|stoch_a_w16|${WL}|1000|A ${LMP}${P}e_s16b4|4|stoch_a_w16|${WL}|1000|E ${LMP}${P}x_s16b4|4|stoch_a_w16|${WL}|1000|X ${LMP}${P}q_s16b4|4|stoch_a_w16|${WL}|1000|Q ${LMP}${P}j_s16b4|4|stoch_a_w16|${WL}|1000|J"   # T254: six arms -- always-recompute, always-load, the offline estimate, decision 1 at the current rate, + the plain preload, + the drive gate (2 GB pinned)
+LIST="${LMP}${P}n_s16b4|4|stoch_a_w16|${WL}|1000|N ${LMP}${P}a_s16b4|4|stoch_a_w16|${WL}|1000|A ${LMP}${P}x_s16b4|4|stoch_a_w16|${WL}|1000|X ${LMP}${P}e_s16b4|4|stoch_a_w16|${WL}|1000|E ${LMP}${P}q_s16b4|4|stoch_a_w16|${WL}|1000|Q ${LMP}${P}j_s16b4|4|stoch_a_w16|${WL}|1000|J"   # T254: six arms -- always-recompute, always-load, decision 1 at the current rate, the offline estimate (AFTER x: its read constant is measured on x's quiet part), + the plain preload, + the drive gate (2 GB pinned)
+K2_OFFC_FILE=logs/t254_offc_kingston.env     # T254 (1): the estimate's constants for THIS drive -- line 1 the two variables, line 2 where they came from
 rm -f logs/.t254_window_closed
 [ "$ORDER" = reverse ] && LIST=$(echo $LIST | tr ' ' '\n' | tac | tr '\n' ' ')
 say "cell order ($ORDER): $(echo $LIST | tr ' ' '\n' | cut -d'|' -f1 | tr '\n' ' ')"
@@ -372,7 +378,21 @@ ARMS=""
 for C in $LIST; do
   IFS='|' read -r ARM MB LD WL NREQ KIND <<< "$C"
   case "$KIND" in N) E="$ENV_N";; A) E="$ENV_A";; Z) E="$ENV_Z";; P) E="$ENV_P";; O) E="$ENV_O";; G) E="$ENV_G";; E) E="$ENV_E";; C) E="$ENV_C";; D) E="$ENV_D";; F) E="$ENV_F";; X) E="$ENV_X";; J) E="$ENV_J";; K) E="$ENV_K";; R) E="$ENV_R";; Q) E="$ENV_Q";; S) E="$ENV_S";; esac   # T221
+  if [ "$KIND" = E ]; then      # T254 (1): the estimate runs on the constant measured on the quiet Kingston, or not at all
+    K2_OFFC=$(head -1 "$K2_OFFC_FILE" 2>/dev/null)
+    case "$K2_OFFC" in "RLKV_SCHED_OFFLINE_P_US=243 RLKV_SCHED_OFFLINE_RS_MBPS="[1-9]*) ;; *) say "cell $ARM NOT RUN: no read constant measured on the quiet Kingston yet ($K2_OFFC_FILE; arm x of the first session writes it)"; continue;; esac
+    E="$TIMERS_ENV $MEASURE_ENV_L $RULE_ENV $FIX_ENV ${OFF_ENV/$OFF_C/$K2_OFFC}"
+    case "$E" in *"RLKV_SCHED_OFFLINE=1 $K2_OFFC RLKV_SCHED_OFFLINE_WS_MS=0"*) say "the estimate's constants for $ARM: $K2_OFFC ($(sed -n 2p "$K2_OFFC_FILE"))";; *) say "cell $ARM NOT RUN: the estimate's env does not carry the Kingston's constants"; continue;; esac
+  fi
   run_cell "$ARM" "$MB" "$LD" "$WL" "$E" "$NREQ" "$KIND"; ARMS="$ARMS $ARM"
+  if [ "$KIND" = X ] && [ ! -s "$K2_OFFC_FILE" ] && [ -s "results/prefetch_ceiling/${ARM}.json" ]; then   # T254 (1): T245's procedure on this drive, once
+    K2_NEW=$(.venv/bin/python3 tools/t254_analysis.py --offc "$ARM" 2>/dev/null | tail -1)
+    case "$K2_NEW" in
+      "RLKV_SCHED_OFFLINE_P_US=243 RLKV_SCHED_OFFLINE_RS_MBPS="[1-9]*) { echo "$K2_NEW"; echo "# measured on the quiet Kingston: the median R_S of the first 250 requests of $ARM, $(date '+%Y-%m-%d %H:%M')"; } > "$K2_OFFC_FILE"
+        say "the estimate's read constant measured on the quiet Kingston from $ARM: $K2_NEW";;
+      *) say "the estimate's read constant could NOT be measured from $ARM (${K2_NEW:-nothing}) -- arm e will not run";;
+    esac
+  fi
 done
 # ---------------------------------------------------------------- verify-by-effect per arm, then the table
 kconf() { grep -oE "'min_retrieve_tokens': [0-9]+" "$1" 2>/dev/null | grep -oE '[0-9]+$' | sort -n | tail -1; }

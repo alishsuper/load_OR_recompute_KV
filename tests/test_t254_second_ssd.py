@@ -63,12 +63,26 @@ class TheRunner(unittest.TestCase):
     def test_six_arms_in_order_and_no_seventh(self):
         m = re.search(r'^LIST="(.*?)"', self.t, re.M)
         kinds = [c.split("|")[-1] for c in m.group(1).split()]
-        self.assertEqual(kinds, ["N", "A", "E", "X", "Q", "J"])
+        self.assertEqual(kinds, ["N", "A", "X", "E", "Q", "J"])                 # x before e: e's read constant is measured on x's quiet part
         self.assertEqual(len(m.group(1).split()), 6)
 
-    def test_the_estimate_keeps_the_crucials_constants(self):
-        self.assertIn('llama31) OFF_C="RLKV_SCHED_OFFLINE_P_US=243 RLKV_SCHED_OFFLINE_RS_MBPS=2198"', self.t)
-        self.assertIn('ENV_E="$TIMERS_ENV $MEASURE_ENV_L $RULE_ENV $FIX_ENV $OFF_ENV"', self.t)
+    def test_the_estimate_runs_on_the_kingstons_own_read_constant_or_not_at_all(self):
+        """A baseline tuned for another drive is not a fair baseline: the Crucial's 2,198 MB/s never reaches arm e."""
+        self.assertNotIn('ENV_E="$TIMERS_ENV $MEASURE_ENV_L $RULE_ENV $FIX_ENV $OFF_ENV"', self.t)
+        self.assertIn('ENV_E=""', self.t)
+        loop = self.t[self.t.index("for C in $LIST; do"):self.t.index("# ---------------------------------------------------------------- verify-by-effect")]
+        self.assertIn('K2_OFFC=$(head -1 "$K2_OFFC_FILE" 2>/dev/null)', loop)
+        self.assertIn('case "$K2_OFFC" in "RLKV_SCHED_OFFLINE_P_US=243 RLKV_SCHED_OFFLINE_RS_MBPS="[1-9]*) ;; *) say "cell $ARM NOT RUN', loop)
+        self.assertIn('E="$TIMERS_ENV $MEASURE_ENV_L $RULE_ENV $FIX_ENV ${OFF_ENV/$OFF_C/$K2_OFFC}"', loop)
+        self.assertLess(loop.index('if [ "$KIND" = E ]; then'), loop.index('run_cell "$ARM"'))
+        self.assertGreater(loop.index('tools/t254_analysis.py --offc "$ARM"'), loop.index('run_cell "$ARM"'))    # measured after x ran
+        self.assertIn('[ "$KIND" = X ] && [ ! -s "$K2_OFFC_FILE" ] && [ -s "results/prefetch_ceiling/${ARM}.json" ]', loop)   # once, from a banked x
+        self.assertIn("K2_OFFC_FILE=logs/t254_offc_kingston.env", self.t)
+        r = _bash('OFF_C="RLKV_SCHED_OFFLINE_P_US=243 RLKV_SCHED_OFFLINE_RS_MBPS=2198"; '
+                  'OFF_ENV="RLKV_SCHED_OFFLINE=1 $OFF_C RLKV_SCHED_OFFLINE_WS_MS=0"; K2_OFFC="RLKV_SCHED_OFFLINE_P_US=243 RLKV_SCHED_OFFLINE_RS_MBPS=3100"; '
+                  'echo "${OFF_ENV/$OFF_C/$K2_OFFC}"', REPO)
+        self.assertEqual(r.stdout.strip(), "RLKV_SCHED_OFFLINE=1 RLKV_SCHED_OFFLINE_P_US=243 RLKV_SCHED_OFFLINE_RS_MBPS=3100 RLKV_SCHED_OFFLINE_WS_MS=0")
+        self.assertEqual(K.P_US, 243)
 
     def test_only_llama31_is_accepted(self):
         self.assertIn('case "$PHASE" in llama31) ;;', self.t)
@@ -530,11 +544,83 @@ class TheDriveStamp(unittest.TestCase):
             shutil.rmtree(d, ignore_errors=True)
 
 
+def _dec(i, p, rs, off=""):
+    return f"(EngineCore pid=1) RLKV-DEC req=cmpl-rlkv{i:06d}-0-abcd L=6761 gpu=0 hits=3328 hC=0 hS=13 p_us={p} rC_mbps=0 rS_mbps={rs} waitS_ms=0{off}\n"
+
+
+class TheEstimatesConstant(unittest.TestCase):
+    """T245's procedure (T225's rule), repeated on this drive: the medians over the first 250 requests of a decision-1 arm."""
+
+    def _root(self, x_rs=(3000, 3100, 3200), e_p=243, e_rs=3100, n=120):
+        d = tempfile.mkdtemp(prefix="t254_offc_")
+        os.makedirs(os.path.join(d, "logs")); os.makedirs(os.path.join(d, "results", "prefetch_ceiling"))
+        with open(os.path.join(d, "logs", "serve_lmcache_lm_k8vx_s16b4.log"), "w") as fh:
+            for i in range(n):
+                fh.write(_dec(i, 240 + i % 7, x_rs[i % len(x_rs)]))
+            for i in range(250, 400):
+                fh.write(_dec(i, 400, 50))                               # the other job writes: not part of the fit
+        with open(os.path.join(d, "logs", "serve_lmcache_lm_k8ve_s16b4.log"), "w") as fh:
+            fh.write("RLKV: SCHED RULE ACTIVE\nRLKV: SCHED OFFLINE ESTIMATE ACTIVE\n")
+            for i in range(60):
+                fh.write(_dec(i, e_p, e_rs, " off=1"))
+        res = [{"index": i, "ttft": 1.0 + i % 7 / 10} for i in range(60)]
+        for k in "xe":
+            with open(os.path.join(d, "results", "prefetch_ceiling", f"lm_k8v{k}_s16b4.json"), "w") as fh:
+                json.dump({"summary": {"provenance": {"tier": {"drive": "kingston", "serial": K.SERIAL}}}, "results": res}, fh)
+        return d
+
+    def test_the_quiet_part_only_and_the_models_p(self):
+        d = self._root()
+        try:
+            self.assertEqual(K.offc("lm_k8vx_s16b4", d), (243, 3100))
+            self.assertEqual(K.offc_env("lm_k8vx_s16b4", d), "RLKV_SCHED_OFFLINE_P_US=243 RLKV_SCHED_OFFLINE_RS_MBPS=3100")
+            self.assertEqual(K.offc_env("lm_k8vn_s16b4", d), "NONE")
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+    def test_too_few_decisions_give_none(self):
+        d = self._root(n=20)
+        try:
+            self.assertIsNone(K.offc("lm_k8vx_s16b4", d))
+            self.assertTrue([b for b in K.session("lm_k8", d)["e"]["bad"] if "no read constant can be measured" in b])
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+    def test_an_estimate_priced_with_another_drives_constant_is_not_read(self):
+        d = self._root(e_rs=2198)                                        # the Crucial's
+        try:
+            bad = K.session("lm_k8", d)["e"]["bad"]
+            self.assertTrue([b for b in bad if "priced with p [243] us, R_S [2198] MB/s; registered 243 us and this drive's 3100 MB/s" in b], bad)
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+        d = self._root(e_p=250)
+        try:
+            self.assertTrue([b for b in K.session("lm_k8", d)["e"]["bad"] if "priced with p [250]" in b])
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+    def test_an_estimate_priced_with_this_drives_constant_passes_that_check(self):
+        d = self._root()
+        try:
+            self.assertFalse([b for b in K.session("lm_k8", d)["e"]["bad"] if "priced with" in b or "read constant" in b])
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+    def test_the_procedure_reproduces_t245s_constants_on_the_crucial(self):
+        if not os.path.exists(os.path.join(REPO, "logs", "serve_lmcache_lm_i5vx_s16b4.log")):
+            self.skipTest("the Crucial's first session's log is not here")
+        self.assertEqual(K.offc("lm_i5vx_s16b4", REPO), (243, 2198))
+
+    def test_the_command_line_prints_the_variables_or_none(self):
+        r = subprocess.run([sys.executable, os.path.join(REPO, "tools", "t254_analysis.py"), "--offc", "lm_zz_no_such_arm"], capture_output=True, text=True)
+        self.assertEqual((r.stdout.strip(), r.returncode), ("NONE", 1))
+
+
 class TheRegistration(unittest.TestCase):
     def test_the_registration_is_in_the_docstring_and_the_note(self):
         note = _read(NOTE)
         for phrase in ("K1", "K2", "K3", "TOO UNSTABLE TO READ", "ORDER HOLDS", "DECISION 1 DOES NOT CARRY", "DECISION 1 HOLDS, DECISION 2 DOES NOT",
-                       "INCONCLUSIVE", "1.5", "243", "1,746,012", "303,689", "120 s", "60 s", "2,198", "kingston_tier", "RLKV_T254_WINDOW", "logs/T254_GO", "data/ssd_tier"):
+                       "INCONCLUSIVE", "1.5", "243", "first 250", "not a fair baseline", "1,746,012", "303,689", "120 s", "60 s", "2,198", "kingston_tier", "RLKV_T254_WINDOW", "logs/T254_GO", "data/ssd_tier"):
             self.assertIn(phrase, note, phrase)
             if phrase not in ("logs/T254_GO", "RLKV_T254_WINDOW", "data/ssd_tier"):
                 self.assertIn(phrase, K.__doc__, phrase)

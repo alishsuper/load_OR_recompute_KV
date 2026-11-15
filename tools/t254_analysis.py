@@ -4,6 +4,7 @@ drive?
 
     tools/t254_analysis.py                # the first registered session (lm_k8)
     tools/t254_analysis.py lm_k8 lm_l2    # the sessions named
+    tools/t254_analysis.py --offc ARM     # the estimate's constants from a decision-1 arm's quiet part (the runner's step)
 
 REGISTERED 2026-11-15 (docs/notes/t254_second_ssd_2026-11-15.md), before any arm ran; HELD -- NOT RUN before the user's word and
 outside the time the other users agreed to (the user, 11-15: "let's put kingston task right after 4. i feel it's quite important").
@@ -11,18 +12,21 @@ outside the time the other users agreed to (the user, 11-15: "let's put kingston
   T241's runner and setting (Llama-3.1-8B TP=2, hiloc4800T3L, up to 16 offered, 1,000 requests, B = 4, CPU tier 4 GB per rank,
   LMCache's disk 200 GB a rank; the other job writes 430 GB a start, not paced, at completions 250 and 750 -- fixed work) with the
   offline estimate as T245 ran it, on ANOTHER DRIVE: the box's Kingston (SFYRD2000G, the system disk; scratch under
-  /home/alisher/kingston_tier). SIX arms -- n always-recompute; a always-load; e the offline estimate with T245's constants, FITTED
-  ON THE CRUCIAL and carried over unchanged (p 243 us, R_S 2,198 MB/s); x decision 1 at the current rate; q = x + the plain preload;
-  j = x + the drive gate, 2 GB pinned. No serving-path change. ONE session first (k8, forward); l2 (reverse) and l3 (forward) only
-  on the user's word after it.
+  /home/alisher/kingston_tier). SIX arms -- n always-recompute; a always-load; x decision 1 at the current rate; e the offline
+  estimate; q = x + the plain preload; j = x + the drive gate, 2 GB pinned. No serving-path change. ONE session first (k8,
+  forward); l2 (reverse) and l3 (forward) only on the user's word after it.
+  THE ESTIMATE'S CONSTANTS: the recompute constant is the model's and stays (p 243 us a token, T245's). The read constant is NOT the
+  Crucial's 2,198 MB/s: it is measured on the quiet Kingston by T245's procedure (T225's rule) -- the median R_S over the first 250
+  requests (before the other job's first start) of arm x of this drive's first session -- so x runs before e and e does not run
+  without it. A baseline tuned for another drive is not a fair baseline. No extra engine start.
   Differences per request joined by id, s, +- the 25-request block standard error (T241's); a pooled difference weighs each
   session once. With one session "pooled" is that session.
   THE BARS (the noise is T241's / T244's / T246's in this setting on the Crucial: a session's x - n +- about 0.3 s, x - a +- about
   1.3 s, j - x +- about 0.35 s):
   K1  decision 1 against the two fixed policies: x - n < 0 and x - a < 0 in every session, each pooled difference more than two
       standard errors below zero.
-  K2  decision 1 against the estimate carried from the other drive: x - e < 0 in every session and the pooled difference more than
-      two standard errors below zero.
+  K2  decision 1 against the estimate fitted on this drive's quiet part: x - e < 0 in every session and the pooled difference more
+      than two standard errors below zero.
   K3  decision 2 on top of decision 1: j - x and j - q, each AHEAD if the pooled difference is more than two standard errors below
       zero, BEHIND if more than two above, else LEVEL.
   THE ORDER on the Crucial (T241's three sessions; e from T245's): j < x < q < n < a < e. Reported beside this drive's order.
@@ -43,9 +47,11 @@ outside the time the other users agreed to (the user, 11-15: "let's put kingston
   CHECKS before any bar: every arm's result is stamped with the Kingston (drive and serial; a Crucial reference arm with the
   Crucial); T241's banners and min_retrieve_tokens; the pinned bytes of q and j above 0 and at most the 2 GB cap (T249's amended
   form: on another drive the preloads need not fill the cap); the writer two starts of 430 GB +-2 % with no overlap; every decision
-  of e priced from the constants. An arm that fails a check is NOT READ.
+  of e priced from the constants, and those constants are p 243 us and the R_S measured on this drive (recomputed here from the
+  first session's arm x). An arm that fails a check is NOT READ.
   Expected by the author before the run: readable (not unstable, no writer overlap) about 70 %; given readable, K1 about 75 %
-  (x - n is the safer half; a faster drive helps always-load), K2 about 50 %, K3 not BEHIND about 60 %; ORDER HOLDS about 30 %
+  (x - n is the safer half; a faster drive helps always-load), K2 about 60 % (the estimate is fitted on the quiet drive and blind to
+  the other job, as on the Crucial), K3 not BEHIND about 60 %; ORDER HOLDS about 30 %
   overall.
 """
 import json
@@ -67,6 +73,7 @@ KINDS = ("n", "a", "e", "x", "q", "j")
 PAIRS = (("x", "n"), ("x", "a"), ("x", "e"), ("q", "x"), ("j", "x"), ("j", "q"))
 DRIVE, SERIAL = "kingston", "50026B7686498AE0"
 CRUCIAL = (("lm_i5", "lm_g5", "lm_h5"), "lm_c3")      # T241's three sessions (n a x q j) and T245's (e) on the Crucial
+P_US = 243                                     # the recompute constant: the model's (T245), not the drive's
 REF_SPREAD = 1.5                               # August's collapse on this drive was 1.49 x (data/arm_substrate.json)
 _REF = re.compile(r"K2 REF (\S+): write_mbps=(\d+) read_mbps=(\d+)")
 _THERM = re.compile(r"K2 THERMAL (\S+) (before|after): t1_s=(\d+) t2_s=(\d+) t1_n=(\d+) t2_n=(\d+)")
@@ -91,9 +98,43 @@ def pinned_bad(peak, cap):
     return None
 
 
-def session(prefix, root=REPO, drive=DRIVE, serial=SERIAL):
+def offc(arm, root=REPO):
+    """T245's procedure (T225's rule) on one decision-1 arm: (median p in us, median R_S in MB/s) over its first 250 requests -- the
+    quiet part, before the other job's first start; None with fewer than 30 decisions or 10 measured rates."""
+    ps, rs = [], []
+    for line in (TH.A._text(os.path.join(root, "logs", f"serve_lmcache_{arm}.log")) or "").splitlines():
+        m = TM._DEC.search(line)
+        if m and int(m.group(1)) < 250:
+            ps.append(int(m.group(2)))
+            if int(m.group(3)) > 0:
+                rs.append(int(m.group(3)))
+    if len(ps) < 30 or len(rs) < 10:
+        return None
+    return int(f"{statistics.median(ps):.0f}"), int(f"{statistics.median(rs):.0f}")
+
+
+def offc_env(arm, root=REPO):
+    """The two variables arm e runs on: the model's p and this drive's measured R_S; 'NONE' if it cannot be measured."""
+    c = offc(arm, root)
+    return "NONE" if c is None else f"RLKV_SCHED_OFFLINE_P_US={P_US} RLKV_SCHED_OFFLINE_RS_MBPS={c[1]}"
+
+
+def priced_with(serve):
+    """({p_us values}, {rS_mbps values}) over every decision of an estimate arm's serve log."""
+    ps, rs = set(), set()
+    for line in serve.splitlines():
+        m = TM._DEC.search(line)
+        if m:
+            ps.add(int(m.group(2))); rs.add(int(m.group(3)))
+    return ps, rs
+
+
+def session(prefix, root=REPO, drive=DRIVE, serial=SERIAL, est_from="first"):
     """T241's session() (n a x q j) with the pinned check in T249's form, plus the estimate arm with T246's checks, and for every arm
-    the drive its result is stamped with."""
+    the drive its result is stamped with. est_from: the decision-1 arm whose quiet part gives the estimate's read constant ("first" =
+    arm x of the first registered session; None = not checked, for the Crucial's reference arms)."""
+    if est_from == "first":
+        est_from = f"{ALL_SESSIONS[0]}{LETTER}x_s16b4"
     keep_l, keep_p = TH.A.LETTER, TH.PINNED
     TH.A.LETTER = LETTER; TH.PINNED = {}
     try:
@@ -115,6 +156,12 @@ def session(prefix, root=REPO, drive=DRIVE, serial=SERIAL):
         n_dec, n_off = TH.counter(serve, "sched_decisions"), TH.counter(serve, "sched_offline_decisions")
         if not n_dec or n_dec != n_off:
             bad.append(f"{n_off} of {n_dec} decisions priced from the constants")
+        if est_from:
+            c, (ps, rs) = offc(est_from, root), priced_with(serve)
+            if c is None:
+                bad.append(f"no read constant can be measured from {est_from}'s quiet part")
+            elif ps != {P_US} or rs != {c[1]}:
+                bad.append(f"priced with p {sorted(ps)} us, R_S {sorted(rs)} MB/s; registered {P_US} us and this drive's {c[1]} MB/s (from {est_from})")
         s["e"] = {"arm": arm, "by": by, "whole": statistics.mean(by.values()), "bad": bad, "writer": w}
     for k, v in s.items():
         d, sn = tier_of(v["arm"], root)
@@ -234,12 +281,12 @@ def crucial_order(root=REPO):
     arm there was not stamped with the Crucial."""
     means = {}
     for p in CRUCIAL[0]:
-        s = session(p, root, drive="crucial", serial=None)
+        s = session(p, root, drive="crucial", serial=None, est_from=None)
         for k in ("n", "a", "x", "q", "j"):
             if k not in s or any("stamped" in b for b in s[k]["bad"]):
                 return None
             means.setdefault(k, []).append(s[k]["whole"])
-    e = session(CRUCIAL[1], root, drive="crucial", serial=None).get("e")
+    e = session(CRUCIAL[1], root, drive="crucial", serial=None, est_from=None).get("e")
     if not e or any("stamped" in b for b in e["bad"]):
         return None
     means["e"] = [e["whole"]]
@@ -271,9 +318,13 @@ def report(prefixes=SESSIONS, root=REPO, out=print):
     for x, y in PAIRS:
         e = r["diffs"][x + y]
         out(f"  {x} - {y}     " + "  ".join(pm(e["per"].get(p)) for p in prefixes) + "   " + pm(e["pool"]))
-    c = crucial_order(root)
+    first = f"{ALL_SESSIONS[0]}{LETTER}x_s16b4"
+    c = offc(first, root)
+    out(f"  the estimate's constants: p {P_US} us (the model's), R_S " + (f"{c[1]} MB/s measured on the quiet Kingston (the first 250 requests of "
+        f"{first}; its measured p there: {c[0]} us)" if c else f"not measured yet (from {first})") + "; the Crucial's 2,198 MB/s is not used")
+    co = crucial_order(root)
     out("  the order on this drive : " + (r["order"] or "--"))
-    out("  the order on the Crucial: " + (order(c) + "   (" + "  ".join(f"{k} {c[k]:.2f}" for k in KINDS) + ")" if c else "-- (its files are not all here)"))
+    out("  the order on the Crucial: " + (order(co) + "   (" + "  ".join(f"{k} {co[k]:.2f}" for k in KINDS) + ")" if co else "-- (its files are not all here)"))
     if r["not_read"]:
         out("NOT READ -- an arm did not run as registered:")
         for b in r["not_read"]:
@@ -290,7 +341,14 @@ def report(prefixes=SESSIONS, root=REPO, out=print):
 
 
 def main(argv=None):
-    report(tuple((argv if argv is not None else sys.argv[1:])) or SESSIONS)
+    argv = list(argv if argv is not None else sys.argv[1:])
+    if argv[:1] == ["--offc"]:
+        if len(argv) != 2:
+            print("usage: t254_analysis.py --offc ARM"); return 2
+        env = offc_env(argv[1])
+        print(env)
+        return 0 if env != "NONE" else 1
+    report(tuple(argv) or SESSIONS)
     return 0
 
 

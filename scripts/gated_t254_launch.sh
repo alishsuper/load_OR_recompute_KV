@@ -17,6 +17,7 @@
 # not applicable, kept because a gate that is skipped is a gate that passes.
 # AFTER T254 NOTHING STARTS (the user, 11-15: "don't start any tasks yet. we will discuss what to run next"): this launcher ends with
 # its own marker, touches no other task's hold or go file, starts no other script, and no other launcher waits for its marker.
+# The FIRST session must be forward (x before e): arm e's read constant is measured on the quiet Kingston from arm x of k8.
 # Sessions: ONE first -- k8 (forward); l2 (reverse) and l3 (forward) only on the user's word after it
 # (RLKV_T254_SESSIONS="llama31 k8 forward|llama31 l2 reverse|llama31 l3 forward"). Started by hand only; not in the watchdog's list.
 #
