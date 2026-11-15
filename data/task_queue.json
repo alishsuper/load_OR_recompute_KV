@@ -4962,7 +4962,7 @@
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
       "start": "Fri 11-20 08:30",
       "eta_end": "Fri 11-20 19:00",
-      "order": 11
+      "order": 10
     },
     {
       "priority": "P1",
@@ -4982,7 +4982,7 @@
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
       "start": "Fri 11-20 19:00",
       "eta_end": "Sat 11-21 00:30",
-      "order": 12
+      "order": 11
     },
     {
       "priority": "P2",
@@ -5361,7 +5361,7 @@
       "status": "held: skipped 11-12 (spread 0.30 s; the user's option 1)",
       "start": "Fri 11-20 03:00",
       "eta_end": "Fri 11-20 08:30",
-      "order": 10
+      "order": 9
     },
     {
       "priority": "P1",
@@ -5398,10 +5398,10 @@
       "runner": "scripts/gated_t249_launch.sh (by hand; after a NEW T242 marker; logs/T249_HOLD unless logs/T249_GO; gate) -> scripts/t249_mixed_sizes_llama31.sh x 3 sessions (q4, r4, s4)",
       "machine_hours": "7.0",
       "work_hours": "3.0",
-      "status": "chained after T242, before T247 (the user 11-13)",
-      "start": "Sun 11-15 10:35",
-      "eta_end": "Sun 11-15 17:45",
-      "order": 6
+      "status": "running since 11-15 08:29 (chained after T242)",
+      "start": "Sun 11-15 09:10",
+      "eta_end": "Sun 11-15 16:20",
+      "order": 5
     },
     {
       "priority": "P1",
@@ -5419,9 +5419,9 @@
       "machine_hours": "10.0",
       "work_hours": "1.5",
       "status": "chained last, after T249 (it releases T247's hold)",
-      "start": "Sun 11-15 18:50",
-      "eta_end": "Mon 11-16 05:15",
-      "order": 7
+      "start": "Sun 11-15 17:20",
+      "eta_end": "Mon 11-16 03:45",
+      "order": 6
     },
     {
       "priority": "P1",
@@ -5441,7 +5441,7 @@
       "status": "held: read T248's 0.50 finding first; the user's word",
       "start": "Mon 11-16 06:20",
       "eta_end": "Thu 11-19 17:30",
-      "order": 8
+      "order": 7
     },
     {
       "priority": "P1",
@@ -5461,7 +5461,7 @@
       "status": "held: optional (14 TB of writes); the user's word",
       "start": "Thu 11-19 18:30",
       "eta_end": "Fri 11-20 02:30",
-      "order": 9
+      "order": 8
     },
     {
       "priority": "P1",
@@ -5472,15 +5472,15 @@
       "id": "T242",
       "title": "CW: THE CLOCK WRITER ON LLAMA-3.1-8B -- six arms (n a x q j s), two sessions; the other job busy by the clock (two windows of 360 s, not paced): is the plain preload still punished once decision 1 runs at the current rate, and does a gate remove it?",
       "why": "The user, 11-11: \"ok, start the build now\" (after: \"seems like we need to have busy workload to have some good results\"). The logs (~/rlkv_ops/options/report.md): in ten old sessions the plain preload cost +0.44 to +1.52 engine-seconds a request while the writer ran and the drive gate removed it, 10 of 10 -- with the old decision 1; in T241 (the fix, one session, 430 GB in 252-460 s) it cost nothing. Which holds decides whether a gate has anything to remove.",
-      "notes": "AMENDED 11-13 before any arm (the note's last section): the estimate e as a seventh arm (T245's constants), a third session t4, predecessor T247. REGISTERED 11-11 (docs/notes/t242_clock_writer_2026-11-11.md); no serving-path change (T241's code and arms + T240's arm s); tools/cotenant_phases.sh gains MODE=clock (windows by seconds from the arm's first completed request; tests); T241's runner otherwise verbatim; sessions k5 forward, m5 reverse; predictions A-E written before the run, read by tools/t242_analysis.py lm_k5 lm_m5; the launcher waits for T241's marker and a quiet engine and HOLDS ITSELF (logs/T242_HOLD unless logs/T242_GO) until the user has read the registration -- to launch: touch logs/T242_GO; rm logs/T242_HOLD.",
+      "notes": "DONE 11-15 08:29 (results/notes/t242_result_2026-11-15.md): PUNISHED, NO GATE REMOVES IT, GOAL 1 HAS ROOM: s, GOAL 2 HOLDS, BEATS THE ESTIMATE. AMENDED 11-13 before any arm (the note's last section): the estimate e as a seventh arm (T245's constants), a third session t4, predecessor T247. REGISTERED 11-11 (docs/notes/t242_clock_writer_2026-11-11.md); no serving-path change (T241's code and arms + T240's arm s); tools/cotenant_phases.sh gains MODE=clock (windows by seconds from the arm's first completed request; tests); T241's runner otherwise verbatim; sessions k5 forward, m5 reverse; predictions A-E written before the run, read by tools/t242_analysis.py lm_k5 lm_m5; the launcher waits for T241's marker and a quiet engine and HOLDS ITSELF (logs/T242_HOLD unless logs/T242_GO) until the user has read the registration -- to launch: touch logs/T242_GO; rm logs/T242_HOLD.",
       "passes_if": "PUNISHED (q - x engine time under the writer >= +0.30 s in both sessions) and GATE REMOVES IT (j - q or s - q <= -0.30 s in both); GOAL 2 HOLDS (x - n and x - a <= -1.0 s)",
       "fails_if": "NOT PUNISHED (q - x <= +0.10 s in both sessions): the fix protects the preload, a gate has nothing to remove on this model",
       "runner": "scripts/gated_t242b_launch.sh (11-13; after T248; logs/T242B_HOLD unless logs/T242B_GO; gate) -> scripts/t242_clock_writer_llama31.sh x 3 sessions",
       "machine_hours": "18.0",
       "work_hours": "3.0",
-      "status": "running: 3 sessions, 7 arms (chained after T248)",
+      "status": "done 11-15 08:29: goal 2 holds; goal 1 has room for s",
       "start": "Sat 11-14 15:35",
-      "eta_end": "Sun 11-15 09:30",
+      "eta_end": "Sun 11-15 08:29",
       "order": 5
     },
     {
@@ -5621,7 +5621,7 @@
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
       "start": "Sat 11-21 00:30",
       "eta_end": "TBD",
-      "order": 13
+      "order": 12
     },
     {
       "priority": "P1",
