@@ -8,7 +8,7 @@
 # The chain gate runs unchanged (the Crucial's space, drive gate and the full suite), with the responder for a red suite.
 # AFTER T255 NOTHING STARTS: this launcher ends with its own marker, touches no other task's hold or go file, starts no other
 # script, and no other launcher waits for its marker.
-# ONE session: the 4 GB arms are lm_p4, the 8 GB arms lm_p8 (RLKV_T255_SESSION="llama31 p4 p8 forward"). Started by hand only; not in
+# ONE session: the 4 GB arms are lm_t1, the 8 GB arms lm_t2 (RLKV_T255_SESSION="llama31 t1 t2 forward"). Started by hand only; not in
 # the watchdog's list.
 #
 # NOT NAMED t255_launch.sh: tools/launcher_watchdog.sh matches launchers by their exact script name.
@@ -26,7 +26,7 @@ Claude-Session: https://claude.ai/code/session_0153om8A5f47E54J4T2zFvgW"
 PRED=T256; PREDLOG=logs/t256_launch.log
 marks() { local n; n=$(grep -cE "=== $PRED (FINISHED|NOT RUN)" "$PREDLOG" 2>/dev/null); echo "${n:-0}"; }   # a missing file: zero markers
 N0=$(marks)
-SESSION=${RLKV_T255_SESSION:-llama31 p4 p8 forward}
+SESSION=${RLKV_T255_SESSION:-llama31 t1 t2 forward}
 say "armed; waiting for a NEW $PRED FINISHED / NOT RUN marker ($N0 at arming), then logs/T255_HOLD if present; session $SESSION"
 until [ "$(marks)" -gt "$N0" ]; do sleep 60; done
 say "$PRED ended: $(grep -E "=== $PRED (FINISHED|NOT RUN)" "$PREDLOG" | tail -1)"

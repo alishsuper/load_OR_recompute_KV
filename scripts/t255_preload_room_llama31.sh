@@ -15,7 +15,7 @@
 # PRE-REGISTERED in docs/notes/t255_preload_room_2026-11-15.md.
 #
 #   usage: scripts/t255_preload_room_llama31.sh llama31 <suffix of the 4 GB arms> <suffix of the 8 GB arms> [forward|reverse]
-PHASE=${1:?llama31}; SUFFIX=${2:?suffix of the 4 GB arms, e.g. p4}; SUFFIX8=${3:?suffix of the 8 GB arms, e.g. p8}; ORDER=${4:-forward}
+PHASE=${1:?llama31}; SUFFIX=${2:?suffix of the 4 GB arms, e.g. t1}; SUFFIX8=${3:?suffix of the 8 GB arms, e.g. t2}; ORDER=${4:-forward}
 case "$PHASE" in llama31) ;; *) echo "phase must be llama31 (T255 is registered on Llama-3.1-8B only)"; exit 2;; esac
 [ "$SUFFIX" != "$SUFFIX8" ] || { echo "the two suffixes must differ (the 4 GB and the 8 GB arms carry their own names)"; exit 2; }
 case "$ORDER" in forward|reverse) ;; *) echo "order must be forward or reverse"; exit 2;; esac

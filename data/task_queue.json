@@ -4960,9 +4960,9 @@
       "machine_hours": "10.5",
       "work_hours": "2.0",
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
-      "start": "Sat 11-21 22:00",
-      "eta_end": "Sun 11-22 08:30",
-      "order": 13
+      "start": "Sun 11-22 02:30",
+      "eta_end": "Sun 11-22 13:00",
+      "order": 14
     },
     {
       "priority": "P1",
@@ -4980,9 +4980,9 @@
       "machine_hours": "5.5",
       "work_hours": "1.5",
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
-      "start": "Sun 11-22 08:45",
-      "eta_end": "Sun 11-22 14:15",
-      "order": 14
+      "start": "Sun 11-22 13:15",
+      "eta_end": "Sun 11-22 18:45",
+      "order": 15
     },
     {
       "priority": "P2",
@@ -4996,7 +4996,7 @@
       "notes": "REGISTERED 11-03 (docs/notes/t218_l3_up16_2026-11-03.md); no serving-path change; after the SECOND T216 FINISHED marker (D's Qwen batch); sessions p8 forward, q8 reverse; no bar.",
       "passes_if": "no bar: the cells fill (never-load, the rule, the estimate at up to 16; two-run means)",
       "fails_if": "--",
-      "runner": "scripts/gated_t218_launch.sh (after T216's second marker; gate; RLKV_T218_SESSIONS) -> scripts/t218_l3_up16.sh llama3 p8|q8 <order> 16; read: tools/t218_analysis.py lm_p8 lm_q8",
+      "runner": "scripts/gated_t218_launch.sh (after T216's second marker; gate; RLKV_T218_SESSIONS) -> scripts/t218_l3_up16.sh llama3 p8|q8 <order> 16; read: tools/t218_analysis.py lm_t2 lm_q8",
       "machine_hours": "4.0",
       "work_hours": "1.0",
       "status": "descoped 22:00: slide 12 shows load wins at every load",
@@ -5359,9 +5359,9 @@
       "machine_hours": "5.5",
       "work_hours": "3.0",
       "status": "held: skipped 11-12 (spread 0.30 s; the user's option 1)",
-      "start": "Sat 11-21 16:15",
-      "eta_end": "Sat 11-21 21:45",
-      "order": 12
+      "start": "Sat 11-21 20:45",
+      "eta_end": "Sun 11-22 02:15",
+      "order": 13
     },
     {
       "priority": "P1",
@@ -5419,9 +5419,9 @@
       "machine_hours": "10.0",
       "work_hours": "1.5",
       "status": "held: the user 11-15 (not important now); hold kept",
-      "start": "Mon 11-16 05:45",
-      "eta_end": "Mon 11-16 16:10",
-      "order": 7
+      "start": "Mon 11-16 10:15",
+      "eta_end": "Mon 11-16 20:40",
+      "order": 8
     },
     {
       "priority": "P1",
@@ -5439,9 +5439,9 @@
       "machine_hours": "18.0",
       "work_hours": "3.0",
       "status": "held: registered 11-15; the user's word",
-      "start": "Mon 11-16 16:30",
-      "eta_end": "Tue 11-17 11:15",
-      "order": 8
+      "start": "Mon 11-16 21:00",
+      "eta_end": "Tue 11-17 15:45",
+      "order": 9
     },
     {
       "priority": "P1",
@@ -5459,9 +5459,9 @@
       "machine_hours": "8.5",
       "work_hours": "4.0",
       "status": "held: built, not committed; pilot on the user's word",
-      "start": "Tue 11-17 11:30",
-      "eta_end": "Tue 11-17 20:15",
-      "order": 9
+      "start": "Tue 11-17 16:00",
+      "eta_end": "Wed 11-18 00:45",
+      "order": 10
     },
     {
       "priority": "P1",
@@ -5499,9 +5499,9 @@
       "machine_hours": "83.0",
       "work_hours": "6.0",
       "status": "held: read T248's 0.50 finding first; the user's word",
-      "start": "Tue 11-17 20:30",
-      "eta_end": "Sat 11-21 07:40",
-      "order": 10
+      "start": "Wed 11-18 01:00",
+      "eta_end": "Sat 11-21 12:10",
+      "order": 11
     },
     {
       "priority": "P1",
@@ -5519,9 +5519,9 @@
       "machine_hours": "8.0",
       "work_hours": "4.0",
       "status": "held: optional (14 TB of writes); the user's word",
-      "start": "Sat 11-21 08:00",
-      "eta_end": "Sat 11-21 16:00",
-      "order": 11
+      "start": "Sat 11-21 12:30",
+      "eta_end": "Sat 11-21 20:30",
+      "order": 12
     },
     {
       "priority": "P1",
@@ -5555,7 +5555,7 @@
       "notes": "REGISTERED 11-08 (docs/notes/t237_llama31_at32_2026-11-08.md); T231's runner at up to 32 (stoch_a_w32), 8 GB tier, arm f = E2; no pilot (Llama-3's constants); after T236; sessions m8 forward, p8 reverse; the futility check after m8; read with tools/t237_analysis.py (T232's nine-arm reader). 11-09 14:55 (the user): \"hold h31 before I say 'go', don't run anything after q14 complete. I will make a decision tomorrow morning\" -- logs/T237_HOLD (the launcher waits on it); the choice Tue morning: H31 as registered, or a fresh registered Qwen3-14B pair if Q14*'s q6 clears the bar comfortably. 11-10 the user: \"H31 is not needed now ... more important is to fix the different results between sessions\" -- deferred; T237_HOLD stays; T238 (the fixed-writer pilot) runs instead.",
       "passes_if": "(6) f best of all (f - x < -300 for n, a, e, z, p, both sessions); (4) z beats the three baselines; also (1), (2), (3), (5)",
       "fails_if": "no variant beats every arm in m8 (futility), or E2 re-opens into the writer, or the plain preload wins outright (as in H)",
-      "runner": "scripts/gated_t237_launch.sh (after T236; gate; m8; futility; p8) -> scripts/t237_llama31_at32.sh llama31 m8|p8; read: tools/t237_analysis.py lm_m8 lm_p8",
+      "runner": "scripts/gated_t237_launch.sh (after T236; gate; m8; futility; p8) -> scripts/t237_llama31_at32.sh llama31 m8|p8; read: tools/t237_analysis.py lm_m8 lm_t2",
       "machine_hours": "16.0",
       "work_hours": "2.0",
       "status": "held: deferred by the user 11-10 (sessions first)",
@@ -5679,9 +5679,9 @@
       "machine_hours": "26.0",
       "work_hours": "2.0",
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
-      "start": "Sun 11-22 14:30",
+      "start": "Sun 11-22 19:00",
       "eta_end": "TBD",
-      "order": 15
+      "order": 16
     },
     {
       "priority": "P1",
@@ -5703,6 +5703,26 @@
       "eta_end": "Sat 11-07 12:45"
     },
     {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T256",
+      "title": "BC: A BUSY CPU IN PLACE OF THE BUSY SSD, LLAMA-3.1-8B -- T241's setting on the Crucial with the other job loading 44 of 48 logical CPUs with memory copies (on from completion 250 to 500 and from 750 to the end) and writing nothing; seven arms n a h e x q j (h = always load + preload, CachedAttention-style), one session",
+      "why": "The user, 11-15: \"do you think we can make this kind of experiment but for busy CPU\" -- \"the one that we really need now is the one when we make cpu busy instead of making ssd busy\" (cores + memory copies) -- \"just make it the task 7, and task 6 will be busy CPU task\" -- \"okay add it\" (the seventh arm). Every result so far makes the SSD busy; the CPU tier is the one not yet stressed, and decision 1 prices the part of a hit already in CPU memory as nearly free.",
+      "notes": "REGISTERED AND BUILT 11-15 (docs/notes/t256_busy_cpu_2026-11-15.md); no serving-path change; MODEL Llama-3.1-8B; session lm_b1; the other job tools/cpu_cotenant.py through the co-tenant driver's writer variable, mode phases; verify by effect per arm (44 workers, copies above zero, at least 85 % of the CPU while it ran, no writer bytes) -- an arm that fails is not banked; a 60 s look for other users' CPU work before every arm (logs/T256_HOLD + ARM_ALERT if any). The stressor could not be calibrated beside T254: the first arm is its first run at size. Cost: about 3.5 h + the 40-minute gate, both GPUs, no other job's SSD writes. HELD: launcher not armed; it waits for a new T254 end marker; the user's word (logs/T256_GO).",
+      "passes_if": "DECISION 1 HOLDS or DECISION 1 ADAPTS: x is not behind the better of n and a by more than two 25-request block standard errors, on the whole run and on the busy requests (index 250-499 and 750-999); ADAPTS adds a loaded share that differs by 20 points or more between the busy and the quiet requests.",
+      "fails_if": "DECISION 1 LOSES: x behind the better fixed policy by more than two standard errors (whole run or busy requests). NOT READ: the CPU was not loaded as registered in n, a or x, or one of them failed a check.",
+      "runner": "scripts/gated_t256_launch.sh (by hand; after a NEW T254 marker; logs/T256_HOLD unless logs/T256_GO; gate) -> scripts/t256_busy_cpu_llama31.sh llama31 b1 forward",
+      "machine_hours": "4.2",
+      "work_hours": "3.0",
+      "status": "held: built 11-15; after T254; the user's word",
+      "start": "Mon 11-16 01:45",
+      "eta_end": "Mon 11-16 06:00",
+      "order": 6
+    },
+    {
       "priority": "P2",
       "risks": [],
       "claims": [
@@ -5711,16 +5731,16 @@
       "id": "T255",
       "title": "PR: MORE CPU MEMORY FOR PRELOADS, LLAMA-3.1-8B -- does decision 2 gain from a larger pinned share of a larger CPU tier? four arms, one session, T241's heavy-writer setting: x and j at 4 GB a rank (2 GB pinned, today's), x and j at 8 GB a rank (4 GB pinned)",
       "why": "The user, 11-15: \"if we keep CPU with 2gb for preload, what will happen if that 2gb is busy?\" -- \"can you add this task into queue? i think we can do it after Monday\". A preload is skipped when the pinned 2 GB a rank is full (pf_no_room 44-105 a run of 1,000 in T242; a prefix is 0.4-0.9 GB, so 2 GB holds two to five preloads a rank). What a larger reservation would gain has not been measured. ~19:45: \"i feel like the task 11 is very important one, please add it after the task 5\"; Then: \"just make it the task 7, and task 6 will be busy CPU task\" -- built and held, right after the busy-CPU run (T256).",
-      "notes": "REGISTERED AND BUILT 11-15 (docs/notes/t255_preload_room_2026-11-15.md); no serving-path change (the CPU tier per arm; the pinned cap is tier x share 0.5); MODEL Llama-3.1-8B; arms lm_p4vx, lm_p4vj (4 GB a rank), lm_p8vx, lm_p8vj (8 GB a rank); reader tools/t255_analysis.py. The case from the logs: 92-101 of arm j's 317-396 preloads are cut short for room a run and 72-85 of those requests then load from the SSD (32-40 s priced a run) -- expected gain about 0.15-0.2 s a request against a one-session standard error of about 0.5 s, so one session is expected to read NO MEASURABLE DIFFERENCE; the counters carry the mechanism. Cost: about 3 h + the 40-minute gate, about 3.5 TB of writes on the Crucial at 177 % wear. HELD: launcher not armed; it waits for a new T256 (busy-CPU run) end marker; the user's word (logs/T255_GO).",
+      "notes": "REGISTERED AND BUILT 11-15 (docs/notes/t255_preload_room_2026-11-15.md); no serving-path change (the CPU tier per arm; the pinned cap is tier x share 0.5); MODEL Llama-3.1-8B; arms lm_t1vx, lm_t1vj (4 GB a rank), lm_t2vx, lm_t2vj (8 GB a rank); reader tools/t255_analysis.py. The case from the logs: 92-101 of arm j's 317-396 preloads are cut short for room a run and 72-85 of those requests then load from the SSD (32-40 s priced a run) -- expected gain about 0.15-0.2 s a request against a one-session standard error of about 0.5 s, so one session is expected to read NO MEASURABLE DIFFERENCE; the counters carry the mechanism. Cost: about 3 h + the 40-minute gate, about 3.5 TB of writes on the Crucial at 177 % wear. HELD: launcher not armed; it waits for a new T256 (busy-CPU run) end marker; the user's word (logs/T255_GO).",
       "passes_if": "MORE ROOM HELPS: G = (j8 - x8) - (j4 - x4), per request joined by id, is more than two 25-request block standard errors below zero. NO MEASURABLE DIFFERENCE (within two) is the expected reading of one session and is a result, not a failure.",
       "fails_if": "MORE ROOM HURTS: G more than two standard errors above zero (more pinning costs more than it hides). NOT READ: an arm failed a check (banners, writer 2 x 430 GB, the registered CPU tier, the pinned cap).",
-      "runner": "scripts/gated_t255_launch.sh (by hand; after a NEW T256 marker; logs/T255_HOLD unless logs/T255_GO; gate) -> scripts/t255_preload_room_llama31.sh llama31 p4 p8 forward",
+      "runner": "scripts/gated_t255_launch.sh (by hand; after a NEW T256 marker; logs/T255_HOLD unless logs/T255_GO; gate) -> scripts/t255_preload_room_llama31.sh llama31 t1 t2 forward",
       "machine_hours": "3.7",
       "work_hours": "2.0",
       "status": "held: built 11-15; after the busy-CPU run; user's word",
-      "start": "Mon 11-16 01:45",
-      "eta_end": "Mon 11-16 05:30",
-      "order": 6
+      "start": "Mon 11-16 06:15",
+      "eta_end": "Mon 11-16 10:00",
+      "order": 7
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",

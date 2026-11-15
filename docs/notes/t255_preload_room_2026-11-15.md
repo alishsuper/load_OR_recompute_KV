@@ -49,13 +49,13 @@ the pinned cap is tier x share in lmcache_hook/rlkv_prefetch.py (2.0 GB of 4, 4.
 Four arms, ONE session, in this order (forward):
 | arm | name | policy | CPU tier a rank | pinned cap |
 |---|---|---|---|---|
-| x4 | lm_p4vx_s16b4 | decision 1 | 4 GB | -- |
-| j4 | lm_p4vj_s16b4 | decision 1 + decision 2 (the drive gate; today's) | 4 GB | 2 GB |
-| x8 | lm_p8vx_s16b4 | decision 1 (the control for the larger tier) | 8 GB | -- |
-| j8 | lm_p8vj_s16b4 | decision 1 + decision 2 | 8 GB | 4 GB |
+| x4 | lm_t1vx_s16b4 | decision 1 | 4 GB | -- |
+| j4 | lm_t1vj_s16b4 | decision 1 + decision 2 (the drive gate; today's) | 4 GB | 2 GB |
+| x8 | lm_t2vx_s16b4 | decision 1 (the control for the larger tier) | 8 GB | -- |
+| j8 | lm_t2vj_s16b4 | decision 1 + decision 2 | 8 GB | 4 GB |
 
-The 8 GB arms carry their own session prefix (lm_p8) so that every tool that reads an arm by its letter (the effect gate, the arm
-verdict, T241's reader) works unchanged; lm_p4 and lm_p8 were unused on 11-15. Memory: 8 GB x 2 ranks = 16 GB pinned + 27 GB of
+The 8 GB arms carry their own session prefix (lm_t2) so that every tool that reads an arm by its letter (the effect gate, the arm
+verdict, T241's reader) works unchanged; lm_t1 and lm_t2 were unused on 11-15 (lm_p4, the first choice, was taken by an October session). Memory: 8 GB x 2 ranks = 16 GB pinned + 27 GB of
 weights against tools/check_mem_budget.py's ceiling (60 % of about 167 GB available); the engine's cgroup stays 120 G.
 Not in this run: always-recompute, always-load, the estimate and the plain preload (the question is inside decision 2; the three
 baselines stand in the three-model result). Order effects are not controlled with one session.

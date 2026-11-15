@@ -354,7 +354,9 @@ class TheLauncher(unittest.TestCase):
         for d in ("scripts", "tools"):                                   # and nothing waits for its marker
             for f in os.listdir(os.path.join(REPO, d)):
                 p = os.path.join(REPO, d, f)
-                if os.path.isfile(p) and f.endswith((".sh", ".py")) and f not in ("gated_t254_launch.sh", "t254_second_ssd_llama31.sh", "t254_analysis.py"):
+                # 11-15 ~20:00, the user's later word: "just make it the task 7, and task 6 will be busy CPU task" -- T256's launcher (and
+                # only it) may wait for T254's marker; it is held on its own go file
+                if os.path.isfile(p) and f.endswith((".sh", ".py")) and f not in ("gated_t254_launch.sh", "t254_second_ssd_llama31.sh", "t254_analysis.py", "gated_t256_launch.sh"):
                     self.assertNotIn("t254_launch.log", _read(p), f)
                     self.assertNotIn("T254 FINISHED", _read(p), f)
                     self.assertNotIn("T254 COMPLETE", _read(p), f)

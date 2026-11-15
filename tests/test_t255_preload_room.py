@@ -130,9 +130,9 @@ class TheLauncher(unittest.TestCase):
         self.assertIn('[ "$DIRT" = "0" ] || stop', self.code)
 
     def test_one_session_and_names_that_are_free_or_its_own(self):
-        self.assertIn("SESSION=${RLKV_T255_SESSION:-llama31 p4 p8 forward}", self.code)
-        self.assertEqual((R.P4, R.P8), ("lm_p4", "lm_p8"))
-        chain = os.path.join(REPO, "logs", "t255_preload_room_p4llama31_chain.log")
+        self.assertIn("SESSION=${RLKV_T255_SESSION:-llama31 t1 t2 forward}", self.code)
+        self.assertEqual((R.P4, R.P8), ("lm_t1", "lm_t2"))
+        chain = os.path.join(REPO, "logs", "t255_preload_room_t1llama31_chain.log")
         for f in os.listdir(os.path.join(REPO, "results", "prefetch_ceiling")):   # survives its own run: a file with these names is this run's
             if f.startswith((R.P4, R.P8)) and f.endswith("_s16b4.json"):
                 self.assertTrue(os.path.exists(chain) and f[:-5] in _read(chain), f)
@@ -239,7 +239,7 @@ class TheRegistration(unittest.TestCase):
     def test_the_note_says_what_is_expected_before_the_run(self):
         t = _read(NOTE)
         for s in ("NO MEASURABLE DIFFERENCE", "MORE ROOM HELPS", "MORE ROOM HURTS", "NOT READ", "G = (j8 - x8) - (j4 - x4)",
-                  "lm_p4", "lm_p8", "430 GB", "pf_no_room", "one session"):
+                  "lm_t1", "lm_t2", "430 GB", "pf_no_room", "one session"):
             self.assertIn(s, t)
 
     def test_the_queue_row(self):

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """T255 (registered 2026-11-15, docs/notes/t255_preload_room_2026-11-15.md): more CPU memory for preloads on Llama-3.1-8B -- T241's
 heavy-writer setting on the Crucial (hiloc4800T3L, 1,000 requests, the other job 430 GB a start at completions 250 and 750, not paced)
-with four arms in one session: x and j at 4 GB of CPU tier a rank (2 GB pinned for preloads: today's setting; prefix lm_p4), then x and
-j at 8 GB a rank (4 GB pinned; prefix lm_p8). x = decision 1; j = decision 1 + decision 2 (the drive gate, pinned share 0.5).
+with four arms in one session: x and j at 4 GB of CPU tier a rank (2 GB pinned for preloads: today's setting; prefix lm_t1), then x and
+j at 8 GB a rank (4 GB pinned; prefix lm_t2). x = decision 1; j = decision 1 + decision 2 (the drive gate, pinned share 0.5).
 
 Why: a preload is cut short when the pinned share of the CPU tier is full (pf_no_room). Does decision 2 gain from more room? The
 control matters: a larger CPU tier helps decision 1 by itself, so the reading is a difference of differences.
@@ -34,7 +34,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import t241_analysis as TH  # noqa: E402
 
 REPO = TH.REPO
-P4, P8 = "lm_p4", "lm_p8"
+P4, P8 = "lm_t1", "lm_t2"
 KINDS = ("x", "j")
 TIER_GB = {"4": 4, "8": 8}
 SHARE = 0.5
