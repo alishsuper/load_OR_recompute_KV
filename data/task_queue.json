@@ -4960,9 +4960,9 @@
       "machine_hours": "10.5",
       "work_hours": "2.0",
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
-      "start": "Sat 11-21 12:30",
-      "eta_end": "Sat 11-21 23:00",
-      "order": 12
+      "start": "Sat 11-21 19:30",
+      "eta_end": "Sun 11-22 06:00",
+      "order": 13
     },
     {
       "priority": "P1",
@@ -4980,9 +4980,9 @@
       "machine_hours": "5.5",
       "work_hours": "1.5",
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
-      "start": "Sat 11-21 23:00",
-      "eta_end": "Sun 11-22 04:30",
-      "order": 13
+      "start": "Sun 11-22 06:00",
+      "eta_end": "Sun 11-22 11:30",
+      "order": 14
     },
     {
       "priority": "P2",
@@ -5359,9 +5359,9 @@
       "machine_hours": "5.5",
       "work_hours": "3.0",
       "status": "held: skipped 11-12 (spread 0.30 s; the user's option 1)",
-      "start": "Sat 11-21 07:00",
-      "eta_end": "Sat 11-21 12:30",
-      "order": 11
+      "start": "Sat 11-21 14:00",
+      "eta_end": "Sat 11-21 19:30",
+      "order": 12
     },
     {
       "priority": "P1",
@@ -5469,6 +5469,26 @@
       "claims": [
         "C10"
       ],
+      "id": "T254",
+      "title": "K2: THE HEAVY WRITER ON THE SECOND SSD (KINGSTON), LLAMA-3.1-8B -- the six policies of the three-model slide, one session first; does the order of the policies hold on another drive?",
+      "why": "The user, 11-15: \"so if we change SSD, will it still work?\" -- \"yeah, let's do it on kngston\" -- \"this task for kingston must be queued if possible\". Every current result is on one consumer SSD at 176 % wear.",
+      "notes": "NOT BUILT, NOT REGISTERED (docs/notes/t254_second_ssd_2026-11-15.md): the Kingston is the OS disk (361 GB free; the runner asks 550 GB, a session uses about 285 GB) and the other job's writes are not paced -- the user decides the space (free 250 GB or a reduced footprint) and the other users' agreement before a runner is built.",
+      "passes_if": "to be registered when built",
+      "fails_if": "to be registered when built",
+      "runner": "not built (after the user's decisions on space and the other users): T241's runner with the estimate arm, a Kingston identity check and a guarded tier directory",
+      "machine_hours": "5.5",
+      "work_hours": "5.0",
+      "status": "held: not built; space + other users first (the user)",
+      "start": "Tue 11-17 10:15",
+      "eta_end": "Tue 11-17 15:45",
+      "order": 9
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
       "id": "T250",
       "title": "RS2: THE FULL OFFERED-RATE SWEEP, LLAMA-3.1-8B AND QWEN3-8B -- T248's open-loop setting with the offline estimate added (n a e x j), three sessions a rate and model: deadline attainment with error bars",
       "why": "The user, 11-13: \"let's queue all of them\" (step 5 of the plan slide). T248 is a first look (one session a rate, one model); the deadline view needs three sessions and both models to carry error bars, as SlackServe's figures do.",
@@ -5479,9 +5499,9 @@
       "machine_hours": "83.0",
       "work_hours": "6.0",
       "status": "held: read T248's 0.50 finding first; the user's word",
-      "start": "Tue 11-17 10:20",
-      "eta_end": "Fri 11-20 21:30",
-      "order": 9
+      "start": "Tue 11-17 17:20",
+      "eta_end": "Sat 11-21 04:30",
+      "order": 10
     },
     {
       "priority": "P1",
@@ -5499,9 +5519,9 @@
       "machine_hours": "8.0",
       "work_hours": "4.0",
       "status": "held: optional (14 TB of writes); the user's word",
-      "start": "Fri 11-20 22:30",
-      "eta_end": "Sat 11-21 06:30",
-      "order": 10
+      "start": "Sat 11-21 05:30",
+      "eta_end": "Sat 11-21 13:30",
+      "order": 11
     },
     {
       "priority": "P1",
@@ -5659,9 +5679,9 @@
       "machine_hours": "26.0",
       "work_hours": "2.0",
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
-      "start": "Sun 11-22 04:30",
+      "start": "Sun 11-22 11:30",
       "eta_end": "TBD",
-      "order": 14
+      "order": 15
     },
     {
       "priority": "P1",
