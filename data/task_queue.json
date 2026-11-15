@@ -5419,9 +5419,9 @@
       "machine_hours": "10.0",
       "work_hours": "1.5",
       "status": "held: superseded by T259 (the user, 11-15); not planned",
-      "start": "Mon 11-16 14:30",
-      "eta_end": "Mon 11-16 23:45",
-      "order": 8
+      "start": "Tue 11-17 00:00",
+      "eta_end": "Tue 11-17 09:15",
+      "order": 9
     },
     {
       "priority": "P1",
@@ -5439,9 +5439,9 @@
       "machine_hours": "18.0",
       "work_hours": "3.0",
       "status": "held: registered 11-15; the user's word",
-      "start": "Tue 11-17 00:00",
-      "eta_end": "Tue 11-17 18:45",
-      "order": 9
+      "start": "Tue 11-17 09:30",
+      "eta_end": "Wed 11-18 00:45",
+      "order": 10
     },
     {
       "priority": "P1",
@@ -5452,16 +5452,16 @@
       "id": "T252",
       "title": "BP: DECISION 1'S TEST READ OFF THE REQUEST PATH, LLAMA-3.1-8B -- a background read of stored chunks replaces the request that is turned into a test read (RLKV_SCHED_PROBE_BG=1); a pilot of two sessions: open loop at 0.50 requests/s (n x y k), closed loop (n x y j k)",
       "why": "The user, 11-14: \"ok, now fix the test read problem\"; 11-15: \"can we queue it too?\". T248: at 0.50 requests/s decision 1 is behind always-recompute on the mean (8.25 against 5.25 s); with the other job writing its test reads hold the engine 46-62 s an arm (7.4-8.5 % of the writer's time), because a 150 ms read takes about 1.5 s on the busy drive and LMCache's retrieve holds the engine meanwhile.",
-      "notes": "REGISTERED 11-15 (docs/notes/t252_bg_probe_2026-11-15.md); A SERVING-PATH CHANGE (one flag, off by default); MODEL Llama-3.1-8B; built on branch t252_bg_probe, the suite green there (1,944 tests OK, 6 skipped); NOT committed and its runner NOT built -- both after the current chain ends (the pre-commit hook refuses a serving-path commit while a run is in progress); HELD for the user's word. Session A open loop 0.50 requests/s (n x y k, about 4 h), session B closed loop (n x y j k, about 4.5 h); about 0.9 TB of writes an arm on an SSD at 176 % of its rated wear.",
+      "notes": "REGISTERED 11-15 (docs/notes/t252_bg_probe_2026-11-15.md); A SERVING-PATH CHANGE (one flag, off by default); MODEL Llama-3.1-8B; built on branch t252_bg_probe, the suite green there (1,944 tests OK, 6 skipped); NOT committed and its runner NOT built -- both after the current chain ends (the pre-commit hook refuses a serving-path commit while a run is in progress); HELD for the user's word. Session A open loop 0.50 requests/s (n x y k, about 4 h), session B closed loop (n x y j k, about 4.5 h); about 0.9 TB of writes an arm on an SSD at 176 % of its rated wear. 11-16 00:40 (the user): \"okay, queue step 10 after step 8, i think we can run it\" -- the pilot follows T255; the serving-path change is committed on its branch and merged at the quiet point after T255 (the hook refuses it while a run is in progress), then the launcher is armed.",
       "passes_if": "FIXED: in the open loop P1 (other job writing: y at most always-recompute + 3 s), P2 (y's whole-run mean below always-recompute's) and P3 (quiet drive: y within 0.5 s of x) hold, and in the closed loop P4 (y - x at most +0.3 s) holds",
       "fails_if": "FIXED IN THE OPEN LOOP ONLY (P4 fails); NOT THE PROBE (P1 fails with the checks green); REFUTED FOR DECISION 2 (P5 fails: k - y above +0.3 s)",
       "runner": "not built (after the chain ends: commit branch t252_bg_probe, then a runner that checks the banner SCHED BG PROBE ACTIVE)",
       "machine_hours": "8.5",
       "work_hours": "4.0",
-      "status": "held: built, not committed; pilot on the user's word",
-      "start": "Tue 11-17 19:00",
-      "eta_end": "Wed 11-18 00:45",
-      "order": 10
+      "status": "next after T255: merge at the quiet point, then the pilot",
+      "start": "Mon 11-16 15:00",
+      "eta_end": "Mon 11-16 23:45",
+      "order": 8
     },
     {
       "priority": "P1",
