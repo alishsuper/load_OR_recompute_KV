@@ -5439,9 +5439,9 @@
       "machine_hours": "18.0",
       "work_hours": "3.0",
       "status": "held: registered 11-15; the user's word",
-      "start": "Mon 11-16 04:45",
-      "eta_end": "Mon 11-16 23:30",
-      "order": 7
+      "start": "Mon 11-16 11:00",
+      "eta_end": "Tue 11-17 05:45",
+      "order": 8
     },
     {
       "priority": "P1",
@@ -5459,9 +5459,9 @@
       "machine_hours": "8.5",
       "work_hours": "4.0",
       "status": "held: built, not committed; pilot on the user's word",
-      "start": "Tue 11-17 00:30",
-      "eta_end": "Tue 11-17 09:15",
-      "order": 8
+      "start": "Tue 11-17 06:30",
+      "eta_end": "Tue 11-17 15:15",
+      "order": 9
     },
     {
       "priority": "P1",
@@ -5471,17 +5471,17 @@
       ],
       "id": "T254",
       "title": "K2: THE HEAVY WRITER ON THE SECOND SSD (KINGSTON), LLAMA-3.1-8B -- the six policies of the three-model slide, one session first; does the order of the policies hold on another drive?",
-      "why": "The user, 11-15: \"so if we change SSD, will it still work?\" -- \"yeah, let's do it on kngston\" -- \"this task for kingston must be queued if possible\". Every current result is on one consumer SSD at 176 % wear.",
-      "notes": "NOT BUILT, NOT REGISTERED (docs/notes/t254_second_ssd_2026-11-15.md): the Kingston is the OS disk (361 GB free; the runner asks 550 GB, a session uses about 285 GB) and the other job's writes are not paced -- the user decides the space (free 250 GB or a reduced footprint) and the other users' agreement before a runner is built.",
+      "why": "The user, 11-15: \"so if we change SSD, will it still work?\" -- \"yeah, let's do it on kngston\" -- \"this task for kingston must be queued if possible\". Every current result is on one consumer SSD at 176 % wear. The user, 11-15: \"let's put kingston task right after 4. i feel it's quite important\" -- moved ahead of T253 and T252; T247 is already chained to start on its own after T249, so T254 is the next task after it.",
+      "notes": "NOT BUILT, NOT REGISTERED (docs/notes/t254_second_ssd_2026-11-15.md): the Kingston is the OS disk (361 GB free; the runner asks 550 GB, a session uses about 285 GB; 401 GB of it is data/ssd_tier, a Llama-2 cache of 08-31 that nothing refers to -- the user prefers freeing space to a smaller cache, 11-15; the delete waits for the user's word and the chain's end) and the other job's writes are not paced -- the user decides the space (free 250 GB or a reduced footprint) and the other users' agreement before a runner is built.",
       "passes_if": "to be registered when built",
       "fails_if": "to be registered when built",
       "runner": "not built (after the user's decisions on space and the other users): T241's runner with the estimate arm, a Kingston identity check and a guarded tier directory",
       "machine_hours": "5.5",
       "work_hours": "5.0",
-      "status": "held: not built; space + other users first (the user)",
-      "start": "Tue 11-17 10:15",
-      "eta_end": "Tue 11-17 15:45",
-      "order": 9
+      "status": "held: next after T247; needs delete go + users' window",
+      "start": "Mon 11-16 04:45",
+      "eta_end": "Mon 11-16 10:15",
+      "order": 7
     },
     {
       "priority": "P1",
