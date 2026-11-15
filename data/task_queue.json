@@ -5741,6 +5741,46 @@
       "start": "Mon 11-16 06:15",
       "eta_end": "Mon 11-16 11:30",
       "order": 6
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T257",
+      "title": "K3: THE RATE VARIANT OF DECISION 2 ON THE SECOND SSD (THE KINGSTON), LLAMA-3.1-8B -- T254's runner and setting with four arms x q j s (s = decision 1 + the throughput rule); is the rate variant at least level with preloading every hit where the current decision 2 was 0.81 s behind it? one session",
+      "why": "The user, 11-15 about 23:20, of T254's result: \"oh but can we show the results if it was drive rate?\" -- \"yes\" to a four-policy Kingston session, held until a time window. T254 (described; too unstable to read): on the Kingston a preload still completes at 350-470 MB/s while the other job writes; q is 1.94 +- 0.36 s ahead of x and j (the 500 ms drive gate + the outcome gate) 0.81 +- 0.27 s behind q. A replay of the throughput rule over q's reads starts 567 of its 634 preloads (refusing 52 in the second write at about 310 MB/s).",
+      "notes": "REGISTERED 11-15 (docs/notes/t257_kingston_rate_variant_2026-11-15.md); BUILT, NOT RUN, launcher not armed; no serving-path change; MODEL Llama-3.1-8B; T254's runner with ONE named change (the arm list x q j s; n, a, e not run -- no baselines in this run); session lm_o2. HELD: the user's word (logs/T257_GO) AND a time window (RLKV_T257_WINDOW) -- the Kingston is the system disk. Cost: about 3.5 h with the gate, both GPUs, about 3.4 TB of writes to the system disk. EXPECTED TO BE TOO UNSTABLE TO READ by T254's rules (the drive throttles unequally under GPU load); then the description is reported: preloads per phase and the pairs s - q, s - j, j - q.",
+      "passes_if": "RATE VARIANT KEEPS THE PRELOAD'S GAIN: s - q not more than two standard errors above zero AND s - j more than two below (per request, 25-request blocks), the session readable by T254's throttling and reference rules.",
+      "fails_if": "BEHIND: s - j more than two standard errors above zero. LEVEL WITH THE CURRENT RULE / AHEAD OF THE CURRENT RULE, BEHIND THE PLAIN PRELOAD / TOO UNSTABLE TO READ / NOT READ are said as such.",
+      "runner": "scripts/gated_t257_launch.sh (by hand; logs/T257_HOLD unless logs/T257_GO; RLKV_T257_WINDOW; gate) -> scripts/t257_kingston_rate_variant_llama31.sh llama31 o2 forward",
+      "machine_hours": "3.5",
+      "work_hours": "2.0",
+      "status": "held: built 11-15; needs a time window from the user",
+      "start": "Mon 11-23 09:00",
+      "eta_end": "Mon 11-23 12:30",
+      "order": 16
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T258",
+      "title": "LS: A LOAD SWEEP ON ONE SSD -- the same run with zero, one, two and three other jobs on the SSD, four policies each (n a x and the rate variant s; q as a fifth if time), to show the crossover directly: as the load on the SSD rises always load gets worse, always recompute stays flat, decision 1 follows the lower",
+      "why": "The user, 11-15 about 23:45: \"if SSD is fast (like Kingston) we can always give it a lot of load to make it slow ... so in this case our method would pay?\" -- \"yes please\" to queueing it held. T254: on the Kingston under one writer the read rate was 310-640 MB/s, near the break-even of about 400 MB/s for a 3,328-token prefix (0.4 GB against about 1 s to recompute), and decision 1 loaded 70 % of hits there against 13 % on the Crucial.",
+      "notes": "NOT BUILT, NOT REGISTERED (queued 11-15). Ideally on a new dedicated SSD (the user is considering a KC3000 2 TB), not the system disk. The load must be one a deployment could see (several tenants), and every level is reported, including those where decision 1 does not win. About 16 runs, roughly 12 h.",
+      "passes_if": "to be registered when built",
+      "fails_if": "to be registered when built",
+      "runner": "not built: T241's runner with the number of other jobs on the SSD as the named change",
+      "machine_hours": "12.0",
+      "work_hours": "4.0",
+      "status": "held: not built; needs a dedicated SSD or a window (user)",
+      "start": "Mon 11-23 13:00",
+      "eta_end": "Tue 11-24 01:00",
+      "order": 17
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
