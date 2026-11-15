@@ -279,10 +279,9 @@ class TheRegistrationAndTheQueue(unittest.TestCase):
         for w in ("KEEP THE DRIVE GATE", "INCONCLUSIVE"):
             self.assertIn(w, a["fails_if"])
         self.assertEqual((a["machine_hours"], b["machine_hours"]), ("18.0", "8.5"))
-        if "order" in a and "order" in b:                                    # while both are open: RV before BP, both before the full sweep
-            self.assertLess(a["order"], b["order"])
-            if "order" in row["T250"]:
-                self.assertLess(b["order"], row["T250"]["order"])
+        if "order" in a and "order" in b and "order" in row["T250"]:         # while they are open: both before the full sweep
+            self.assertLess(a["order"], row["T250"]["order"])                # (11-16, the user: "queue step 10 after step 8" -- BP may now run before RV)
+            self.assertLess(b["order"], row["T250"]["order"])
 
 
 if __name__ == "__main__":

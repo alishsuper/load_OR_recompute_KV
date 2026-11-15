@@ -4960,9 +4960,9 @@
       "machine_hours": "10.5",
       "work_hours": "2.0",
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
-      "start": "Sun 11-22 02:30",
-      "eta_end": "Sun 11-22 13:00",
-      "order": 14
+      "start": "Fri 11-27 09:30",
+      "eta_end": "Fri 11-27 20:00",
+      "order": 16
     },
     {
       "priority": "P1",
@@ -4980,9 +4980,9 @@
       "machine_hours": "5.5",
       "work_hours": "1.5",
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
-      "start": "Sun 11-22 13:15",
-      "eta_end": "Sun 11-22 18:45",
-      "order": 15
+      "start": "Fri 11-27 20:15",
+      "eta_end": "Sat 11-28 01:45",
+      "order": 17
     },
     {
       "priority": "P2",
@@ -5359,9 +5359,9 @@
       "machine_hours": "5.5",
       "work_hours": "3.0",
       "status": "held: skipped 11-12 (spread 0.30 s; the user's option 1)",
-      "start": "Sat 11-21 20:45",
-      "eta_end": "Sun 11-22 02:15",
-      "order": 13
+      "start": "Fri 11-27 03:45",
+      "eta_end": "Fri 11-27 09:15",
+      "order": 15
     },
     {
       "priority": "P1",
@@ -5419,9 +5419,9 @@
       "machine_hours": "10.0",
       "work_hours": "1.5",
       "status": "held: superseded by T259 (the user, 11-15); not planned",
-      "start": "Tue 11-17 00:00",
-      "eta_end": "Tue 11-17 09:15",
-      "order": 9
+      "start": "Tue 11-17 13:15",
+      "eta_end": "Tue 11-17 22:30",
+      "order": 10
     },
     {
       "priority": "P1",
@@ -5432,16 +5432,16 @@
       "id": "T253",
       "title": "RV: THE RATE VARIANT OF DECISION 2 BESIDE THE HEAVY WRITER, LLAMA-3.1-8B -- T241's setting exactly with seven arms (n a e x q j s): is the throughput rule (s) at least as good as the drive gate (j)? three sessions",
       "why": "The user, 11-15: \"ok, write the registration and queue it held\". T242 (the clock writer, three sessions): the throughput rule s is ahead of decision 1 (-1.45 +- 0.33 s pooled) and of the plain preload (-1.03 +- 0.62 s) in every session and steadier than the drive gate j (level with the plain preload in two sessions of three); but s has run in one setting on one model, and the three-model heavy-writer result is j's.",
-      "notes": "REGISTERED 11-15 (docs/notes/t253_rate_variant_2026-11-15.md); no serving-path change; MODEL Llama-3.1-8B; T241's runner with one named change (seven arms: e with T245's constants 243 us / 2,198 MB/s, s as T242 ran it); reader tools/t253_analysis.py (pooled over three sessions; a first look after session one); HELD: nothing runs without the user's word. Cost: about 6 h and 6.0 TB of the other job's writes a session, 18 h and about 18 TB in all, on an SSD at 176 % of its rated wear (0 media errors). The option: one session first (RLKV_T253_SESSIONS=\"llama31 f4 forward\"), then the user decides. If LEADS or LEVEL: the same run on Qwen3-8B before s replaces j on the main slides.",
+      "notes": "REGISTERED 11-15 (docs/notes/t253_rate_variant_2026-11-15.md); no serving-path change; MODEL Llama-3.1-8B; T241's runner with one named change (seven arms: e with T245's constants 243 us / 2,198 MB/s, s as T242 ran it); reader tools/t253_analysis.py (pooled over three sessions; a first look after session one); HELD: nothing runs without the user's word. Cost: about 6 h and 6.0 TB of the other job's writes a session, 18 h and about 18 TB in all, on an SSD at 176 % of its rated wear (0 media errors). The option: one session first (RLKV_T253_SESSIONS=\"llama31 f4 forward\"), then the user decides. If LEADS or LEVEL: the same run on Qwen3-8B before s replaces j on the main slides. (11-16: its placeholder dates are shortened to the slot before T250; the run itself is 18 h and is not scheduled -- held on the user's word.) 11-16 01:50 (the user): \"can you also specify that step 11 is a part of step 14\" -- its question is answered inside T259 (the drive-gate decision 2 as an eighth policy on Llama-3.1-8B in condition A, three sessions).",
       "passes_if": "RATE VARIANT LEADS or RATE VARIANT LEVEL: s - x and s - q <= 0 in every session and each pooled more than two standard errors below zero; pooled s - j more than two standard errors below zero (LEADS) or within two of zero (LEVEL)",
       "fails_if": "KEEP THE DRIVE GATE (pooled s - j more than two standard errors above zero, or s - x fails its bar); INCONCLUSIVE otherwise",
       "runner": "scripts/gated_t253_launch.sh (by hand; after a NEW T247 marker; logs/T253_HOLD unless logs/T253_GO) -> scripts/t253_rate_variant_llama31.sh x 3 sessions (f4, u4, v4)",
       "machine_hours": "18.0",
       "work_hours": "3.0",
-      "status": "held: registered 11-15; the user's word",
-      "start": "Tue 11-17 09:30",
-      "eta_end": "Wed 11-18 00:45",
-      "order": 10
+      "status": "held: part of T259 (both decision 2 versions on Llama)",
+      "start": "Tue 11-17 22:45",
+      "eta_end": "Wed 11-18 00:50",
+      "order": 11
     },
     {
       "priority": "P1",
@@ -5492,16 +5492,16 @@
       "id": "T250",
       "title": "RS2: THE FULL OFFERED-RATE SWEEP, LLAMA-3.1-8B AND QWEN3-8B -- T248's open-loop setting with the offline estimate added (n a e x j), three sessions a rate and model: deadline attainment with error bars",
       "why": "The user, 11-13: \"let's queue all of them\" (step 5 of the plan slide). T248 is a first look (one session a rate, one model); the deadline view needs three sessions and both models to carry error bars, as SlackServe's figures do.",
-      "notes": "NOT BUILT, NOT REGISTERED: the user's standing order of 11-11 is a log-based case before any run, and its case is T248's reading (Sat 11-14 about 14:30) -- the rates, and whether the policies separate at all. Built and registered after that reading, then held for the user's word. MODELS Llama-3.1-8B and Qwen3-8B. 5 policies x 3 rates x 3 sessions x 2 models = 90 runs at about 55 min: about 83 h, not the '3 nights' first said. Slides to slides/11232026.",
+      "notes": "NOT BUILT, NOT REGISTERED: the user's standing order of 11-11 is a log-based case before any run, and its case is T248's reading (Sat 11-14 about 14:30) -- the rates, and whether the policies separate at all. Built and registered after that reading, then held for the user's word. MODELS Llama-3.1-8B and Qwen3-8B. 5 policies x 3 rates x 3 sessions x 2 models = 90 runs at about 55 min: about 83 h, not the '3 nights' first said. Slides to slides/11232026. 11-16 01:50 (the user): \"step 12 mark as optional\".",
       "passes_if": "to be registered after T248 reads",
       "fails_if": "to be registered after T248 reads; not run if T248 shows no difference between the policies at any rate",
       "runner": "not built (after T248's reading): T248's runner with the estimate arm, and its Qwen3-8B twin",
       "machine_hours": "83.0",
       "work_hours": "6.0",
-      "status": "held: read T248's 0.50 finding first; the user's word",
-      "start": "Wed 11-18 01:00",
-      "eta_end": "Sat 11-21 12:10",
-      "order": 11
+      "status": "held, optional (the user, 11-16); after T252",
+      "start": "Mon 11-23 08:15",
+      "eta_end": "Thu 11-26 19:15",
+      "order": 13
     },
     {
       "priority": "P1",
@@ -5519,9 +5519,9 @@
       "machine_hours": "8.0",
       "work_hours": "4.0",
       "status": "held: optional (14 TB of writes); the user's word",
-      "start": "Sat 11-21 12:30",
-      "eta_end": "Sat 11-21 20:30",
-      "order": 12
+      "start": "Thu 11-26 19:30",
+      "eta_end": "Fri 11-27 03:30",
+      "order": 14
     },
     {
       "priority": "P1",
@@ -5679,9 +5679,9 @@
       "machine_hours": "26.0",
       "work_hours": "2.0",
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
-      "start": "Sun 11-22 19:00",
+      "start": "Sat 11-28 02:00",
       "eta_end": "TBD",
-      "order": 16
+      "order": 18
     },
     {
       "priority": "P1",
@@ -5771,16 +5771,16 @@
       "id": "T258",
       "title": "LS: A LOAD SWEEP ON ONE SSD -- the same run with zero, one, two and three other jobs on the SSD, four policies each (n a x and the rate variant s; q as a fifth if time), to show the crossover directly: as the load on the SSD rises always load gets worse, always recompute stays flat, decision 1 follows the lower",
       "why": "The user, 11-15 about 23:45: \"if SSD is fast (like Kingston) we can always give it a lot of load to make it slow ... so in this case our method would pay?\" -- \"yes please\" to queueing it held. T254: on the Kingston under one writer the read rate was 310-640 MB/s, near the break-even of about 400 MB/s for a 3,328-token prefix (0.4 GB against about 1 s to recompute), and decision 1 loaded 70 % of hits there against 13 % on the Crucial.",
-      "notes": "NOT BUILT, NOT REGISTERED (queued 11-15). Ideally on a new dedicated SSD (the user is considering a KC3000 2 TB), not the system disk. The load must be one a deployment could see (several tenants), and every level is reported, including those where decision 1 does not win. About 16 runs, roughly 12 h.",
+      "notes": "NOT BUILT, NOT REGISTERED (queued 11-15). Ideally on a new dedicated SSD (the user is considering a KC3000 2 TB), not the system disk. The load must be one a deployment could see (several tenants), and every level is reported, including those where decision 1 does not win. About 16 runs, roughly 12 h. 11-16 01:35 (the user): \"step 13 can be queued after step 9 for Tuesday night run. even we use old SSD, it's allright. so we have the data to compare with when we get a new SSD\" -- on the Crucial, right after T252; NOT BUILT yet: the design (levels, writers, policies) is shown to the user and registered before it runs; the write cost on the Crucial (177 % wear) is stated in the registration. 11-16 01:45 (the user): \"don't build anything yet, it's more like a planning\" -- planned, not built; built and registered only on the user's word. 11-16 01:55 (the user): \"step 10 must be queued, but you can build it anytime you get a chance without impacting the current run\" -- queued; built in its own worktree, tests only between arms.",
       "passes_if": "to be registered when built",
       "fails_if": "to be registered when built",
       "runner": "not built: T241's runner with the number of other jobs on the SSD as the named change",
       "machine_hours": "12.0",
       "work_hours": "4.0",
-      "status": "held: not built; needs a dedicated SSD or a window (user)",
-      "start": "Mon 11-23 13:00",
-      "eta_end": "Tue 11-24 01:00",
-      "order": 17
+      "status": "next after T252 (Tue 00:15): being built; not run yet",
+      "start": "Tue 11-17 00:30",
+      "eta_end": "Tue 11-17 13:00",
+      "order": 9
     },
     {
       "priority": "P1",
@@ -5791,16 +5791,16 @@
       "id": "T259",
       "title": "FR: THE FINAL RUN -- seven policies on three models, a busy SSD and a busy CPU: always recompute, always load, always load + preload (CachedAttention-style), the offline estimate (Mooncake-style), decision 1, decision 1 + preload, decision 1 + decision 2 as the rate variant; Llama-3.1-8B, Qwen3-8B, Mistral-7B; three sessions a model and condition",
       "why": "The user, 11-15: \"we will probably run a new experiment with using rate variant and cachedattention on three models after monday. please add this task into queue, also i think we should consider both busy SSD and CPU for this experiment, but I'm not sure if we should consider them together. i think it could be one of the final tasks if monday meeting goes well ... add this task but don't need to implement\". The three-model table (T241 / T244 / T246) has the drive-gate version of decision 2 and no CachedAttention-style row; T242, T254 (described) and the replay favour the rate variant; T256 / T257 / T255 (running 11-15/16) give its first busy-CPU, Kingston and heavy-writer looks.",
-      "notes": "QUEUED 11-15, NOT BUILT, NOT REGISTERED; after the Monday 11-16 meeting, on the user's word. PROPOSED DESIGN (to be registered before any run): condition A, the busy SSD (the heavy writer, 430 GB twice a run) -- 7 policies x 3 models x 3 sessions = 63 arms, about 56 h and about 54 TB of writes; condition B, the busy CPU (T256's other job) on a quiet SSD -- 63 arms, about 32 h, few writes; condition C, both together, on ONE model as a confirmation -- 21 arms, about 18 h and 18 TB. A and B separately are the main table (each isolates one cause); C tests the one-rule claim where both are busy. STAGED: (0) read T256 / T257 / T255 first -- if the busy CPU moves nothing, B shrinks to one model; if the rate variant is behind anywhere, the drive-gate version stays as an eighth arm; (1) one session a model and condition, read, then (2) the other two. OPEN: which SSD (the Crucial is at 177 % wear and A + C write about 72 TB; a new drive would also answer whether a fresh SSD slows under a writer); whether the drive-gate decision 2 stays as an eighth policy; T247 is superseded by this run. DECIDED 11-15 (the user: \"take option 1, don't need to merge it yet\"): in condition A on Llama-3.1-8B the drive-gate version of decision 2 runs as an EIGHTH policy beside the rate variant (three more arms, about 2.5 h and 2.6 TB), so T253's question -- is the rate variant at least as good as the drive gate where the three-model result was measured -- is read with three sessions inside this run. T253 stays in the queue as registered; it is not merged yet.",
+      "notes": "QUEUED 11-15, NOT BUILT, NOT REGISTERED; after the Monday 11-16 meeting, on the user's word. PROPOSED DESIGN (to be registered before any run): condition A, the busy SSD (the heavy writer, 430 GB twice a run) -- 7 policies x 3 models x 3 sessions = 63 arms, about 56 h and about 54 TB of writes; condition B, the busy CPU (T256's other job) on a quiet SSD -- 63 arms, about 32 h, few writes; condition C, both together, on ONE model as a confirmation -- 21 arms, about 18 h and 18 TB. A and B separately are the main table (each isolates one cause); C tests the one-rule claim where both are busy. STAGED: (0) read T256 / T257 / T255 first -- if the busy CPU moves nothing, B shrinks to one model; if the rate variant is behind anywhere, the drive-gate version stays as an eighth arm; (1) one session a model and condition, read, then (2) the other two. OPEN: which SSD (the Crucial is at 177 % wear and A + C write about 72 TB; a new drive would also answer whether a fresh SSD slows under a writer); whether the drive-gate decision 2 stays as an eighth policy; T247 is superseded by this run. DECIDED 11-15 (the user: \"take option 1, don't need to merge it yet\"): in condition A on Llama-3.1-8B the drive-gate version of decision 2 runs as an EIGHTH policy beside the rate variant (three more arms, about 2.5 h and 2.6 TB), so T253's question -- is the rate variant at least as good as the drive gate where the three-model result was measured -- is read with three sessions inside this run. T253 stays in the queue as registered; it is not merged yet. 11-16 01:45 (the user): \"I will try to buy SSD by Thursday if Monday meeting goes well, so hopefully from Thursday we can make a long run for 14 until Monday meeting. don't build anything yet, it's more like a planning. and from Tuesday until Thursday we may run some additional experiments after today's meeting feedback.\" -- Thursday 11-19 to Monday 11-23 is about 96 h; the full design is about 106 h, so the plan for that window is A and B first and C if time is left (to be decided with the user).",
       "passes_if": "to be registered when built",
       "fails_if": "to be registered when built",
       "runner": "not built: T241's runner (A), T256's (B) and their union (C) with the seven-arm list",
       "machine_hours": "106",
       "work_hours": "8.0",
-      "status": "held: not built; after the 11-16 meeting, on the user's word",
-      "start": "Tue 11-24 02:00",
-      "eta_end": "Sat 11-28 12:00",
-      "order": 18
+      "status": "planned: Thu 11-19 to Mon 11-23 on the new SSD; not built",
+      "start": "Thu 11-19 08:00",
+      "eta_end": "Mon 11-23 08:00",
+      "order": 12
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
