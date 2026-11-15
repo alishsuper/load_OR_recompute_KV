@@ -638,7 +638,8 @@ class TheRegistration(unittest.TestCase):
         rows = q["tasks"] if isinstance(q, dict) else q
         row = next(r for r in rows if r["id"] == "T254")
         self.assertLessEqual(len(row["status"]), 60)
-        self.assertTrue(row["status"].startswith("held"))
+        # 11-15: "held" at the build; "next" once the user gave the go, then "running" and "done" -- the test must survive its own run
+        self.assertRegex(row["status"], r"^(held|next|running|done)")
         self.assertIn("scripts/t254_second_ssd_llama31.sh", row["runner"])
         self.assertIn("ORDER HOLDS", row["passes_if"])
         t247 = next(r for r in rows if r["id"] == "T247")
