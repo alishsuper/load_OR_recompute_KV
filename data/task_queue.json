@@ -5701,6 +5701,26 @@
       "status": "descoped 22:15: superseded by T228 (its arms run there)",
       "start": "Sat 11-07 11:30",
       "eta_end": "Sat 11-07 12:45"
+    },
+    {
+      "priority": "P2",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T255",
+      "title": "PR: THE ROOM RESERVED FOR PRELOADS, LLAMA-3.1-8B -- does decision 2 gain from a larger pinned share of a larger CPU tier? four arms a session: x and j at 4 GB a rank (2 GB pinned, today's), x and j at 8 GB a rank (4 GB pinned); one session first, on the quiet SSD",
+      "why": "The user, 11-15: \"if we keep CPU with 2gb for preload, what will happen if that 2gb is busy?\" -- \"can you add this task into queue? i think we can do it after Monday\". A preload is skipped when the pinned 2 GB a rank is full (pf_no_room 44-105 a run of 1,000 in T242; a prefix is 0.4-0.9 GB, so 2 GB holds two to five preloads a rank). What a larger reservation would gain has not been measured.",
+      "notes": "QUEUED 11-15, NOT BUILT, NOT REGISTERED; no serving-path change expected (the CPU tier's size and RLKV_PREFETCH_PIN_FRAC are settings). The control matters: a larger CPU tier helps decision 1 by itself, so x runs at both sizes and the reading is (j - x) at 8 GB against (j - x) at 4 GB. One session first on the quiet SSD (preloads mostly happen there; almost no writes), about 3.5 h with the gate; three sessions about 10 h. Beside the heavy writer instead: about 0.86 TB of writes an arm on an SSD at 177 % wear. Order and timing: the user's, after Monday 11-16.",
+      "passes_if": "to be registered when built",
+      "fails_if": "to be registered when built",
+      "runner": "not built: T241's runner with the CPU tier's size and the pinned share as the named changes",
+      "machine_hours": "3.5",
+      "work_hours": "2.0",
+      "status": "held: queued 11-15 (after Monday); not built; user's word",
+      "start": "Mon 11-23 09:00",
+      "eta_end": "Mon 11-23 12:30",
+      "order": 15
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
