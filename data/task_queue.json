@@ -4962,7 +4962,7 @@
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
       "start": "Sat 11-21 19:30",
       "eta_end": "Sun 11-22 06:00",
-      "order": 13
+      "order": 12
     },
     {
       "priority": "P1",
@@ -4982,7 +4982,7 @@
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
       "start": "Sun 11-22 06:00",
       "eta_end": "Sun 11-22 11:30",
-      "order": 14
+      "order": 13
     },
     {
       "priority": "P2",
@@ -5361,7 +5361,7 @@
       "status": "held: skipped 11-12 (spread 0.30 s; the user's option 1)",
       "start": "Sat 11-21 14:00",
       "eta_end": "Sat 11-21 19:30",
-      "order": 12
+      "order": 11
     },
     {
       "priority": "P1",
@@ -5392,15 +5392,15 @@
       "id": "T249",
       "title": "MS: REQUESTS OF MIXED SIZES BESIDE THE HEAVY WRITER, LLAMA-3.1-8B -- T241's runner on hiloc4800T3M (prompts about 600-6,300 tokens, cached prefixes 512-6,144), the other job writing 215 GB a start; arms n a x j; three sessions",
       "why": "The user, 11-13: \"maybe try to use more requests? or use another input? ... now every request has the same size, right?\" and \"i like the order you proposed, please built everything and queue them\". Every result so far has one prompt size (about 6,770 tokens) and two cached-prefix sizes; Floodgate (Prof. Du's group) evaluates on requests of varied length.",
-      "notes": "REGISTERED 11-13 (docs/notes/t249_mixed_sizes_2026-11-13.md); no serving-path change; MODEL Llama-3.1-8B; T241's runner with two named changes (the workload; 215 GB a start, since a run is half as long); reader tools/t249_analysis.py (pooled over three sessions; a table by cached-prefix size); its slide goes to slides/11232026; when it ends it releases logs/T247_HOLD.",
+      "notes": "REGISTERED 11-13 (docs/notes/t249_mixed_sizes_2026-11-13.md); no serving-path change; MODEL Llama-3.1-8B; T241's runner with two named changes (the workload; 215 GB a start, since a run is half as long); reader tools/t249_analysis.py (pooled over three sessions; a table by cached-prefix size); its slide goes to slides/11232026; when it ends it releases logs/T247_HOLD. RESULT 11-15: results/notes/t249_result_2026-11-15.md -- means n 8.60, a 9.55, x 6.93, j 6.49 s; pooled x - n -1.67 +- 0.18, x - a -2.62 +- 0.75, j - x -0.44 +- 0.15, each below zero in 3 of 3; decision 1 ahead in every prefix-size class.",
       "passes_if": "CARRIES: pooled x - n and pooled x - a each more than two standard errors below zero and below zero in every session; decision 2 not more than two standard errors behind decision 1",
       "fails_if": "CARRIES AGAINST ONE BASELINE or DOES NOT CARRY (the claim is then stated by cached-prefix size); DECISION 2 BEHIND",
       "runner": "scripts/gated_t249_launch.sh (by hand; after a NEW T242 marker; logs/T249_HOLD unless logs/T249_GO; gate) -> scripts/t249_mixed_sizes_llama31.sh x 3 sessions (q4, r4, s4)",
       "machine_hours": "7.0",
       "work_hours": "3.0",
-      "status": "running since 11-15 08:29 (chained after T242)",
+      "status": "done 11-15 16:25: CARRIES (M1-M3 hold in 3 of 3 sessions)",
       "start": "Sun 11-15 09:10",
-      "eta_end": "Sun 11-15 16:20",
+      "eta_end": "Sun 11-15 16:25",
       "order": 5
     },
     {
@@ -5421,7 +5421,7 @@
       "status": "held: the user 11-15 (not important now); hold kept",
       "start": "Mon 11-16 01:45",
       "eta_end": "Mon 11-16 12:10",
-      "order": 7
+      "order": 6
     },
     {
       "priority": "P1",
@@ -5441,7 +5441,7 @@
       "status": "held: registered 11-15; the user's word",
       "start": "Mon 11-16 12:30",
       "eta_end": "Tue 11-17 07:15",
-      "order": 8
+      "order": 7
     },
     {
       "priority": "P1",
@@ -5461,7 +5461,7 @@
       "status": "held: built, not committed; pilot on the user's word",
       "start": "Tue 11-17 07:30",
       "eta_end": "Tue 11-17 16:15",
-      "order": 9
+      "order": 8
     },
     {
       "priority": "P1",
@@ -5478,10 +5478,10 @@
       "runner": "scripts/gated_t254_launch.sh -> scripts/t254_second_ssd_llama31.sh llama31 k8 forward (RLKV_T254_WINDOW + logs/T254_GO; started by hand only)",
       "machine_hours": "5.5",
       "work_hours": "5.0",
-      "status": "held: built; needs delete go + the other users' window",
+      "status": "next: drive-only check first; the user's go 11-15",
       "start": "Sun 11-15 20:00",
       "eta_end": "Mon 11-16 01:30",
-      "order": 6
+      "order": 5
     },
     {
       "priority": "P1",
@@ -5501,7 +5501,7 @@
       "status": "held: read T248's 0.50 finding first; the user's word",
       "start": "Tue 11-17 17:20",
       "eta_end": "Sat 11-21 04:30",
-      "order": 10
+      "order": 9
     },
     {
       "priority": "P1",
@@ -5521,7 +5521,7 @@
       "status": "held: optional (14 TB of writes); the user's word",
       "start": "Sat 11-21 05:30",
       "eta_end": "Sat 11-21 13:30",
-      "order": 11
+      "order": 10
     },
     {
       "priority": "P1",
@@ -5681,7 +5681,7 @@
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
       "start": "Sun 11-22 11:30",
       "eta_end": "TBD",
-      "order": 15
+      "order": 14
     },
     {
       "priority": "P1",
