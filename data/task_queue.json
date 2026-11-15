@@ -4962,7 +4962,7 @@
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
       "start": "Sun 11-22 02:30",
       "eta_end": "Sun 11-22 13:00",
-      "order": 14
+      "order": 13
     },
     {
       "priority": "P1",
@@ -4982,7 +4982,7 @@
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
       "start": "Sun 11-22 13:15",
       "eta_end": "Sun 11-22 18:45",
-      "order": 15
+      "order": 14
     },
     {
       "priority": "P2",
@@ -5361,7 +5361,7 @@
       "status": "held: skipped 11-12 (spread 0.30 s; the user's option 1)",
       "start": "Sat 11-21 20:45",
       "eta_end": "Sun 11-22 02:15",
-      "order": 13
+      "order": 12
     },
     {
       "priority": "P1",
@@ -5421,7 +5421,7 @@
       "status": "held: the user 11-15 (not important now); hold kept",
       "start": "Mon 11-16 11:45",
       "eta_end": "Mon 11-16 20:55",
-      "order": 8
+      "order": 7
     },
     {
       "priority": "P1",
@@ -5441,7 +5441,7 @@
       "status": "held: registered 11-15; the user's word",
       "start": "Mon 11-16 21:00",
       "eta_end": "Tue 11-17 15:45",
-      "order": 9
+      "order": 8
     },
     {
       "priority": "P1",
@@ -5461,7 +5461,7 @@
       "status": "held: built, not committed; pilot on the user's word",
       "start": "Tue 11-17 16:00",
       "eta_end": "Wed 11-18 00:45",
-      "order": 10
+      "order": 9
     },
     {
       "priority": "P1",
@@ -5472,15 +5472,15 @@
       "id": "T254",
       "title": "K2: THE HEAVY WRITER ON THE SECOND SSD (KINGSTON), LLAMA-3.1-8B -- the six policies of the three-model slide (n a e x q j) in T241's setting on the box's other SSD, one session first; does the order of the policies hold on another drive?",
       "why": "The user, 11-15: \"so if we change SSD, will it still work?\" -- \"yeah, let's do it on kngston\" -- \"let's put kingston task right after 4. i feel it's quite important\" -- \"the task 5 is not important at all, it can be just held\". Every current result is on one consumer SSD (the Crucial, 177 % wear). Decision 1 and decision 2 price from the drive's rate measured in the run; the offline estimate is fitted offline, so its read constant is re-measured on this drive's quiet part.",
-      "notes": "REGISTERED 11-15 (docs/notes/t254_second_ssd_2026-11-15.md); BUILT, NOT RUN; no serving-path change; MODEL Llama-3.1-8B; T241's runner with named changes: six arms n a x e q j (e's read constant is measured on the quiet Kingston by T245's procedure -- the median R_S of the first 250 requests of arm x of the first session; p 243 us is the model's; the Crucial's 2,198 MB/s is not used: a baseline tuned for another drive is not a fair baseline), scratch under /home/alisher/kingston_tier only (identity by serial, every delete guarded to that directory), a free-space guard at 100 GB free on / (the Kingston is the SYSTEM disk), fstrim and an 8 GB reference before each arm; reader tools/t254_analysis.py (results stamped kingston only; TOO UNSTABLE TO READ if the reference differs by more than 1.5 x across arms -- this drive's speed collapsed under sustained load in August -- or if a bar's pair was throttled unequally: the Kingston's T1 / T2 throttled seconds are stamped before and after every arm and reported beside every mean; a pair whose arms differ by more than 120 s, or 60 s of T2, is not read). After T254 nothing starts (the user, 11-15). HELD on two things that are the user's: (1) space -- / has 361 GB free, the run needs 650; data/ssd_tier (401 GB, a Llama-2 cache of 08-31) frees it, a delete on the user's word after the chain ends; (2) the other users' agreed window (RLKV_T254_WINDOW; unset = the launcher and the runner refuse) and logs/T254_GO. Cost: one session, about 5.5 h, both GPUs, about 5.2 TB of the other job's writes + about 1 TB of LMCache's to the system disk (19 % wear). Sessions l2 / l3 only on the user's word after k8.",
+      "notes": "REGISTERED 11-15 (docs/notes/t254_second_ssd_2026-11-15.md); BUILT, NOT RUN; no serving-path change; MODEL Llama-3.1-8B; T241's runner with named changes: six arms n a x e q j (e's read constant is measured on the quiet Kingston by T245's procedure -- the median R_S of the first 250 requests of arm x of the first session; p 243 us is the model's; the Crucial's 2,198 MB/s is not used: a baseline tuned for another drive is not a fair baseline), scratch under /home/alisher/kingston_tier only (identity by serial, every delete guarded to that directory), a free-space guard at 100 GB free on / (the Kingston is the SYSTEM disk), fstrim and an 8 GB reference before each arm; reader tools/t254_analysis.py (results stamped kingston only; TOO UNSTABLE TO READ if the reference differs by more than 1.5 x across arms -- this drive's speed collapsed under sustained load in August -- or if a bar's pair was throttled unequally: the Kingston's T1 / T2 throttled seconds are stamped before and after every arm and reported beside every mean; a pair whose arms differ by more than 120 s, or 60 s of T2, is not read). After T254 nothing starts (the user, 11-15). HELD on two things that are the user's: (1) space -- / has 361 GB free, the run needs 650; data/ssd_tier (401 GB, a Llama-2 cache of 08-31) frees it, a delete on the user's word after the chain ends; (2) the other users' agreed window (RLKV_T254_WINDOW; unset = the launcher and the runner refuse) and logs/T254_GO. Cost: one session, about 5.5 h, both GPUs, about 5.2 TB of the other job's writes + about 1 TB of LMCache's to the system disk (19 % wear). Sessions l2 / l3 only on the user's word after k8. RESULT 11-15: results/notes/t254_result_2026-11-15.md -- TOO UNSTABLE TO READ as registered (throttling 628-1,298 s an arm, reference write 4,943 -> 3,162 MB/s); described: n 19.54, a 13.16, e 13.54, x 13.49, q 11.55, j 12.36 s; decision 1 level with always load, loaded 70 % of hits while the other job wrote; j 0.81 s behind q.",
       "passes_if": "ORDER HOLDS: on the Kingston x - n, x - a and x - e are each more than two standard errors below zero (K1, K2) and neither j - x nor j - q is more than two standard errors above zero (K3) -- the Crucial's order j < x < q < n < a < e carries in what the two goals need.",
       "fails_if": "DECISION 1 DOES NOT CARRY: x - n or x - a is more than two standard errors above zero. DECISION 1 HOLDS, DECISION 2 DOES NOT: K1 and K2 hold and j is behind x or q beyond the noise. TOO UNSTABLE TO READ (the reference speed differs by more than 1.5 x across the arms) and INCONCLUSIVE (a difference inside the noise) are neither.",
       "runner": "scripts/gated_t254_launch.sh -> scripts/t254_second_ssd_llama31.sh llama31 k8 forward (RLKV_T254_WINDOW + logs/T254_GO; started by hand only)",
       "machine_hours": "5.5",
       "work_hours": "5.0",
-      "status": "next: drive-only check first; the user's go 11-15",
-      "start": "Sun 11-15 20:00",
-      "eta_end": "Mon 11-16 01:30",
+      "status": "done 11-15 23:06: too unstable to read; described",
+      "start": "Sun 11-15 18:03",
+      "eta_end": "Sun 11-15 23:06",
       "order": 5
     },
     {
@@ -5501,7 +5501,7 @@
       "status": "held: read T248's 0.50 finding first; the user's word",
       "start": "Wed 11-18 01:00",
       "eta_end": "Sat 11-21 12:10",
-      "order": 11
+      "order": 10
     },
     {
       "priority": "P1",
@@ -5521,7 +5521,7 @@
       "status": "held: optional (14 TB of writes); the user's word",
       "start": "Sat 11-21 12:30",
       "eta_end": "Sat 11-21 20:30",
-      "order": 12
+      "order": 11
     },
     {
       "priority": "P1",
@@ -5681,7 +5681,7 @@
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
       "start": "Sun 11-22 19:00",
       "eta_end": "TBD",
-      "order": 16
+      "order": 15
     },
     {
       "priority": "P1",
@@ -5720,7 +5720,7 @@
       "status": "held: built 11-15; after T254; the user's word",
       "start": "Mon 11-16 01:45",
       "eta_end": "Mon 11-16 06:00",
-      "order": 6
+      "order": 5
     },
     {
       "priority": "P2",
@@ -5740,7 +5740,7 @@
       "status": "held: built 11-15; after the busy-CPU run; user's word",
       "start": "Mon 11-16 06:15",
       "eta_end": "Mon 11-16 11:30",
-      "order": 7
+      "order": 6
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
