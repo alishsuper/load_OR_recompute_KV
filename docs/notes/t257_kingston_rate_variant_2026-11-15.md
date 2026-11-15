@@ -70,3 +70,18 @@ seconds and the other job's seconds a start. Expected by the author: readable ab
 Not a registered result for the main table (one session, one drive that throttles unequally, no baselines). T253 remains the
 registered test of the rate variant beside the heavy writer on the Crucial; T256 (a busy CPU) and T255 (more CPU memory) carry the
 rate variant's first runs outside T242.
+
+## 6. Amendment 11-16 ~06:25, before any arm: the cell order is REVERSE (s j q x)
+- Why: T256 runs later than planned (its eight arms take about 55 minutes each; it ends about 07:20, not 06:00). The runner starts
+  no arm with under 60 minutes left before the window's end (09:45), so a start at about 07:20 fits TWO arms (the gate, then two
+  arms of the 20-minute cool-down plus about 27 minutes; the third is checked at about 09:05 with about 40 minutes left). In the
+  forward order those two are x and q, which T254 already has, and both bars (s - q, s - j) need arm s: the session would answer
+  nothing.
+- Change: the session runs with the runner's own reverse switch (inherited from T254's runner; RLKV_T257_SESSIONS="llama31 o2
+  reverse", set by ~/rlkv_ops/t257/chain2.sh, which replaced chain.sh at 06:03 while chain.sh was still waiting and had acted on
+  nothing). The arms that fit are s, then j: the pair of bar R2 (s - j). R1 (s - q) is NOT READ unless q also runs. Nothing else
+  changes: the window, the guards, the safety watch, no start if another user is logged in, T255 released after. The chain starts
+  T257 only before 07:45 (both arms fit); later, T257 is not started and T255 is released at once.
+- Caveat, stated in advance: s runs first, on a drive idle since 23:05; j second, after s's writes and a 20-minute cool-down. A
+  position effect, if any, favours s. The session was already expected to be too unstable to read (section 3), and it is reported
+  as the description registered there, with the order and this caveat beside every number.

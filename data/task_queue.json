@@ -5719,7 +5719,7 @@
       "work_hours": "3.0",
       "status": "running since 11-15 23:07 (launch checks first; 8 arms)",
       "start": "Sun 11-15 23:07",
-      "eta_end": "Mon 11-16 05:00",
+      "eta_end": "Mon 11-16 07:20",
       "order": 5
     },
     {
@@ -5738,8 +5738,8 @@
       "machine_hours": "5.2",
       "work_hours": "2.0",
       "status": "next after T257 (the user, 11-15: swap; keep queued)",
-      "start": "Mon 11-16 09:00",
-      "eta_end": "Mon 11-16 14:15",
+      "start": "Mon 11-16 09:10",
+      "eta_end": "Mon 11-16 14:25",
       "order": 7
     },
     {
@@ -5757,9 +5757,9 @@
       "runner": "scripts/gated_t257_launch.sh (by hand; logs/T257_HOLD unless logs/T257_GO; RLKV_T257_WINDOW; gate) -> scripts/t257_kingston_rate_variant_llama31.sh llama31 o2 forward",
       "machine_hours": "3.5",
       "work_hours": "2.0",
-      "status": "next after T256: 11-16 morning if no other user is on",
-      "start": "Mon 11-16 05:15",
-      "eta_end": "Mon 11-16 08:45",
+      "status": "next after T256 ~07:20: reverse, arms s then j fit",
+      "start": "Mon 11-16 07:20",
+      "eta_end": "Mon 11-16 09:10",
       "order": 6
     },
     {
