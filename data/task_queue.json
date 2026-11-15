@@ -5459,9 +5459,9 @@
       "machine_hours": "8.5",
       "work_hours": "4.0",
       "status": "next after T255: merge at the quiet point, then the pilot",
-      "start": "Mon 11-16 22:30",
-      "eta_end": "Tue 11-17 07:15",
-      "order": 7
+      "start": "Tue 11-17 12:45",
+      "eta_end": "Tue 11-17 21:30",
+      "order": 8
     },
     {
       "priority": "P1",
@@ -5737,10 +5737,10 @@
       "runner": "scripts/gated_t255_launch.sh (by hand; after a NEW T256 marker; logs/T255_HOLD unless logs/T255_GO; gate) -> scripts/t255_preload_room_llama31.sh llama31 t1 t2 forward",
       "machine_hours": "5.2",
       "work_hours": "2.0",
-      "status": "held: after T260 (the user, 11-16: fix run first)",
-      "start": "Mon 11-16 16:30",
-      "eta_end": "Mon 11-16 22:15",
-      "order": 6
+      "status": "held: after T258 (the user, 11-16: step 10 first)",
+      "start": "Tue 11-17 06:45",
+      "eta_end": "Tue 11-17 12:30",
+      "order": 7
     },
     {
       "priority": "P1",
@@ -5789,18 +5789,18 @@
         "C10"
       ],
       "id": "T258",
-      "title": "LS: A LOAD SWEEP ON ONE SSD -- the same run with zero, one, two and three other jobs on the SSD, four policies each (n a x and the rate variant s; q as a fifth if time), to show the crossover directly: as the load on the SSD rises always load gets worse, always recompute stays flat, decision 1 follows the lower",
+      "title": "LS: A LOAD SWEEP ON ONE SSD, LLAMA-3.1-8B ON THE CRUCIAL -- 0, 1, 2 and 3 other jobs (T241's writer each) beside four arms a level (n always recompute, a always load, x decision 1, s decision 1 + the rate variant); one session in four level blocks (lm_ls0..lm_ls3)",
       "why": "The user, 11-15 about 23:45: \"if SSD is fast (like Kingston) we can always give it a lot of load to make it slow ... so in this case our method would pay?\" -- \"yes please\" to queueing it held. T254: on the Kingston under one writer the read rate was 310-640 MB/s, near the break-even of about 400 MB/s for a 3,328-token prefix (0.4 GB against about 1 s to recompute), and decision 1 loaded 70 % of hits there against 13 % on the Crucial.",
-      "notes": "NOT BUILT, NOT REGISTERED (queued 11-15). Ideally on a new dedicated SSD (the user is considering a KC3000 2 TB), not the system disk. The load must be one a deployment could see (several tenants), and every level is reported, including those where decision 1 does not win. About 16 runs, roughly 12 h. 11-16 01:35 (the user): \"step 13 can be queued after step 9 for Tuesday night run. even we use old SSD, it's allright. so we have the data to compare with when we get a new SSD\" -- on the Crucial, right after T252; NOT BUILT yet: the design (levels, writers, policies) is shown to the user and registered before it runs; the write cost on the Crucial (177 % wear) is stated in the registration. 11-16 01:45 (the user): \"don't build anything yet, it's more like a planning\" -- planned, not built; built and registered only on the user's word. 11-16 01:55 (the user): \"step 10 must be queued, but you can build it anytime you get a chance without impacting the current run\" -- queued; built in its own worktree, tests only between arms.",
-      "passes_if": "to be registered when built",
-      "fails_if": "to be registered when built",
-      "runner": "not built: T241's runner with the number of other jobs on the SSD as the named change",
-      "machine_hours": "12.0",
-      "work_hours": "4.0",
-      "status": "next after T252 (Tue 00:15): being built; not run yet",
-      "start": "Tue 11-17 07:30",
-      "eta_end": "Tue 11-17 19:45",
-      "order": 8
+      "notes": "NOT BUILT, NOT REGISTERED (queued 11-15). Ideally on a new dedicated SSD (the user is considering a KC3000 2 TB), not the system disk. The load must be one a deployment could see (several tenants), and every level is reported, including those where decision 1 does not win. About 16 runs, roughly 12 h. 11-16 01:35 (the user): \"step 13 can be queued after step 9 for Tuesday night run. even we use old SSD, it's allright. so we have the data to compare with when we get a new SSD\" -- on the Crucial, right after T252; NOT BUILT yet: the design (levels, writers, policies) is shown to the user and registered before it runs; the write cost on the Crucial (177 % wear) is stated in the registration. 11-16 01:45 (the user): \"don't build anything yet, it's more like a planning\" -- planned, not built; built and registered only on the user's word. 11-16 01:55 (the user): \"step 10 must be queued, but you can build it anytime you get a chance without impacting the current run\" -- queued; built in its own worktree, tests only between arms. BUILT 11-16 (branch t258_load_sweep, worktree ~/rlkv_wt/t258) and REGISTERED: docs/notes/t258_load_sweep_2026-11-16.md; reader tools/t258_analysis.py; tests tests/test_t258_load_sweep.py. About 14 h (arms 35-65 min, longer with more writers), about 20.6 TB of the other jobs' writes on the Crucial at 177 % wear; L = 3 needs 750 GB of the about 855 GB free after the clear.",
+      "passes_if": "TRACKS THE LOWER: at every level decision 1 is not more than two standard errors behind the better of always recompute and always load (paired, one session); CROSSOVER read beside it (the lowest level at which always load is no longer the better fixed policy)",
+      "fails_if": "DOES NOT TRACK: at some level decision 1 is more than two standard errors behind the better fixed policy (the level named); NOT READ if an arm failed a check (writer bytes, banners, pinned bytes) or did not fit on the SSD",
+      "runner": "scripts/gated_t258_launch.sh (after a NEW T260 marker; logs/T258_HOLD unless logs/T258_GO; chain gate) -> scripts/t258_load_sweep_llama31.sh llama31 <ls0..ls3> forward <0..3>",
+      "machine_hours": "14",
+      "work_hours": "3.0",
+      "status": "next after T260: held for the go; ~14 h, ~20.6 TB",
+      "start": "Mon 11-16 16:30",
+      "eta_end": "Tue 11-17 06:30",
+      "order": 6
     },
     {
       "priority": "P1",
