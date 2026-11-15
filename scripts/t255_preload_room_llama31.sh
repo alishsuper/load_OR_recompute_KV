@@ -4,11 +4,17 @@
 # the task 5"). A preload is cut short when the pinned share of the CPU tier (RLKV_PREFETCH_PIN_FRAC 0.5 of 4 GB a rank = 2 GB) is
 # full. Does decision 2 gain from 4 GB pinned of an 8 GB tier? T241's runner, setting and writer (the Crucial, hiloc4800T3L, 1,000
 # requests, the other job 430 GB a start at completions 250 and 750, not paced, fixed work) with these NAMED changes only:
-#   (1) FOUR arms in ONE invocation, two half-sessions with their own names: x and j at 4 GB a rank (suffix 1, today's setting),
-#       then x and j at 8 GB a rank (suffix 2). x at 8 GB is the control: a larger CPU tier helps decision 1 by itself.
+#   (1) SEVEN arms in ONE invocation (AMENDED 11-15 about 22:45 and 23:00, before the start; four as first registered -- the
+#       user, to "repeat step 7 with the rate variant": "yeah do it for step 7", and "we can run decision 1 + preload run for
+#       step 7 too if it can help later for step 9 to have less sessions"), two half-sessions with their own names: x, s, q and
+#       j at 4 GB a rank (suffix 1, today's setting) and x, s and j at 8 GB a rank (suffix 2), in the order x4 s4 x8 s8 q4 j4 j8
+#       so that the rate variant's comparison completes first. s = decision 1 + decision 2's rate variant (ENV_S: the throughput
+#       rule as T242 ran it, pinned share 0.5); q = decision 1 + the plain preload (ENV_Q, as T241 ran it), at 4 GB only.
+#       x at 8 GB is the control: a larger CPU tier helps decision 1 by itself.
 #   (2) LM_CPU_GB (LMCACHE_MAX_LOCAL_CPU_SIZE) is PER ARM: the 7th field of a cell. The pinned share stays 0.5, so the cap is
 #       2 GB at 4 GB and 4 GB at 8 GB (lmcache_hook/rlkv_prefetch.py budget_bytes: tier x share). No serving-path change.
-#   (3) the preflight also asks arm j's preload banner for "pinned at most 2.0 GB of the 4 GB tier" and "4.0 GB of the 8 GB tier".
+#   (3) the preflight also asks arm j's and arm s's preload banners for "pinned at most 2.0 GB of the 4 GB tier" and "4.0 GB of
+#       the 8 GB tier".
 # The other arms' preflight lines are kept (they cost nothing and keep this file T241's). tools/check_mem_budget.py runs per arm
 # with the arm's size (8 GB x 2 ranks = 16 GB pinned + weights, far below the box's memory; the engine's cgroup stays 120 G).
 #
@@ -153,10 +159,13 @@ for SZ in 4 8; do   # T255 (3): the pinned cap follows the tier -- 2.0 GB of 4, 
   PIN_SAID=$(env $RULE_ENV $PROBE_ENV $NOW_ENV $G2_ENV $DRIVE_ENV RLKV_SCHED_KEY=preflight LMCACHE_MAX_LOCAL_CPU_SIZE=$SZ PYTHONPATH="$PWD/lmcache_hook" .venv_lmcache/bin/python3 -c "pass" 2>&1 | grep -c "pinned at most $((SZ / 2)).0 GB of the $SZ GB tier")
   say "  T255: arm j's preload banner at $SZ GB a rank says 'pinned at most $((SZ / 2)).0 GB of the $SZ GB tier' ${PIN_SAID:-0} (want >= 1)"
   [ "${PIN_SAID:-0}" -ge 1 ] || { say "ABORT: the treatment preflight FAILED -- at $SZ GB a rank the pinned cap is not $((SZ / 2)).0 GB"; exit 1; }
+  PIN_S=$(env $RULE_ENV $NOW_ENV $F2_ENV $RR_ENV RLKV_SCHED_KEY=preflight LMCACHE_MAX_LOCAL_CPU_SIZE=$SZ PYTHONPATH="$PWD/lmcache_hook" .venv_lmcache/bin/python3 -c "pass" 2>&1 | grep -c "pinned at most $((SZ / 2)).0 GB of the $SZ GB tier")   # T255, amended 11-15: arm s
+  say "  T255: arm s's preload banner at $SZ GB a rank says 'pinned at most $((SZ / 2)).0 GB of the $SZ GB tier' ${PIN_S:-0} (want >= 1)"
+  [ "${PIN_S:-0}" -ge 1 ] || { say "ABORT: the treatment preflight FAILED -- under the rate variant at $SZ GB a rank the pinned cap is not $((SZ / 2)).0 GB"; exit 1; }
 done
 [ "$COTENANT_RATE" = max ] && [ "$COTENANT_MAX_GB" = 430 ] && [ "$COTENANT_MODE" = fixed ] || { say "ABORT: the treatment preflight FAILED -- the writer is not T241's (rate max, 430 GB a start, fixed)"; exit 1; }
 say "treatment preflight PASSED"
-say "T255 more CPU memory for preloads (x j at 4 GB a rank, x j at 8 GB a rank) on Llama-3.1-8B at up to 16 on a shared host | phase=$PHASE order=$ORDER | up to 16 offered (stoch_a_w16), 1,000 requests, B=4, CPU tier PER ARM (4 or 8 GB a rank; pinned share 0.5), the other job starting at completions 250 and 750, writing NOT PACED (rate ${COTENANT_RATE}) to ${COTENANT_MAX_GB} GB each time ($COTENANT_MODE mode); four arms; cells ${RLKV_T155_CELLS:-all four}"
+say "T255 more CPU memory for preloads (x s q j at 4 GB a rank, x s j at 8 GB a rank; order x4 s4 x8 s8 q4 j4 j8) on Llama-3.1-8B at up to 16 on a shared host | phase=$PHASE order=$ORDER | up to 16 offered (stoch_a_w16), 1,000 requests, B=4, CPU tier PER ARM (4 or 8 GB a rank; pinned share 0.5), the other job starting at completions 250 and 750, writing NOT PACED (rate ${COTENANT_RATE}) to ${COTENANT_MAX_GB} GB each time ($COTENANT_MODE mode); seven arms; cells ${RLKV_T155_CELLS:-all seven}"
 say "  disk=1 (LM_DISK_GB per phase); requests per arm: 1000; --concurrency is a CAP of $CONC_CAP, the schedule is the load"
 Q=0
 say "waiting for 5 quiet minutes (no engine)"
@@ -295,7 +304,7 @@ ENV_X="$ENV_Z $NOW_ENV"; ENV_J="$ENV_D $NOW_ENV"; ENV_K="$ENV_F $NOW_ENV"; ENV_R
 ENV_Q="$ENV_X $PREFETCH_ENV"; ENV_S="$ENV_Z $NOW_ENV $F2_ENV $RR_ENV"   # T240: q = x + the plain preload (arm p's env); s = r with the pinned share 0.5
 ENV_J="$ENV_Z $G2_ENV $DRIVE_ENV $NOW_ENV"   # T241: j = T239's j (ENV_D + the current rate: z + T202's gated timing choice + the drive gate) with the pinned share 0.5
 case "$PHASE" in llama) P=l; WL=hiloc4800L;; qwen) P=q; WL=hiloc4800;; llama3) P=t; WL=hiloc4800T3L;; llama31) P=v; WL=hiloc4800T3L;; esac   # T216: the model's arm letter and workload; T231: v = Llama-3.1-8B
-LIST="${LMP}${P}x_s16b4|4|stoch_a_w16|${WL}|1000|X|4 ${LMP}${P}j_s16b4|4|stoch_a_w16|${WL}|1000|J|4 ${LMP8}${P}x_s16b4|4|stoch_a_w16|${WL}|1000|X|8 ${LMP8}${P}j_s16b4|4|stoch_a_w16|${WL}|1000|J|8"   # T255: decision 1 and decision 1 + decision 2 (arm d's gates, pinned share 0.5) at 4 GB a rank, then both at 8 GB a rank
+LIST="${LMP}${P}x_s16b4|4|stoch_a_w16|${WL}|1000|X|4 ${LMP}${P}s_s16b4|4|stoch_a_w16|${WL}|1000|S|4 ${LMP8}${P}x_s16b4|4|stoch_a_w16|${WL}|1000|X|8 ${LMP8}${P}s_s16b4|4|stoch_a_w16|${WL}|1000|S|8 ${LMP}${P}q_s16b4|4|stoch_a_w16|${WL}|1000|Q|4 ${LMP}${P}j_s16b4|4|stoch_a_w16|${WL}|1000|J|4 ${LMP8}${P}j_s16b4|4|stoch_a_w16|${WL}|1000|J|8"   # T255, amended 11-15: decision 1 and the rate variant at 4 and at 8 GB a rank first (x4 s4 x8 s8), then decision 1 + the plain preload at 4 GB (q4) and decision 1 + decision 2 (arm d's gates) at 4 and at 8 GB (j4 j8); pinned share 0.5 everywhere
 [ "$ORDER" = reverse ] && LIST=$(echo $LIST | tr ' ' '\n' | tac | tr '\n' ' ')
 say "cell order ($ORDER): $(echo $LIST | tr ' ' '\n' | cut -d'|' -f1 | tr '\n' ' ')"
 ARMS=""

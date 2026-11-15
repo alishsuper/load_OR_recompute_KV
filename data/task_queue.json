@@ -5419,8 +5419,8 @@
       "machine_hours": "10.0",
       "work_hours": "1.5",
       "status": "held: the user 11-15 (not important now); hold kept",
-      "start": "Mon 11-16 10:15",
-      "eta_end": "Mon 11-16 20:40",
+      "start": "Mon 11-16 11:45",
+      "eta_end": "Mon 11-16 20:55",
       "order": 8
     },
     {
@@ -5729,17 +5729,17 @@
         "C10"
       ],
       "id": "T255",
-      "title": "PR: MORE CPU MEMORY FOR PRELOADS, LLAMA-3.1-8B -- does decision 2 gain from a larger pinned share of a larger CPU tier? four arms, one session, T241's heavy-writer setting: x and j at 4 GB a rank (2 GB pinned, today's), x and j at 8 GB a rank (4 GB pinned)",
+      "title": "PR: MORE CPU MEMORY FOR PRELOADS, LLAMA-3.1-8B -- does decision 2 gain from a larger pinned share of a larger CPU tier? seven arms, one session, T241's heavy-writer setting: x, s (the rate variant) and j at 4 GB a rank (2 GB pinned, today's) and at 8 GB a rank (4 GB pinned), plus q (decision 1 + preload) at 4 GB, in the order x4 s4 x8 s8 q4 j4 j8",
       "why": "The user, 11-15: \"if we keep CPU with 2gb for preload, what will happen if that 2gb is busy?\" -- \"can you add this task into queue? i think we can do it after Monday\". A preload is skipped when the pinned 2 GB a rank is full (pf_no_room 44-105 a run of 1,000 in T242; a prefix is 0.4-0.9 GB, so 2 GB holds two to five preloads a rank). What a larger reservation would gain has not been measured. ~19:45: \"i feel like the task 11 is very important one, please add it after the task 5\"; Then: \"just make it the task 7, and task 6 will be busy CPU task\" -- built and held, right after the busy-CPU run (T256).",
-      "notes": "REGISTERED AND BUILT 11-15 (docs/notes/t255_preload_room_2026-11-15.md); no serving-path change (the CPU tier per arm; the pinned cap is tier x share 0.5); MODEL Llama-3.1-8B; arms lm_t1vx, lm_t1vj (4 GB a rank), lm_t2vx, lm_t2vj (8 GB a rank); reader tools/t255_analysis.py. The case from the logs: 92-101 of arm j's 317-396 preloads are cut short for room a run and 72-85 of those requests then load from the SSD (32-40 s priced a run) -- expected gain about 0.15-0.2 s a request against a one-session standard error of about 0.5 s, so one session is expected to read NO MEASURABLE DIFFERENCE; the counters carry the mechanism. Cost: about 3 h + the 40-minute gate, about 3.5 TB of writes on the Crucial at 177 % wear. HELD: launcher not armed; it waits for a new T256 (busy-CPU run) end marker; the user's word (logs/T255_GO).",
-      "passes_if": "MORE ROOM HELPS: G = (j8 - x8) - (j4 - x4), per request joined by id, is more than two 25-request block standard errors below zero. NO MEASURABLE DIFFERENCE (within two) is the expected reading of one session and is a result, not a failure.",
+      "notes": "REGISTERED AND BUILT 11-15 (docs/notes/t255_preload_room_2026-11-15.md); no serving-path change (the CPU tier per arm; the pinned cap is tier x share 0.5); MODEL Llama-3.1-8B; arms lm_t1vx, lm_t1vj (4 GB a rank), lm_t2vx, lm_t2vj (8 GB a rank); reader tools/t255_analysis.py. The case from the logs: 92-101 of arm j's 317-396 preloads are cut short for room a run and 72-85 of those requests then load from the SSD (32-40 s priced a run) -- expected gain about 0.15-0.2 s a request against a one-session standard error of about 0.5 s, so one session is expected to read NO MEASURABLE DIFFERENCE; the counters carry the mechanism. Cost: about 3 h + the 40-minute gate, about 3.5 TB of writes on the Crucial at 177 % wear. HELD: launcher not armed; it waits for a new T256 (busy-CPU run) end marker; the user's word (logs/T255_GO). AMENDED 11-15 about 22:45, before the start (the user, to repeating step 7 with the rate variant: \"yeah do it for step 7\"): two more arms, lm_t1vs and lm_t2vs (decision 1 + decision 2's rate variant, ENV_S as T242 ran it, pinned share 0.5), run first with their x arms; G_s = (s8 - x8) - (s4 - x4) read by itself beside G; s - j described (T253 stays the registered test of that). Then (about 23:00, the user: \"we can run decision 1 + preload run for step 7 too if it can help later for step 9 to have less sessions\") a seventh arm lm_t1vq, decision 1 + the plain preload at 4 GB a rank: with x4, j4, s4 four of T253's seven policies in its setting, one session, described. About 5.2 h with the gate, about 6 TB of writes.",
+      "passes_if": "MORE ROOM HELPS: G = (j8 - x8) - (j4 - x4), per request joined by id, is more than two 25-request block standard errors below zero. NO MEASURABLE DIFFERENCE (within two) is the expected reading of one session and is a result, not a failure. The same reading for the rate variant: G_s = (s8 - x8) - (s4 - x4), its own outcome.",
       "fails_if": "MORE ROOM HURTS: G more than two standard errors above zero (more pinning costs more than it hides). NOT READ: an arm failed a check (banners, writer 2 x 430 GB, the registered CPU tier, the pinned cap).",
       "runner": "scripts/gated_t255_launch.sh (by hand; after a NEW T256 marker; logs/T255_HOLD unless logs/T255_GO; gate) -> scripts/t255_preload_room_llama31.sh llama31 t1 t2 forward",
-      "machine_hours": "3.7",
+      "machine_hours": "5.2",
       "work_hours": "2.0",
       "status": "held: built 11-15; after the busy-CPU run; user's word",
       "start": "Mon 11-16 06:15",
-      "eta_end": "Mon 11-16 10:00",
+      "eta_end": "Mon 11-16 11:30",
       "order": 7
     }
   ],

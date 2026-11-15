@@ -44,12 +44,15 @@ class TheRunner(unittest.TestCase):
                      'ENV_J="$ENV_Z $G2_ENV $DRIVE_ENV $NOW_ENV"', 'ENV_X="$ENV_Z $NOW_ENV"'):
             self.assertIn(keep, self.t)
 
-    def test_four_arms_in_the_registered_order_with_their_tiers(self):
+    def test_seven_arms_in_the_registered_order_with_their_tiers(self):   # amended 11-15 before the start: the rate variant's four first, q at 4 GB only
         line = next(l for l in self.t.split("\n") if l.startswith('LIST="'))
         cells = line.split('"')[1].split(" ")
         self.assertEqual([c.split("|")[0] for c in cells],
-                         ["${LMP}${P}x_s16b4", "${LMP}${P}j_s16b4", "${LMP8}${P}x_s16b4", "${LMP8}${P}j_s16b4"])
-        self.assertEqual([(c.split("|")[5], c.split("|")[6]) for c in cells], [("X", "4"), ("J", "4"), ("X", "8"), ("J", "8")])
+                         ["${LMP}${P}x_s16b4", "${LMP}${P}s_s16b4", "${LMP8}${P}x_s16b4", "${LMP8}${P}s_s16b4", "${LMP}${P}q_s16b4", "${LMP}${P}j_s16b4", "${LMP8}${P}j_s16b4"])
+        self.assertEqual([(c.split("|")[5], c.split("|")[6]) for c in cells], [("X", "4"), ("S", "4"), ("X", "8"), ("S", "8"), ("Q", "4"), ("J", "4"), ("J", "8")])
+        self.assertIn('Q) E="$ENV_Q";;', self.t); self.assertIn('ENV_Q="$ENV_X $PREFETCH_ENV"', self.t)
+        self.assertIn('S) E="$ENV_S";;', self.t)                                                              # the dispatch T242's runner has
+        self.assertIn('ENV_S="$ENV_Z $NOW_ENV $F2_ENV $RR_ENV"', self.t)
         self.assertTrue(all(c.split("|")[1:5] == ["4", "stoch_a_w16", "${WL}", "1000"] for c in cells))
 
     def test_the_cpu_tier_is_per_arm_and_only_4_or_8(self):
@@ -64,6 +67,8 @@ class TheRunner(unittest.TestCase):
         self.assertIn('G2_ENV="${G_ENV/RLKV_PREFETCH_PIN_FRAC=0.25/RLKV_PREFETCH_PIN_FRAC=0.5}"', self.t)
         self.assertIn("for SZ in 4 8; do", self.t)
         self.assertIn('grep -c "pinned at most $((SZ / 2)).0 GB of the $SZ GB tier"', self.t)
+        self.assertEqual(self.t.count('grep -c "pinned at most $((SZ / 2)).0 GB of the $SZ GB tier"'), 2)    # arm j's banner and arm s's (the rate variant)
+        self.assertIn("PIN_S=$(env $RULE_ENV $NOW_ENV $F2_ENV $RR_ENV", self.t)
         hook = _read(os.path.join(REPO, "lmcache_hook", "rlkv_prefetch.py"))
         self.assertIn("pinned at most %.1f GB of the %.0f GB tier", hook)                                   # the banner the preflight and the reader ask for
         self.assertIn("return int((TIER_GB if tier_gb is None else tier_gb) * 1024 ** 3 * (PIN_FRAC if frac is None else frac))", hook)
@@ -189,8 +194,14 @@ def _arm(mean, seed, bad=()):
     return {"arm": f"arm{seed}", "by": {i: mean + rng.gauss(0, 0.5) for i in range(1000)}, "bad": list(bad), "whole": mean}
 
 
-def _arms(x4=15.7, j4=15.2, x8=15.6, j8=15.1, bad=None):
+def _arms(x4=15.7, j4=15.2, x8=15.6, j8=15.1, bad=None, s4=None, s8=None, q4=None):
     a = {"x4": _arm(x4, 1), "j4": _arm(j4, 2), "x8": _arm(x8, 3), "j8": _arm(j8, 4)}
+    if s4 is not None:
+        a["s4"] = _arm(s4, 5)
+    if s8 is not None:
+        a["s8"] = _arm(s8, 6)
+    if q4 is not None:
+        a["q4"] = _arm(q4, 7)
     for k in (bad or ()):
         a[k]["bad"] = ["a check failed"]
     return a
@@ -226,6 +237,38 @@ class TheReading(unittest.TestCase):
         self.assertEqual(r["outcome"], "RUNNING")
         self.assertIsNone(r["G"])
 
+    def test_the_rate_variant_is_read_by_itself_as_soon_as_its_four_arms_are_in(self):
+        a = _arms(s4=15.0, s8=13.4); del a["j4"]; del a["j8"]           # the run's order: x4 s4 x8 s8 first
+        r = R.reading(a)
+        self.assertEqual(r["outcome_s"], "MORE ROOM HELPS")              # (13.4 - 15.6) - (15.0 - 15.7) = -1.5
+        self.assertAlmostEqual(r["G_s"][0], -1.5, delta=0.15)
+        self.assertEqual(r["outcome"], "RUNNING")                        # arm j's reading waits for its own arms
+        self.assertIn("s4-x4", r["pairs"]); self.assertNotIn("s4-j4", r["pairs"])
+
+    def test_each_rule_has_its_own_outcome_and_the_two_are_described_side_by_side(self):
+        r = R.reading(_arms(s4=15.0, s8=14.9))
+        self.assertEqual((r["outcome"], r["outcome_s"]), ("NO MEASURABLE DIFFERENCE", "NO MEASURABLE DIFFERENCE"))
+        self.assertIn("s4-j4", r["pairs"]); self.assertIn("s8-j8", r["pairs"])
+        r = R.reading(_arms(s4=15.0, s8=14.9, bad=("s8",)))
+        self.assertEqual((r["outcome"], r["outcome_s"]), ("NO MEASURABLE DIFFERENCE", "NOT READ"))
+
+    def test_the_plain_preload_at_4_gb_is_described_and_enters_no_outcome(self):
+        base = R.reading(_arms(s4=15.0, s8=14.9)); r = R.reading(_arms(s4=15.0, s8=14.9, q4=16.1))
+        self.assertEqual((r["outcome"], r["outcome_s"]), (base["outcome"], base["outcome_s"]))
+        for k in ("q4-x4", "s4-q4", "j4-q4"):
+            self.assertIn(k, r["pairs"])
+        self.assertGreater(r["pairs"]["q4-x4"][0], 0)
+
+    def test_arm_s_is_the_throughput_rule_without_a_wait_based_gate(self):
+        want, never = R.S_BANNERS
+        self.assertIn("PREFETCH RATE RULE ACTIVE", want)
+        self.assertEqual(set(never), {"PREFETCH DRIVE GATE ACTIVE", "PREFETCH OUTCOME GATE ACTIVE"})
+        self.assertEqual(R.KINDS, ("x", "s", "q", "j"))
+        self.assertEqual(list(R.NAMES), ["x4", "s4", "x8", "s8", "q4", "j4", "j8"])              # the run's order; no q at 8 GB
+        hook = _read(os.path.join(REPO, "lmcache_hook", "rlkv_prefetch.py"))
+        for n in R.RR:
+            self.assertIn('"%s"' % n, hook)                              # the counters the reader prints exist in the hook
+
     def test_the_json_carries_the_reading(self):
         a = _arms()
         for v in a.values():
@@ -239,7 +282,8 @@ class TheRegistration(unittest.TestCase):
     def test_the_note_says_what_is_expected_before_the_run(self):
         t = _read(NOTE)
         for s in ("NO MEASURABLE DIFFERENCE", "MORE ROOM HELPS", "MORE ROOM HURTS", "NOT READ", "G = (j8 - x8) - (j4 - x4)",
-                  "lm_t1", "lm_t2", "430 GB", "pf_no_room", "one session"):
+                  "lm_t1", "lm_t2", "430 GB", "pf_no_room", "one session", "Amendment before the start", "G_s = (s8 - x8) - (s4 - x4)",
+                  "yeah do it for step 7", "x4 s4 x8 s8 q4 j4 j8", "T253", "lm_t1vq", "less sessions"):
             self.assertIn(s, t)
 
     def test_the_queue_row(self):

@@ -87,3 +87,32 @@ after the busy-CPU run (T256).
 * If it runs and reads NO MEASURABLE DIFFERENCE with pf_no_room near zero in j8, the 2 GB cap is not what limits decision 2 here.
 * The alternative design (not built): make room by evicting what no waiting request needs, as CachedAttention does -- a serving-path
   change.
+
+## 7. Amendment before the start (11-15, about 22:45)
+The user, 11-15, on decision 2's rate variant (the throughput rule: a preload starts only if it pays, fits and leaves headroom at the
+SSD's current read rate; no fixed wait threshold): "yeah that's a right experiment and the right logic"; and to "the natural follow-up
+is to repeat step 7 with the rate variant": "yeah do it for step 7". Nothing had run; the launcher was armed and waiting for T256.
+
+- SEVEN arms, one session, in this order so that the rate variant's comparison completes first: x4 s4 x8 s8 q4 j4 j8.
+  (The seventh, about 23:00 -- the user: "we can run decision 1 + preload run for step 7 too if it can help later for step 9 to
+  have less sessions": q = decision 1 + the plain preload, ENV_Q as T241 ran it, pinned share 0.5, at 4 GB a rank only, arm lm_t1vq.)
+  x = decision 1; s = decision 1 + decision 2's rate variant (ENV_S, as T242 and T256's arm s run it: T187's timing env with the
+  pinned share 0.5 and the throughput rule re-priced every 4 chunks; no drive gate, no outcome gate); j = decision 1 + decision 2
+  as on the main slides (the drive gate). Arms lm_t1vx, lm_t1vs, lm_t1vj at 4 GB a rank (2 GB pinned), lm_t2vx, lm_t2vs, lm_t2vj
+  at 8 GB a rank (4 GB pinned); lm_t1vq at 4 GB a rank. The three new names are unused in results/prefetch_ceiling and logs (checked by hand: the launcher's
+  own collision check lists the first four names only and was not edited, since it is running).
+- The preflight asks arm s's banner too for "pinned at most 2.0 GB of the 4 GB tier" and "4.0 GB of the 8 GB tier" (confirmed
+  without an engine at both sizes, with "PREFETCH RATE RULE ACTIVE" and no gate banner beside it).
+- Readings, each rule by itself: G = (j8 - x8) - (j4 - x4) as registered, and G_s = (s8 - x8) - (s4 - x4), the same bars and the
+  same four outcomes (outcome_s). G_s is read as soon as x4 s4 x8 s8 are in. Why the rate variant may differ: it wastes fewer
+  preloads (it refuses those that would not fit), so it may need less pinned room than the drive gate.
+- Described, no bar: s4 - x4, s8 - x8, s8 - s4; s4 - j4 and s8 - j8 -- the first numbers of the rate variant beside the drive gate
+  under the heavy writer. That is one session; T253 (three sessions, seven arms) remains the registered test of that question and
+  nothing here replaces it. Per s arm: pf_rr_started, pf_rr_skip_pay, pf_rr_skip_fit, pf_rr_skip_headroom, pf_rr_abandon, the
+  preloads completed and cut short, pf_no_room, the pinned peak against the arm's cap.
+- With q4, the 4 GB side carries x, q, j and s: four of T253's seven policies in T253's setting (the heavy writer, Llama-3.1-8B).
+  Described, no bar: q4 - x4, s4 - q4, j4 - q4. One session; T253 stays the registered test, and how many more sessions it needs
+  is decided after this look. The 8 GB side has no q arm, and q4 enters neither G nor G_s.
+- Cost: about 5.2 h with the gate (seven arms), both GPUs, about 6 TB of the other job's writes on the Crucial at 177 % of its
+  rated wear. The expectation of section 2 stands for each rule: NO MEASURABLE DIFFERENCE is the likely reading of one session.
+
