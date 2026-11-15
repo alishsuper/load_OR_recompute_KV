@@ -4960,9 +4960,9 @@
       "machine_hours": "10.5",
       "work_hours": "2.0",
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
-      "start": "Sat 11-21 19:30",
-      "eta_end": "Sun 11-22 06:00",
-      "order": 12
+      "start": "Sat 11-21 22:00",
+      "eta_end": "Sun 11-22 08:30",
+      "order": 13
     },
     {
       "priority": "P1",
@@ -4980,9 +4980,9 @@
       "machine_hours": "5.5",
       "work_hours": "1.5",
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
-      "start": "Sun 11-22 06:00",
-      "eta_end": "Sun 11-22 11:30",
-      "order": 13
+      "start": "Sun 11-22 08:45",
+      "eta_end": "Sun 11-22 14:15",
+      "order": 14
     },
     {
       "priority": "P2",
@@ -5359,9 +5359,9 @@
       "machine_hours": "5.5",
       "work_hours": "3.0",
       "status": "held: skipped 11-12 (spread 0.30 s; the user's option 1)",
-      "start": "Sat 11-21 14:00",
-      "eta_end": "Sat 11-21 19:30",
-      "order": 11
+      "start": "Sat 11-21 16:15",
+      "eta_end": "Sat 11-21 21:45",
+      "order": 12
     },
     {
       "priority": "P1",
@@ -5419,9 +5419,9 @@
       "machine_hours": "10.0",
       "work_hours": "1.5",
       "status": "held: the user 11-15 (not important now); hold kept",
-      "start": "Mon 11-16 01:45",
-      "eta_end": "Mon 11-16 12:10",
-      "order": 6
+      "start": "Mon 11-16 05:45",
+      "eta_end": "Mon 11-16 16:10",
+      "order": 7
     },
     {
       "priority": "P1",
@@ -5439,9 +5439,9 @@
       "machine_hours": "18.0",
       "work_hours": "3.0",
       "status": "held: registered 11-15; the user's word",
-      "start": "Mon 11-16 12:30",
-      "eta_end": "Tue 11-17 07:15",
-      "order": 7
+      "start": "Mon 11-16 16:30",
+      "eta_end": "Tue 11-17 11:15",
+      "order": 8
     },
     {
       "priority": "P1",
@@ -5459,9 +5459,9 @@
       "machine_hours": "8.5",
       "work_hours": "4.0",
       "status": "held: built, not committed; pilot on the user's word",
-      "start": "Tue 11-17 07:30",
-      "eta_end": "Tue 11-17 16:15",
-      "order": 8
+      "start": "Tue 11-17 11:30",
+      "eta_end": "Tue 11-17 20:15",
+      "order": 9
     },
     {
       "priority": "P1",
@@ -5499,9 +5499,9 @@
       "machine_hours": "83.0",
       "work_hours": "6.0",
       "status": "held: read T248's 0.50 finding first; the user's word",
-      "start": "Tue 11-17 17:20",
-      "eta_end": "Sat 11-21 04:30",
-      "order": 9
+      "start": "Tue 11-17 20:30",
+      "eta_end": "Sat 11-21 07:40",
+      "order": 10
     },
     {
       "priority": "P1",
@@ -5519,9 +5519,9 @@
       "machine_hours": "8.0",
       "work_hours": "4.0",
       "status": "held: optional (14 TB of writes); the user's word",
-      "start": "Sat 11-21 05:30",
-      "eta_end": "Sat 11-21 13:30",
-      "order": 10
+      "start": "Sat 11-21 08:00",
+      "eta_end": "Sat 11-21 16:00",
+      "order": 11
     },
     {
       "priority": "P1",
@@ -5679,9 +5679,9 @@
       "machine_hours": "26.0",
       "work_hours": "2.0",
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
-      "start": "Sun 11-22 11:30",
+      "start": "Sun 11-22 14:30",
       "eta_end": "TBD",
-      "order": 14
+      "order": 15
     },
     {
       "priority": "P1",
@@ -5709,18 +5709,18 @@
         "C10"
       ],
       "id": "T255",
-      "title": "PR: THE ROOM RESERVED FOR PRELOADS, LLAMA-3.1-8B -- does decision 2 gain from a larger pinned share of a larger CPU tier? four arms a session: x and j at 4 GB a rank (2 GB pinned, today's), x and j at 8 GB a rank (4 GB pinned); one session first, on the quiet SSD",
-      "why": "The user, 11-15: \"if we keep CPU with 2gb for preload, what will happen if that 2gb is busy?\" -- \"can you add this task into queue? i think we can do it after Monday\". A preload is skipped when the pinned 2 GB a rank is full (pf_no_room 44-105 a run of 1,000 in T242; a prefix is 0.4-0.9 GB, so 2 GB holds two to five preloads a rank). What a larger reservation would gain has not been measured.",
-      "notes": "QUEUED 11-15, NOT BUILT, NOT REGISTERED; no serving-path change expected (the CPU tier's size and RLKV_PREFETCH_PIN_FRAC are settings). The control matters: a larger CPU tier helps decision 1 by itself, so x runs at both sizes and the reading is (j - x) at 8 GB against (j - x) at 4 GB. One session first on the quiet SSD (preloads mostly happen there; almost no writes), about 3.5 h with the gate; three sessions about 10 h. Beside the heavy writer instead: about 0.86 TB of writes an arm on an SSD at 177 % wear. Order and timing: the user's, after Monday 11-16.",
-      "passes_if": "to be registered when built",
-      "fails_if": "to be registered when built",
-      "runner": "not built: T241's runner with the CPU tier's size and the pinned share as the named changes",
-      "machine_hours": "3.5",
+      "title": "PR: MORE CPU MEMORY FOR PRELOADS, LLAMA-3.1-8B -- does decision 2 gain from a larger pinned share of a larger CPU tier? four arms, one session, T241's heavy-writer setting: x and j at 4 GB a rank (2 GB pinned, today's), x and j at 8 GB a rank (4 GB pinned)",
+      "why": "The user, 11-15: \"if we keep CPU with 2gb for preload, what will happen if that 2gb is busy?\" -- \"can you add this task into queue? i think we can do it after Monday\". A preload is skipped when the pinned 2 GB a rank is full (pf_no_room 44-105 a run of 1,000 in T242; a prefix is 0.4-0.9 GB, so 2 GB holds two to five preloads a rank). What a larger reservation would gain has not been measured. ~19:45: \"i feel like the task 11 is very important one, please add it after the task 5\"; Then: \"just make it the task 7, and task 6 will be busy CPU task\" -- built and held, right after the busy-CPU run (T256).",
+      "notes": "REGISTERED AND BUILT 11-15 (docs/notes/t255_preload_room_2026-11-15.md); no serving-path change (the CPU tier per arm; the pinned cap is tier x share 0.5); MODEL Llama-3.1-8B; arms lm_p4vx, lm_p4vj (4 GB a rank), lm_p8vx, lm_p8vj (8 GB a rank); reader tools/t255_analysis.py. The case from the logs: 92-101 of arm j's 317-396 preloads are cut short for room a run and 72-85 of those requests then load from the SSD (32-40 s priced a run) -- expected gain about 0.15-0.2 s a request against a one-session standard error of about 0.5 s, so one session is expected to read NO MEASURABLE DIFFERENCE; the counters carry the mechanism. Cost: about 3 h + the 40-minute gate, about 3.5 TB of writes on the Crucial at 177 % wear. HELD: launcher not armed; it waits for a new T256 (busy-CPU run) end marker; the user's word (logs/T255_GO).",
+      "passes_if": "MORE ROOM HELPS: G = (j8 - x8) - (j4 - x4), per request joined by id, is more than two 25-request block standard errors below zero. NO MEASURABLE DIFFERENCE (within two) is the expected reading of one session and is a result, not a failure.",
+      "fails_if": "MORE ROOM HURTS: G more than two standard errors above zero (more pinning costs more than it hides). NOT READ: an arm failed a check (banners, writer 2 x 430 GB, the registered CPU tier, the pinned cap).",
+      "runner": "scripts/gated_t255_launch.sh (by hand; after a NEW T256 marker; logs/T255_HOLD unless logs/T255_GO; gate) -> scripts/t255_preload_room_llama31.sh llama31 p4 p8 forward",
+      "machine_hours": "3.7",
       "work_hours": "2.0",
-      "status": "held: queued 11-15 (after Monday); not built; user's word",
-      "start": "Mon 11-23 09:00",
-      "eta_end": "Mon 11-23 12:30",
-      "order": 15
+      "status": "held: built 11-15; after the busy-CPU run; user's word",
+      "start": "Mon 11-16 01:45",
+      "eta_end": "Mon 11-16 05:30",
+      "order": 6
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
