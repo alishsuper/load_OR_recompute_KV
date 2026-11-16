@@ -4962,7 +4962,7 @@
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
       "start": "Fri 11-27 09:30",
       "eta_end": "Fri 11-27 20:00",
-      "order": 15
+      "order": 14
     },
     {
       "priority": "P1",
@@ -4982,7 +4982,7 @@
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
       "start": "Fri 11-27 20:15",
       "eta_end": "Sat 11-28 01:45",
-      "order": 16
+      "order": 15
     },
     {
       "priority": "P2",
@@ -5361,7 +5361,7 @@
       "status": "held: skipped 11-12 (spread 0.30 s; the user's option 1)",
       "start": "Fri 11-27 03:45",
       "eta_end": "Fri 11-27 09:15",
-      "order": 14
+      "order": 13
     },
     {
       "priority": "P1",
@@ -5421,7 +5421,7 @@
       "status": "held: superseded by T259 (the user, 11-15); not planned",
       "start": "Sat 11-28 08:00",
       "eta_end": "Sat 11-28 17:15",
-      "order": 18
+      "order": 17
     },
     {
       "priority": "P1",
@@ -5441,7 +5441,7 @@
       "status": "held: part of T259 (both decision 2 versions on Llama)",
       "start": "Tue 11-17 22:45",
       "eta_end": "Wed 11-18 00:50",
-      "order": 10
+      "order": 9
     },
     {
       "priority": "P1",
@@ -5461,7 +5461,7 @@
       "status": "next after T255: merge at the quiet point, then the pilot",
       "start": "Mon 11-16 22:30",
       "eta_end": "Tue 11-17 07:15",
-      "order": 8
+      "order": 7
     },
     {
       "priority": "P1",
@@ -5501,7 +5501,7 @@
       "status": "held, optional (the user, 11-16); after T252",
       "start": "Mon 11-23 08:15",
       "eta_end": "Thu 11-26 19:15",
-      "order": 12
+      "order": 11
     },
     {
       "priority": "P1",
@@ -5521,7 +5521,7 @@
       "status": "held: optional (14 TB of writes); the user's word",
       "start": "Thu 11-26 19:30",
       "eta_end": "Fri 11-27 03:30",
-      "order": 13
+      "order": 12
     },
     {
       "priority": "P1",
@@ -5681,7 +5681,7 @@
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
       "start": "Sat 11-28 02:00",
       "eta_end": "TBD",
-      "order": 17
+      "order": 16
     },
     {
       "priority": "P1",
@@ -5740,7 +5740,7 @@
       "status": "held: after T260 (the user, 11-16: fix run first)",
       "start": "Mon 11-16 16:30",
       "eta_end": "Mon 11-16 22:15",
-      "order": 7
+      "order": 6
     },
     {
       "priority": "P1",
@@ -5757,7 +5757,7 @@
       "runner": "scripts/gated_t257_launch.sh (by hand; logs/T257_HOLD unless logs/T257_GO; RLKV_T257_WINDOW; gate) -> scripts/t257_kingston_rate_variant_llama31.sh llama31 o2 forward",
       "machine_hours": "3.5",
       "work_hours": "2.0",
-      "status": "next after T256 ~07:20: reverse, arms s then j fit",
+      "status": "done 11-16 08:55: rate variant only (window); described",
       "start": "Mon 11-16 07:20",
       "eta_end": "Mon 11-16 09:10",
       "order": 5
@@ -5777,10 +5777,10 @@
       "runner": "scripts/gated_t260_launch.sh (by hand; after T257's marker; logs/T260_HOLD unless logs/T260_GO) -> scripts/t260_busy_cpu_fix_llama31.sh llama31 b2 forward",
       "machine_hours": "6.0",
       "work_hours": "3.0",
-      "status": "next after T257: the fix's merge, then the gate",
+      "status": "next: launcher armed after the merge (09:45)",
       "start": "Mon 11-16 09:30",
       "eta_end": "Mon 11-16 16:15",
-      "order": 6
+      "order": 5
     },
     {
       "priority": "P1",
@@ -5800,7 +5800,7 @@
       "status": "next after T252 (Tue 00:15): being built; not run yet",
       "start": "Tue 11-17 07:30",
       "eta_end": "Tue 11-17 19:45",
-      "order": 9
+      "order": 8
     },
     {
       "priority": "P1",
@@ -5820,7 +5820,7 @@
       "status": "planned: Thu 11-19 to Mon 11-23 on the new SSD; not built",
       "start": "Thu 11-19 08:00",
       "eta_end": "Mon 11-23 08:00",
-      "order": 11
+      "order": 10
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
