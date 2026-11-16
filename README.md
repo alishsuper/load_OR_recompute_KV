@@ -164,6 +164,7 @@ Common switches (unset = off; the runners set exactly the ones their registratio
 | `RLKV_PREFETCH_DRIVE_RECENT_N=3` (+ `RLKV_PREFETCH_ABANDON=1`, `RLKV_PREFETCH_INFLIGHT_MB=512`) | the drive gate v2 (E2, T233; arm f): the gate judges the max of the last N finished-load waits instead of the slow average, a promotion in flight stops at its next batch once the gate closes, and no new preload starts while more than INFLIGHT_MB are in flight |
 | `RLKV_SCHED_FAST_SPLIT=1` (+ `_FAST_KEEP` 32, `_FAST_LIST_S` 5) | the CPU fix (A), T260: the workers publish their last 32 lookups, the scheduler keeps the rank-file listing; same decisions, a fraction of the hook's own cost (T256: 21-25 ms a decision on a busy CPU) |
 | `RLKV_SCHED_DEVQ=1 RLKV_SCHED_DEVQ_DEV=nvme1n1` (+ `_LAT_MS` 5, `_RS_MBPS` 2198, `_WS_MS` 50, `_N` 3) | the CPU fix (B), T260: while the drive's own read latency stays below 5 ms a read, decision 1 prices the SSD part no worse than the quiet drive -- a busy CPU is not priced as a busy SSD |
+| `RLKV_PREFETCH_RR_DEVQ=1` (with the rate rule and `RLKV_SCHED_DEVQ`) | T261: decision 2's pay test with the scheduler's drive flag quiet prices a preload at the quiet drive's rate; fit and headroom keep the measured rate; the busy SSD unchanged |
 
 ## Build the slides
 

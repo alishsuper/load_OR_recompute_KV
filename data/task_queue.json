@@ -5439,8 +5439,8 @@
       "machine_hours": "18.0",
       "work_hours": "3.0",
       "status": "held: part of T259 (both decision 2 versions on Llama)",
-      "start": "Tue 11-17 22:45",
-      "eta_end": "Wed 11-18 00:50",
+      "start": "Wed 11-18 04:00",
+      "eta_end": "Wed 11-18 06:05",
       "order": 9
     },
     {
@@ -5459,8 +5459,8 @@
       "machine_hours": "8.5",
       "work_hours": "4.0",
       "status": "next after T255: merge at the quiet point, then the pilot",
-      "start": "Tue 11-17 12:45",
-      "eta_end": "Tue 11-17 21:30",
+      "start": "Tue 11-17 19:00",
+      "eta_end": "Wed 11-18 03:45",
       "order": 8
     },
     {
@@ -5737,9 +5737,9 @@
       "runner": "scripts/gated_t255_launch.sh (by hand; after a NEW T256 marker; logs/T255_HOLD unless logs/T255_GO; gate) -> scripts/t255_preload_room_llama31.sh llama31 t1 t2 forward",
       "machine_hours": "5.2",
       "work_hours": "2.0",
-      "status": "held: after T258 (the user, 11-16: step 10 first)",
-      "start": "Tue 11-17 06:45",
-      "eta_end": "Tue 11-17 12:30",
+      "status": "held: after T258 (the user: run both 8 and 9)",
+      "start": "Tue 11-17 13:00",
+      "eta_end": "Tue 11-17 18:45",
       "order": 7
     },
     {
@@ -5777,9 +5777,29 @@
       "runner": "scripts/gated_t260_launch.sh (by hand; after T257's marker; logs/T260_HOLD unless logs/T260_GO) -> scripts/t260_busy_cpu_fix_llama31.sh llama31 b2 forward",
       "machine_hours": "6.0",
       "work_hours": "3.0",
-      "status": "running since 10:15 (gate); 6 arms; ends ~16:10",
+      "status": "done 11-16 16:00: R1 HOLDS; R2 BEHIND (pay test) -> T261",
       "start": "Mon 11-16 09:30",
       "eta_end": "Mon 11-16 16:15",
+      "order": 5
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T261",
+      "title": "BC3: THE BUSY CPU WITH DECISION 2'S PAY TEST FIXED, LLAMA-3.1-8B -- T260's setting and switches, four arms a h x s, arm s adds RLKV_PREFETCH_RR_DEVQ (with the drive quiet, the rate rule's pay test prices a preload at the quiet drive's rate); one session lm_b3",
+      "why": "The user, 11-16 ~16:05: \"let's fix it asap, we can hold off other tasks until we get a good correct results on busy CPU\". T260: R1 HOLDS, R2 BEHIND (s - h +0.76 +- 0.25 s): the rate rule refused 190 preloads as not paying (D ~390 MB/s with the CPU busy, the drive quiet) although all 454 busy candidates fit their wait; on the busy SSD the same pay test makes every refusal and is kept.",
+      "notes": "REGISTERED AND BUILT 11-16 (docs/notes/t261_d2_quiet_pay_2026-11-16.md; branch t261_d2_quiet_pay). SERVING-PATH CHANGE behind one switch, off by default (tests/test_t261_d2_quiet_pay.py). MODEL Llama-3.1-8B. About 4.3 h with the gate.",
+      "passes_if": "R2 the rate variant LEVEL with or AHEAD of CachedAttention-style (s - h not more than two standard errors above zero, whole run and busy requests); R1 DECISION 1 HOLDS against always load.",
+      "fails_if": "R2 BEHIND. NOT READ: T256's / T260's checks, the switches not as registered, the drive read quiet on under 80 % of s's busy decisions, or no preload repriced.",
+      "runner": "scripts/gated_t261_launch.sh (by hand; after T260's marker; armed once T258's held launcher exits; logs/T261_HOLD unless logs/T261_GO) -> scripts/t261_busy_cpu_d2_llama31.sh llama31 b3 forward",
+      "machine_hours": "4.3",
+      "work_hours": "2.0",
+      "status": "next: built; launches on the user's go",
+      "start": "Mon 11-16 18:15",
+      "eta_end": "Mon 11-16 22:30",
       "order": 5
     },
     {
@@ -5797,9 +5817,9 @@
       "runner": "scripts/gated_t258_launch.sh (after a NEW T260 marker; logs/T258_HOLD unless logs/T258_GO; chain gate) -> scripts/t258_load_sweep_llama31.sh llama31 <ls0..ls3> forward <0..3>",
       "machine_hours": "14",
       "work_hours": "3.0",
-      "status": "next after T260: armed with the go; ~14 h",
-      "start": "Mon 11-16 16:30",
-      "eta_end": "Tue 11-17 06:30",
+      "status": "held: after T261 (the user: busy CPU first)",
+      "start": "Mon 11-16 22:45",
+      "eta_end": "Tue 11-17 12:45",
       "order": 6
     },
     {

@@ -220,7 +220,7 @@ def stamp(extra_env=()):
                 "RLKV_PREFETCH_OUTCOME", "RLKV_PREFETCH_OUTCOME_N", "RLKV_PREFETCH_OUTCOME_EXPLORE",   # 10-24 T193: the outcome gate
                 "RLKV_PREFETCH_CPU_ROOM", "RLKV_PREFETCH_CPU_ROOM_HOLD_S", "RLKV_PREFETCH_DRIVE_MS",   # 11-04 T212 / T224: the room check, the drive gate
                 "RLKV_PREFETCH_DRIVE_RECENT_N", "RLKV_PREFETCH_ABANDON", "RLKV_PREFETCH_INFLIGHT_MB",   # 11-07 T233: E2
-                "RLKV_PREFETCH_RATE_RULE", "RLKV_PREFETCH_RR_WINDOW_S", "RLKV_PREFETCH_RR_STALE_S", "RLKV_PREFETCH_RR_MIN",   # 11-10 T239: the throughput rule
+                "RLKV_PREFETCH_RATE_RULE", "RLKV_PREFETCH_RR_DEVQ", "RLKV_PREFETCH_RR_WINDOW_S", "RLKV_PREFETCH_RR_STALE_S", "RLKV_PREFETCH_RR_MIN",   # 11-10 T239: the throughput rule
                 "RLKV_SCHED_RATE_NOW", "RLKV_SCHED_NOW_WINDOW_S", "RLKV_SCHED_NOW_STALE_S", "RLKV_SCHED_NOW_MIN", "RLKV_SCHED_PROBE_BUDGET_MS",   # 11-10 T239: decision 1's current rate
                 "RLKV_PREFETCH_READ_BATCH",   # 11-10 T239: the rule re-prices between batches (read by the hook since T170, never stamped)
                 "RLKV_DECISION_LOG") + tuple(extra_env)

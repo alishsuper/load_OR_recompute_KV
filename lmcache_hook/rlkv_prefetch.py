@@ -146,10 +146,19 @@ INFLIGHT_MB = float(os.environ.get("RLKV_PREFETCH_INFLIGHT_MB", "0") or 0)
 # Off (default): every arm before T239 unchanged. The wait-based gates are separate variables, left unset in the rule's arm.
 RATE_RULE = os.environ.get("RLKV_PREFETCH_RATE_RULE", "0") == "1"
 RR_WINDOW_S = float(os.environ.get("RLKV_PREFETCH_RR_WINDOW_S", "20") or 20)
+# T261 (11-16): the rate rule's "it pays" with a quiet drive priced as a quiet drive. T260 (a busy CPU, the SSD quiet): the rule refused
+# 190 preloads as not paying -- D (a preload's end-to-end rate) fell to ~390 MB/s with the CPU busy while the drive itself was quiet, and
+# the cheaper scheduler code (T260 A) lowered p, so bytes / D > p x tokens -- although every one of the 454 candidates would have finished
+# inside its predicted wait (median 26 s against a 1.1 s read). On the busy SSD the same test made every refusal (336-356 an arm, T240-T242,
+# fit none) and is kept as it is there. With RR_DEVQ the engine core sends the scheduler's drive flag (T260 B: the drive's own read latency)
+# in the preload's lookup id ("|q=1" quiet, "|q=0" busy, after "|p="); on q=1 the PAY test prices the bytes at max(D, the quiet drive's
+# rate RLKV_SCHED_DEVQ_RS_MBPS); the fit and headroom tests keep D. Off (default), or no flag sent: every arm before T261 unchanged.
+RR_DEVQ = os.environ.get("RLKV_PREFETCH_RR_DEVQ", "0") == "1"
 RR_STALE_S = float(os.environ.get("RLKV_PREFETCH_RR_STALE_S", "60") or 60)
 RR_MIN = max(1, int(os.environ.get("RLKV_PREFETCH_RR_MIN", "2") or 2))
 RR_K_MIN, RR_K_MAX = 0.05, 1.0
 PSEP = "|p="
+QSEP = "|q="                                          # T261: the drive flag, after the prefill cost
 PREFIX = "rlkvpf:"
 CPU_NAME, DISK_NAME = "LocalCPUBackend", "LocalDiskBackend"
 SENT_KEEP = 4096
@@ -186,7 +195,7 @@ stats = {"pf_on": int(ON),
          # T239, the throughput rule
          "pf_rr_on": int(RATE_RULE), "pf_rr_reads": 0, "pf_rr_checks": 0, "pf_rr_no_rate": 0, "pf_rr_skip_pay": 0, "pf_rr_skip_fit": 0,
          "pf_rr_skip_headroom": 0, "pf_rr_started": 0, "pf_rr_abandon": 0, "pf_rr_abandon_keys": 0, "pf_rr_d_mbps": -1, "pf_rr_k_pct": -1,
-         "pf_rr_k_samples": 0}
+         "pf_rr_k_samples": 0, "pf_rr_q_quiet": 0, "pf_rr_q_busy": 0, "pf_rr_pay_repriced": 0}
 _rr_reads = collections.deque(maxlen=4096)  # worker, T239: (wall time at the read's end, bytes, seconds) of every drive read
 _rr_k = {"k": None}                         # worker, T239: EMA of (a preload's full rate / D at its completion)
 _rr_queue = {}                              # worker, T239: request id -> (deadline, bytes) of the preloads queued, not yet started
@@ -266,10 +275,12 @@ def fit_prefix(sizes, pred_s, r_s_bps, wait_s=0.0, backlog_bytes=0, frac=None):
     return n
 
 
-def make_lid(rid, pred_s=None, p_us=None):
-    """'rlkvpf:<rid>[|w=<predicted wait, ms>][|p=<prefill cost, us per token>]' (T239: p, for the throughput rule's "it pays")."""
+def make_lid(rid, pred_s=None, p_us=None, q=None):
+    """'rlkvpf:<rid>[|w=<predicted wait, ms>][|p=<prefill cost, us per token>][|q=<0|1>]' (T239: p, for the throughput rule's "it pays";
+    T261: q, the scheduler's drive flag, 1 = quiet -- only with a p before it)."""
     return (PREFIX + str(rid) + ("" if pred_s is None else "%s%d" % (SEP, int(round(pred_s * 1000))))
-            + ("" if p_us is None else "%s%d" % (PSEP, int(round(p_us)))))
+            + ("" if p_us is None else "%s%d" % (PSEP, int(round(p_us))))
+            + ("" if (q is None or p_us is None) else "%s%d" % (QSEP, 1 if q else 0)))
 
 
 def parse_lid_p(lid):
@@ -278,7 +289,18 @@ def parse_lid_p(lid):
     if PSEP not in body:
         return None
     try:
-        return float(body.rsplit(PSEP, 1)[1])
+        return float(body.rsplit(PSEP, 1)[1].split(QSEP, 1)[0])  # T261: the drive flag may follow the cost
+    except ValueError:
+        return None
+
+
+def parse_lid_q(lid):
+    """T261: the drive flag a prefetch lookup id carries (1 quiet, 0 busy), or None when it carries none."""
+    body = str(lid)
+    if QSEP not in body:
+        return None
+    try:
+        return 1 if int(body.rsplit(QSEP, 1)[1]) else 0
     except ValueError:
         return None
 
@@ -492,6 +514,15 @@ def rr_pays(nbytes, tokens, pre_bps, p_us, tie_frac=0.10):
     return nbytes / pre_bps < (1.0 - tie_frac) * (p_us / 1e6) * tokens
 
 
+def rr_pay_rate(pre_bps, q, quiet_bps):
+    """T261: the rate the PAY test prices a preload at -- D, or max(D, the quiet drive's rate) when RR_DEVQ is on and the scheduler sent
+    q = 1 (its drive flag: quiet). Returns (rate, whether it differs from D). The fit and headroom tests always use D."""
+    if not RR_DEVQ or q != 1 or not quiet_bps or pre_bps is None:
+        return pre_bps, False
+    r = max(float(pre_bps), float(quiet_bps))
+    return r, r != pre_bps
+
+
 def rr_headroom(queued, deadline, nbytes, pre_bps, now, wait_s=0.0):
     """(3) with `nbytes` due at `deadline` added, every preload already queued with a LATER deadline still completes by its own:
     the bytes served before it (earlier deadlines, the new one among them) plus its own, at pre_bps, after the drive's wait.
@@ -522,7 +553,7 @@ def _rr_pre_rate(now=None):
     return None if d is None else rr_k() * d
 
 
-def _rate_rule_start(engine, lid, rid, pred_s, p_us, disk_keys):
+def _rate_rule_start(engine, lid, rid, pred_s, p_us, disk_keys, q=None):
     """The throughput rule's decision for one waiting request's hit: queue the whole hit's preload, or refuse. Returns the keys queued."""
     now = time.time()
     sizes = _sizes(engine, disk_keys); nbytes = sum(sizes)
@@ -531,16 +562,23 @@ def _rate_rule_start(engine, lid, rid, pred_s, p_us, disk_keys):
     try:
         import rlkv_sched_rule as S
         chunk, tie = S.CHUNK, S.TIE_FRAC
+        quiet_bps = float(S.DEVQ_RS_MBPS) * 1e6
     except Exception:  # noqa: BLE001
-        chunk, tie = 256, 0.10
+        chunk, tie, quiet_bps = 256, 0.10, 0.0
+    pay_pre, repriced = rr_pay_rate(pre, q, quiet_bps)          # T261: the pay test's rate (D unless the drive is quiet)
     with _lock:
         stats["pf_rr_checks"] += 1; stats["pf_fit_checked"] += 1
+        if q is not None:
+            stats["pf_rr_q_quiet" if q else "pf_rr_q_busy"] += 1
+        if repriced and pre is not None and not rr_pays(nbytes, len(disk_keys) * chunk, pre, p_us, tie) \
+                and rr_pays(nbytes, len(disk_keys) * chunk, pay_pre, p_us, tie):
+            stats["pf_rr_pay_repriced"] += 1                    # T261: refused at D, paid at the quiet drive's rate
         backlog = stats["pf_backlog_bytes"]
         queued = list(_rr_queue.values())
     why = None
     if pre is None or pred_s is None or nbytes <= 0:
         why = "pf_rr_no_rate"
-    elif not rr_pays(nbytes, len(disk_keys) * chunk, pre, p_us, tie):
+    elif not rr_pays(nbytes, len(disk_keys) * chunk, pay_pre, p_us, tie):
         why = "pf_rr_skip_pay"
     elif fit_prefix(sizes, pred_s, pre, w_s, backlog) < len(disk_keys):
         why = "pf_rr_skip_fit"
@@ -627,7 +665,16 @@ def at_arrival(sched, request):
             p_us = S._p.get("ema_us") or S.P_FALLBACK_US
         except Exception:  # noqa: BLE001
             p_us = None
-    lid = make_lid(rid, pred, p_us)
+    q = None
+    if RATE_RULE and RR_DEVQ:                             # T261: the scheduler's drive flag rides in the id, for the worker's "it pays"
+        try:
+            import rlkv_sched_rule as S
+            if S.DEVQ and S.DEVQ_DEV:
+                S._devq_start()
+                q = 1 if S._devq["quiet"] else 0
+        except Exception:  # noqa: BLE001
+            q = None
+    lid = make_lid(rid, pred, p_us, q)
     t0 = time.monotonic()
     hits = client.lookup(token_ids, lookup_id=lid, request_configs=_request_configs(impl, request))
     us = int((time.monotonic() - t0) * 1e6)
@@ -740,7 +787,7 @@ def after_prefetch_lookup(engine, lid, hits):
         _unpin_lookup(engine, lid)
         return 0
     if RATE_RULE and LEVERS:                              # T239: one test at the drive's current rate, instead of the gates below
-        return _rate_rule_start(engine, lid, rid, pred_s, parse_lid_p(lid), disk_keys)
+        return _rate_rule_start(engine, lid, rid, pred_s, parse_lid_p(lid), disk_keys, parse_lid_q(lid))
     if CPU_ROOM:                                          # T212: no room in the CPU tier while its store path waits for some
         with _lock:
             closed = cpu_room_closed(_cpu_stall["last"], time.time(), CPU_ROOM_HOLD_S)
@@ -1258,6 +1305,10 @@ def install_prefetch() -> bool:
                   "drive time under the prefill it saves), fits %.2f of the predicted wait after the backlog, and pushes no queued preload "
                   "past its deadline; before each read batch the rest is re-priced and abandoned when it no longer fits; the wait-based "
                   "gates are not consulted (T239)" % (RR_WINDOW_S, RR_STALE_S, RR_MIN, READ_BATCH, RR_WINDOW_S, FIT_FRAC))
+            if RR_DEVQ:
+                _emit("RLKV: PREFETCH RATE RULE QUIET-DRIVE PAY ACTIVE -- with the scheduler's drive flag quiet (q=1 in the lookup id) the "
+                      "pay test prices the bytes at max(D, the quiet drive's rate); the fit and headroom tests keep D; on q=0 or no flag, "
+                      "as before (T261)")
             if READ_BATCH <= 0:
                 _emit("RLKV: PREFETCH RATE RULE WARNING -- RLKV_PREFETCH_READ_BATCH is 0: a preload in flight is never re-priced")
         elif RATE_RULE:
