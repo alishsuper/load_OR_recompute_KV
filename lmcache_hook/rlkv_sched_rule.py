@@ -161,7 +161,35 @@ OFFLINE_RS_MBPS = float(os.environ.get("RLKV_SCHED_OFFLINE_RS_MBPS", "0") or 0)
 OFFLINE_WS_MS = float(os.environ.get("RLKV_SCHED_OFFLINE_WS_MS", "0") or 0)
 OFFLINE_T0_MS = float(os.environ.get("RLKV_SCHED_OFFLINE_T0_MS", "60") or 0)
 OFFLINE_RC_MBPS = float(os.environ.get("RLKV_SCHED_OFFLINE_RC_MBPS", "0") or 0)
-KEEP_LOOKUPS = 512
+# T260 (11-16): the CPU fix, two parts, each behind its own switch (unset = every arm before T260 unchanged). T256 (another job
+# copying memory on 44 of 48 CPUs, the SSD quiet) found decision 1 0.82 s behind always load, for two reasons:
+# (A) FAST_SPLIT -- the rule's own code took a median 21-25 ms a decision on the busy requests (1.4 ms quiet): read_split listed
+#     /dev/shm (200+ files) and parsed both ranks' side-channel files (512 lookups, ~38 KB each: 0.85 ms on a quiet CPU), and every
+#     worker lookup re-wrote its file before the reply (1.6 ms on a quiet CPU). With FAST_SPLIT the workers keep the last FAST_KEEP
+#     lookups (the scheduler reads only the one it just asked for; nothing else reads the file) and the scheduler keeps the list of
+#     rank files for FAST_LIST_S, listing again on a miss. The decisions are the same; only their cost changes.
+FAST_SPLIT = os.environ.get("RLKV_SCHED_FAST_SPLIT", "0") == "1"
+FAST_KEEP = int(os.environ.get("RLKV_SCHED_FAST_KEEP", "32") or 32)
+FAST_LIST_S = float(os.environ.get("RLKV_SCHED_FAST_LIST_S", "5") or 5)
+# (B) DEVQ -- on the busy requests decision 1 measured the SSD at 374-492 MB/s with a 365-592 ms wait while the drive itself was
+#     quiet, priced the busy CPU's slow copies as a slow SSD, and recomputed hits that the policies loading everything loaded
+#     (x - e +0.49 s, s - h +1.17 s on the busy requests). The drive's own read latency tells the two apart: in logs/tier_await.csv's
+#     30 s windows it was 0.2-0.9 ms a read with the CPU job on (p10-p90; utilisation 0.11-0.36) and 19-30 ms while the other job
+#     wrote (utilisation 1.00). With DEVQ the deciding process samples DEVQ_DEV's read latency (/proc/diskstats: ms reading / reads)
+#     every DEVQ_PERIOD_S. One window at or above DEVQ_LAT_MS (or, with fewer than DEVQ_MIN_READS reads, utilisation at or above
+#     DEVQ_UTIL) makes the drive busy at once; DEVQ_N windows in a row below both make it quiet. While quiet, the SSD part is priced
+#     no worse than the quiet drive -- the read rate at least DEVQ_RS_MBPS, the wait at most DEVQ_WS_MS -- and everything else as
+#     measured; while busy (and until the first DEVQ_N quiet windows) exactly as before.
+DEVQ = os.environ.get("RLKV_SCHED_DEVQ", "0") == "1"
+DEVQ_DEV = os.environ.get("RLKV_SCHED_DEVQ_DEV", "")
+DEVQ_LAT_MS = float(os.environ.get("RLKV_SCHED_DEVQ_LAT_MS", "5") or 5)
+DEVQ_UTIL = float(os.environ.get("RLKV_SCHED_DEVQ_UTIL", "0.80") or 0.8)
+DEVQ_MIN_READS = int(os.environ.get("RLKV_SCHED_DEVQ_MIN_READS", "8") or 8)
+DEVQ_N = int(os.environ.get("RLKV_SCHED_DEVQ_N", "3") or 3)
+DEVQ_PERIOD_S = float(os.environ.get("RLKV_SCHED_DEVQ_PERIOD_S", "1.0") or 1.0)
+DEVQ_RS_MBPS = float(os.environ.get("RLKV_SCHED_DEVQ_RS_MBPS", "2198") or 2198)
+DEVQ_WS_MS = float(os.environ.get("RLKV_SCHED_DEVQ_WS_MS", "50") or 50)
+KEEP_LOOKUPS = FAST_KEEP if FAST_SPLIT else 512
 CPU_NAME, DISK_NAME = "LocalCPUBackend", "LocalDiskBackend"
 
 _lock = threading.Lock()
@@ -181,6 +209,8 @@ stats = {"sched_rule_on": int(ON), "sched_decisions": 0, "sched_recompute": 0, "
          "sched_read_fits": 0, "sched_read_fit_rejects": 0, "sched_read_t0_us": 0,   # T195: accepted / rejected fits; the held fixed cost
          "sched_read_slope_held": 0, "sched_read_slope_mbps": 0, "sched_read_slope_drops": 0,   # T205: reads published at the slope's rate; that rate; slopes dropped by a slow read
          "sched_dev_samples": 0, "sched_dev_busy_samples": 0, "sched_dev_transitions": 0, "sched_dev_util_pct": 0,   # T206: the device sampler
+         "sched_split_relist": 0, "sched_devq_samples": 0, "sched_devq_busy_samples": 0, "sched_devq_transitions": 0,       # T260
+         "sched_devq_quiet": 0, "sched_devq_busy": 0, "sched_devq_repriced": 0, "sched_devq_lat_us": 0,
          "sched_probe_dev_held": 0, "sched_probe_dev_trig": 0,   # T206: probes withheld while the device was busy; probes sent because it went quiet
          "sched_coin_h_load": 0, "sched_coin_h_rec": 0, "sched_coin_l_load": 0, "sched_coin_l_rec": 0,   # T92: per block
          "sched_offline_on": int(ON and OFFLINE), "sched_offline_decisions": 0}   # T215: decisions priced from the offline constants
@@ -419,6 +449,17 @@ def _path(rank):
     return os.path.join(DIR, "rlkv_sched.%s.rank%s.json" % (KEY, rank))
 
 
+def trim_lookups(d, keep, fast):
+    """Worker: keep `d` (lookup_id -> [hits, hC, hS, ts]) at most `keep` long, dropping the oldest. T260 (A) `fast`: in insertion order,
+    one pop per extra entry; otherwise as before every T260 arm (sorted by the time stamp)."""
+    if fast:
+        while len(d) > keep:
+            d.pop(next(iter(d)), None)
+    elif len(d) > keep:
+        for k in sorted(d, key=lambda k: d[k][3])[: len(d) - keep]:
+            d.pop(k, None)
+
+
 def publish(rank):
     """Worker: write this rank's rates and its recent lookups, atomically."""
     rec = {"ts": time.time(), "rank": rank, "r_c_bps": _rates["C"], "r_s_bps": held_rate("S"),
@@ -441,31 +482,52 @@ def read_split(lookup_id, now=None):
     """Scheduler: (hits_tok, h_c, h_s, rates) for this lookup from every fresh rank, taking the minimum hit like LMCache does.
     None when no fresh rank has it."""
     now = time.time() if now is None else now
-    best, rates = None, None
+    for attempt in ((0, 1) if FAST_SPLIT else (1,)):           # T260 (A): the cached list first; on a miss, list once more
+        best, rates = None, None
+        names = _rank_names(now, fresh=bool(attempt))
+        if names is None:
+            return None
+        for n in names:
+            p = os.path.join(DIR, n)
+            try:
+                if now - os.path.getmtime(p) > STALE_S:
+                    continue
+                with open(p) as fh:
+                    rec = json.load(fh)
+            except (OSError, ValueError):
+                continue
+            ent = rec.get("lookups", {}).get(lookup_id)
+            if not ent:
+                continue
+            if best is None or ent[0] < best[0]:
+                best = ent
+                rates = {"r_c_bps": rec.get("r_c_bps"), "r_s_bps": rec.get("r_s_bps"),
+                         "bytes_per_chunk": rec.get("bytes_per_chunk"), "wait_s_s": rec.get("wait_s_s"), "s_ts": rec.get("s_ts"),
+                         "r_s_last_bps": rec.get("r_s_last_bps"), "t0_s_s": rec.get("t0_s_s") or 0.0}
+        if best is not None:
+            return best[0], best[1], best[2], rates
+        if attempt == 0:
+            with _lock:
+                stats["sched_split_relist"] += 1
+    return None
+
+
+_split_names = {"t": None, "names": None}
+
+
+def _rank_names(now, fresh=True):
+    """The side channel's rank files for this run's key. T260 (A): with FAST_SPLIT the listing is kept for FAST_LIST_S unless `fresh`;
+    without it, listed at every call as before. None when the directory cannot be listed."""
+    if FAST_SPLIT and not fresh and _split_names["names"] is not None and _split_names["t"] is not None \
+            and 0 <= now - _split_names["t"] < FAST_LIST_S:
+        return _split_names["names"]
     try:
         names = [n for n in os.listdir(DIR) if n.startswith("rlkv_sched.%s.rank" % KEY) and n.endswith(".json")]
     except OSError:
         return None
-    for n in names:
-        p = os.path.join(DIR, n)
-        try:
-            if now - os.path.getmtime(p) > STALE_S:
-                continue
-            with open(p) as fh:
-                rec = json.load(fh)
-        except (OSError, ValueError):
-            continue
-        ent = rec.get("lookups", {}).get(lookup_id)
-        if not ent:
-            continue
-        if best is None or ent[0] < best[0]:
-            best = ent
-            rates = {"r_c_bps": rec.get("r_c_bps"), "r_s_bps": rec.get("r_s_bps"),
-                     "bytes_per_chunk": rec.get("bytes_per_chunk"), "wait_s_s": rec.get("wait_s_s"), "s_ts": rec.get("s_ts"),
-                     "r_s_last_bps": rec.get("r_s_last_bps"), "t0_s_s": rec.get("t0_s_s") or 0.0}
-    if best is None:
-        return None
-    return best[0], best[1], best[2], rates
+    if FAST_SPLIT:
+        _split_names["t"] = now; _split_names["names"] = names
+    return names
 
 
 def probe_interval(probe_s, duty, max_s, bytes_per_chunk, r_s_bps):
@@ -516,6 +578,52 @@ def dev_step(state, io_ticks, now, busy_at=None, quiet_at=None):
     elif util >= busy_at:
         state["busy"] = True; state["quiet_run"] = 0
     return util
+
+
+_devq = {"prev": None, "quiet": False, "run": 0, "lat_ms": None, "util": None, "started": False, "last_log": 0.0}
+
+
+def diskstats_reads(text, dev):
+    """T260 (B): (reads completed, ms spent reading, io_ticks) for `dev` from /proc/diskstats' text; None when it is not listed."""
+    for line in text.splitlines():
+        f = line.split()
+        if len(f) >= 13 and f[2] == dev:
+            return int(f[3]), int(f[6]), int(f[12])
+    return None
+
+
+def devq_step(state, sample, now, lat_ms=None, util_at=None, min_reads=None, n_quiet=None):
+    """T260 (B): one (reads, read_ms, io_ticks) sample into the quiet flag. Busy at once on a window whose read latency (ms reading /
+    reads) is >= lat_ms or, with fewer than min_reads reads, whose utilisation is >= util_at; quiet after n_quiet windows in a row
+    that are neither. Starts busy (measured pricing) until then. Returns (latency_ms or None, util), or None on the first sample or
+    a counter that went backwards."""
+    lat_ms = DEVQ_LAT_MS if lat_ms is None else lat_ms; util_at = DEVQ_UTIL if util_at is None else util_at
+    min_reads = DEVQ_MIN_READS if min_reads is None else min_reads; n_quiet = DEVQ_N if n_quiet is None else n_quiet
+    prev = state["prev"]; state["prev"] = (tuple(sample), now)
+    if prev is None or now <= prev[1] or any(b < a for a, b in zip(prev[0], sample)):
+        return None
+    d_reads, d_ms, d_ticks = (b - a for a, b in zip(prev[0], sample))
+    util = min(1.0, d_ticks / ((now - prev[1]) * 1000.0))
+    lat = (float(d_ms) / d_reads) if d_reads >= max(1, min_reads) else None
+    busy = (lat is not None and lat >= lat_ms) or (lat is None and util >= util_at)
+    if busy:
+        state["quiet"] = False; state["run"] = 0
+    else:
+        state["run"] += 1
+        if state["run"] >= n_quiet:
+            state["quiet"] = True
+    state["lat_ms"] = lat; state["util"] = util
+    return lat, util
+
+
+def devq_rates(rates, rs_mbps=None, ws_ms=None):
+    """T260 (B): the published terms with the SSD part priced no worse than the quiet drive -- the read rate at least rs_mbps, the
+    wait at most ws_ms (a missing rate becomes rs_mbps; a missing wait stays missing). Returns (new rates, whether anything moved)."""
+    rs = (DEVQ_RS_MBPS if rs_mbps is None else rs_mbps) * 1e6; ws = (DEVQ_WS_MS if ws_ms is None else ws_ms) / 1e3
+    r_s = rates.get("r_s_bps") or 0; w = rates.get("wait_s_s")
+    new_r = max(float(r_s), rs); new_w = None if w is None else min(float(w), ws)
+    moved = new_r != r_s or (w is not None and new_w != w)
+    return dict(rates, r_s_bps=new_r, wait_s_s=new_w), moved
 
 
 def dev_probe_due(state, s_ts, now, last, probe_s):
@@ -733,6 +841,18 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
         decision = "split_missing"
     else:
         hits_w, h_c, h_s, rates = rec
+        devq_note = ""
+        if DEVQ and DEVQ_DEV:                                      # T260 (B): a quiet drive's SSD part is priced as a quiet drive's
+            _devq_start()
+            quiet = _devq["quiet"]
+            moved = False
+            if quiet:
+                rates, moved = devq_rates(rates)
+            devq_note = " devq=%d" % int(quiet)
+            with _lock:
+                stats["sched_devq_quiet" if quiet else "sched_devq_busy"] += 1
+                if moved:
+                    stats["sched_devq_repriced"] += 1
         p_us = _p["ema_us"] or P_FALLBACK_US
         wait_s = rates.get("wait_s_s")
         if wait_s is None:
@@ -740,7 +860,7 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
                 stats["sched_wait_missing"] += 1
             wait_s = 0.0
         h_c_raw, h_s_raw = h_c, h_s
-        bg = ""
+        bg = devq_note
         if CPU_BEYOND_GPU:                                         # T194: price the cuts on the chunks beyond the GPU's prefix
             h_c, h_s = beyond_gpu(h_c_raw, h_s_raw, num_computed, CHUNK)
             bg = " hCb=%d hSb=%d" % (h_c, h_s)
@@ -912,6 +1032,48 @@ def _dev_start():
     threading.Thread(target=loop, name="rlkv-sched-dev", daemon=True).start()
 
 
+def _devq_sample_once(now=None):
+    """T260 (B): one sample of DEVQ_DEV into the quiet flag; a line on every change and every DEV_LOG_S."""
+    now = time.time() if now is None else now
+    try:
+        with open("/proc/diskstats") as fh:
+            s = diskstats_reads(fh.read(), DEVQ_DEV)
+    except OSError:
+        return
+    if s is None:
+        return
+    with _lock:
+        was = _devq["quiet"]
+        r = devq_step(_devq, s, now)
+        if r is None:
+            return
+        stats["sched_devq_samples"] += 1
+        if not _devq["quiet"]:
+            stats["sched_devq_busy_samples"] += 1
+        if r[0] is not None:
+            stats["sched_devq_lat_us"] = int(r[0] * 1000)
+        changed = was != _devq["quiet"]
+        if changed:
+            stats["sched_devq_transitions"] += 1
+    if changed or now - _devq["last_log"] >= DEV_LOG_S:
+        _devq["last_log"] = now
+        _emit("RLKV-DEVQ dev=%s lat_ms=%s util=%.2f quiet=%d" % (DEVQ_DEV, "-" if r[0] is None else "%.2f" % r[0], r[1], int(_devq["quiet"])))
+
+
+def _devq_start():
+    """T260 (B): the drive's sampler, started once in the process that decides, on its own daemon thread (the safety property: the
+    only sleeps in this module are on daemon threads, never on a request path)."""
+    if not DEVQ or not DEVQ_DEV or _devq["started"]:
+        return
+    _devq["started"] = True
+
+    def loop():
+        while True:
+            _devq_sample_once()
+            time.sleep(DEVQ_PERIOD_S)
+    threading.Thread(target=loop, name="rlkv-sched-devq", daemon=True).start()
+
+
 def install_sched_rule() -> bool:
     """Wrap what this process has. Returns True if anything was wrapped. Never raises into the host."""
     if not ON:
@@ -933,10 +1095,10 @@ def install_sched_rule() -> bool:
                     mapping = getattr(self, "lookup_pins", {}).get(lid) or {}
                     h_c = len(mapping.get(CPU_NAME, []) or []); h_s = len(mapping.get(DISK_NAME, []) or [])
                     with _lock:
+                        if FAST_SPLIT:                               # T260 (A): a request looked up again becomes the newest entry,
+                            _lookups.pop(lid, None)                  # so the trim never drops the one the scheduler is about to read
                         _lookups[lid] = [int(hits or 0), h_c, h_s, time.time()]
-                        if len(_lookups) > KEEP_LOOKUPS:
-                            for k in sorted(_lookups, key=lambda k: _lookups[k][3])[: len(_lookups) - KEEP_LOOKUPS]:
-                                _lookups.pop(k, None)
+                        trim_lookups(_lookups, KEEP_LOOKUPS, FAST_SPLIT)
                     publish(_rank())
                 except Exception as exc:  # noqa: BLE001 -- publishing must never break a lookup
                     _emit("RLKV-SCHED publish failed: %r" % (exc,))
@@ -1125,6 +1287,18 @@ def install_sched_rule() -> bool:
     if wrapped and CPU_BEYOND_GPU:
         _emit("RLKV: SCHED CPU PART COUNTED BEYOND THE GPU PREFIX -- the chunks vLLM's GPU prefix cache already holds come off the "
               "CPU count, then the disk count, before the cuts are priced: a CPU part the GPU covers is no CPU part (T194)")
+    if wrapped and FAST_SPLIT:
+        _emit("RLKV: SCHED FAST SPLIT ACTIVE keep=%d list_s=%g -- the workers publish their last %d lookups, the scheduler keeps the "
+              "list of rank files for %g s and lists again on a miss; the same decisions at a fraction of the rule's own cost (T260 A)"
+              % (FAST_KEEP, FAST_LIST_S, FAST_KEEP, FAST_LIST_S))
+    if wrapped and DEVQ:
+        if DEVQ_DEV:
+            _emit("RLKV: SCHED DEVICE QUIET PRICING ACTIVE dev=%s lat_ms=%g util=%.2f min_reads=%d n=%d period=%gs rS_mbps=%g wS_ms=%g -- "
+                  "while the drive's own read latency stays below %g ms (%d windows in a row) the SSD part is priced no worse than the "
+                  "quiet drive; at once as measured when it rises: a busy CPU is not priced as a busy SSD (T260 B)"
+                  % (DEVQ_DEV, DEVQ_LAT_MS, DEVQ_UTIL, DEVQ_MIN_READS, DEVQ_N, DEVQ_PERIOD_S, DEVQ_RS_MBPS, DEVQ_WS_MS, DEVQ_LAT_MS, DEVQ_N))
+        else:
+            _emit("RLKV: SCHED DEVICE QUIET PRICING NOT ACTIVE -- RLKV_SCHED_DEVQ=1 but RLKV_SCHED_DEVQ_DEV is unset (T260 B)")
     if wrapped and OFFLINE:
         _emit("RLKV: SCHED OFFLINE ESTIMATE ACTIVE p_us=%g rS_mbps=%g wS_ms=%g t0_ms=%g rC_mbps=%g -- the three cuts priced from "
               "constants fitted before the run, after Mooncake's Algorithm 1 (an estimated transfer time against an estimated prefill "

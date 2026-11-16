@@ -162,6 +162,8 @@ Common switches (unset = off; the runners set exactly the ones their registratio
 | `RLKV_PREFETCH_CPU_ROOM=1` (+ `_HOLD_S`, default 30) | with decision 2: no preload within HOLD_S seconds of the CPU tier's store path waiting for room (T212; T221 runs it on Llama-3 as P') |
 | `RLKV_PREFETCH_DRIVE_MS=500` | with decision 2: no preload while decision 1's measured drive wait W_S exceeds the limit; a queued preload not yet started is dropped at dequeue (T224, E; H's arm d) |
 | `RLKV_PREFETCH_DRIVE_RECENT_N=3` (+ `RLKV_PREFETCH_ABANDON=1`, `RLKV_PREFETCH_INFLIGHT_MB=512`) | the drive gate v2 (E2, T233; arm f): the gate judges the max of the last N finished-load waits instead of the slow average, a promotion in flight stops at its next batch once the gate closes, and no new preload starts while more than INFLIGHT_MB are in flight |
+| `RLKV_SCHED_FAST_SPLIT=1` (+ `_FAST_KEEP` 32, `_FAST_LIST_S` 5) | the CPU fix (A), T260: the workers publish their last 32 lookups, the scheduler keeps the rank-file listing; same decisions, a fraction of the hook's own cost (T256: 21-25 ms a decision on a busy CPU) |
+| `RLKV_SCHED_DEVQ=1 RLKV_SCHED_DEVQ_DEV=nvme1n1` (+ `_LAT_MS` 5, `_RS_MBPS` 2198, `_WS_MS` 50, `_N` 3) | the CPU fix (B), T260: while the drive's own read latency stays below 5 ms a read, decision 1 prices the SSD part no worse than the quiet drive -- a busy CPU is not priced as a busy SSD |
 
 ## Build the slides
 

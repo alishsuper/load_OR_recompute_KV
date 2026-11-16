@@ -4962,7 +4962,7 @@
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
       "start": "Fri 11-27 09:30",
       "eta_end": "Fri 11-27 20:00",
-      "order": 16
+      "order": 15
     },
     {
       "priority": "P1",
@@ -4982,7 +4982,7 @@
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
       "start": "Fri 11-27 20:15",
       "eta_end": "Sat 11-28 01:45",
-      "order": 17
+      "order": 16
     },
     {
       "priority": "P2",
@@ -5361,7 +5361,7 @@
       "status": "held: skipped 11-12 (spread 0.30 s; the user's option 1)",
       "start": "Fri 11-27 03:45",
       "eta_end": "Fri 11-27 09:15",
-      "order": 15
+      "order": 14
     },
     {
       "priority": "P1",
@@ -5419,9 +5419,9 @@
       "machine_hours": "10.0",
       "work_hours": "1.5",
       "status": "held: superseded by T259 (the user, 11-15); not planned",
-      "start": "Tue 11-17 13:15",
-      "eta_end": "Tue 11-17 22:30",
-      "order": 10
+      "start": "Sat 11-28 08:00",
+      "eta_end": "Sat 11-28 17:15",
+      "order": 18
     },
     {
       "priority": "P1",
@@ -5441,7 +5441,7 @@
       "status": "held: part of T259 (both decision 2 versions on Llama)",
       "start": "Tue 11-17 22:45",
       "eta_end": "Wed 11-18 00:50",
-      "order": 11
+      "order": 10
     },
     {
       "priority": "P1",
@@ -5459,8 +5459,8 @@
       "machine_hours": "8.5",
       "work_hours": "4.0",
       "status": "next after T255: merge at the quiet point, then the pilot",
-      "start": "Mon 11-16 15:00",
-      "eta_end": "Mon 11-16 23:45",
+      "start": "Mon 11-16 22:30",
+      "eta_end": "Tue 11-17 07:15",
       "order": 8
     },
     {
@@ -5501,7 +5501,7 @@
       "status": "held, optional (the user, 11-16); after T252",
       "start": "Mon 11-23 08:15",
       "eta_end": "Thu 11-26 19:15",
-      "order": 13
+      "order": 12
     },
     {
       "priority": "P1",
@@ -5521,7 +5521,7 @@
       "status": "held: optional (14 TB of writes); the user's word",
       "start": "Thu 11-26 19:30",
       "eta_end": "Fri 11-27 03:30",
-      "order": 14
+      "order": 13
     },
     {
       "priority": "P1",
@@ -5681,7 +5681,7 @@
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
       "start": "Sat 11-28 02:00",
       "eta_end": "TBD",
-      "order": 18
+      "order": 17
     },
     {
       "priority": "P1",
@@ -5717,7 +5717,7 @@
       "runner": "scripts/gated_t256_launch.sh (by hand; after a NEW T254 marker; logs/T256_HOLD unless logs/T256_GO; gate) -> scripts/t256_busy_cpu_llama31.sh llama31 b1 forward",
       "machine_hours": "4.8",
       "work_hours": "3.0",
-      "status": "running since 11-15 23:07 (launch checks first; 8 arms)",
+      "status": "done 11-16 07:18: DECISION 1 LOSES; the fix is T260",
       "start": "Sun 11-15 23:07",
       "eta_end": "Mon 11-16 07:20",
       "order": 5
@@ -5737,9 +5737,9 @@
       "runner": "scripts/gated_t255_launch.sh (by hand; after a NEW T256 marker; logs/T255_HOLD unless logs/T255_GO; gate) -> scripts/t255_preload_room_llama31.sh llama31 t1 t2 forward",
       "machine_hours": "5.2",
       "work_hours": "2.0",
-      "status": "next after T257 (the user, 11-15: swap; keep queued)",
-      "start": "Mon 11-16 09:10",
-      "eta_end": "Mon 11-16 14:25",
+      "status": "held: after T260 (the user, 11-16: fix run first)",
+      "start": "Mon 11-16 16:30",
+      "eta_end": "Mon 11-16 22:15",
       "order": 7
     },
     {
@@ -5760,6 +5760,26 @@
       "status": "next after T256 ~07:20: reverse, arms s then j fit",
       "start": "Mon 11-16 07:20",
       "eta_end": "Mon 11-16 09:10",
+      "order": 5
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T260",
+      "title": "BC2: THE BUSY CPU AGAIN WITH THE CPU FIX, LLAMA-3.1-8B -- T256's setting (the SSD quiet, another job copying memory on 44 of 48 CPUs from request 250 to 500 and 750 to 1,000), six arms n a h e x s, the fix: (A) the fast split on every hooked arm (h e x s), (B) the quiet-drive pricing on decision 1's arms (x s); one session lm_b2",
+      "why": "The user, 11-16 ~07:55: \"we must reach the best results for decision 1 + decision 2 for slide 43 (rate variant) please make some cpu fix and re-run it after kingston task\"; \"Hold step 8, fix run first\"; \"buys cpu is sthe most important experiment now\". T256: DECISION 1 LOSES (x 0.82 +- 0.18 s behind always load; the hook's own time 21-25 ms a busy decision against 1.4 quiet, h paying it too; decision 1 priced the busy CPU's slow copies as a slow SSD: s - h +1.17 s busy, -0.01 quiet).",
+      "notes": "REGISTERED AND BUILT 11-16 (docs/notes/t260_busy_cpu_fix_2026-11-16.md; branch t260_cpu_fix, merged at T257's end). SERVING-PATH CHANGE behind two switches, both off by default (tests/test_t260_cpu_fix.py): RLKV_SCHED_FAST_SPLIT, RLKV_SCHED_DEVQ. MODEL Llama-3.1-8B. About 6 h with the gate; 44 CPUs loaded during the working day (the other-user look before every arm).",
+      "passes_if": "R1 DECISION 1 HOLDS (x not behind the better of n and a by more than two standard errors, whole run and busy requests) and R2 the rate variant LEVEL with or AHEAD of CachedAttention-style (s - h not more than two standard errors above zero, whole and busy).",
+      "fails_if": "R1 DECISION 1 LOSES, or R2 BEHIND. NOT READ: T256's checks, the switches not as registered, or the drive read quiet on under 80 % of x's or s's busy decisions.",
+      "runner": "scripts/gated_t260_launch.sh (by hand; after T257's marker; logs/T260_HOLD unless logs/T260_GO) -> scripts/t260_busy_cpu_fix_llama31.sh llama31 b2 forward",
+      "machine_hours": "6.0",
+      "work_hours": "3.0",
+      "status": "next after T257: the fix's merge, then the gate",
+      "start": "Mon 11-16 09:30",
+      "eta_end": "Mon 11-16 16:15",
       "order": 6
     },
     {
@@ -5778,8 +5798,8 @@
       "machine_hours": "12.0",
       "work_hours": "4.0",
       "status": "next after T252 (Tue 00:15): being built; not run yet",
-      "start": "Tue 11-17 00:30",
-      "eta_end": "Tue 11-17 13:00",
+      "start": "Tue 11-17 07:30",
+      "eta_end": "Tue 11-17 19:45",
       "order": 9
     },
     {
@@ -5800,7 +5820,7 @@
       "status": "planned: Thu 11-19 to Mon 11-23 on the new SSD; not built",
       "start": "Thu 11-19 08:00",
       "eta_end": "Mon 11-23 08:00",
-      "order": 12
+      "order": 11
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
