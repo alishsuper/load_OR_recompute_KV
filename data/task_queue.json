@@ -5841,6 +5841,26 @@
       "start": "Thu 11-19 08:00",
       "eta_end": "Mon 11-23 08:00",
       "order": 10
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T262",
+      "title": "DR: ONE RUN WHOSE LOAD CHANGES (step 15; Prof. Du, 11-16) -- the other jobs follow a schedule within one run: the SSD busy at several levels, the CPU busy, both, neither; do both decisions follow each change, as the model predicts?",
+      "why": "Prof. Du, 11-16: \"in reality they are going to be up and down\"; the user and Prof. Du agreed on one run with the SSD busy, the CPU busy and both, changing dynamically. The user, 11-16: \"let's create a new step for it and later we will decide which step to run, but now just add it as held\".",
+      "notes": "QUEUED 11-16, NOT BUILT, NOT REGISTERED; held. The user decides later between this and T259 (step 14). Needs a driver for the other jobs that follows a schedule (writers 0-3 and the CPU job).",
+      "passes_if": "to be registered when built",
+      "fails_if": "to be registered when built",
+      "runner": "not built: T260/T261's runner with a scheduled other-job driver",
+      "machine_hours": "8",
+      "work_hours": "6.0",
+      "status": "held, not built: the user decides it against T259",
+      "start": "Sat 11-28 17:30",
+      "eta_end": "Sun 11-29 01:30",
+      "order": 18
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
