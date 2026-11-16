@@ -242,7 +242,7 @@ class TheRegistrationAndTheQueue(unittest.TestCase):
         self.assertIn("scripts/t258_load_sweep_llama31.sh", row["runner"])
         self.assertIn("TRACKS THE LOWER", row["passes_if"])
         self.assertIn("DOES NOT TRACK", row["fails_if"])
-        if not str(row["status"]).startswith("done"):                         # the user, 11-16 ~09:20: after 6b, before 8 and 9
+        if not str(row["status"]).startswith(("done", "held")):                 # 11-16 ~09:20: after 6b, before 8 and 9; ~21:40: held for the new SSD, T255 first
             for later in ("T255", "T252"):
                 t = next(r for r in rows if r["id"] == later)
                 if not str(t["status"]).startswith("done"):

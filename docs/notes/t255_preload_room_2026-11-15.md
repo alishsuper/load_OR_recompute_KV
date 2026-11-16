@@ -116,3 +116,10 @@ is to repeat step 7 with the rate variant": "yeah do it for step 7". Nothing had
 - Cost: about 5.2 h with the gate (seven arms), both GPUs, about 6 TB of the other job's writes on the Crucial at 177 % of its
   rated wear. The expectation of section 2 stands for each rule: NO MEASURABLE DIFFERENCE is the likely reading of one session.
 
+## Amendment 11-16 ~21:45, before any arm: started by hand after T261
+The user, 11-16 ~21:40, asked whether the 16-run load sweep (T258) is needed on the Crucial; chose "Hold it for the new SSD; run step 8".
+T258 was stopped during its gate's suite, before any arm. T255 runs tonight as registered: nothing in its runner, arms or bars changes.
+Its launcher's wait for a NEW T256 marker (T256 ended at 07:18) becomes "a marker already there counts". T260's / T261's switches are not
+in this run (off by default). Why tonight: T261's deep dive found the one limit the two preload policies share on the quiet SSD -- about
+210 preloads an arm found no room in the 2 GB pinned -- which is what this run measures (beside the heavy writer, as registered).
+

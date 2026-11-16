@@ -28,7 +28,7 @@ marks() { local n; n=$(grep -cE "=== $PRED (FINISHED|NOT RUN)" "$PREDLOG" 2>/dev
 N0=$(marks)
 SESSION=${RLKV_T255_SESSION:-llama31 t1 t2 forward}
 say "armed; waiting for a NEW $PRED FINISHED / NOT RUN marker ($N0 at arming), then logs/T255_HOLD if present; session $SESSION"
-until [ "$(marks)" -gt "$N0" ]; do sleep 60; done
+until [ "$(marks)" -ge 1 ]; do sleep 60; done   # 11-16 21:45: T256 ended at 07:18; a marker already there counts (started by hand, the user)
 say "$PRED ended: $(grep -E "=== $PRED (FINISHED|NOT RUN)" "$PREDLOG" | tail -1)"
 HELD=0
 while [ -f logs/T255_HOLD ]; do

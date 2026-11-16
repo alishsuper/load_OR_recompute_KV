@@ -98,7 +98,7 @@ class TheLauncher(unittest.TestCase):
     def test_it_follows_a_new_marker_of_the_busy_cpu_run(self):
         """The user, 11-15: "just make it the task 7, and task 6 will be busy CPU task" -- T256 is its predecessor, not T254 or T247."""
         self.assertIn("PRED=T256; PREDLOG=logs/t256_launch.log", self.code)
-        self.assertIn('until [ "$(marks)" -gt "$N0" ]; do sleep 60; done', self.code)
+        self.assertIn('until [ "$(marks)" -ge 1 ]; do sleep 60; done', self.code)   # 11-16: started by hand after T261; T256's marker is there
         self.assertIsNone(re.search(r"t(?!255|256)\d+_launch\.log", self.code))
 
     def test_a_missing_predecessor_log_counts_as_zero_markers(self):
