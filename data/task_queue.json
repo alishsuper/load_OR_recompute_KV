@@ -5458,10 +5458,10 @@
       "runner": "not built (after the chain ends: commit branch t252_bg_probe, then a runner that checks the banner SCHED BG PROBE ACTIVE)",
       "machine_hours": "8.5",
       "work_hours": "4.0",
-      "status": "next after T255: merge at the quiet point, then the pilot",
-      "start": "Tue 11-17 08:00",
-      "eta_end": "Tue 11-17 16:45",
-      "order": 6
+      "status": "held: folded into the final run (the user, 11-16)",
+      "start": "Sat 11-28 17:30",
+      "eta_end": "Sun 11-29 02:00",
+      "order": 16
     },
     {
       "priority": "P1",
@@ -5808,6 +5808,26 @@
       "claims": [
         "C10"
       ],
+      "id": "T263",
+      "title": "DY: ONE RUN WHOSE LOAD CHANGES, a pilot, LLAMA-3.1-8B -- 2,000 requests an arm, the other jobs on a schedule of ten phases of 200 (q s c b q c s q b q: quiet, SSD busy, CPU busy, both), seven arms s h x q e a n; one session lm_d1",
+      "why": "Prof. Du, 11-16: \"in reality, they are going to be up and down\". The user, 11-16 ~22:00: \"maybe we can try dynamic run for one model\" -- \"let's try 2000 first ... don't queue anything after that yet\"; the policies as in slide 43 without the drive-gate decision 2.",
+      "notes": "REGISTERED AND BUILT 11-16 (docs/notes/t263_dynamic_pilot_2026-11-16.md; branch t263_dynamic). No serving-path change: a new driver (tools/cotenant_schedule.sh), T261's runner with the named changes. MODEL Llama-3.1-8B. About 13 h; ~12 TB of writes on the Crucial. A pilot. NOTHING is queued after it (the user).",
+      "passes_if": "D1 FOLLOWS (s not behind the best of n a h e q over the whole run by more than two standard errors) and D2 HOLDS (x not behind the better of n and a).",
+      "fails_if": "D1 BEHIND or D2 LOSES. NOT READ: an arm failed a check (banners, switches, the other jobs off the schedule).",
+      "runner": "scripts/gated_t263_launch.sh (by hand; after a NEW T255 marker; logs/T263_HOLD unless logs/T263_GO) -> scripts/t263_dynamic_llama31.sh llama31 d1 forward",
+      "machine_hours": "13",
+      "work_hours": "4.0",
+      "status": "next after T255: armed with the go; 7 arms, ~13 h",
+      "start": "Tue 11-17 04:30",
+      "eta_end": "Tue 11-17 17:45",
+      "order": 6
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
       "id": "T258",
       "title": "LS: A LOAD SWEEP ON ONE SSD, LLAMA-3.1-8B ON THE CRUCIAL -- 0, 1, 2 and 3 other jobs (T241's writer each) beside four arms a level (n always recompute, a always load, x decision 1, s decision 1 + the rate variant); one session in four level blocks (lm_ls0..lm_ls3)",
       "why": "The user, 11-15 about 23:45: \"if SSD is fast (like Kingston) we can always give it a lot of load to make it slow ... so in this case our method would pay?\" -- \"yes please\" to queueing it held. T254: on the Kingston under one writer the read rate was 310-640 MB/s, near the break-even of about 400 MB/s for a 3,328-token prefix (0.4 GB against about 1 s to recompute), and decision 1 loaded 70 % of hits there against 13 % on the Crucial.",
@@ -5858,9 +5878,9 @@
       "machine_hours": "8",
       "work_hours": "6.0",
       "status": "held, not built: the user decides it against T259",
-      "start": "Sat 11-28 17:30",
-      "eta_end": "Sun 11-29 01:30",
-      "order": 16
+      "start": "Sun 11-29 16:15",
+      "eta_end": "Mon 11-30 00:15",
+      "order": 18
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",

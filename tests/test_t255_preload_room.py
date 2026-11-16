@@ -124,7 +124,8 @@ class TheLauncher(unittest.TestCase):
         for d in ("scripts", "tools"):                                   # and nothing waits for its marker
             for f in os.listdir(os.path.join(REPO, d)):
                 p = os.path.join(REPO, d, f)
-                if os.path.isfile(p) and f.endswith((".sh", ".py")) and f not in ("gated_t255_launch.sh", "t255_preload_room_llama31.sh", "t255_analysis.py"):
+                if os.path.isfile(p) and f.endswith((".sh", ".py")) and f not in ("gated_t255_launch.sh", "t255_preload_room_llama31.sh", "t255_analysis.py",
+                                                                        "gated_t263_launch.sh"):   # 11-16: T263 follows it (the user)
                     self.assertNotIn("t255_launch.log", _read(p), f)
                     self.assertNotIn("T255 FINISHED", _read(p), f)
 
