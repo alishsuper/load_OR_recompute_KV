@@ -100,8 +100,8 @@ class TheLauncher(unittest.TestCase):
         cls.code = _read(LAUNCHER)
 
     def test_it_follows_t260_and_holds_for_the_users_word(self):
-        self.assertIn("PRED=T260; PREDLOG=logs/t260_launch.log", self.code)   # the user, 11-16: after 6b, before 8 and 9
-        self.assertIn('until [ "$(marks)" -gt "$N0" ]; do sleep 60; done', self.code)
+        self.assertIn("PRED=T261; PREDLOG=logs/t261_launch.log", self.code)   # the user, 11-16: after 6b, before 8 and 9
+        self.assertIn('until [ "$(marks)" -ge 1 ]; do sleep 60; done', self.code)
         self.assertIn("[ -f logs/T258_GO ] || touch logs/T258_HOLD", self.code)
         self.assertIn('[ -f logs/T258_GO ] || stop "logs/T258_GO is absent', self.code)
         self.assertIn('tools/chain_gate.sh "$RUNNER"', self.code)
@@ -113,10 +113,10 @@ class TheLauncher(unittest.TestCase):
     def test_the_marker_count_treats_a_missing_log_as_zero(self):
         fn = [l for l in self.code.splitlines() if l.startswith("marks() {")][0]
         d = tempfile.mkdtemp(prefix="t258_marks_")
-        run = lambda: subprocess.run(["bash", "-c", f'PRED=T260; PREDLOG={d}/t260_launch.log; {fn}\nmarks'], capture_output=True, text=True).stdout.strip()  # noqa: E731
+        run = lambda: subprocess.run(["bash", "-c", f'PRED=T261; PREDLOG={d}/t261_launch.log; {fn}\nmarks'], capture_output=True, text=True).stdout.strip()  # noqa: E731
         self.assertEqual(run(), "0")
-        with open(os.path.join(d, "t260_launch.log"), "w") as fh:
-            fh.write("=== T260 NOT RUN: x ===\n=== T260 FINISHED (worst runner exit 0) ===\n")
+        with open(os.path.join(d, "t261_launch.log"), "w") as fh:
+            fh.write("=== T261 NOT RUN: x ===\n=== T261 FINISHED (worst runner exit 0) ===\n")
         self.assertEqual(run(), "2")
 
     def test_four_level_blocks_and_unused_names(self):

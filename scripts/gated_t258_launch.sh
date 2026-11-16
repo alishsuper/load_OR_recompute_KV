@@ -5,7 +5,7 @@
 # to compare with when we get a new SSD"; "step 10 must be queued, but you can build it anytime you get a chance without impacting
 # the current run".
 # The user, 11-16 ~09:20: "yeah, let's run step 10 first" -- chose "After 6b, before 8 and 9" (amendment, section 7 of the registration).
-# Predecessor: a NEW T260 FINISHED / NOT RUN marker in logs/t260_launch.log, counted from arming (a missing file counts as zero
+# Predecessor (amended 11-16 21:50, section 8): T261's FINISHED / NOT RUN marker in logs/t261_launch.log (one already there counts). WAS: a NEW T260 marker, counted from arming (a missing file counts as zero
 # markers) -- so it is armed while T260 has not ended. Then a quiet box. HELD: it sets logs/T258_HOLD at arming unless logs/T258_GO
 # exists, and does not start while logs/T258_HOLD exists unless logs/T258_GO exists (the user's word).
 # The chain gate runs unchanged (the Crucial's space, drive gate and the full suite), with the responder for a red suite.
@@ -26,12 +26,12 @@ TRAILER="Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0153om8A5f47E54J4T2zFvgW"
 # the user, 11-11: "be 100% careful" -- the run starts only on the user's word: held from arming unless logs/T258_GO exists
 [ -f logs/T258_GO ] || touch logs/T258_HOLD
-PRED=T260; PREDLOG=logs/t260_launch.log
+PRED=T261; PREDLOG=logs/t261_launch.log
 marks() { local n; n=$(grep -cE "=== $PRED (FINISHED|NOT RUN)" "$PREDLOG" 2>/dev/null); echo "${n:-0}"; }   # a missing file: zero markers
 N0=$(marks)
 SESSIONS_STR=${RLKV_T258_SESSIONS:-llama31 ls0 forward 0|llama31 ls1 forward 1|llama31 ls2 forward 2|llama31 ls3 forward 3}
 say "armed; waiting for a NEW $PRED FINISHED / NOT RUN marker ($N0 at arming), then logs/T258_HOLD if present; sessions $SESSIONS_STR"
-until [ "$(marks)" -gt "$N0" ]; do sleep 60; done
+until [ "$(marks)" -ge 1 ]; do sleep 60; done   # 11-16 21:50: T261 has ended; a marker already there counts
 say "$PRED ended: $(grep -E "=== $PRED (FINISHED|NOT RUN)" "$PREDLOG" | tail -1)"
 HELD=0
 while [ -f logs/T258_HOLD ]; do
