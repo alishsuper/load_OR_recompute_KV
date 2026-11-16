@@ -39,7 +39,7 @@ long-running; scripts/guards_up.sh and scripts/keepers_up.sh start them at boot 
 
 what runners and launchers call: the chain gate, preflights, arm bookkeeping, the co-tenant, workloads.
 
-`chain_gate.sh`  `chain_next.sh`  `arm_banked.sh`  `arm_verdict.py`  `cool_down.sh`  `clear_dir.sh`  `reap_engine.sh`  `reap_shm.sh`  `treatment_preflight.py`  `effect_gate.py`  `gpu_gate.py`  `gpu_preflight.py`  `drive_gate.py`  `drive_probe.sh`  `check_pairing.py`  `check_mem_budget.py`  `provenance.py`  `cotenant_phases.sh`  `cotenant_probe.py`  `cotenant_probe.sh`  `pagecache_evictor.py`  `device_reads.sh`  `ctx_workloads.py`  `trace_workload.py`  `never_ready_check.sh`  `orphaned_client_check.sh`  `prefill_under_load.py`  `load_time_profile.py`  `tier_replay.py`  `gate_learnability.py`  `wait_arm_trace.py`  `wait_time_reading.py`  `gpu_mem_trace.sh`  `t170_smoke.py`
+`chain_gate.sh`  `chain_next.sh`  `arm_banked.sh`  `arm_verdict.py`  `cool_down.sh`  `clear_dir.sh`  `reap_engine.sh`  `reap_shm.sh`  `treatment_preflight.py`  `effect_gate.py`  `gpu_gate.py`  `gpu_preflight.py`  `drive_gate.py`  `drive_probe.sh`  `check_pairing.py`  `check_mem_budget.py`  `provenance.py`  `cotenant_phases.sh`  `cotenant_schedule.sh`  `cotenant_probe.py`  `cotenant_probe.sh`  `pagecache_evictor.py`  `device_reads.sh`  `ctx_workloads.py`  `trace_workload.py`  `never_ready_check.sh`  `orphaned_client_check.sh`  `prefill_under_load.py`  `load_time_profile.py`  `tier_replay.py`  `gate_learnability.py`  `wait_arm_trace.py`  `wait_time_reading.py`  `gpu_mem_trace.sh`  `t170_smoke.py`
 
 ## The drive and status
 
