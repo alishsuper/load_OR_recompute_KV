@@ -4,8 +4,9 @@
 # The user, 11-16: "step 13 can be queued after step 9 for Tuesday night run. even we use old SSD, it's allright. so we have the data
 # to compare with when we get a new SSD"; "step 10 must be queued, but you can build it anytime you get a chance without impacting
 # the current run".
-# Predecessor: a NEW T252 FINISHED / NOT RUN marker in logs/t252_launch.log, counted from arming (a missing file counts as zero
-# markers) -- so it is armed while T252 has not ended. Then a quiet box. HELD: it sets logs/T258_HOLD at arming unless logs/T258_GO
+# The user, 11-16 ~09:20: "yeah, let's run step 10 first" -- chose "After 6b, before 8 and 9" (amendment, section 7 of the registration).
+# Predecessor: a NEW T260 FINISHED / NOT RUN marker in logs/t260_launch.log, counted from arming (a missing file counts as zero
+# markers) -- so it is armed while T260 has not ended. Then a quiet box. HELD: it sets logs/T258_HOLD at arming unless logs/T258_GO
 # exists, and does not start while logs/T258_HOLD exists unless logs/T258_GO exists (the user's word).
 # The chain gate runs unchanged (the Crucial's space, drive gate and the full suite), with the responder for a red suite.
 # FOUR LEVEL BLOCKS, one session: RLKV_T258_SESSIONS="llama31 ls0 forward 0|llama31 ls1 forward 1|llama31 ls2 forward 2|llama31 ls3
@@ -25,7 +26,7 @@ TRAILER="Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0153om8A5f47E54J4T2zFvgW"
 # the user, 11-11: "be 100% careful" -- the run starts only on the user's word: held from arming unless logs/T258_GO exists
 [ -f logs/T258_GO ] || touch logs/T258_HOLD
-PRED=T252; PREDLOG=logs/t252_launch.log
+PRED=T260; PREDLOG=logs/t260_launch.log
 marks() { local n; n=$(grep -cE "=== $PRED (FINISHED|NOT RUN)" "$PREDLOG" 2>/dev/null); echo "${n:-0}"; }   # a missing file: zero markers
 N0=$(marks)
 SESSIONS_STR=${RLKV_T258_SESSIONS:-llama31 ls0 forward 0|llama31 ls1 forward 1|llama31 ls2 forward 2|llama31 ls3 forward 3}

@@ -99,24 +99,24 @@ class TheLauncher(unittest.TestCase):
     def setUpClass(cls):
         cls.code = _read(LAUNCHER)
 
-    def test_it_follows_t252_and_holds_for_the_users_word(self):
-        self.assertIn("PRED=T252; PREDLOG=logs/t252_launch.log", self.code)
+    def test_it_follows_t260_and_holds_for_the_users_word(self):
+        self.assertIn("PRED=T260; PREDLOG=logs/t260_launch.log", self.code)   # the user, 11-16: after 6b, before 8 and 9
         self.assertIn('until [ "$(marks)" -gt "$N0" ]; do sleep 60; done', self.code)
         self.assertIn("[ -f logs/T258_GO ] || touch logs/T258_HOLD", self.code)
         self.assertIn('[ -f logs/T258_GO ] || stop "logs/T258_GO is absent', self.code)
         self.assertIn('tools/chain_gate.sh "$RUNNER"', self.code)
         self.assertIn("re-running each alone", self.code)
         self.assertTrue(self.code.rstrip().endswith("exit $RC_ALL"))
-        for w in ("T256", "t256", "T255_GO", "T252_GO", "T252_HOLD"):
+        for w in ("T256", "t256", "T255_GO", "T252_GO", "T252_HOLD", "T260_GO", "T260_HOLD", "t252_launch"):
             self.assertNotIn(w, self.code)
 
     def test_the_marker_count_treats_a_missing_log_as_zero(self):
         fn = [l for l in self.code.splitlines() if l.startswith("marks() {")][0]
         d = tempfile.mkdtemp(prefix="t258_marks_")
-        run = lambda: subprocess.run(["bash", "-c", f'PRED=T252; PREDLOG={d}/t252_launch.log; {fn}\nmarks'], capture_output=True, text=True).stdout.strip()  # noqa: E731
+        run = lambda: subprocess.run(["bash", "-c", f'PRED=T260; PREDLOG={d}/t260_launch.log; {fn}\nmarks'], capture_output=True, text=True).stdout.strip()  # noqa: E731
         self.assertEqual(run(), "0")
-        with open(os.path.join(d, "t252_launch.log"), "w") as fh:
-            fh.write("=== T252 NOT RUN: x ===\n=== T252 FINISHED (worst runner exit 0) ===\n")
+        with open(os.path.join(d, "t260_launch.log"), "w") as fh:
+            fh.write("=== T260 NOT RUN: x ===\n=== T260 FINISHED (worst runner exit 0) ===\n")
         self.assertEqual(run(), "2")
 
     def test_four_level_blocks_and_unused_names(self):
@@ -242,9 +242,14 @@ class TheRegistrationAndTheQueue(unittest.TestCase):
         self.assertIn("scripts/t258_load_sweep_llama31.sh", row["runner"])
         self.assertIn("TRACKS THE LOWER", row["passes_if"])
         self.assertIn("DOES NOT TRACK", row["fails_if"])
-        t252 = next(r for r in rows if r["id"] == "T252")
-        if not str(t252["status"]).startswith("done") and not str(row["status"]).startswith("done"):
-            self.assertLess(t252["order"], row["order"])                         # the user, 11-16: step 10 after step 9
+        if not str(row["status"]).startswith("done"):                         # the user, 11-16 ~09:20: after 6b, before 8 and 9
+            for later in ("T255", "T252"):
+                t = next(r for r in rows if r["id"] == later)
+                if not str(t["status"]).startswith("done"):
+                    self.assertLess(row["order"], t["order"], later)
+            t = next(r for r in rows if r["id"] == "T260")
+            if not str(t["status"]).startswith("done"):
+                self.assertLess(t["order"], row["order"])
 
 
 if __name__ == "__main__":
