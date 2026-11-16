@@ -4962,7 +4962,7 @@
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
       "start": "Fri 11-27 09:30",
       "eta_end": "Fri 11-27 20:00",
-      "order": 13
+      "order": 12
     },
     {
       "priority": "P1",
@@ -4982,7 +4982,7 @@
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
       "start": "Fri 11-27 20:15",
       "eta_end": "Sat 11-28 01:45",
-      "order": 14
+      "order": 13
     },
     {
       "priority": "P2",
@@ -5361,7 +5361,7 @@
       "status": "held: skipped 11-12 (spread 0.30 s; the user's option 1)",
       "start": "Fri 11-27 03:45",
       "eta_end": "Fri 11-27 09:15",
-      "order": 12
+      "order": 11
     },
     {
       "priority": "P1",
@@ -5421,7 +5421,7 @@
       "status": "held: superseded by T259 (the user, 11-15); not planned",
       "start": "Sat 11-28 08:00",
       "eta_end": "Sat 11-28 17:15",
-      "order": 16
+      "order": 15
     },
     {
       "priority": "P1",
@@ -5441,7 +5441,7 @@
       "status": "held: part of T259 (both decision 2 versions on Llama)",
       "start": "Wed 11-18 04:00",
       "eta_end": "Wed 11-18 06:05",
-      "order": 7
+      "order": 6
     },
     {
       "priority": "P1",
@@ -5461,7 +5461,7 @@
       "status": "held: folded into the final run (the user, 11-16)",
       "start": "Wed 11-18 06:15",
       "eta_end": "Wed 11-18 14:45",
-      "order": 8
+      "order": 7
     },
     {
       "priority": "P1",
@@ -5501,7 +5501,7 @@
       "status": "held, optional (the user, 11-16); after T252",
       "start": "Mon 11-23 08:15",
       "eta_end": "Thu 11-26 19:15",
-      "order": 10
+      "order": 9
     },
     {
       "priority": "P1",
@@ -5518,10 +5518,10 @@
       "runner": "not built (after the weekend's chain): T241's runner with 4,000 requests and a writer that starts eight times",
       "machine_hours": "8.0",
       "work_hours": "4.0",
-      "status": "held: optional (14 TB of writes); the user's word",
+      "status": "held: not needed (the user, 11-16)",
       "start": "Thu 11-26 19:30",
       "eta_end": "Fri 11-27 03:30",
-      "order": 11
+      "order": 10
     },
     {
       "priority": "P1",
@@ -5681,7 +5681,7 @@
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
       "start": "Sat 11-28 02:00",
       "eta_end": "TBD",
-      "order": 15
+      "order": 14
     },
     {
       "priority": "P1",
@@ -5737,7 +5737,7 @@
       "runner": "scripts/gated_t255_launch.sh (by hand; after a NEW T256 marker; logs/T255_HOLD unless logs/T255_GO; gate) -> scripts/t255_preload_room_llama31.sh llama31 t1 t2 forward",
       "machine_hours": "5.2",
       "work_hours": "2.0",
-      "status": "running since 11-16 21:45 (gate first; 7 arms)",
+      "status": "done 11-17 03:37: no measurable difference (G_s -0.56)",
       "start": "Mon 11-16 21:45",
       "eta_end": "Tue 11-17 04:15",
       "order": 5
@@ -5817,10 +5817,10 @@
       "runner": "scripts/gated_t263_launch.sh (by hand; after a NEW T255 marker; logs/T263_HOLD unless logs/T263_GO) -> scripts/t263_dynamic_llama31.sh llama31 d1 forward",
       "machine_hours": "13",
       "work_hours": "4.0",
-      "status": "next after T255: armed with the go; 7 arms, ~13 h",
+      "status": "running since 11-17 03:37 (gate first; 7 arms, ~13 h)",
       "start": "Tue 11-17 04:30",
       "eta_end": "Tue 11-17 17:45",
-      "order": 6
+      "order": 5
     },
     {
       "priority": "P1",
@@ -5840,7 +5840,7 @@
       "status": "held: for the new SSD (the user, 11-16); not run",
       "start": "Sun 11-29 02:00",
       "eta_end": "Sun 11-29 16:00",
-      "order": 17
+      "order": 16
     },
     {
       "priority": "P1",
@@ -5860,7 +5860,7 @@
       "status": "planned: Thu 11-19 to Mon 11-23 on the new SSD; not built",
       "start": "Thu 11-19 08:00",
       "eta_end": "Mon 11-23 08:00",
-      "order": 9
+      "order": 8
     },
     {
       "priority": "P1",
@@ -5880,7 +5880,7 @@
       "status": "held, not built: the user decides it against T259",
       "start": "Sun 11-29 16:15",
       "eta_end": "Mon 11-30 00:15",
-      "order": 18
+      "order": 17
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
