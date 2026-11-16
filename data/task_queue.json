@@ -5777,7 +5777,7 @@
       "runner": "scripts/gated_t260_launch.sh (by hand; after T257's marker; logs/T260_HOLD unless logs/T260_GO) -> scripts/t260_busy_cpu_fix_llama31.sh llama31 b2 forward",
       "machine_hours": "6.0",
       "work_hours": "3.0",
-      "status": "next: launcher armed after the merge (09:45)",
+      "status": "running since 10:15 (gate); 6 arms; ends ~16:10",
       "start": "Mon 11-16 09:30",
       "eta_end": "Mon 11-16 16:15",
       "order": 5
@@ -5797,7 +5797,7 @@
       "runner": "scripts/gated_t258_launch.sh (after a NEW T260 marker; logs/T258_HOLD unless logs/T258_GO; chain gate) -> scripts/t258_load_sweep_llama31.sh llama31 <ls0..ls3> forward <0..3>",
       "machine_hours": "14",
       "work_hours": "3.0",
-      "status": "next after T260: held for the go; ~14 h, ~20.6 TB",
+      "status": "next after T260: armed with the go; ~14 h",
       "start": "Mon 11-16 16:30",
       "eta_end": "Tue 11-17 06:30",
       "order": 6
