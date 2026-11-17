@@ -126,15 +126,29 @@ class TheReader(unittest.TestCase):
         s = R.one_session("llama31", "lm_zz", d)
         self.assertIn("the writer stopped by itself inside a phase (its cap)", s["n"]["bad"])
 
-    def test_two_sessions_stand_only_if_they_agree(self):
-        mk = lambda d: {k: {"arm": k, "whole": w, "by": {i: w + (i % 7) * 0.01 for i in range(2000)}, "cond": {c: w for c in "qscb"}, "bad": []}  # noqa: E731
-                        for k, w in dict(s=20.0, q=21.0 + d, x=21.5, n=24.0, h=25.0, a=26.0, e=27.0).items()}
-        ok, own = R.two_agree([mk(0.0), mk(0.1)])
-        self.assertTrue(ok); self.assertEqual(own[0], ("FOLLOWS", "HOLDS", "s"))
-        other = mk(0.0); other["s"]["whole"] = 30.0; other["s"]["by"] = {i: 30.0 for i in range(2000)}
-        self.assertFalse(R.two_agree([mk(0.0), other])[0])          # BEHIND in one session, and another fastest policy
-        self.assertFalse(R.two_agree([mk(0.0)])[0])                  # one session is not two
-        self.assertIn("THE THIRD SESSION RUNS".lower(), read("tools/t262_analysis.py").lower())
+    def test_a_third_session_only_on_a_technical_trigger(self):
+        import random
+        def mk(seed, shift=0.0, bad=()):
+            rng = random.Random(seed)
+            return {k: {"arm": "lm_z%dv%s" % (seed, k), "whole": w, "by": {i: w + (shift if k == "s" else 0.0) + rng.gauss(0, 0.5) for i in range(2000)},
+                        "cond": {c: w for c in "qscb"}, "bad": list(bad)} for k, w in dict(s=20.0, q=21.0, x=21.5, n=24.0, h=25.0, a=26.0, e=27.0).items()}
+        self.assertEqual(R.two_sound([mk(1), mk(2)]), (True, []))
+        ok, why = R.two_sound([mk(1), mk(2, shift=3.0)])             # the sessions differ by more than their noise
+        self.assertFalse(ok); self.assertIn("differs between the sessions", why[0])
+        self.assertTrue(R.two_sound([mk(1, shift=3.0), mk(2, shift=3.0)])[0])   # s BEHIND in both: no technical trigger -- who won is not one
+        self.assertFalse(R.two_sound([mk(1), mk(2, bad=["the writer stopped by itself inside a phase (its cap)"])])[0])
+        self.assertFalse(R.two_sound([mk(1), mk(2)], ["lm_zvh: the drive throttled (40 s T1, 0 s T2)"])[0])
+        self.assertFalse(R.two_sound([mk(1)])[0])                    # one session is not two
+
+    def test_throttle_seconds_are_read_from_the_chain_log(self):
+        import tempfile
+        d = tempfile.mkdtemp(prefix="t266_th_"); os.makedirs(os.path.join(d, "logs"))
+        with open(os.path.join(d, "logs", "t262_dynamic_zzllama31_chain.log"), "w") as fh:
+            fh.write("17:00:00 === lm_zzvs_s16b4 START (lmcache 0.5.4, thermal_before: t1=406 t2=0 cached_kB=1) ===\n"
+                     "18:00:00 lm_zzvs_s16b4 client exit 0 (cached_kB=1 thermal_after: t1=406 t2=0)\n"
+                     "18:30:00 === lm_zzvh_s16b4 START (lmcache 0.5.4, thermal_before: t1=406 t2=0 cached_kB=1) ===\n"
+                     "20:30:00 lm_zzvh_s16b4 client exit 0 (cached_kB=1 thermal_after: t1=451 t2=0)\n")
+        self.assertEqual(R.throttled("lm_zz", "llama31", d), ["lm_zzvh_s16b4: the drive throttled (45 s T1, 0 s T2)"])
 
     def test_settled_leaves_out_the_first_25_after_each_change(self):
         self.assertTrue(R.SETTLED(0)); self.assertTrue(R.SETTLED(199)); self.assertFalse(R.SETTLED(200)); self.assertFalse(R.SETTLED(224))

@@ -44,9 +44,14 @@ two sessions per model if they are fully agree ... Run the third session if the 
 - The launcher is held after session 1 (logs/T266_HOLD, set once it started). Session 1 is checked: every ARM VERDICT PASS, no arm NOT
   READ (the writer to the end of every busy phase), the drive's throttle seconds per arm, the numbers against section 4. Clean: session
   2 (dw2, reverse) is started; anything to correct: it is not, and the user is told.
-- **Two sessions stand if they agree**: each alone reads D1 FOLLOWS and D2 HOLDS with no arm NOT READ, and both name the same fastest
-  policy over the whole run. The bars are then read pooled over the two. **Otherwise the third session (dw3) runs** and the three are
-  pooled. The same rule for T262 (Qwen3-8B) and T265 (Mistral-7B). tools/t262_analysis.py prints which case holds.
+- **TWO sessions a model, fixed before any data** (forward, reverse), whatever they show -- the user, 11-17 about 18:05, on the
+  first wording (a third session "if the results might not be what we expected"): "does it make sense? How about other papers?" --
+  it does not: more data only when the result is unfavourable is optional stopping. "I like this rule":
+  **a third session (dw3) runs only on a TECHNICAL trigger, never on who won** -- an arm NOT READ; the drive's thermal-throttle
+  seconds grew during an arm; another user's work stopped an arm; or the two sessions differ by more than their own noise on a
+  registered pair (|d1 - d2| > 2 sqrt(se1^2 + se2^2) for s - the best baseline, or x - the better fixed policy). Then the three are
+  pooled. The bars are read pooled over the sessions run. The same for T262 (Qwen3-8B) and T265 (Mistral-7B).
+  tools/t262_analysis.py prints "TWO SESSIONS STAND" or the trigger.
 - Cost with two sessions: about 27 h and ~46 TB a model.
 
 ## 4. Expected, written before the run

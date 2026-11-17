@@ -10,9 +10,9 @@ error over all the sessions' blocks):
       errors; BEHIND otherwise.
   D2, DECISION 1 OVER THE WHOLE RUN: HOLDS if x is not behind the better of n and a by more than two standard errors; LOSES otherwise.
   NOT READ: an arm of a session failed one of T263's checks. RUNNING: a session or an arm is missing.
-SESSIONS (amended 11-17, before session 1's first arm banked): TWO sessions a model stand if they agree -- each alone reads D1 FOLLOWS and
-D2 HOLDS with no arm NOT READ, and both name the same fastest policy over the whole run; otherwise the third session runs and the three
-are pooled. Described beside: per condition the pooled means, s against each baseline, the sessions' own values and how many agree in sign; the
+SESSIONS (amended 11-17, before session 1's first arm banked): TWO sessions a model (forward, reverse), fixed before any data. A third
+runs only on a TECHNICAL trigger, never on who won: an arm NOT READ, the drive throttled during an arm, or the two sessions differ by
+more than their own noise on a registered pair. Then the three are pooled. Described beside: per condition the pooled means, s against each baseline, the sessions' own values and how many agree in sign; the
 same pairs over the SETTLED requests alone (without the first 25 after each change).
 
     tools/t262_analysis.py [--model llama31|qwen3|mistral] [--json FILE]   every model's registered sessions, or one model's
@@ -21,6 +21,7 @@ same pairs over the SETTLED requests alone (without the first 25 after each chan
 import json
 import os
 import random
+import re
 import statistics
 import sys
 
@@ -67,22 +68,37 @@ def pooled_pair(sessions, a, b, sel=lambda i: True, blk=25, n=400, seed=262):
     return statistics.mean(alld), statistics.stdev(bs)
 
 
-def two_agree(sessions):
-    """The registered rule for stopping at two sessions (11-17): every session alone reads D1 FOLLOWS and D2 HOLDS with no arm NOT READ,
-    and the sessions name the same fastest policy over the whole run. Returns (agree, [each session's (d1, d2, fastest)])."""
-    own = []
-    for s in sessions:
-        rr = R.reading(s)
-        own.append((rr["d1"], rr["d2"], min(s, key=lambda k: s[k]["whole"]) if s else None))
-    ok = len(own) >= 2 and all(o[0] == "FOLLOWS" and o[1] == "HOLDS" for o in own) and len({o[2] for o in own}) == 1
-    return ok, own
+def throttled(prefix, phase, root=REPO):
+    """Arms of a session during which the drive's thermal-throttle seconds grew (the chain log's thermal_before / thermal_after)."""
+    t = A._text(os.path.join(root, "logs", f"t262_dynamic_{prefix[3:]}{phase}_chain.log")) or ""
+    out = []
+    for arm, b1, b2, a1, a2 in re.findall(r"=== (\S+) START .*?thermal_before: t1=(\d+) t2=(\d+).*?\1 client exit .*?thermal_after: t1=(\d+) t2=(\d+)", t, re.S):
+        if int(a1) > int(b1) or int(a2) > int(b2):
+            out.append(f"{arm}: the drive throttled ({int(a1) - int(b1)} s T1, {int(a2) - int(b2)} s T2)")
+    return out
+
+
+def two_sound(sessions, extra=()):
+    """The registered rule (11-17, the user: "I like this rule"): TWO sessions a model, fixed before any data. A third runs only on a
+    TECHNICAL trigger, never on who won: an arm NOT READ, the drive throttled during an arm, or the two sessions differ by more than
+    their own noise on a registered pair (|d1 - d2| > 2 sqrt(se1^2 + se2^2) for s - the best baseline or x - the better fixed policy,
+    both named by the pooled means). Returns (sound, [reasons])."""
+    why = [f"{v['arm']}: {'; '.join(v['bad'])}" for s in sessions for v in s.values() if v["bad"]] + list(extra)
+    if len(sessions) >= 2 and all(all(k in s for k in KINDS) for s in sessions):
+        mean = lambda k: statistics.mean(s[k]["whole"] for s in sessions)  # noqa: E731
+        best = min(("n", "a", "h", "e", "q"), key=mean); fx = min(("n", "a"), key=mean)
+        for a, b in (("s", best), ("x", fx)):
+            d = [R.paired(s[a]["by"], s[b]["by"]) for s in sessions[:2]]
+            if None not in d and abs(d[0][0] - d[1][0]) > 2 * (d[0][1] ** 2 + d[1][1] ** 2) ** 0.5:
+                why.append(f"{a} - {b} differs between the sessions by more than their noise ({d[0][0]:+.2f} +- {d[0][1]:.2f} against {d[1][0]:+.2f} +- {d[1][1]:.2f})")
+    return (not why and len(sessions) >= 2), why
 
 
 def model_reading(phase, root=REPO):
     name, _, prefixes = MODELS[phase]
     sessions = [one_session(phase, p, root) for p in prefixes]
-    # AMENDED 11-17 (the user: "let's keep two sessions per model if they are fully agree ... run the third session if the results
-    # might not be that what we expected"): a third session with no arm banked is not waited for -- the first two are read.
+    # AMENDED 11-17 (the user: two sessions a model, a third only on a technical trigger -- two_sound): a third session with no arm
+    # banked is not waited for -- the first two are read.
     if len(sessions) == 3 and not sessions[2] and all(sessions[:2]):
         sessions, prefixes = sessions[:2], prefixes[:2]
     r = {"model": name, "sessions": list(prefixes), "have": [sorted(s) for s in sessions], "d1": "RUNNING", "d2": "RUNNING", "means": {}, "cond": {}, "pairs": {},
@@ -100,7 +116,7 @@ def model_reading(phase, root=REPO):
                                      **{c + "_settled": pooled_pair(sessions, a, b, lambda i, c=c: R.cond_of(i) == c and SETTLED(i)) for c in "qscb"}}
     if not all(all(k in s for k in KINDS) for s in sessions):
         return r
-    r["agree"] = two_agree(sessions)
+    r["sound"] = two_sound(sessions, [x for p in prefixes for x in throttled(p, phase, root)])
     if r["not_read"]:
         r["d1"] = r["d2"] = "NOT READ"
         return r
@@ -129,9 +145,8 @@ def report(root=REPO, out=print, only=None):
                 out(f"        settled only: whole {pm(v['settled'])} | " + "  ".join(f"{COND[c]} {pm(v[c + '_settled'])}" for c in "qscb"))
         for nr in r["not_read"]:
             out("    NOT READ " + nr)
-        if "agree" in r:
-            out(f"    the sessions alone (D1, D2, fastest): {r['agree'][1]} -- " + ("THEY AGREE: two sessions stand" if r["agree"][0] and len(r["sessions"]) == 2
-                else "they agree" if r["agree"][0] else "THEY DO NOT AGREE AS EXPECTED: the third session runs"))
+        if "sound" in r:
+            out("    TWO SESSIONS STAND (no technical trigger)" if r["sound"][0] else "    A THIRD SESSION RUNS -- " + "; ".join(r["sound"][1]))
         out(f"    D1 THE FULL SYSTEM: {r['d1']}" + (f" (the best baseline: {NAMES[r['best']]})" if "best" in r else "") + f"   D2 DECISION 1: {r['d2']}")
     return res
 
