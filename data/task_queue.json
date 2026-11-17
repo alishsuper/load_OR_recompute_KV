@@ -4962,7 +4962,7 @@
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
       "start": "Fri 11-27 09:30",
       "eta_end": "Fri 11-27 20:00",
-      "order": 11
+      "order": 10
     },
     {
       "priority": "P1",
@@ -4982,7 +4982,7 @@
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
       "start": "Fri 11-27 20:15",
       "eta_end": "Sat 11-28 01:45",
-      "order": 12
+      "order": 11
     },
     {
       "priority": "P2",
@@ -5361,7 +5361,7 @@
       "status": "held: skipped 11-12 (spread 0.30 s; the user's option 1)",
       "start": "Fri 11-27 03:45",
       "eta_end": "Fri 11-27 09:15",
-      "order": 10
+      "order": 9
     },
     {
       "priority": "P1",
@@ -5421,7 +5421,7 @@
       "status": "held: superseded by T259 (the user, 11-15); not planned",
       "start": "Sat 11-28 08:00",
       "eta_end": "Sat 11-28 17:15",
-      "order": 14
+      "order": 13
     },
     {
       "priority": "P1",
@@ -5461,7 +5461,7 @@
       "status": "held: folded into the final run (the user, 11-16)",
       "start": "Wed 11-18 19:30",
       "eta_end": "Thu 11-19 04:00",
-      "order": 7
+      "order": 6
     },
     {
       "priority": "P1",
@@ -5501,7 +5501,7 @@
       "status": "held, optional (the user, 11-16); after T252",
       "start": "Mon 11-23 08:15",
       "eta_end": "Thu 11-26 19:15",
-      "order": 8
+      "order": 7
     },
     {
       "priority": "P1",
@@ -5521,7 +5521,7 @@
       "status": "held: not needed (the user, 11-16)",
       "start": "Thu 11-26 19:30",
       "eta_end": "Fri 11-27 03:30",
-      "order": 9
+      "order": 8
     },
     {
       "priority": "P1",
@@ -5681,7 +5681,7 @@
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
       "start": "Sat 11-28 02:00",
       "eta_end": "TBD",
-      "order": 13
+      "order": 12
     },
     {
       "priority": "P1",
@@ -5811,15 +5811,15 @@
       "id": "T263",
       "title": "DY: ONE RUN WHOSE LOAD CHANGES, a pilot, LLAMA-3.1-8B -- 2,000 requests an arm, the other jobs on a schedule of ten phases of 200 (q s c b q c s q b q: quiet, SSD busy, CPU busy, both), seven arms s h x q e a n; one session lm_d1",
       "why": "Prof. Du, 11-16: \"in reality, they are going to be up and down\". The user, 11-16 ~22:00: \"maybe we can try dynamic run for one model\" -- \"let's try 2000 first ... don't queue anything after that yet\"; the policies as in slide 43 without the drive-gate decision 2.",
-      "notes": "REGISTERED AND BUILT 11-16 (docs/notes/t263_dynamic_pilot_2026-11-16.md; branch t263_dynamic). No serving-path change: a new driver (tools/cotenant_schedule.sh), T261's runner with the named changes. MODEL Llama-3.1-8B. About 13 h; ~12 TB of writes on the Crucial. A pilot. NOTHING is queued after it (the user).",
+      "notes": "RESULT results/notes/t263_result_2026-11-17.md: s 19.87 s over the whole run, fastest of seven (q 20.70, x 20.99, n 23.91, h 24.65, a 26.35, e 26.73); s - q -0.83 +- 0.46. | REGISTERED AND BUILT 11-16 (docs/notes/t263_dynamic_pilot_2026-11-16.md; branch t263_dynamic). No serving-path change: a new driver (tools/cotenant_schedule.sh), T261's runner with the named changes. MODEL Llama-3.1-8B. About 13 h; ~12 TB of writes on the Crucial. A pilot. NOTHING is queued after it (the user).",
       "passes_if": "D1 FOLLOWS (s not behind the best of n a h e q over the whole run by more than two standard errors) and D2 HOLDS (x not behind the better of n and a).",
       "fails_if": "D1 BEHIND or D2 LOSES. NOT READ: an arm failed a check (banners, switches, the other jobs off the schedule).",
       "runner": "scripts/gated_t263_launch.sh (by hand; after a NEW T255 marker; logs/T263_HOLD unless logs/T263_GO) -> scripts/t263_dynamic_llama31.sh llama31 d1 forward",
       "machine_hours": "13",
       "work_hours": "4.0",
-      "status": "running since 11-17 03:37 (gate first; 7 arms, ~13 h)",
+      "status": "done 11-17 15:22: D1 FOLLOWS (s fastest of 7), D2 HOLDS",
       "start": "Tue 11-17 04:30",
-      "eta_end": "Tue 11-17 17:45",
+      "eta_end": "Tue 11-17 15:30",
       "order": 5
     },
     {
@@ -5837,10 +5837,10 @@
       "runner": "scripts/gated_t264_launch.sh (by hand; after a NEW T263 marker; logs/T264_HOLD unless logs/T264_GO) -> scripts/t263_dynamic_llama31.sh llama31 dy2 reverse, then llama31 dy3 forward",
       "machine_hours": "23",
       "work_hours": "1.5",
-      "status": "next: after T263 (the user, 11-17); 2 sessions, ~22 h",
-      "start": "Tue 11-17 18:00",
-      "eta_end": "Wed 11-18 17:00",
-      "order": 6
+      "status": "running since 11-17 15:22 (gate first; 2 sessions, ~22 h)",
+      "start": "Tue 11-17 15:45",
+      "eta_end": "Wed 11-18 14:45",
+      "order": 5
     },
     {
       "priority": "P1",
@@ -5860,7 +5860,7 @@
       "status": "held: for the new SSD (the user, 11-16); not run",
       "start": "Sun 11-29 02:00",
       "eta_end": "Sun 11-29 16:00",
-      "order": 15
+      "order": 14
     },
     {
       "priority": "P1",
@@ -5900,7 +5900,7 @@
       "status": "held, built: Qwen3-8B on the Crucial; the user decides",
       "start": "Sun 11-29 16:15",
       "eta_end": "Tue 12-01 01:15",
-      "order": 16
+      "order": 15
     },
     {
       "priority": "P1",
@@ -5920,7 +5920,7 @@
       "status": "held, built: Mistral-7B on the Crucial; the user decides",
       "start": "Tue 12-01 01:30",
       "eta_end": "Wed 12-02 10:30",
-      "order": 17
+      "order": 16
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
