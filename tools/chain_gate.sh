@@ -140,7 +140,7 @@ if [ "${RLKV_GATE_SKIP_SUITE:-0}" != 1 ] && [ "${RLKV_IN_GATE_SUITE:-0}" != 1 ];
   # 10-25: the limit was 1200 s and the suite had grown to 1,163 s green (06:42); at 09:54 it cut T193's suite off at exactly 1,200 s
   # with no FAIL / ERROR line, and the refusal read as RED with "no module named". Now: a limit with room (RLKV_GATE_SUITE_TIMEOUT,
   # default 2400 s, twice the suite), a TIMED OUT refusal that says so, and the suite's whole output kept in logs/chain_gate_suite.out.
-  SUITE_TIMEOUT=${RLKV_GATE_SUITE_TIMEOUT:-3600}   # 11-12: the green suite reached 1,657 s (the slide tests of 11-12 add more); the limit keeps half again over it
+  SUITE_TIMEOUT=${RLKV_GATE_SUITE_TIMEOUT:-5400}   # 11-17: the green suite reached 2,443 s (1,657 s on 11-12); the limit keeps half again over it
   SUITE=$(cd "$(git rev-parse --show-toplevel)" && RLKV_IN_GATE_SUITE=1 timeout "$SUITE_TIMEOUT" .venv/bin/python3 -m unittest discover -s tests -p 'test_*.py' 2>&1)
   SUITE_RC=$?
   echo "$SUITE" > logs/chain_gate_suite.out
