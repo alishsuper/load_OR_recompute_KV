@@ -38,6 +38,17 @@ The same runner serves T262 (Qwen3-8B) and T265 (Mistral-7B), so the three model
   the sessions' own values and how many agree in sign; decision 1's loaded share and the preloads started per condition; the
   thermal-throttle seconds of the drive per arm.
 
+## 3b. AMENDED 11-17 17:05, before session 1's first arm: one session first, two if they agree
+The user: "let's run one session for llama first and if it's all good and no corrections needed, go for the next session" -- "let's keep
+two sessions per model if they are fully agree ... Run the third session if the results might not be that what we expected".
+- The launcher is held after session 1 (logs/T266_HOLD, set once it started). Session 1 is checked: every ARM VERDICT PASS, no arm NOT
+  READ (the writer to the end of every busy phase), the drive's throttle seconds per arm, the numbers against section 4. Clean: session
+  2 (dw2, reverse) is started; anything to correct: it is not, and the user is told.
+- **Two sessions stand if they agree**: each alone reads D1 FOLLOWS and D2 HOLDS with no arm NOT READ, and both name the same fastest
+  policy over the whole run. The bars are then read pooled over the two. **Otherwise the third session (dw3) runs** and the three are
+  pooled. The same rule for T262 (Qwen3-8B) and T265 (Mistral-7B). tools/t262_analysis.py prints which case holds.
+- Cost with two sessions: about 27 h and ~46 TB a model.
+
 ## 4. Expected, written before the run
 - With the writer on for the whole phase the always-load family (h, a, e) is served at about 0.14 requests/s in the busy phases
   (T263: 64 requests in 471 s), so their SSD-busy TTFT should be near 100 s, not 38 s; s, x, n near 21 s as in the pilot.

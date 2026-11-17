@@ -126,6 +126,16 @@ class TheReader(unittest.TestCase):
         s = R.one_session("llama31", "lm_zz", d)
         self.assertIn("the writer stopped by itself inside a phase (its cap)", s["n"]["bad"])
 
+    def test_two_sessions_stand_only_if_they_agree(self):
+        mk = lambda d: {k: {"arm": k, "whole": w, "by": {i: w + (i % 7) * 0.01 for i in range(2000)}, "cond": {c: w for c in "qscb"}, "bad": []}  # noqa: E731
+                        for k, w in dict(s=20.0, q=21.0 + d, x=21.5, n=24.0, h=25.0, a=26.0, e=27.0).items()}
+        ok, own = R.two_agree([mk(0.0), mk(0.1)])
+        self.assertTrue(ok); self.assertEqual(own[0], ("FOLLOWS", "HOLDS", "s"))
+        other = mk(0.0); other["s"]["whole"] = 30.0; other["s"]["by"] = {i: 30.0 for i in range(2000)}
+        self.assertFalse(R.two_agree([mk(0.0), other])[0])          # BEHIND in one session, and another fastest policy
+        self.assertFalse(R.two_agree([mk(0.0)])[0])                  # one session is not two
+        self.assertIn("THE THIRD SESSION RUNS".lower(), read("tools/t262_analysis.py").lower())
+
     def test_settled_leaves_out_the_first_25_after_each_change(self):
         self.assertTrue(R.SETTLED(0)); self.assertTrue(R.SETTLED(199)); self.assertFalse(R.SETTLED(200)); self.assertFalse(R.SETTLED(224))
         self.assertTrue(R.SETTLED(225)); self.assertFalse(R.SETTLED(1400))

@@ -10,7 +10,9 @@ error over all the sessions' blocks):
       errors; BEHIND otherwise.
   D2, DECISION 1 OVER THE WHOLE RUN: HOLDS if x is not behind the better of n and a by more than two standard errors; LOSES otherwise.
   NOT READ: an arm of a session failed one of T263's checks. RUNNING: a session or an arm is missing.
-Described beside: per condition the pooled means, s against each baseline, the sessions' own values and how many agree in sign; the
+SESSIONS (amended 11-17, before session 1's first arm banked): TWO sessions a model stand if they agree -- each alone reads D1 FOLLOWS and
+D2 HOLDS with no arm NOT READ, and both name the same fastest policy over the whole run; otherwise the third session runs and the three
+are pooled. Described beside: per condition the pooled means, s against each baseline, the sessions' own values and how many agree in sign; the
 same pairs over the SETTLED requests alone (without the first 25 after each change).
 
     tools/t262_analysis.py [--model llama31|qwen3|mistral] [--json FILE]   every model's registered sessions, or one model's
@@ -65,9 +67,24 @@ def pooled_pair(sessions, a, b, sel=lambda i: True, blk=25, n=400, seed=262):
     return statistics.mean(alld), statistics.stdev(bs)
 
 
+def two_agree(sessions):
+    """The registered rule for stopping at two sessions (11-17): every session alone reads D1 FOLLOWS and D2 HOLDS with no arm NOT READ,
+    and the sessions name the same fastest policy over the whole run. Returns (agree, [each session's (d1, d2, fastest)])."""
+    own = []
+    for s in sessions:
+        rr = R.reading(s)
+        own.append((rr["d1"], rr["d2"], min(s, key=lambda k: s[k]["whole"]) if s else None))
+    ok = len(own) >= 2 and all(o[0] == "FOLLOWS" and o[1] == "HOLDS" for o in own) and len({o[2] for o in own}) == 1
+    return ok, own
+
+
 def model_reading(phase, root=REPO):
     name, _, prefixes = MODELS[phase]
     sessions = [one_session(phase, p, root) for p in prefixes]
+    # AMENDED 11-17 (the user: "let's keep two sessions per model if they are fully agree ... run the third session if the results
+    # might not be that what we expected"): a third session with no arm banked is not waited for -- the first two are read.
+    if len(sessions) == 3 and not sessions[2] and all(sessions[:2]):
+        sessions, prefixes = sessions[:2], prefixes[:2]
     r = {"model": name, "sessions": list(prefixes), "have": [sorted(s) for s in sessions], "d1": "RUNNING", "d2": "RUNNING", "means": {}, "cond": {}, "pairs": {},
          "not_read": [f"{v['arm']}: {'; '.join(v['bad'])}" for s in sessions for v in s.values() if v["bad"]]}
     for k in KINDS:
@@ -83,6 +100,7 @@ def model_reading(phase, root=REPO):
                                      **{c + "_settled": pooled_pair(sessions, a, b, lambda i, c=c: R.cond_of(i) == c and SETTLED(i)) for c in "qscb"}}
     if not all(all(k in s for k in KINDS) for s in sessions):
         return r
+    r["agree"] = two_agree(sessions)
     if r["not_read"]:
         r["d1"] = r["d2"] = "NOT READ"
         return r
@@ -111,6 +129,9 @@ def report(root=REPO, out=print, only=None):
                 out(f"        settled only: whole {pm(v['settled'])} | " + "  ".join(f"{COND[c]} {pm(v[c + '_settled'])}" for c in "qscb"))
         for nr in r["not_read"]:
             out("    NOT READ " + nr)
+        if "agree" in r:
+            out(f"    the sessions alone (D1, D2, fastest): {r['agree'][1]} -- " + ("THEY AGREE: two sessions stand" if r["agree"][0] and len(r["sessions"]) == 2
+                else "they agree" if r["agree"][0] else "THEY DO NOT AGREE AS EXPECTED: the third session runs"))
         out(f"    D1 THE FULL SYSTEM: {r['d1']}" + (f" (the best baseline: {NAMES[r['best']]})" if "best" in r else "") + f"   D2 DECISION 1: {r['d2']}")
     return res
 
