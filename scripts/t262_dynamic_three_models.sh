@@ -12,8 +12,14 @@
 #            measured first (RLKV_T262_OFF_C / RLKV_T262_DEVQ_RS override them).
 #   (T262-3) SPLIT PER MODEL (the user, 11-17: "we should separate step 15 per model. planning such a long run might be not that
 #            good"): T262 = Qwen3-8B (scripts/gated_t262_launch.sh, sessions dn4 dn5 dn6), T265 = Mistral-7B (scripts/gated_t265_launch.sh,
-#            dn7 dn8 dn9); Llama-3.1-8B is T263 + T264 (lm_d1, lm_dy2, lm_dy3).
-# REGISTERED in docs/notes/t262_dynamic_per_model_2026-11-17.md. HELD, NOT QUEUED: scripts/gated_t262_launch.sh, scripts/gated_t265_launch.sh.
+#            dn7 dn8 dn9); Llama-3.1-8B = T266 (scripts/gated_t266_launch.sh, dw1 dw2 dw3). T263 (the pilot, the capped writer) is read apart.
+#   (T262-4) THE WRITER WRITES FOR THE WHOLE BUSY PHASE (11-17, after T263's deep dive; the user: "just run an experiment that is
+#            correct"). In T263 a writer start stopped at 430 GB: a slow arm's phase outlasted it (always load + preload: the cap at
+#            completion 1264 of phase 1200-1399), so slow arms spent part of every "SSD busy" phase beside a QUIET drive and entered
+#            the next phase with it already quiet, while fast arms met the writer to the phase's last request and its flush after.
+#            Here COTENANT_MAX_GB=10000 (never reached): every arm serves each busy phase's 200 requests beside a writing drive, and
+#            every arm's writer is stopped at the phase's end. The reader refuses an arm whose writer stopped by itself.
+# REGISTERED in docs/notes/t262_dynamic_per_model_2026-11-17.md and docs/notes/t266_dynamic_whole_phase_2026-11-17.md. HELD, NOT QUEUED: scripts/gated_t262_launch.sh, scripts/gated_t265_launch.sh.
 #
 # ---- T263's header:
 # T263 -- DY: ONE RUN WHOSE LOAD CHANGES, a pilot, LLAMA-3.1-8B (2026-11-16; Prof. Du, 11-16: "in reality they are going to be up and
@@ -142,7 +148,7 @@ G_ENV="${O_ENV/RLKV_PREFETCH_OUTCOME_N=20/RLKV_PREFETCH_OUTCOME_N=8}"   # T202: 
 MINRET_ENV="LMCACHE_MIN_RETRIEVE_TOKENS=$K_TOKENS"       # LMCache's OWN knob above every hit; nothing of ours decides in that arm
 PROBE_ENV="RLKV_SCHED_PROBE_S=15"                                # T155b: the one-chunk probe, every 15 s at most
 FIX_ENV="RLKV_FUSED_COPY_FIX=1"                                  # T168: T163's copy, in EVERY arm
-COTENANT_PH=200; COTENANT_MAX_GB=430; COTENANT_FOOT_GB=100    # T263-1: ten phases of 200 completions; T241's writer cap and footprint
+COTENANT_PH=200; COTENANT_MAX_GB=10000; COTENANT_FOOT_GB=100   # T263-1: ten phases of 200 completions; T262-4: NO CAP INSIDE A PHASE (10,000 GB is never reached); T241's footprint
 COTENANT_SCHEDULE="q,s,c,b,q,c,s,q,b,q"                         # T263-1: quiet, SSD, CPU, both, quiet, CPU, SSD, quiet, both, quiet
 COTENANT_RATE=max; COTENANT_MODE=phases                         # T256 (1): on at completions 250 and 750, stopped by the driver at 500 and at the arm's end
 CPU_WORKERS=$(( $(nproc) - 4 )); CPU_BUF_MB=256                 # T256 (1): 44 of this box's 48 logical CPUs, each copying 256 MB back and forth
@@ -230,7 +236,7 @@ H_COIN=$(echo "$H_OUT" | grep -c "SCHED COIN MODE ACTIVE p_load=1.00"); H_PF=$(e
 H_BAD=$(echo "$H_OUT" | grep -cE "SCHED PROBE ACTIVE|SCHED CURRENT RATE ACTIVE|SCHED OFFLINE ESTIMATE ACTIVE|PREFETCH LEVERS ACTIVE|PREFETCH RATE RULE ACTIVE|DRIVE GATE ACTIVE|OUTCOME GATE ACTIVE|PREFETCH WHOLE HIT ACTIVE")
 say "  T256: arm h (always load + preload) -- load-every-hit banner ${H_COIN:-0} (want >= 1), preload banner ${H_PF:-0} (want >= 1), 'pinned at most 2.0 GB of the 4 GB tier' ${H_PIN:-0} (want >= 1); a probe, the current rate, the estimate, a lever, a rule or a gate beside it ${H_BAD:-0} (want 0)"
 [ "${H_COIN:-0}" -ge 1 ] && [ "${H_PF:-0}" -ge 1 ] && [ "${H_PIN:-0}" -ge 1 ] && [ "${H_BAD:-0}" = 0 ] || { say "ABORT: the treatment preflight FAILED -- arm h did not announce itself as always load + preload"; exit 1; }
-[ "$COTENANT_PH" = 200 ] && [ "$COTENANT_MAX_GB" = 430 ] && [ "$COTENANT_SCHEDULE" = "q,s,c,b,q,c,s,q,b,q" ] && [ "$CPU_WORKERS" -ge 8 ] && [ -x tools/cotenant_schedule.sh ] && [ -f tools/t263_analysis.py ] || { say "ABORT: the treatment preflight FAILED -- the other jobs are not T263's (ten phases of 200, 430 GB a writer start, at least 8 CPU workers; the driver and the reader on the tree)"; exit 1; }
+[ "$COTENANT_PH" = 200 ] && [ "$COTENANT_MAX_GB" = 10000 ] && [ "$COTENANT_SCHEDULE" = "q,s,c,b,q,c,s,q,b,q" ] && [ "$CPU_WORKERS" -ge 8 ] && [ -x tools/cotenant_schedule.sh ] && [ -f tools/t263_analysis.py ] || { say "ABORT: the treatment preflight FAILED -- the other jobs are not T263's (ten phases of 200, 430 GB a writer start, at least 8 CPU workers; the driver and the reader on the tree)"; exit 1; }
 CPU_SELF=$(.venv/bin/python3 tools/cpu_cotenant.py --workers 1 --buf-mb 16 --secs 2 --dir /tmp --rate-mbps max --max-gb 1 2>&1)   # T256: the job runs, copies, takes the writer's arguments and ends by itself -- one worker, 16 MB, 2 s
 echo "$CPU_SELF" | grep -q "^CPUJOB START t=[0-9]* workers=1 buf_mb=16" && echo "$CPU_SELF" | grep -qE "^CPUJOB t=[0-9]+ workers=1 gb_s=[1-9]" && echo "$CPU_SELF" | grep -q "^CPUJOB END" \
   || { say "ABORT: the treatment preflight FAILED -- the CPU job's selftest did not copy: $(echo "$CPU_SELF" | tail -1)"; exit 1; }

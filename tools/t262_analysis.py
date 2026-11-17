@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """T262 / T265 (registered 11-17 in docs/notes/t262_dynamic_per_model_2026-11-17.md, before any of their arms): ONE RUN WHOSE LOAD CHANGES, A
 MODEL AT A TIME. T263's setting, schedule (ten phases of 200: q s c b q c s q b q), seven arms (s h x q e a n) and checks; three sessions
-a model (forward, reverse, forward): Llama-3.1-8B = T263 + T264 (lm_d1, lm_dy2, lm_dy3), Qwen3-8B = T262 (lm_dn4-6), Mistral-7B-v0.3 =
-T265 (lm_dn7-9).
+a model (forward, reverse, forward): Llama-3.1-8B = T266 (lm_dw1-3), Qwen3-8B = T262 (lm_dn4-6), Mistral-7B-v0.3 = T265 (lm_dn7-9).
+THE WRITER WRITES FOR THE WHOLE BUSY PHASE (T262-4): an arm whose writer stopped by itself is NOT READ.
 
 The bars, a model at a time, POOLED over its sessions (TTFT per request joined by id within a session; the 25-request block standard
 error over all the sessions' blocks):
@@ -10,7 +10,8 @@ error over all the sessions' blocks):
       errors; BEHIND otherwise.
   D2, DECISION 1 OVER THE WHOLE RUN: HOLDS if x is not behind the better of n and a by more than two standard errors; LOSES otherwise.
   NOT READ: an arm of a session failed one of T263's checks. RUNNING: a session or an arm is missing.
-Described beside: per condition the pooled means, s against each baseline, the sessions' own values and how many agree in sign.
+Described beside: per condition the pooled means, s against each baseline, the sessions' own values and how many agree in sign; the
+same pairs over the SETTLED requests alone (without the first 25 after each change).
 
     tools/t262_analysis.py [--model llama31|qwen3|mistral] [--json FILE]   every model's registered sessions, or one model's
     tools/t262_analysis.py --session PHASE PREFIX                          one session, as T263's reader prints it (the runner's end line)
@@ -25,10 +26,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import t263_analysis as R  # noqa: E402
 
 A, REPO, KINDS, NAMES, COND = R.A, R.REPO, R.KINDS, R.NAMES, R.COND
-MODELS = {"llama31": ("Llama-3.1-8B", "v", ("lm_d1", "lm_dy2", "lm_dy3")),     # T263 + T264: the pilot and its two more sessions
+MODELS = {"llama31": ("Llama-3.1-8B", "v", ("lm_dw1", "lm_dw2", "lm_dw3")),     # T266 (T263, the pilot with the capped writer, is read apart)
           "qwen3": ("Qwen3-8B", "w", ("lm_dn4", "lm_dn5", "lm_dn6")),
           "mistral": ("Mistral-7B-v0.3", "m", ("lm_dn7", "lm_dn8", "lm_dn9"))}
 ORDERS = ("forward", "reverse", "forward")
+CAPPED = "WRITER STOPPED BY ITSELF"
+SETTLED = lambda i: i < R.PH or i % R.PH >= 25  # noqa: E731  -- not the first 25 requests after a change
 
 
 def one_session(phase, prefix, root=REPO):
@@ -36,7 +39,12 @@ def one_session(phase, prefix, root=REPO):
     keep = A.LETTER
     A.LETTER = MODELS[phase][1]
     try:
-        return R.session(prefix, root)
+        s = R.session(prefix, root)
+        for v in s.values():                                  # T262-4: the writer must write to the phase's end in every busy phase
+            cot = A._text(os.path.join(root, "logs", f"cotenant_{v['arm']}.log")) or ""
+            if CAPPED in cot:
+                v["bad"].append("the writer stopped by itself inside a phase (its cap)")
+        return s
     finally:
         A.LETTER = keep
 
@@ -70,7 +78,9 @@ def model_reading(phase, root=REPO):
     for a in ("s", "x"):
         for b in KINDS:
             if a != b:
-                r["pairs"][a + b] = {"whole": pooled_pair(sessions, a, b), **{c: pooled_pair(sessions, a, b, lambda i, c=c: R.cond_of(i) == c) for c in "qscb"}}
+                r["pairs"][a + b] = {"whole": pooled_pair(sessions, a, b), **{c: pooled_pair(sessions, a, b, lambda i, c=c: R.cond_of(i) == c) for c in "qscb"},
+                                     "settled": pooled_pair(sessions, a, b, SETTLED),
+                                     **{c + "_settled": pooled_pair(sessions, a, b, lambda i, c=c: R.cond_of(i) == c and SETTLED(i)) for c in "qscb"}}
     if not all(all(k in s for k in KINDS) for s in sessions):
         return r
     if r["not_read"]:
@@ -98,6 +108,7 @@ def report(root=REPO, out=print, only=None):
             v = r["pairs"].get(key)
             if v and v["whole"]:
                 out(f"    {key[0]} - {key[1]}: whole {pm(v['whole'])} | " + "  ".join(f"{COND[c]} {pm(v[c])}" for c in "qscb"))
+                out(f"        settled only: whole {pm(v['settled'])} | " + "  ".join(f"{COND[c]} {pm(v[c + '_settled'])}" for c in "qscb"))
         for nr in r["not_read"]:
             out("    NOT READ " + nr)
         out(f"    D1 THE FULL SYSTEM: {r['d1']}" + (f" (the best baseline: {NAMES[r['best']]})" if "best" in r else "") + f"   D2 DECISION 1: {r['d2']}")

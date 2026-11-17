@@ -27,7 +27,7 @@ class TheRunner(unittest.TestCase):
     s = read("scripts/t262_dynamic_three_models.sh"); c = code("scripts/t262_dynamic_three_models.sh"); pilot = code("scripts/t263_dynamic_llama31.sh")
 
     def test_the_pilots_design_is_unchanged(self):
-        for w in ('COTENANT_SCHEDULE="q,s,c,b,q,c,s,q,b,q"', "COTENANT_PH=200; COTENANT_MAX_GB=430; COTENANT_FOOT_GB=100",
+        for w in ('COTENANT_SCHEDULE="q,s,c,b,q,c,s,q,b,q"',
                   'ENV_S="$ENV_S $FAST_ENV $DEVQ_ENV RLKV_PREFETCH_RR_DEVQ=1"; ENV_Q="$ENV_Q $FAST_ENV $DEVQ_ENV"', 'tools/t263_analysis.py --effect "$ARM"'):
             self.assertIn(w, self.c); self.assertIn(w, self.pilot)
         self.assertEqual(re.search(r'^LIST="(.*?)"', self.c, re.M).group(1), re.search(r'^LIST="(.*?)"', self.pilot, re.M).group(1))
@@ -71,7 +71,7 @@ class TheLaunchers(unittest.TestCase):
             self.assertIn("RUNNER=scripts/t262_dynamic_three_models.sh", c)
 
     def test_held_in_a_chain_and_nothing_after(self):
-        self.assertIn("[ -f logs/T262_GO ] || touch logs/T262_HOLD", self.q); self.assertIn("PRED=T264; PREDLOG=logs/t264_launch.log", self.q)
+        self.assertIn("[ -f logs/T262_GO ] || touch logs/T262_HOLD", self.q); self.assertIn("PRED=T266; PREDLOG=logs/t266_launch.log", self.q)
         self.assertIn("[ -f logs/T265_GO ] || touch logs/T265_HOLD", self.m); self.assertIn("PRED=T262; PREDLOG=logs/t262_launch.log", self.m)
         self.assertIn("[ -f logs/T265_HOLD ] || [ -f logs/T262_HOLD ]", self.m)   # the runner's own hold (another user's work)
         self.assertIn("LOG=$MAIN/logs/t265_launch.log", self.m); self.assertIn("=== T265 FINISHED", self.m); self.assertNotIn("logs/T262_GO", self.m)
@@ -80,11 +80,55 @@ class TheLaunchers(unittest.TestCase):
             self.assertNotRegex(tail, r"bash scripts/|touch logs/T2\d\d_GO|rm -f logs/T2\d\d_HOLD")
 
 
+class TheWholePhaseWriter(unittest.TestCase):
+    """T262-4 / T266 (11-17): in T263 a writer start stopped at 430 GB, so a slow arm's busy phase outlasted it."""
+    c = code("scripts/t262_dynamic_three_models.sh"); pilot = code("scripts/t263_dynamic_llama31.sh"); l = code("scripts/gated_t266_launch.sh")
+
+    def test_no_cap_inside_a_phase_and_nothing_else_moved(self):
+        self.assertIn("COTENANT_PH=200; COTENANT_MAX_GB=10000; COTENANT_FOOT_GB=100", self.c)
+        self.assertIn('[ "$COTENANT_MAX_GB" = 10000 ]', self.c); self.assertNotIn("COTENANT_MAX_GB=430", self.c)
+        self.assertIn("COTENANT_PH=200; COTENANT_MAX_GB=430; COTENANT_FOOT_GB=100", self.pilot)   # the pilot is not rewritten
+        self.assertGreater(10000, 5 * 0.95 * 1470)   # the slowest arm's busy phase in T263's rates: ~1,470 s at ~0.91 GB/s
+
+    def test_the_llama_launcher(self):
+        ss = re.search(r"SESSIONS_STR=\$\{RLKV_T266_SESSIONS:-(.*?)\}", self.l).group(1).split("|")
+        self.assertEqual([x.split() for x in ss], [["llama31", "dw1", "forward"], ["llama31", "dw2", "reverse"], ["llama31", "dw3", "forward"]])
+        self.assertEqual(tuple("lm_" + x.split()[1] for x in ss), R.MODELS["llama31"][2])
+        self.assertIn("RUNNER=scripts/t262_dynamic_three_models.sh", self.l); self.assertIn("[ -f logs/T266_GO ] || touch logs/T266_HOLD", self.l)
+        self.assertIn("PRED=T264; PREDLOG=logs/t264_launch.log", self.l); self.assertIn('until [ "$(marks)" -ge 1 ]; do sleep 60; done', self.l)
+        self.assertIn("=== T266 FINISHED", self.l); self.assertNotIn("logs/T262_GO", self.l)
+        tail = self.l[self.l.index('say "the reading: tools/t262_analysis.py"'):]
+        self.assertNotRegex(tail, r"bash scripts/|touch logs/T2\d\d_GO|rm -f logs/T2\d\d_HOLD")
+
+    def test_the_registration_and_the_row(self):
+        s = read("docs/notes/t266_dynamic_whole_phase_2026-11-17.md")
+        for w in ("COTENANT_MAX_GB=10000", "request 1264", "D1", "D2", "FOLLOWS", "HOLDS", "NOT READ", "STOPPED BY ITSELF", "SETTLED", "lm_dw1 forward, lm_dw2 reverse, lm_dw3 forward"):
+            self.assertIn(w, s)
+        row = {t["id"]: t for t in json.loads(read("data/task_queue.json"))["tasks"]}["T266"]
+        self.assertIn("gated_t266_launch.sh", row["runner"]); self.assertLessEqual(len(row["status"]), 60)
+        self.assertRegex(row["status"], r"^(held|next|running|done)")
+
+
 class TheReader(unittest.TestCase):
     def test_models_letters_and_sessions(self):
         self.assertEqual({k: v[1] for k, v in R.MODELS.items()}, {"llama31": "v", "qwen3": "w", "mistral": "m"})
         self.assertEqual(sum(len(v[2]) for v in R.MODELS.values()), 9)
-        self.assertEqual(R.MODELS["llama31"][2], ("lm_d1", "lm_dy2", "lm_dy3"))   # T263 + T264: not run again
+        self.assertEqual(R.MODELS["llama31"][2], ("lm_dw1", "lm_dw2", "lm_dw3"))   # T266; the pilot (lm_d1, the capped writer) is read apart
+
+    def test_an_arm_whose_writer_stopped_by_itself_is_not_read(self):
+        import tempfile
+        d = tempfile.mkdtemp(prefix="t266_"); os.makedirs(os.path.join(d, "logs")); os.makedirs(os.path.join(d, "results", "prefetch_ceiling"))
+        arm = "lm_zzvn_s16b4"
+        with open(os.path.join(d, "results", "prefetch_ceiling", arm + ".json"), "w") as fh:
+            json.dump({"results": [{"index": i, "ttft": 1.0} for i in range(2000)]}, fh)
+        with open(os.path.join(d, "logs", "cotenant_" + arm + ".log"), "w") as fh:
+            fh.write("05:00:00 WRITER STOPPED BY ITSELF at feed 1264 phase 6 after 471 s (its cap) -- not restarted in this phase\n")
+        s = R.one_session("llama31", "lm_zz", d)
+        self.assertIn("the writer stopped by itself inside a phase (its cap)", s["n"]["bad"])
+
+    def test_settled_leaves_out_the_first_25_after_each_change(self):
+        self.assertTrue(R.SETTLED(0)); self.assertTrue(R.SETTLED(199)); self.assertFalse(R.SETTLED(200)); self.assertFalse(R.SETTLED(224))
+        self.assertTrue(R.SETTLED(225)); self.assertFalse(R.SETTLED(1400))
 
     def test_the_pooled_pair(self):
         mk = lambda d: {"s": {"by": {i: 2.0 + d for i in range(2000)}}, "h": {"by": {i: 2.0 for i in range(2000)}}}  # noqa: E731

@@ -2,7 +2,7 @@
 # T262 LAUNCHER (step 15a; NOT ARMED, NOT QUEUED -- the user, 11-17: "we should separate step 15 per model"; it runs on the Crucial,
 # after the professors see T263 + T264): one run whose load changes on QWEN3-8B -- scripts/t262_dynamic_three_models.sh, three
 # sessions (dn4 forward, dn5 reverse, dn6 forward), seven arms of 2,000 requests each. HELD: logs/T262_HOLD unless logs/T262_GO (the
-# user's word). Predecessor: a NEW T264 FINISHED / NOT RUN marker in logs/t264_launch.log, counted from arming. The chain gate runs
+# user's word). Predecessor: a NEW T266 FINISHED / NOT RUN marker in logs/t266_launch.log, counted from arming. The chain gate runs
 # unchanged. A session is not started if logs/T262_HOLD or logs/ARM_ALERT appeared. AFTER T262 THIS LAUNCHER STARTS NOTHING.
 # RLKV_T262_SESSIONS="phase suffix order|..." selects sessions; RLKV_T262_OFF_C / RLKV_T262_DEVQ_RS pass another SSD's constants.
 #
@@ -18,7 +18,7 @@ TRAILER="Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0153om8DbkNipmfzb6F1w27E"
 # the user, 11-11: "be 100% careful" -- the run starts only on the user's word: held from arming unless logs/T262_GO exists
 [ -f logs/T262_GO ] || touch logs/T262_HOLD
-PRED=T264; PREDLOG=logs/t264_launch.log
+PRED=T266; PREDLOG=logs/t266_launch.log
 marks() { local n; n=$(grep -cE "=== $PRED (FINISHED|NOT RUN)" "$PREDLOG" 2>/dev/null); echo "${n:-0}"; }   # a missing file: zero markers
 N0=$(marks)
 SESSIONS_STR=${RLKV_T262_SESSIONS:-qwen3 dn4 forward|qwen3 dn5 reverse|qwen3 dn6 forward}

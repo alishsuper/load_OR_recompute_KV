@@ -16,7 +16,9 @@ The pilot's design (docs/notes/t263_dynamic_pilot_2026-11-16.md), unchanged, on 
   - **T262, Qwen3-8B**: lm_dn4, lm_dn5, lm_dn6 (T244's phase line, workload hiloc4800) -- scripts/gated_t262_launch.sh, after T264;
   - **T265, Mistral-7B-v0.3**: lm_dn7, lm_dn8, lm_dn9 (T246's phase line, the HF tokenizer, workload hiloc4800MiL) --
     scripts/gated_t265_launch.sh, after T262;
-  - Llama-3.1-8B is T263 + T264 (lm_d1, lm_dy2, lm_dy3) and is not run again.
+  - Llama-3.1-8B is T266 (lm_dw1, lm_dw2, lm_dw3).
+- AMENDED 11-17 16:00, before any arm (T262-4): the writer writes for the WHOLE busy phase (COTENANT_MAX_GB=10000, never reached);
+  the reader refuses an arm whose writer stopped by itself. Why: docs/notes/t266_dynamic_whole_phase_2026-11-17.md, section 1.
 - Runner scripts/t262_dynamic_three_models.sh (T263's with the model as a phase). Each launcher is held on its own GO file
   (logs/T262_GO, logs/T265_GO: the user's word), does not start a session after a hold or an alert, and starts nothing after itself.
 - ON THE CRUCIAL. A re-run on another SSD only after the professors confirm it (the user).

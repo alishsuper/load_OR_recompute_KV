@@ -94,7 +94,7 @@ class TheQueueAndTheRegistration(unittest.TestCase):
     def test_the_queue_row(self):
         row = [t for t in json.loads(read("data/task_queue.json"))["tasks"] if t["id"] == "T264"]
         self.assertEqual(len(row), 1)
-        self.assertLessEqual(len(row[0]["status"]), 60); self.assertRegex(row[0]["status"], r"^(held|next|running|done)")
+        self.assertLessEqual(len(row[0]["status"]), 60); self.assertRegex(row[0]["status"], r"^(held|next|running|done|cancelled)")   # 11-17: superseded by T266 before any arm
         self.assertIn("gated_t264_launch.sh", row[0]["runner"])
 
     def test_the_registration(self):
