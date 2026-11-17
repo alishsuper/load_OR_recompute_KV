@@ -4962,7 +4962,7 @@
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
       "start": "Fri 11-27 09:30",
       "eta_end": "Fri 11-27 20:00",
-      "order": 12
+      "order": 13
     },
     {
       "priority": "P1",
@@ -4982,7 +4982,7 @@
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
       "start": "Fri 11-27 20:15",
       "eta_end": "Sat 11-28 01:45",
-      "order": 13
+      "order": 14
     },
     {
       "priority": "P2",
@@ -5361,7 +5361,7 @@
       "status": "held: skipped 11-12 (spread 0.30 s; the user's option 1)",
       "start": "Fri 11-27 03:45",
       "eta_end": "Fri 11-27 09:15",
-      "order": 11
+      "order": 12
     },
     {
       "priority": "P1",
@@ -5421,7 +5421,7 @@
       "status": "held: superseded by T259 (the user, 11-15); not planned",
       "start": "Sat 11-28 08:00",
       "eta_end": "Sat 11-28 17:15",
-      "order": 15
+      "order": 16
     },
     {
       "priority": "P1",
@@ -5439,9 +5439,9 @@
       "machine_hours": "18.0",
       "work_hours": "3.0",
       "status": "held: part of T259 (both decision 2 versions on Llama)",
-      "start": "Wed 11-18 04:00",
-      "eta_end": "Wed 11-18 06:05",
-      "order": 6
+      "start": "Wed 11-18 17:15",
+      "eta_end": "Wed 11-18 19:20",
+      "order": 7
     },
     {
       "priority": "P1",
@@ -5459,9 +5459,9 @@
       "machine_hours": "8.5",
       "work_hours": "4.0",
       "status": "held: folded into the final run (the user, 11-16)",
-      "start": "Wed 11-18 06:15",
-      "eta_end": "Wed 11-18 14:45",
-      "order": 7
+      "start": "Wed 11-18 19:30",
+      "eta_end": "Thu 11-19 04:00",
+      "order": 8
     },
     {
       "priority": "P1",
@@ -5501,7 +5501,7 @@
       "status": "held, optional (the user, 11-16); after T252",
       "start": "Mon 11-23 08:15",
       "eta_end": "Thu 11-26 19:15",
-      "order": 9
+      "order": 10
     },
     {
       "priority": "P1",
@@ -5521,7 +5521,7 @@
       "status": "held: not needed (the user, 11-16)",
       "start": "Thu 11-26 19:30",
       "eta_end": "Fri 11-27 03:30",
-      "order": 10
+      "order": 11
     },
     {
       "priority": "P1",
@@ -5681,7 +5681,7 @@
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
       "start": "Sat 11-28 02:00",
       "eta_end": "TBD",
-      "order": 14
+      "order": 15
     },
     {
       "priority": "P1",
@@ -5828,6 +5828,26 @@
       "claims": [
         "C10"
       ],
+      "id": "T264",
+      "title": "DY2: ONE RUN WHOSE LOAD CHANGES, TWO MORE SESSIONS, LLAMA-3.1-8B -- T263's runner unchanged (2,000 requests an arm, ten phases q s c b q c s q b q, seven arms s h x q e a n); sessions lm_dy2 (reverse) and lm_dy3 (forward), read pooled with the pilot's lm_d1",
+      "why": "The user, 11-17: \"how about we first run it for one model? just run more two sessions of step 16? and will present this result first and if professors satisfy, we can proceed with another models and another SSD. so keep step 15 as built but just create one subtask and queue it after step 16\".",
+      "notes": "REGISTERED AND BUILT 11-17 (docs/notes/t264_dynamic_two_more_2026-11-17.md; branch t264_dynamic_two_more). A subtask of T263 (step 16b). No serving-path change, no new runner: a launcher and a pooled reader (tools/t264_analysis.py). About 22 h; ~34 TB of writes on the Crucial. T262 (step 15) stays built, not queued; it runs on the Crucial, a new SSD only after the professors confirm (the user).",
+      "passes_if": "Pooled over three sessions: D1 FOLLOWS (s not behind the best of n a h e q over the whole run by more than two standard errors) and D2 HOLDS (x not behind the better of n and a).",
+      "fails_if": "D1 BEHIND or D2 LOSES. NOT READ: an arm of a session failed one of T263's checks.",
+      "runner": "scripts/gated_t264_launch.sh (by hand; after a NEW T263 marker; logs/T264_HOLD unless logs/T264_GO) -> scripts/t263_dynamic_llama31.sh llama31 dy2 reverse, then llama31 dy3 forward",
+      "machine_hours": "23",
+      "work_hours": "1.5",
+      "status": "next: after T263 (the user, 11-17); 2 sessions, ~22 h",
+      "start": "Tue 11-17 18:00",
+      "eta_end": "Wed 11-18 17:00",
+      "order": 6
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
       "id": "T258",
       "title": "LS: A LOAD SWEEP ON ONE SSD, LLAMA-3.1-8B ON THE CRUCIAL -- 0, 1, 2 and 3 other jobs (T241's writer each) beside four arms a level (n always recompute, a always load, x decision 1, s decision 1 + the rate variant); one session in four level blocks (lm_ls0..lm_ls3)",
       "why": "The user, 11-15 about 23:45: \"if SSD is fast (like Kingston) we can always give it a lot of load to make it slow ... so in this case our method would pay?\" -- \"yes please\" to queueing it held. T254: on the Kingston under one writer the read rate was 310-640 MB/s, near the break-even of about 400 MB/s for a 3,328-token prefix (0.4 GB against about 1 s to recompute), and decision 1 loaded 70 % of hits there against 13 % on the Crucial.",
@@ -5840,7 +5860,7 @@
       "status": "held: for the new SSD (the user, 11-16); not run",
       "start": "Sun 11-29 02:00",
       "eta_end": "Sun 11-29 16:00",
-      "order": 16
+      "order": 17
     },
     {
       "priority": "P1",
@@ -5860,7 +5880,7 @@
       "status": "planned: Thu 11-19 to Mon 11-23 on the new SSD; not built",
       "start": "Thu 11-19 08:00",
       "eta_end": "Mon 11-23 08:00",
-      "order": 8
+      "order": 9
     },
     {
       "priority": "P1",
@@ -5877,10 +5897,10 @@
       "runner": "not built: T260/T261's runner with a scheduled other-job driver",
       "machine_hours": "8",
       "work_hours": "6.0",
-      "status": "held, not built: the user decides it against T259",
+      "status": "held, built (branch t262); on the Crucial; the user decides",
       "start": "Sun 11-29 16:15",
       "eta_end": "Mon 11-30 00:15",
-      "order": 17
+      "order": 18
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
