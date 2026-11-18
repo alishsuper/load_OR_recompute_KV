@@ -4962,7 +4962,7 @@
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
       "start": "Fri 11-27 09:30",
       "eta_end": "Fri 11-27 20:00",
-      "order": 12
+      "order": 11
     },
     {
       "priority": "P1",
@@ -4982,7 +4982,7 @@
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
       "start": "Fri 11-27 20:15",
       "eta_end": "Sat 11-28 01:45",
-      "order": 13
+      "order": 12
     },
     {
       "priority": "P2",
@@ -5361,7 +5361,7 @@
       "status": "held: skipped 11-12 (spread 0.30 s; the user's option 1)",
       "start": "Fri 11-27 03:45",
       "eta_end": "Fri 11-27 09:15",
-      "order": 11
+      "order": 10
     },
     {
       "priority": "P1",
@@ -5421,7 +5421,7 @@
       "status": "held: superseded by T259 (the user, 11-15); not planned",
       "start": "Sat 11-28 08:00",
       "eta_end": "Sat 11-28 17:15",
-      "order": 15
+      "order": 14
     },
     {
       "priority": "P1",
@@ -5461,7 +5461,7 @@
       "status": "held: folded into the final run (the user, 11-16)",
       "start": "Fri 11-20 09:45",
       "eta_end": "Fri 11-20 18:15",
-      "order": 7
+      "order": 6
     },
     {
       "priority": "P1",
@@ -5501,7 +5501,7 @@
       "status": "held, optional (the user, 11-16); after T252",
       "start": "Mon 11-23 08:15",
       "eta_end": "Thu 11-26 19:15",
-      "order": 8
+      "order": 7
     },
     {
       "priority": "P1",
@@ -5521,7 +5521,7 @@
       "status": "held: not needed (the user, 11-16)",
       "start": "Thu 11-26 19:30",
       "eta_end": "Fri 11-27 03:30",
-      "order": 10
+      "order": 9
     },
     {
       "priority": "P1",
@@ -5681,7 +5681,7 @@
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
       "start": "Sat 11-28 02:00",
       "eta_end": "TBD",
-      "order": 14
+      "order": 13
     },
     {
       "priority": "P1",
@@ -5871,15 +5871,15 @@
       "id": "T267",
       "title": "NP (step 17): NO PROBE WHILE THE DRIVE READS BUSY, a test, LLAMA-3.1-8B -- T266's runner and schedule, three arms t (s + the fix), s (the control), n; one session lm_np1",
       "why": "T266 session 1: with the SSD busy always recompute leads s by 3.35 +- 0.67 s (both busy) and 0.52 +- 0.15 s (SSD busy); the decisions are right, the probes (101, all while the drive flag read busy, ~1 s each) are the identifiable cost. The user, 11-18: \"let session 2 finish and we don't start anything until we fix, so we do it after session 2\".",
-      "notes": "REGISTERED AND BUILT 11-18 (docs/notes/t267_no_probe_busy_2026-11-18.md; branch t267_no_probe_busy). A SERVING-PATH switch, off by default: RLKV_SCHED_DEVQ_NOPROBE=1 (lmcache_hook/rlkv_sched_rule.py; tests/test_t267_no_probe_busy.py) -- a due probe is withheld while the drive flag reads busy and the busy spell's rate is held. About 5 h; ~4 TB of writes. T262 / T265 do not start before it is read (the user).",
+      "notes": "RESULT results/notes/t267_result_2026-11-19.md: t 19.97 s, s 21.29, n 24.23; t - s -2.91 +- 0.30 where the SSD is busy, -0.27 +- 0.07 elsewhere; t - n -0.45 +- 0.24 where busy (level). | REGISTERED AND BUILT 11-18 (docs/notes/t267_no_probe_busy_2026-11-18.md; branch t267_no_probe_busy). A SERVING-PATH switch, off by default: RLKV_SCHED_DEVQ_NOPROBE=1 (lmcache_hook/rlkv_sched_rule.py; tests/test_t267_no_probe_busy.py) -- a due probe is withheld while the drive flag reads busy and the busy spell's rate is held. About 5 h; ~4 TB of writes. T262 / T265 do not start before it is read (the user).",
       "passes_if": "G1 HELPS (t - s more than two standard errors below zero over the SSD-busy and both-busy requests) and G2 NO COST (t - s not more than two standard errors above zero elsewhere).",
       "fails_if": "G1 NO MEASURABLE GAIN or HARMS, or G2 COSTS. NOT READ: an arm failed a check (banners, schedule, the writer stopped by itself, a probe on a busy flag in t).",
       "runner": "scripts/gated_t267_launch.sh (by hand, after T266's session 2; logs/T267_HOLD unless logs/T267_GO) -> scripts/t267_no_probe_llama31.sh llama31 np1 forward",
       "machine_hours": "5",
       "work_hours": "3.0",
-      "status": "running since 11-18 22:30 (gate first; 3 arms, ~5 h)",
+      "status": "done 11-19 04:52: G1 HELPS (-2.91 s), G2 NO COST",
       "start": "Wed 11-18 22:30",
-      "eta_end": "Thu 11-19 05:15",
+      "eta_end": "Thu 11-19 05:00",
       "order": 5
     },
     {
@@ -5897,10 +5897,10 @@
       "runner": "scripts/gated_t269_launch.sh (by hand, only if T267 reads HELPS and NO COST; logs/T269_HOLD unless logs/T269_GO) -> scripts/t269_dynamic_with_fix_llama31.sh llama31 dx1 forward, dx2 reverse",
       "machine_hours": "13",
       "work_hours": "1.5",
-      "status": "held: starts only if T267 reads HELPS and NO COST (user)",
-      "start": "Thu 11-19 05:30",
-      "eta_end": "Thu 11-19 19:00",
-      "order": 6
+      "status": "running since 11-19 05:05 (gate first; 2 sessions, ~13 h)",
+      "start": "Thu 11-19 05:05",
+      "eta_end": "Thu 11-19 19:30",
+      "order": 5
     },
     {
       "priority": "P1",
@@ -5920,7 +5920,7 @@
       "status": "held: for the new SSD (the user, 11-16); not run",
       "start": "Sun 11-29 02:00",
       "eta_end": "Sun 11-29 16:00",
-      "order": 16
+      "order": 15
     },
     {
       "priority": "P1",
@@ -5960,7 +5960,7 @@
       "status": "held, built: Qwen3-8B on the Crucial; the user decides",
       "start": "Sun 11-29 16:15",
       "eta_end": "Tue 12-01 01:15",
-      "order": 17
+      "order": 16
     },
     {
       "priority": "P1",
@@ -5980,7 +5980,7 @@
       "status": "held, built: Mistral-7B on the Crucial; the user decides",
       "start": "Tue 12-01 01:30",
       "eta_end": "Wed 12-02 10:30",
-      "order": 18
+      "order": 17
     },
     {
       "priority": "P1",
@@ -6000,7 +6000,7 @@
       "status": "held: after the 11-23 meeting (the user, 11-18); not built",
       "start": "Tue 11-24 09:00",
       "eta_end": "TBD",
-      "order": 9
+      "order": 8
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
