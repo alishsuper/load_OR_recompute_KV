@@ -198,6 +198,7 @@ def stamp(extra_env=()):
                 "RLKV_SCHED_FAST_SPLIT", "RLKV_SCHED_FAST_KEEP", "RLKV_SCHED_FAST_LIST_S",   # 11-16 T260 (A): the cheaper side channel
                 "RLKV_SCHED_DEVQ", "RLKV_SCHED_DEVQ_DEV", "RLKV_SCHED_DEVQ_LAT_MS", "RLKV_SCHED_DEVQ_UTIL", "RLKV_SCHED_DEVQ_MIN_READS",
                 "RLKV_SCHED_DEVQ_N", "RLKV_SCHED_DEVQ_PERIOD_S", "RLKV_SCHED_DEVQ_RS_MBPS", "RLKV_SCHED_DEVQ_WS_MS",   # 11-16 T260 (B): quiet-drive pricing
+                "RLKV_SCHED_DEVQ_NOPROBE",   # 11-18 T267: no probe while the drive flag reads busy
                 "RLKV_TERM_TIMERS", "RLKV_TERM_TIMERS_PERIOD_S",   # 09-23: the reporter's period is read by the hook, so it is stamped
                 "RLKV_HOST_PROFILE",   # 09-23 T114b: the host power profile IS the treatment; unstamped, its pair reads as an A/A
                 "RLKV_STORE_ADMIT_SEEN", "RLKV_STORE_ADMIT_TRACK",

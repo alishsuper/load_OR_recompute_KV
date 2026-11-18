@@ -189,6 +189,19 @@ DEVQ_N = int(os.environ.get("RLKV_SCHED_DEVQ_N", "3") or 3)
 DEVQ_PERIOD_S = float(os.environ.get("RLKV_SCHED_DEVQ_PERIOD_S", "1.0") or 1.0)
 DEVQ_RS_MBPS = float(os.environ.get("RLKV_SCHED_DEVQ_RS_MBPS", "2198") or 2198)
 DEVQ_WS_MS = float(os.environ.get("RLKV_SCHED_DEVQ_WS_MS", "50") or 50)
+# T267 (11-18): NO PROBE WHILE THE DRIVE READS BUSY. T266 session 1 (the writer on for the whole busy phase): with the SSD busy the rule
+# recomputes, correctly, and sends a probe about every 20 s (PROBE_S = 15) -- 63 probes in the two both-busy phases, ~1 s each at
+# 16 MB/s with the engine held, 66 s of a phase 121 s longer than always-recompute's (s - n +3.35 +- 0.67 s there, +0.52 with the SSD
+# busy alone). The probe exists to notice that the drive recovered; with DEVQ the drive's own counters say so within three seconds and
+# a quiet drive is priced as quiet without any read, so a probe on a busy drive buys nothing. With DEVQ_NOPROBE = 1 (and DEVQ on with
+# its device) a due probe is withheld while the flag reads busy; while it reads quiet the probe is as before.
+# THE RATE IS HELD meanwhile (devq_hold): without probes the worker's current rate goes stale after NOW_STALE_S and falls back to the
+# EMA, which a busy spell's few slow reads barely move (0.9 x 2,198 + 0.1 x 59 MB/s is still four times the break-even) -- the rule
+# would send a whole load to the busy drive about once a minute, dearer than the probes it replaced. So while the flag reads busy the
+# scheduler keeps the last disk rate and wait it saw FRESH in this busy spell and prices the SSD part no better than that; the first
+# reads of a busy spell measure it, the measure stands until the flag reads quiet, and then the quiet pricing of T260 (B) takes over.
+# Off: every arm before unchanged.
+DEVQ_NOPROBE = os.environ.get("RLKV_SCHED_DEVQ_NOPROBE", "0") == "1"
 KEEP_LOOKUPS = FAST_KEEP if FAST_SPLIT else 512
 CPU_NAME, DISK_NAME = "LocalCPUBackend", "LocalDiskBackend"
 
@@ -212,6 +225,8 @@ stats = {"sched_rule_on": int(ON), "sched_decisions": 0, "sched_recompute": 0, "
          "sched_split_relist": 0, "sched_devq_samples": 0, "sched_devq_busy_samples": 0, "sched_devq_transitions": 0,       # T260
          "sched_devq_quiet": 0, "sched_devq_busy": 0, "sched_devq_repriced": 0, "sched_devq_lat_us": 0,
          "sched_probe_dev_held": 0, "sched_probe_dev_trig": 0,   # T206: probes withheld while the device was busy; probes sent because it went quiet
+         "sched_probe_devq_held": 0,                             # T267: due probes withheld while the drive flag (DEVQ) read busy
+         "sched_devq_held": 0,                                   # T267: decisions priced at the busy spell's held rate (the sample was stale)
          "sched_coin_h_load": 0, "sched_coin_h_rec": 0, "sched_coin_l_load": 0, "sched_coin_l_rec": 0,   # T92: per block
          "sched_offline_on": int(ON and OFFLINE), "sched_offline_decisions": 0}   # T215: decisions priced from the offline constants
 _stash = {"adapter": None, "num_computed": 0, "min_retrieve_saved": None, "arrival": None}
@@ -581,6 +596,7 @@ def dev_step(state, io_ticks, now, busy_at=None, quiet_at=None):
 
 
 _devq = {"prev": None, "quiet": False, "run": 0, "lat_ms": None, "util": None, "started": False, "last_log": 0.0}
+_devq_held = {}                                                  # T267: the busy spell's last fresh disk rate and wait (scheduler side)
 
 
 def diskstats_reads(text, dev):
@@ -659,6 +675,34 @@ def _dev_sample_once(now=None):
     if was != _dev["busy"] or now - _dev["last_log"] >= DEV_LOG_S:
         _dev["last_log"] = now
         _emit("RLKV-DEV dev=%s util=%.2f busy=%d" % (DEVICE, util, int(_dev["busy"])))
+
+
+def devq_hold(rates, hold, quiet, now, stale_s):
+    """T267: while the drive flag reads busy, the SSD part is priced no better than the last FRESH sample of this busy spell.
+    `hold` is the scheduler's own dict ({} until a fresh busy sample). Quiet: the hold is dropped, the rates pass. Busy with a fresh
+    sample (s_ts within stale_s): it is remembered, the rates pass. Busy with a stale sample and a hold: the held rate caps r_s_bps and
+    the held wait floors wait_s_s. Returns (rates, held?)."""
+    if quiet:
+        hold.clear()
+        return rates, False
+    s_ts = rates.get("s_ts"); r_s = rates.get("r_s_bps")
+    if s_ts is not None and r_s and now - float(s_ts) <= stale_s:
+        hold["r_s_bps"] = float(r_s); hold["wait_s_s"] = rates.get("wait_s_s")
+        return rates, False
+    if not hold.get("r_s_bps"):
+        return rates, False
+    new_r = min(float(r_s), hold["r_s_bps"]) if r_s else hold["r_s_bps"]
+    w, hw = rates.get("wait_s_s"), hold.get("wait_s_s")
+    new_w = w if hw is None else (hw if w is None else max(float(w), float(hw)))
+    return dict(rates, r_s_bps=new_r, wait_s_s=new_w), (new_r != r_s or new_w != w)
+
+
+def devq_probe_ok(due, noprobe, devq_on, quiet):
+    """T267: (send the probe?, withheld by the drive flag?). A due probe is withheld only while NOPROBE and DEVQ are on and the drive
+    flag reads busy; a probe that is not due stays not due, and with the switch off or the flag quiet nothing changes."""
+    if due and noprobe and devq_on and not quiet:
+        return False, True
+    return bool(due), False
 
 
 def probe_due(s_ts, now, last, probe_s):
@@ -848,11 +892,16 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
             moved = False
             if quiet:
                 rates, moved = devq_rates(rates)
-            devq_note = " devq=%d" % int(quiet)
+            held = False
+            if DEVQ_NOPROBE:                                       # T267: a busy drive keeps this busy spell's last fresh measure
+                rates, held = devq_hold(rates, _devq_held, quiet, time.time(), NOW_STALE_S)
+            devq_note = " devq=%d" % int(quiet) + (" hold=1" if held else "")
             with _lock:
                 stats["sched_devq_quiet" if quiet else "sched_devq_busy"] += 1
                 if moved:
                     stats["sched_devq_repriced"] += 1
+                if held:
+                    stats["sched_devq_held"] += 1
         p_us = _p["ema_us"] or P_FALLBACK_US
         wait_s = rates.get("wait_s_s")
         if wait_s is None:
@@ -922,6 +971,10 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
                         if probe_due(rates.get("s_ts"), now_p, _probe["last"], PROBE_S) and not probe_due(rates.get("s_ts"), now_p, _probe["last"], iv):
                             stats["sched_probe_held"] += 1
                 due = probe_due(rates.get("s_ts"), now_p, _probe["last"], iv)
+            due, held_q = devq_probe_ok(due, DEVQ_NOPROBE, DEVQ and bool(DEVQ_DEV), _devq["quiet"])   # T267: not on a busy drive
+            if held_q:
+                with _lock:
+                    stats["sched_probe_devq_held"] += 1
             if due:
                 # load the CPU prefix and ONE disk chunk: a fresh disk sample at the cost of one chunk, not a whole hit
                 # (T239, PROBE_BUDGET_MS: as many chunks as fit the budget at the published rate -- still one while the drive is slow)
@@ -1299,6 +1352,12 @@ def install_sched_rule() -> bool:
                   % (DEVQ_DEV, DEVQ_LAT_MS, DEVQ_UTIL, DEVQ_MIN_READS, DEVQ_N, DEVQ_PERIOD_S, DEVQ_RS_MBPS, DEVQ_WS_MS, DEVQ_LAT_MS, DEVQ_N))
         else:
             _emit("RLKV: SCHED DEVICE QUIET PRICING NOT ACTIVE -- RLKV_SCHED_DEVQ=1 but RLKV_SCHED_DEVQ_DEV is unset (T260 B)")
+    if wrapped and DEVQ_NOPROBE:
+        if DEVQ and DEVQ_DEV and PROBE_S > 0:
+            _emit("RLKV: SCHED NO PROBE ON A BUSY DRIVE ACTIVE dev=%s -- a due probe is withheld while the drive's own read latency reads "
+                  "busy and the SSD part is priced no better than this busy spell's last fresh read; the flag, not a read, says when the drive recovered (T267)" % DEVQ_DEV)
+        else:
+            _emit("RLKV: SCHED NO PROBE ON A BUSY DRIVE NOT ACTIVE -- RLKV_SCHED_DEVQ_NOPROBE=1 needs RLKV_SCHED_DEVQ=1 with its device and a probe (T267)")
     if wrapped and OFFLINE:
         _emit("RLKV: SCHED OFFLINE ESTIMATE ACTIVE p_us=%g rS_mbps=%g wS_ms=%g t0_ms=%g rC_mbps=%g -- the three cuts priced from "
               "constants fitted before the run, after Mooncake's Algorithm 1 (an estimated transfer time against an estimated prefill "

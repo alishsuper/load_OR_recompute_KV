@@ -23,7 +23,7 @@ marks() { local n; n=$(grep -cE "=== $PRED (FINISHED|NOT RUN)" "$PREDLOG" 2>/dev
 N0=$(marks)
 SESSIONS_STR=${RLKV_T262_SESSIONS:-qwen3 dn4 forward|qwen3 dn5 reverse|qwen3 dn6 forward}
 say "armed; waiting for $PRED's FINISHED / NOT RUN marker ($N0 at arming; a NEW one), then logs/T262_HOLD if present; sessions $SESSIONS_STR"
-until [ "$(marks)" -gt "$N0" ]; do sleep 60; done
+until [ "$(marks)" -ge 1 ]; do sleep 60; done   # 11-18: armed by hand after T266 ended (a marker written before arming counts); the quiet check below is the guard
 say "$PRED ended: $(grep -E "=== $PRED (FINISHED|NOT RUN)" "$PREDLOG" | tail -1)"
 HELD=0
 while [ -f logs/T262_HOLD ]; do
