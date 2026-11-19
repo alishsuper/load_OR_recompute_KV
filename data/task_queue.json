@@ -5908,6 +5908,26 @@
       "claims": [
         "C10"
       ],
+      "id": "T270",
+      "title": "RS2 (step 12b): THE RATE SWEEP AGAIN FOR OUR TWO POLICIES WITH THE CURRENT CODE, LLAMA-3.1-8B -- T248's runner (open loop, 1,000 requests, the heavy writer), arms n x s (x and s with T260 / T261 / T267's switches) at 0.35, 0.50, 0.65 requests/s; sessions lm_r1, lm_r2, lm_r3",
+      "why": "Slide 34 (T248, 11-14) shows decision 1 and the full system as they were on 11-14; the CPU fixes, the rate variant and T267's fix changed both, and at 0.50 decision 1 lost to always recompute through its probes. The user, 11-19: \"yeah add recommended task but don't queue it yet, just build it without impact on the current experiment? no rush btw. just wanna keep it so i won't forget about it\".",
+      "notes": "REGISTERED AND BUILT 11-19, NOT QUEUED (docs/notes/t270_rate_sweep_current_2026-11-19.md; branch t270_rate_sweep_current). No serving-path change. T248's always-load row is kept, joined through n (the bridge). About 9-10 h; ~8 TB of writes. Starts only on the user's word.",
+      "passes_if": "G1 LEVEL OR AHEAD (at 0.50, x - n not more than two standard errors above zero) and G2 NOT BEHIND at every rate (s - x not more than two standard errors above zero).",
+      "fails_if": "G1 STILL BEHIND or G2 BEHIND at a rate. NOT READ: an arm failed a check. The bridge NOT SOUND at a rate: T248's always-load row of that rate is not joined.",
+      "runner": "scripts/gated_t270_launch.sh (by hand, on the user's word; logs/T270_HOLD unless logs/T270_GO) -> scripts/t270_rate_sweep_current_llama31.sh llama31 r1 forward 0.35, r2 reverse 0.50, r3 forward 0.65",
+      "machine_hours": "10",
+      "work_hours": "2.0",
+      "status": "held: built, not queued (the user, 11-19)",
+      "start": "Fri 12-04 09:00",
+      "eta_end": "Fri 12-04 19:00",
+      "order": 18
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
       "id": "T258",
       "title": "LS: A LOAD SWEEP ON ONE SSD, LLAMA-3.1-8B ON THE CRUCIAL -- 0, 1, 2 and 3 other jobs (T241's writer each) beside four arms a level (n always recompute, a always load, x decision 1, s decision 1 + the rate variant); one session in four level blocks (lm_ls0..lm_ls3)",
       "why": "The user, 11-15 about 23:45: \"if SSD is fast (like Kingston) we can always give it a lot of load to make it slow ... so in this case our method would pay?\" -- \"yes please\" to queueing it held. T254: on the Kingston under one writer the read rate was 310-640 MB/s, near the break-even of about 400 MB/s for a 3,328-token prefix (0.4 GB against about 1 s to recompute), and decision 1 loaded 70 % of hits there against 13 % on the Crucial.",
