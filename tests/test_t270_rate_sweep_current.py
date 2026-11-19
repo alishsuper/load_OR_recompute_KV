@@ -58,6 +58,7 @@ class TheLauncher(unittest.TestCase):
         self.assertIn("llama31 r1 forward 0.35|llama31 r2 reverse 0.50|llama31 r3 forward 0.65", self.c)
         self.assertIn("RUNNER=scripts/t270_rate_sweep_current_llama31.sh", self.c); self.assertIn("for K in n x s; do", self.c)
         self.assertIn("=== T270 FINISHED", self.c); self.assertNotIn("T248_GO", self.c)
+        self.assertIn("PRED=T265; PREDLOG=logs/t265_launch.log", self.c)   # 11-19: the chain T262 -> T265 -> T270
         tail = self.c[self.c.index('say "the reading: tools/t270_analysis.py"'):]
         self.assertNotRegex(tail, r"bash scripts/|touch logs/T2\d\d_GO|rm -f logs/T2\d\d_HOLD")
 

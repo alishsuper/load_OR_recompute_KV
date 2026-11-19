@@ -47,6 +47,11 @@ def one_session(phase, prefix, root=REPO):
             cot = A._text(os.path.join(root, "logs", f"cotenant_{v['arm']}.log")) or ""
             if CAPPED in cot:
                 v["bad"].append("the writer stopped by itself inside a phase (its cap)")
+            if phase != "llama31":                            # T262-5: T267's fix on x q s (Llama-3.1-8B's T266 ran without it)
+                serve = A._text(os.path.join(root, "logs", f"serve_lmcache_{v['arm']}.log")) or ""
+                np_on = "SCHED NO PROBE ON A BUSY DRIVE ACTIVE" in serve
+                if np_on != (v["arm"].split("_")[1][-1] in "xqs"):
+                    v["bad"].append(f"the no-probe banner {'present' if np_on else 'missing'}, registered on x q s only (T262-5)")
         return s
     finally:
         A.LETTER = keep

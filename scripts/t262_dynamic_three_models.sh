@@ -19,6 +19,10 @@
 #            the next phase with it already quiet, while fast arms met the writer to the phase's last request and its flush after.
 #            Here COTENANT_MAX_GB=10000 (never reached): every arm serves each busy phase's 200 requests beside a writing drive, and
 #            every arm's writer is stopped at the phase's end. The reader refuses an arm whose writer stopped by itself.
+#   (T262-5) (11-19, before any T262 / T265 arm; the user: "okay, let's go this order") T267's fix on the three decision-1 arms x q s:
+#            RLKV_SCHED_DEVQ_NOPROBE=1 (no probe while the drive flag reads busy, the busy spell's rate held), as T269 ran on Llama-3.1-8B
+#            (F1 FOLLOWS, F2 HOLDS, F3 LEVEL). Proved per arm in the preflight; checked per arm by the reader. T266 (Llama, without it)
+#            is read apart. Two sessions a model, a third only on a technical trigger.
 # REGISTERED in docs/notes/t262_dynamic_per_model_2026-11-17.md and docs/notes/t266_dynamic_whole_phase_2026-11-17.md. HELD, NOT QUEUED: scripts/gated_t262_launch.sh, scripts/gated_t265_launch.sh.
 #
 # ---- T263's header:
@@ -396,6 +400,7 @@ grep -qE "^ *[0-9]+ +[0-9]+ $TIER_DEV " /proc/diskstats || { say "ABORT: the T26
 FAST_ENV="RLKV_SCHED_FAST_SPLIT=1"   # T260-2 (A): the cheaper side channel, on every arm that runs the hook
 DEVQ_ENV="RLKV_SCHED_DEVQ=1 RLKV_SCHED_DEVQ_DEV=$TIER_DEV RLKV_SCHED_DEVQ_LAT_MS=5 RLKV_SCHED_DEVQ_RS_MBPS=$DEVQ_RS RLKV_SCHED_DEVQ_WS_MS=50"   # T260-2 (B): decision 1's arms only
 ENV_E="$ENV_E $FAST_ENV"; ENV_H="$ENV_H $FAST_ENV"; ENV_X="$ENV_X $FAST_ENV $DEVQ_ENV"; ENV_S="$ENV_S $FAST_ENV $DEVQ_ENV RLKV_PREFETCH_RR_DEVQ=1"; ENV_Q="$ENV_Q $FAST_ENV $DEVQ_ENV"   # T261-2: the quiet-drive pay on s only
+NP_ENV="RLKV_SCHED_DEVQ_NOPROBE=1"; ENV_S="$ENV_S $NP_ENV"; ENV_X="$ENV_X $NP_ENV"; ENV_Q="$ENV_Q $NP_ENV"   # T262-5 (11-19): T267's fix on the three decision-1 arms, as T269
 t260_banners() { env $1 RLKV_SCHED_KEY=preflight LMCACHE_MAX_LOCAL_CPU_SIZE=$LM_CPU_GB PYTHONPATH="$PWD/lmcache_hook" .venv_lmcache/bin/python3 -c "pass" 2>&1; }
 T260_BAD=""
 for K in N A H E X Q S; do
@@ -404,12 +409,14 @@ for K in N A H E X Q S; do
   QP=$(echo "$OUT" | grep -c "PREFETCH RATE RULE QUIET-DRIVE PAY ACTIVE"); case $K in S) [ "${QP:-0}" -ge 1 ] || T260_BAD="$T260_BAD $K(no quiet-drive pay)";; *) [ "${QP:-0}" = 0 ] || T260_BAD="$T260_BAD $K(quiet-drive pay)";; esac   # T261-3
   DQX=$(echo "$OUT" | grep -c "DEVICE QUIET PRICING NOT ACTIVE")
   case $K in N|A) WANT="0 0";; H|E) WANT="1 0";; X|Q|S) WANT="1 1";; esac
+  NP=$(echo "$OUT" | grep -c "SCHED NO PROBE ON A BUSY DRIVE ACTIVE dev=$TIER_DEV"); NPX=$(echo "$OUT" | grep -c "NO PROBE ON A BUSY DRIVE NOT ACTIVE")   # T262-5
+  case $K in X|Q|S) [ "${NP:-0}" -ge 1 ] && [ "${NPX:-0}" = 0 ] || T260_BAD="$T260_BAD $K(no no-probe banner)";; *) [ "${NP:-0}" = 0 ] || T260_BAD="$T260_BAD $K(no-probe banner)";; esac
   GOT="$([ "${FS:-0}" -ge 1 ] && echo 1 || echo 0) $([ "${DQ:-0}" -ge 1 ] && echo 1 || echo 0)"
   say "  T260: arm $K -- fast-split banner ${FS:-0}, quiet-drive-pricing banner ${DQ:-0} (dev $TIER_DEV), not-active warning ${DQX:-0}; want '$WANT' (fast, quiet), got '$GOT'"
   [ "$GOT" = "$WANT" ] && [ "${DQX:-0}" = 0 ] || T260_BAD="$T260_BAD $K"
 done
 [ -z "$T260_BAD" ] && [ -f tools/t263_analysis.py ] || { say "ABORT: the T260 preflight FAILED -- the fix's switches did not announce themselves as registered on:${T260_BAD:- (the reader is missing)}"; exit 1; }
-say "T260/T261 preflight PASSED: fast split on h e x s, quiet-drive pricing on x s (dev $TIER_DEV), neither on n a; quiet-drive pay on s only"
+say "T260/T261/T267 preflight PASSED: fast split on h e x q s, quiet-drive pricing on x q s (dev $TIER_DEV), neither on n a; quiet-drive pay on s only; no probe on a busy drive on x q s"
 case "$PHASE" in llama) P=l; WL=hiloc4800L;; qwen) P=q; WL=hiloc4800;; llama3) P=t; WL=hiloc4800T3L;; llama31) P=v; WL=hiloc4800T3L;; qwen3) P=w; WL=hiloc4800;; mistral) P=m; WL=hiloc4800MiL;; esac   # T216: the model's arm letter and workload; T231: v = Llama-3.1-8B
 LIST="${LMP}${P}s_s16b4|4|stoch_a_w16|${WL}|2000|S ${LMP}${P}h_s16b4|4|stoch_a_w16|${WL}|2000|H ${LMP}${P}x_s16b4|4|stoch_a_w16|${WL}|2000|X ${LMP}${P}q_s16b4|4|stoch_a_w16|${WL}|2000|Q ${LMP}${P}e_s16b4|4|stoch_a_w16|${WL}|2000|E ${LMP}${P}a_s16b4|4|stoch_a_w16|${WL}|2000|A ${LMP}${P}n_s16b4|4|stoch_a_w16|${WL}|2000|N"   # T263-2: seven arms, 2,000 requests each
 [ "$ORDER" = reverse ] && LIST=$(echo $LIST | tr ' ' '\n' | tac | tr '\n' ' ')

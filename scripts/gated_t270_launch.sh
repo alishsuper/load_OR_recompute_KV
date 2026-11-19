@@ -16,9 +16,9 @@ TRAILER="Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0153om8DbkNipmfzb6F1w27E"
 # the user, 11-11: "be 100% careful" -- the run starts only on the user's word: held from arming unless logs/T248_GO exists
 [ -f logs/T270_GO ] || touch logs/T270_HOLD
-PRED=T269; PREDLOG=logs/t269_launch.log; N0=$(grep -cE "=== $PRED (FINISHED|NOT RUN)" "$PREDLOG" 2>/dev/null)
+PRED=T265; PREDLOG=logs/t265_launch.log; N0=$(grep -cE "=== $PRED (FINISHED|NOT RUN)" "$PREDLOG" 2>/dev/null)   # 11-19: the chain T262 -> T265 -> T270 (the user)
 say "armed; waiting for a $PRED FINISHED / NOT RUN marker ($N0 at arming; one is enough), then logs/T270_HOLD if present; sessions ${RLKV_T270_SESSIONS:-the default}"
-until [ "$(grep -cE "=== $PRED (FINISHED|NOT RUN)" "$PREDLOG" 2>/dev/null)" -ge 1 ]; do sleep 60; done   # armed by hand on the user's word, after T269 ended
+until [ "$(grep -cE "=== $PRED (FINISHED|NOT RUN)" "$PREDLOG" 2>/dev/null)" -ge 1 ]; do sleep 60; done   # the chain: after T265 (Mistral) ended
 say "$PRED ended: $(grep -E "=== $PRED (FINISHED|NOT RUN)" "$PREDLOG" | tail -1)"
 HELD=0
 while [ -f logs/T270_HOLD ]; do

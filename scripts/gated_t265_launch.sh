@@ -21,7 +21,7 @@ Claude-Session: https://claude.ai/code/session_0153om8DbkNipmfzb6F1w27E"
 PRED=T262; PREDLOG=logs/t262_launch.log
 marks() { local n; n=$(grep -cE "=== $PRED (FINISHED|NOT RUN)" "$PREDLOG" 2>/dev/null); echo "${n:-0}"; }   # a missing file: zero markers
 N0=$(marks)
-SESSIONS_STR=${RLKV_T265_SESSIONS:-mistral dn7 forward|mistral dn8 reverse|mistral dn9 forward}
+SESSIONS_STR=${RLKV_T265_SESSIONS:-mistral dn7 forward|mistral dn8 reverse}   # 11-19: two sessions (the rule); a third only on a trigger, by hand
 say "armed; waiting for $PRED's FINISHED / NOT RUN marker ($N0 at arming; a NEW one), then logs/T265_HOLD if present; sessions $SESSIONS_STR"
 until [ "$(marks)" -ge 1 ]; do sleep 60; done   # 11-18: armed by hand after T262 ended (a marker written before arming counts); the quiet check below is the guard
 say "$PRED ended: $(grep -E "=== $PRED (FINISHED|NOT RUN)" "$PREDLOG" | tail -1)"

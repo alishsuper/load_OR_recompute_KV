@@ -40,6 +40,15 @@ class TheRunner(unittest.TestCase):
             self.assertIn(line, self.s, start)
         self.assertIn("llama31) WL_CHECK=hiloc4800T3L;; qwen3) WL_CHECK=hiloc4800;; mistral) WL_CHECK=hiloc4800MiL;;", self.c)
 
+    def test_the_fix_on_the_decision_1_arms(self):
+        """T262-5 (11-19): T267's fix on x q s, proved per arm in the preflight; not on n a h e."""
+        self.assertIn('NP_ENV="RLKV_SCHED_DEVQ_NOPROBE=1"; ENV_S="$ENV_S $NP_ENV"; ENV_X="$ENV_X $NP_ENV"; ENV_Q="$ENV_Q $NP_ENV"', self.c)
+        self.assertIn('case $K in X|Q|S) [ "${NP:-0}" -ge 1 ] && [ "${NPX:-0}" = 0 ]', self.c)
+        for k in ("N", "A", "H", "E"):
+            self.assertNotIn(f'ENV_{k}="$ENV_{k} $NP_ENV"', self.c)
+        src = read("tools/t262_analysis.py")
+        self.assertIn('if np_on != (v["arm"].split("_")[1][-1] in "xqs"):', src); self.assertIn('if phase != "llama31":', src)
+
     def test_per_model_constants_and_the_override(self):
         self.assertIn('llama31) OFF_C="RLKV_SCHED_OFFLINE_P_US=243 RLKV_SCHED_OFFLINE_RS_MBPS=2198"; DEVQ_RS=2198;;', self.c)
         self.assertIn('qwen3) OFF_C="RLKV_SCHED_OFFLINE_P_US=267 RLKV_SCHED_OFFLINE_RS_MBPS=1376"; DEVQ_RS=1376;;', self.c)   # 11-17: as T245 d3 ran
@@ -65,9 +74,9 @@ class TheLaunchers(unittest.TestCase):
     def test_a_model_a_launcher_forward_reverse_forward(self):
         for c, var, model, key in ((self.q, "RLKV_T262_SESSIONS", "qwen3", "qwen3"), (self.m, "RLKV_T265_SESSIONS", "mistral", "mistral")):
             ss = re.search(r"SESSIONS_STR=\$\{" + var + r":-(.*?)\}", c).group(1).split("|")
-            self.assertEqual([x.split()[0] for x in ss], [model] * 3)
-            self.assertEqual([x.split()[2] for x in ss], ["forward", "reverse", "forward"])
-            self.assertEqual(tuple("lm_" + x.split()[1] for x in ss), R.MODELS[key][2])
+            self.assertEqual([x.split()[0] for x in ss], [model] * 2)                      # 11-19: two sessions (the rule)
+            self.assertEqual([x.split()[2] for x in ss], ["forward", "reverse"])
+            self.assertEqual(tuple("lm_" + x.split()[1] for x in ss), R.MODELS[key][2][:2])   # the third stays named, run only on a trigger
             self.assertIn("RUNNER=scripts/t262_dynamic_three_models.sh", c)
 
     def test_held_in_a_chain_and_nothing_after(self):
