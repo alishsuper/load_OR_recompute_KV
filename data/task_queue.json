@@ -4962,7 +4962,7 @@
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
       "start": "Fri 11-27 09:30",
       "eta_end": "Fri 11-27 20:00",
-      "order": 10
+      "order": 9
     },
     {
       "priority": "P1",
@@ -4982,7 +4982,7 @@
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
       "start": "Fri 11-27 20:15",
       "eta_end": "Sat 11-28 01:45",
-      "order": 11
+      "order": 10
     },
     {
       "priority": "P2",
@@ -5361,7 +5361,7 @@
       "status": "held: skipped 11-12 (spread 0.30 s; the user's option 1)",
       "start": "Fri 11-27 03:45",
       "eta_end": "Fri 11-27 09:15",
-      "order": 9
+      "order": 8
     },
     {
       "priority": "P1",
@@ -5421,7 +5421,7 @@
       "status": "held: superseded by T259 (the user, 11-15); not planned",
       "start": "Sat 11-28 08:00",
       "eta_end": "Sat 11-28 17:15",
-      "order": 13
+      "order": 12
     },
     {
       "priority": "P1",
@@ -5501,7 +5501,7 @@
       "status": "held, optional (the user, 11-16); after T252",
       "start": "Mon 11-23 08:15",
       "eta_end": "Thu 11-26 19:15",
-      "order": 6
+      "order": 5
     },
     {
       "priority": "P1",
@@ -5521,7 +5521,7 @@
       "status": "held: not needed (the user, 11-16)",
       "start": "Thu 11-26 19:30",
       "eta_end": "Fri 11-27 03:30",
-      "order": 8
+      "order": 7
     },
     {
       "priority": "P1",
@@ -5681,7 +5681,7 @@
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
       "start": "Sat 11-28 02:00",
       "eta_end": "TBD",
-      "order": 12
+      "order": 11
     },
     {
       "priority": "P1",
@@ -5891,15 +5891,15 @@
       "id": "T269",
       "title": "DF (step 16d): THE DYNAMIC RUN WITH THE FIX, the decision-1 arms again, LLAMA-3.1-8B -- T266's runner and schedule, four arms s x q (each with T267's fix) and n (the control); two sessions lm_dx1 (forward), lm_dx2 (reverse)",
       "why": "The user, 11-18, on what starts while asleep when T267 ends: \"yes, proceed that way\" -- if T267 reads G1 HELPS and G2 NO COST with every check passed, this task; if no gain or any cost, T262 (Qwen3-8B) on the current code; if anything is off, nothing.",
-      "notes": "REGISTERED AND BUILT 11-18, before T267's result (docs/notes/t269_dynamic_with_fix_2026-11-18.md; branch t267_no_probe_busy). No further serving-path change. h, a, e are not run again: they stand beside these arms only if n here agrees with n in T266 (the bridge). About 13 h; ~10 TB of writes.",
+      "notes": "RESULT results/notes/t269_result_2026-11-19.md: s 19.86 s (two sessions), x 20.99, q 22.19, n 24.15; s - n -0.44 +- 0.17 where the SSD is busy; the bridge SOUND (T266's h, e, a joined). | REGISTERED AND BUILT 11-18, before T267's result (docs/notes/t269_dynamic_with_fix_2026-11-18.md; branch t267_no_probe_busy). No further serving-path change. h, a, e are not run again: they stand beside these arms only if n here agrees with n in T266 (the bridge). About 13 h; ~10 TB of writes.",
       "passes_if": "Pooled over two sessions: F1 FOLLOWS (s not behind the better of n and q), F2 HOLDS (x not behind n), F3 LEVEL (s not behind n where the SSD is busy), each by two standard errors.",
       "fails_if": "F1 BEHIND, F2 LOSES or F3 STILL BEHIND. NOT READ: an arm failed a check. The bridge NOT SOUND: the seven-policy table is not joined.",
       "runner": "scripts/gated_t269_launch.sh (by hand, only if T267 reads HELPS and NO COST; logs/T269_HOLD unless logs/T269_GO) -> scripts/t269_dynamic_with_fix_llama31.sh llama31 dx1 forward, dx2 reverse",
       "machine_hours": "13",
       "work_hours": "1.5",
-      "status": "running since 11-19 05:05 (gate first; 2 sessions, ~13 h)",
+      "status": "done 11-19 18:00: F1 FOLLOWS, F2 HOLDS, F3 LEVEL",
       "start": "Thu 11-19 05:05",
-      "eta_end": "Thu 11-19 19:30",
+      "eta_end": "Thu 11-19 18:05",
       "order": 5
     },
     {
@@ -5920,7 +5920,7 @@
       "status": "held: for the new SSD (the user, 11-16); not run",
       "start": "Sun 11-29 02:00",
       "eta_end": "Sun 11-29 16:00",
-      "order": 14
+      "order": 13
     },
     {
       "priority": "P1",
@@ -5960,7 +5960,7 @@
       "status": "held, built: Qwen3-8B on the Crucial; the user decides",
       "start": "Sun 11-29 16:15",
       "eta_end": "Tue 12-01 01:15",
-      "order": 15
+      "order": 14
     },
     {
       "priority": "P1",
@@ -5980,7 +5980,7 @@
       "status": "held, built: Mistral-7B on the Crucial; the user decides",
       "start": "Tue 12-01 01:30",
       "eta_end": "Wed 12-02 10:30",
-      "order": 16
+      "order": 15
     },
     {
       "priority": "P1",
@@ -6000,7 +6000,7 @@
       "status": "held: after the 11-23 meeting (the user, 11-18); not built",
       "start": "Tue 11-24 09:00",
       "eta_end": "TBD",
-      "order": 7
+      "order": 6
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
