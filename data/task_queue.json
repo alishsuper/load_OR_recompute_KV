@@ -6009,15 +6009,15 @@
         "C10"
       ],
       "id": "T268",
-      "title": "IM (step 18): FOUR IMPROVEMENTS TO THE METHOD, after the 11-23 meeting -- (1) keep hot prefixes in CPU memory before the SSD gets busy, (2) preloads that do not finish in time, (3) loads sent on a stale rate as a busy phase starts, (4) the untraced fifth of the both-busy gap",
+      "title": "IM (step 18): TWO IMPROVEMENTS LEFT, after the 11-23 meeting -- (1) keep hot prefixes in CPU memory before the SSD gets busy (future work), (2) more CPU memory reserved for preloads (a setting); (3) stale-rate loads and (4) the untraced both-busy gap DROPPED 11-19",
       "why": "T266 session 1's deep dive (~/rlkv_ops/dive1118/findings.md): when the SSD is busy the only requests that beat always recompute are those whose prefix is already in CPU memory (31 of 357 with both busy, 2.0 s faster). The user, 11-18: \"let's remember it and test after monday's meeting. please queue this task\".",
-      "notes": "QUEUED 11-18, HELD, NOT BUILT, NOT REGISTERED. Priority order as listed; (1) is the one that could beat always recompute where the SSD is busy (a larger CPU tier or reuse-aware eviction); (2) follows T255 (more reserved memory: about 0.5 s, within one session's noise); (3) 8 loads of ~4 s with both busy; (4) LMCache's lookup path under a busy CPU, after T267 shows how much gap is left. Each is registered from the logs before it runs.",
+      "notes": "TRIMMED 11-19 (the user: \"okay\" to the trim, after T269): (3) about 4-5 loads a run of ~4 s -- ~0.01 s a request -- and (4) the both-busy gap is gone with T267's fix (s - n -0.47 +- 0.28 with both busy): both DROPPED. (1) upper bound ~0.65 s on the whole run (43 of ~700 busy-phase hits were in the CPU tier, ~2 s faster than recompute); a cache-admission contribution with prior art -- FUTURE WORK. (2) T255: 0.5 s within one session's noise; a setting (4 GB pinned), registered if ever claimed. | QUEUED 11-18, HELD, NOT BUILT, NOT REGISTERED. Priority order as listed; (1) is the one that could beat always recompute where the SSD is busy (a larger CPU tier or reuse-aware eviction); (2) follows T255 (more reserved memory: about 0.5 s, within one session's noise); (3) 8 loads of ~4 s with both busy; (4) LMCache's lookup path under a busy CPU, after T267 shows how much gap is left. Each is registered from the logs before it runs.",
       "passes_if": "to be registered when built",
       "fails_if": "to be registered when built",
       "runner": "not built",
       "machine_hours": "0",
       "work_hours": "0",
-      "status": "held: after the 11-23 meeting (the user, 11-18); not built",
+      "status": "held: after 11-23; 2 items left (1 future work, 2 a setting)",
       "start": "Tue 11-24 09:00",
       "eta_end": "TBD",
       "order": 6
