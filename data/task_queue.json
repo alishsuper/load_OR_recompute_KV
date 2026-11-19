@@ -5920,7 +5920,7 @@
       "status": "held: built, not queued (the user, 11-19)",
       "start": "Fri 12-04 09:00",
       "eta_end": "Fri 12-04 19:00",
-      "order": 18
+      "order": 16
     },
     {
       "priority": "P1",
