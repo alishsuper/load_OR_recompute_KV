@@ -4962,7 +4962,7 @@
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
       "start": "Fri 11-27 09:30",
       "eta_end": "Fri 11-27 20:00",
-      "order": 12
+      "order": 11
     },
     {
       "priority": "P1",
@@ -4982,7 +4982,7 @@
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
       "start": "Fri 11-27 20:15",
       "eta_end": "Sat 11-28 01:45",
-      "order": 13
+      "order": 12
     },
     {
       "priority": "P2",
@@ -5361,7 +5361,7 @@
       "status": "held: skipped 11-12 (spread 0.30 s; the user's option 1)",
       "start": "Fri 11-27 03:45",
       "eta_end": "Fri 11-27 09:15",
-      "order": 11
+      "order": 10
     },
     {
       "priority": "P1",
@@ -5421,7 +5421,7 @@
       "status": "held: superseded by T259 (the user, 11-15); not planned",
       "start": "Sat 11-28 08:00",
       "eta_end": "Sat 11-28 17:15",
-      "order": 15
+      "order": 14
     },
     {
       "priority": "P1",
@@ -5501,7 +5501,7 @@
       "status": "held: decide after 11-26 (the user, 11-19)",
       "start": "Mon 11-23 08:15",
       "eta_end": "Thu 11-26 19:15",
-      "order": 8
+      "order": 7
     },
     {
       "priority": "P1",
@@ -5521,7 +5521,7 @@
       "status": "held: not needed (the user, 11-16)",
       "start": "Thu 11-26 19:30",
       "eta_end": "Fri 11-27 03:30",
-      "order": 10
+      "order": 9
     },
     {
       "priority": "P1",
@@ -5681,7 +5681,7 @@
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
       "start": "Sat 11-28 02:00",
       "eta_end": "TBD",
-      "order": 14
+      "order": 13
     },
     {
       "priority": "P1",
@@ -5918,9 +5918,9 @@
       "machine_hours": "10",
       "work_hours": "2.0",
       "status": "next: chain 3/3 after T265; ~10 h",
-      "start": "Sun 11-22 05:15",
-      "eta_end": "Sun 11-22 16:00",
-      "order": 7
+      "start": "Sun 11-22 06:15",
+      "eta_end": "Sun 11-22 17:00",
+      "order": 6
     },
     {
       "priority": "P1",
@@ -5940,7 +5940,7 @@
       "status": "held: for the new SSD (the user, 11-16); not run",
       "start": "Sun 11-29 02:00",
       "eta_end": "Sun 11-29 16:00",
-      "order": 16
+      "order": 15
     },
     {
       "priority": "P1",
@@ -5971,15 +5971,15 @@
       "id": "T262",
       "title": "DR-Q (step 15a): ONE RUN WHOSE LOAD CHANGES, QWEN3-8B -- the pilot's design (2,000 requests an arm, ten phases q s c b q c s q b q, seven arms s h x q e a n), three sessions lm_dn4 (forward), lm_dn5 (reverse), lm_dn6 (forward)",
       "why": "Prof. Du, 11-16: \"in reality they are going to be up and down\". The user, 11-17: \"how about we first run it for one model? ... if professors satisfy, we can proceed with another models\" -- \"do the rebase and per-model check now, and i think we should separate step 15 per model. planning such a long run might be not that good\".",
-      "notes": "11-19 (the user: \"okay, let's go this order\"): the chain T262 -> T265 -> T270, two sessions a model, T267's fix on x q s (T262-5). | 11-18 (the user): two sessions a model; T262 starts on the current code if T267 shows no gain or a cost, else with the fix after T269 -- registered when started. | 11-17: the runner now keeps the writer on for the whole busy phase (T262-4, as T266). | REGISTERED AND BUILT 11-17, NOT QUEUED (docs/notes/t262_dynamic_per_model_2026-11-17.md; branch t262_dynamic_per_model). Step 15 split per model: this row is Qwen3-8B, T265 is Mistral-7B; Llama-3.1-8B is T263 + T264. On the Crucial; another SSD only after the professors confirm (the user). The per-model check corrected Qwen3's constants (267 us / 1,376 MB/s; the draft's 291 MB/s was below break-even).",
+      "notes": "11-21 02:26 DONE (Qwen3-8B, two sessions, no technical trigger): s 21.92 fastest of seven; s - q -2.41 +- 0.45 (D1 FOLLOWS), x - n -2.98 +- 0.27 (D2 HOLDS); s - n -4.12 (16 %), s - h -21.31 (49 %), s - a -33.23 (60 %). Where the SSD is busy s is level with n (+0.13 +- 0.17). Result: results/notes/t262_qwen3_result_2026-11-21.md; slide 52. | 11-19 (the user: \"okay, let's go this order\"): the chain T262 -> T265 -> T270, two sessions a model, T267's fix on x q s (T262-5). | 11-18 (the user): two sessions a model; T262 starts on the current code if T267 shows no gain or a cost, else with the fix after T269 -- registered when started. | 11-17: the runner now keeps the writer on for the whole busy phase (T262-4, as T266). | REGISTERED AND BUILT 11-17, NOT QUEUED (docs/notes/t262_dynamic_per_model_2026-11-17.md; branch t262_dynamic_per_model). Step 15 split per model: this row is Qwen3-8B, T265 is Mistral-7B; Llama-3.1-8B is T263 + T264. On the Crucial; another SSD only after the professors confirm (the user). The per-model check corrected Qwen3's constants (267 us / 1,376 MB/s; the draft's 291 MB/s was below break-even).",
       "passes_if": "Pooled over three sessions: D1 FOLLOWS (s not behind the best of n a h e q over the whole run by more than two standard errors) and D2 HOLDS (x not behind the better of n and a).",
       "fails_if": "D1 BEHIND or D2 LOSES. NOT READ: an arm of a session failed one of T263's checks.",
       "runner": "scripts/gated_t262_launch.sh (by hand; after a NEW T266 marker; logs/T262_HOLD unless logs/T262_GO) -> scripts/t262_dynamic_three_models.sh qwen3 dn4 forward, dn5 reverse, dn6 forward",
       "machine_hours": "28",
       "work_hours": "3.0",
-      "status": "next: chain 1/3 (user 11-19); 2 sessions, ~28 h",
+      "status": "done 11-21 02:26: D1 FOLLOWS, D2 HOLDS; s fastest of 7",
       "start": "Thu 11-19 20:30",
-      "eta_end": "Sat 11-21 01:00",
+      "eta_end": "Sat 11-21 02:26",
       "order": 5
     },
     {
@@ -5997,10 +5997,10 @@
       "runner": "scripts/gated_t265_launch.sh (by hand; after a NEW T262 marker; logs/T265_HOLD unless logs/T265_GO) -> scripts/t262_dynamic_three_models.sh mistral dn7 forward, dn8 reverse, dn9 forward",
       "machine_hours": "27",
       "work_hours": "0.5",
-      "status": "next: chain 2/3 after T262; 2 sessions, ~27 h",
-      "start": "Sat 11-21 01:15",
-      "eta_end": "Sun 11-22 05:00",
-      "order": 6
+      "status": "running: chain 2/3 since 11-21 03:10; 2 sessions, ~27 h",
+      "start": "Sat 11-21 03:10",
+      "eta_end": "Sun 11-22 06:00",
+      "order": 5
     },
     {
       "priority": "P1",
@@ -6020,7 +6020,7 @@
       "status": "held: after 11-26; 2 items left (1 future work, 2 a setting)",
       "start": "Tue 11-24 09:00",
       "eta_end": "TBD",
-      "order": 9
+      "order": 8
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
