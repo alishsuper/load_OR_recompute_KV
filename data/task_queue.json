@@ -4962,7 +4962,7 @@
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
       "start": "Fri 11-27 09:30",
       "eta_end": "Fri 11-27 20:00",
-      "order": 11
+      "order": 10
     },
     {
       "priority": "P1",
@@ -4982,7 +4982,7 @@
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
       "start": "Fri 11-27 20:15",
       "eta_end": "Sat 11-28 01:45",
-      "order": 12
+      "order": 11
     },
     {
       "priority": "P2",
@@ -5361,7 +5361,7 @@
       "status": "held: skipped 11-12 (spread 0.30 s; the user's option 1)",
       "start": "Fri 11-27 03:45",
       "eta_end": "Fri 11-27 09:15",
-      "order": 10
+      "order": 9
     },
     {
       "priority": "P1",
@@ -5421,7 +5421,7 @@
       "status": "held: superseded by T259 (the user, 11-15); not planned",
       "start": "Sat 11-28 08:00",
       "eta_end": "Sat 11-28 17:15",
-      "order": 14
+      "order": 13
     },
     {
       "priority": "P1",
@@ -5501,7 +5501,7 @@
       "status": "held: decide after 11-26 (the user, 11-19)",
       "start": "Mon 11-23 08:15",
       "eta_end": "Thu 11-26 19:15",
-      "order": 7
+      "order": 6
     },
     {
       "priority": "P1",
@@ -5521,7 +5521,7 @@
       "status": "held: not needed (the user, 11-16)",
       "start": "Thu 11-26 19:30",
       "eta_end": "Fri 11-27 03:30",
-      "order": 9
+      "order": 8
     },
     {
       "priority": "P1",
@@ -5681,7 +5681,7 @@
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
       "start": "Sat 11-28 02:00",
       "eta_end": "TBD",
-      "order": 13
+      "order": 12
     },
     {
       "priority": "P1",
@@ -5917,10 +5917,10 @@
       "runner": "scripts/gated_t270_launch.sh (by hand, on the user's word; logs/T270_HOLD unless logs/T270_GO) -> scripts/t270_rate_sweep_current_llama31.sh llama31 r1 forward 0.35, r2 reverse 0.50, r3 forward 0.65",
       "machine_hours": "10",
       "work_hours": "2.0",
-      "status": "next: chain 3/3 after T265; ~10 h",
-      "start": "Sun 11-22 06:15",
+      "status": "running: chain 3/3 since 11-22 05:58; 9 runs, ~10 h",
+      "start": "Sun 11-22 05:58",
       "eta_end": "Sun 11-22 17:00",
-      "order": 6
+      "order": 5
     },
     {
       "priority": "P1",
@@ -5940,7 +5940,7 @@
       "status": "held: for the new SSD (the user, 11-16); not run",
       "start": "Sun 11-29 02:00",
       "eta_end": "Sun 11-29 16:00",
-      "order": 15
+      "order": 14
     },
     {
       "priority": "P1",
@@ -5991,15 +5991,15 @@
       "id": "T265",
       "title": "DR-M (step 15b): ONE RUN WHOSE LOAD CHANGES, MISTRAL-7B -- the pilot's design (2,000 requests an arm, ten phases q s c b q c s q b q, seven arms s h x q e a n), three sessions lm_dn7 (forward), lm_dn8 (reverse), lm_dn9 (forward)",
       "why": "Prof. Du, 11-16: \"in reality they are going to be up and down\". The user, 11-17: \"how about we first run it for one model? ... if professors satisfy, we can proceed with another models\" -- \"do the rebase and per-model check now, and i think we should separate step 15 per model. planning such a long run might be not that good\".",
-      "notes": "11-19 (the user: \"okay, let's go this order\"): the chain T262 -> T265 -> T270, two sessions a model, T267's fix on x q s (T262-5). | 11-18 (the user): two sessions a model; T262 starts on the current code if T267 shows no gain or a cost, else with the fix after T269 -- registered when started. | 11-17: the runner now keeps the writer on for the whole busy phase (T262-4, as T266). | REGISTERED AND BUILT 11-17, NOT QUEUED (docs/notes/t262_dynamic_per_model_2026-11-17.md; branch t262_dynamic_per_model). Step 15 split per model: this row is Mistral-7B, T262 is Qwen3-8B; Llama-3.1-8B is T263 + T264. On the Crucial; another SSD only after the professors confirm (the user). Constants as its offline-estimate arms ran (267 us / 2,182 MB/s).",
+      "notes": "11-22 05:58 DONE (Mistral-7B, two sessions, no technical trigger): s 19.91 fastest of seven; s - q -0.89 +- 0.23 (D1 FOLLOWS), x - n -2.93 +- 0.28 (D2 HOLDS); s - n -4.08 (17 %), s - h -17.22 (46 %), s - a -27.46 (58 %). Where the SSD is busy s is level with n (-0.07 +- 0.13). Result: results/notes/t265_mistral_result_2026-11-22.md; slide 53. | 11-19 (the user: \"okay, let's go this order\"): the chain T262 -> T265 -> T270, two sessions a model, T267's fix on x q s (T262-5). | 11-18 (the user): two sessions a model; T262 starts on the current code if T267 shows no gain or a cost, else with the fix after T269 -- registered when started. | 11-17: the runner now keeps the writer on for the whole busy phase (T262-4, as T266). | REGISTERED AND BUILT 11-17, NOT QUEUED (docs/notes/t262_dynamic_per_model_2026-11-17.md; branch t262_dynamic_per_model). Step 15 split per model: this row is Mistral-7B, T262 is Qwen3-8B; Llama-3.1-8B is T263 + T264. On the Crucial; another SSD only after the professors confirm (the user). Constants as its offline-estimate arms ran (267 us / 2,182 MB/s).",
       "passes_if": "Pooled over three sessions: D1 FOLLOWS (s not behind the best of n a h e q over the whole run by more than two standard errors) and D2 HOLDS (x not behind the better of n and a).",
       "fails_if": "D1 BEHIND or D2 LOSES. NOT READ: an arm of a session failed one of T263's checks.",
       "runner": "scripts/gated_t265_launch.sh (by hand; after a NEW T262 marker; logs/T265_HOLD unless logs/T265_GO) -> scripts/t262_dynamic_three_models.sh mistral dn7 forward, dn8 reverse, dn9 forward",
       "machine_hours": "27",
       "work_hours": "0.5",
-      "status": "running: chain 2/3 since 11-21 03:10; 2 sessions, ~27 h",
+      "status": "done 11-22 05:58: D1 FOLLOWS, D2 HOLDS; s fastest of 7",
       "start": "Sat 11-21 03:10",
-      "eta_end": "Sun 11-22 06:00",
+      "eta_end": "Sun 11-22 05:58",
       "order": 5
     },
     {
@@ -6020,7 +6020,7 @@
       "status": "held: after 11-26; 2 items left (1 future work, 2 a setting)",
       "start": "Tue 11-24 09:00",
       "eta_end": "TBD",
-      "order": 8
+      "order": 7
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
