@@ -4962,7 +4962,7 @@
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
       "start": "Fri 11-27 09:30",
       "eta_end": "Fri 11-27 20:00",
-      "order": 10
+      "order": 9
     },
     {
       "priority": "P1",
@@ -4982,7 +4982,7 @@
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
       "start": "Fri 11-27 20:15",
       "eta_end": "Sat 11-28 01:45",
-      "order": 11
+      "order": 10
     },
     {
       "priority": "P2",
@@ -5361,7 +5361,7 @@
       "status": "held: skipped 11-12 (spread 0.30 s; the user's option 1)",
       "start": "Fri 11-27 03:45",
       "eta_end": "Fri 11-27 09:15",
-      "order": 9
+      "order": 8
     },
     {
       "priority": "P1",
@@ -5421,7 +5421,7 @@
       "status": "held: superseded by T259 (the user, 11-15); not planned",
       "start": "Sat 11-28 08:00",
       "eta_end": "Sat 11-28 17:15",
-      "order": 13
+      "order": 12
     },
     {
       "priority": "P1",
@@ -5501,7 +5501,7 @@
       "status": "held: decide after 11-26 (the user, 11-19)",
       "start": "Mon 11-23 08:15",
       "eta_end": "Thu 11-26 19:15",
-      "order": 6
+      "order": 5
     },
     {
       "priority": "P1",
@@ -5521,7 +5521,7 @@
       "status": "held: not needed (the user, 11-16)",
       "start": "Thu 11-26 19:30",
       "eta_end": "Fri 11-27 03:30",
-      "order": 8
+      "order": 7
     },
     {
       "priority": "P1",
@@ -5681,7 +5681,7 @@
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
       "start": "Sat 11-28 02:00",
       "eta_end": "TBD",
-      "order": 12
+      "order": 11
     },
     {
       "priority": "P1",
@@ -5911,15 +5911,15 @@
       "id": "T270",
       "title": "RS2 (step 12b): THE RATE SWEEP AGAIN FOR OUR TWO POLICIES WITH THE CURRENT CODE, LLAMA-3.1-8B -- T248's runner (open loop, 1,000 requests, the heavy writer), arms n x s (x and s with T260 / T261 / T267's switches) at 0.35, 0.50, 0.65 requests/s; sessions lm_r1, lm_r2, lm_r3",
       "why": "Slide 34 (T248, 11-14) shows decision 1 and the full system as they were on 11-14; the CPU fixes, the rate variant and T267's fix changed both, and at 0.50 decision 1 lost to always recompute through its probes. The user, 11-19: \"yeah add recommended task but don't queue it yet, just build it without impact on the current experiment? no rush btw. just wanna keep it so i won't forget about it\".",
-      "notes": "11-19 (the user: \"okay, let's go this order\"): chain 3/3, after T265. | REGISTERED AND BUILT 11-19, NOT QUEUED (docs/notes/t270_rate_sweep_current_2026-11-19.md; branch t270_rate_sweep_current). No serving-path change. T248's always-load row is kept, joined through n (the bridge). About 9-10 h; ~8 TB of writes. Starts only on the user's word.",
+      "notes": "11-22 15:49 DONE (Llama-3.1-8B, one session a rate): G1 at 0.50 x - n -0.86 +- 0.86 (LEVEL OR AHEAD; 11-14 code was behind); G2 s - x +0.00 / -1.77 / -4.28 at 0.35 / 0.50 / 0.65 (NOT BEHIND); s - n -1.02 / -2.62 / -61.12 (37 / 48 / 80 %); bridge SOUND at every rate. Result: results/notes/t270_result_2026-11-22.md; slide 54. | 11-19 (the user: \"okay, let's go this order\"): chain 3/3, after T265. | REGISTERED AND BUILT 11-19, NOT QUEUED (docs/notes/t270_rate_sweep_current_2026-11-19.md; branch t270_rate_sweep_current). No serving-path change. T248's always-load row is kept, joined through n (the bridge). About 9-10 h; ~8 TB of writes. Starts only on the user's word.",
       "passes_if": "G1 LEVEL OR AHEAD (at 0.50, x - n not more than two standard errors above zero) and G2 NOT BEHIND at every rate (s - x not more than two standard errors above zero).",
       "fails_if": "G1 STILL BEHIND or G2 BEHIND at a rate. NOT READ: an arm failed a check. The bridge NOT SOUND at a rate: T248's always-load row of that rate is not joined.",
       "runner": "scripts/gated_t270_launch.sh (by hand, on the user's word; logs/T270_HOLD unless logs/T270_GO) -> scripts/t270_rate_sweep_current_llama31.sh llama31 r1 forward 0.35, r2 reverse 0.50, r3 forward 0.65",
       "machine_hours": "10",
       "work_hours": "2.0",
-      "status": "running: chain 3/3 since 11-22 05:58; 9 runs, ~10 h",
+      "status": "done 11-22 15:49: G1 LEVEL OR AHEAD, G2 NOT BEHIND",
       "start": "Sun 11-22 05:58",
-      "eta_end": "Sun 11-22 17:00",
+      "eta_end": "Sun 11-22 15:49",
       "order": 5
     },
     {
@@ -5940,7 +5940,7 @@
       "status": "held: for the new SSD (the user, 11-16); not run",
       "start": "Sun 11-29 02:00",
       "eta_end": "Sun 11-29 16:00",
-      "order": 14
+      "order": 13
     },
     {
       "priority": "P1",
@@ -6020,7 +6020,7 @@
       "status": "held: after 11-26; 2 items left (1 future work, 2 a setting)",
       "start": "Tue 11-24 09:00",
       "eta_end": "TBD",
-      "order": 7
+      "order": 6
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
