@@ -52,3 +52,10 @@ Every comparison inside T271 is on the lock; it is compared with no unlocked run
 30 arms: about 33 h of engine time plus the gate (~45 min); the first three sessions (a complete first look) about 16 h. The drive:
 ~1.26 TB written a rate-sweep arm (T270: 11.4 TB for 9 arms; 1 % of rated life ~ 11.1 TB), so ~38-42 TB, ~3.5-4 % (196 % -> ~200 %).
 Its health is the stop sign, not the figure (the user, 09-20: run until the drive says stop): available spare 99 %, 0 media errors.
+
+## 6. Amendment 11-23: stopped at the first look (the user's word)
+The user, 11-23 ~08:50: "we can stop at the first look cause my professor hasn't approved this experiment yet" -- "let's have one
+session for each model". logs/T271_HOLD was set once qr3 started (13:09); the launcher stopped after qr3 (=== T271 FINISHED, 17:49).
+qr4-qr6 did not run, so the registered Q1 and Q2 (pooled over two sessions a rate) and the two-session rule are NOT READ. What stands is
+a described first look, one session a rate, as slide 54: results/notes/t271_result_2026-11-23.md. The second session of each rate runs
+only on the user's word; the bars above apply unchanged if it does.

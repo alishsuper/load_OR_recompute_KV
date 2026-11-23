@@ -4962,7 +4962,7 @@
       "status": "held 21:38 before any arm: add 3 baselines; user's call",
       "start": "Fri 11-27 09:30",
       "eta_end": "Fri 11-27 20:00",
-      "order": 9
+      "order": 8
     },
     {
       "priority": "P1",
@@ -4982,7 +4982,7 @@
       "status": "held 21:55: ~2 % of hits below break-even; redesign",
       "start": "Fri 11-27 20:15",
       "eta_end": "Sat 11-28 01:45",
-      "order": 10
+      "order": 9
     },
     {
       "priority": "P2",
@@ -5361,7 +5361,7 @@
       "status": "held: skipped 11-12 (spread 0.30 s; the user's option 1)",
       "start": "Fri 11-27 03:45",
       "eta_end": "Fri 11-27 09:15",
-      "order": 8
+      "order": 7
     },
     {
       "priority": "P1",
@@ -5421,7 +5421,7 @@
       "status": "held: superseded by T259 (the user, 11-15); not planned",
       "start": "Sat 11-28 08:00",
       "eta_end": "Sat 11-28 17:15",
-      "order": 12
+      "order": 11
     },
     {
       "priority": "P1",
@@ -5520,7 +5520,7 @@
       "status": "held: not needed (the user, 11-16)",
       "start": "Thu 11-26 19:30",
       "eta_end": "Fri 11-27 03:30",
-      "order": 7
+      "order": 6
     },
     {
       "priority": "P1",
@@ -5680,7 +5680,7 @@
       "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
       "start": "Sat 11-28 02:00",
       "eta_end": "TBD",
-      "order": 11
+      "order": 10
     },
     {
       "priority": "P1",
@@ -5939,7 +5939,7 @@
       "status": "held: for the new SSD (the user, 11-16); not run",
       "start": "Sun 11-29 02:00",
       "eta_end": "Sun 11-29 16:00",
-      "order": 13
+      "order": 12
     },
     {
       "priority": "P1",
@@ -6019,7 +6019,7 @@
       "status": "held: after 11-26; 2 items left (1 future work, 2 a setting)",
       "start": "Tue 11-24 09:00",
       "eta_end": "TBD",
-      "order": 6
+      "order": 5
     },
     {
       "priority": "P1",
@@ -6030,15 +6030,15 @@
       "id": "T271",
       "title": "RQ (step 12 on Qwen3): THE RATE SWEEP ON QWEN3-8B, TWO SESSIONS A RATE, FIVE POLICIES -- T270's runner (open loop, 1,000 requests, the heavy writer) on Qwen3-8B, arms n a h x s at 0.32, 0.45, 0.59 requests/s, GPU clocks locked at 1,800 MHz; sessions lm_qr1 to lm_qr6",
       "why": "Slide 54 (T270) is the rate view on Llama-3.1-8B alone, one session a rate, with always load borrowed from 11-14. Qwen3 recomputes ~10 % slower and stores 13 % more KV a token, so its capacity point sits elsewhere. The user, 11-22: \"ok, build qwen with two sessions\".",
-      "notes": "11-23 ~08:50 the user: \"we can stop at the first look cause my professor hasn't approved this experiment yet\" -- \"let's have one session for each model\": logs/T271_HOLD set once qr3 starts; qr4-qr6 not run; the registered two-session bars not read (a described first look, as slide 54). | 11-23 00:05 the user: \"Go\"; the first gate refused (tools/README.md index, fixed dffcf581); the second passed 01:38; qr1 from 02:07. | 11-22 built and registered before any arm (docs/notes/t271_rate_sweep_qwen3_2026-11-22.md): rates from T244's sustained rates by T248's rule (0.91 x Llama's); R = 1.81 s; clocks locked (tools/clock_lock_check.py). ~33 h, ~3.5-4 % drive wear. HELD for the user's word (logs/T271_GO).",
+      "notes": "11-23 17:49 DONE (first look, one session a rate, qr1-qr3; all 15 arms pass every check, clock 1,800 MHz): the full system fastest at every rate, 1.96 / 3.11 / 15.84 s; s - x -0.08 +- 0.04 / -0.10 +- 0.04 / -2.02 +- 0.46; x - n -1.04 / -2.25 / -61.93; s - n 36 / 43 / 80 %. Q1 / Q2 (two sessions a rate) NOT READ: qr4-qr6 only on the user's word. Result: results/notes/t271_result_2026-11-23.md; slide 55. | 11-23 ~08:50 the user: \"we can stop at the first look cause my professor hasn't approved this experiment yet\" -- \"let's have one session for each model\": logs/T271_HOLD set once qr3 starts; qr4-qr6 not run; the registered two-session bars not read (a described first look, as slide 54). | 11-23 00:05 the user: \"Go\"; the first gate refused (tools/README.md index, fixed dffcf581); the second passed 01:38; qr1 from 02:07. | 11-22 built and registered before any arm (docs/notes/t271_rate_sweep_qwen3_2026-11-22.md): rates from T244's sustained rates by T248's rule (0.91 x Llama's); R = 1.81 s; clocks locked (tools/clock_lock_check.py). ~33 h, ~3.5-4 % drive wear. HELD for the user's word (logs/T271_GO).",
       "passes_if": "Q1 FOLLOWS at every rate (s - the best of n a h x not more than two standard errors above zero) and Q2 HOLDS at every rate (x - the better of a and n not more than two standard errors above zero), pooled over the rate's two sessions.",
       "fails_if": "Q1 or Q2 BEHIND at a rate. NOT READ: an arm failed a check (incl. the GPU clock above 1,815 MHz under load). A technical trigger on a rate: reported to the user; a third session only on their word.",
       "runner": "scripts/gated_t271_launch.sh (by hand, on the user's word; logs/T271_HOLD unless logs/T271_GO) -> scripts/t271_rate_sweep_qwen3.sh qwen3 qr1 forward 0.32, qr2 reverse 0.45, qr3 forward 0.59, qr4 reverse 0.32, qr5 forward 0.45, qr6 reverse 0.59",
       "machine_hours": "33",
       "work_hours": "3.0",
-      "status": "running: first look only, qr1-qr3 (the user, 11-23)",
+      "status": "done 11-23 17:49: first look, s fastest at every rate",
       "start": "Mon 11-23 00:05",
-      "eta_end": "Mon 11-23 18:30",
+      "eta_end": "Mon 11-23 17:49",
       "order": 5
     }
   ],
