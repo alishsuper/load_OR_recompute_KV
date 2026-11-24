@@ -22,6 +22,9 @@ import unittest
 import xml.etree.ElementTree as ET
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+def _here_or_outdated(*parts):          # 11-24: the notes and runners of finished tasks moved under outdated/, same paths below it
+    p = os.path.join(REPO, *parts)
+    return p if os.path.exists(p) else os.path.join(REPO, "outdated", *parts)
 sys.path.insert(0, os.path.join(REPO, "tools"))
 import fig_1009 as f  # noqa: E402
 
@@ -39,7 +42,7 @@ def _flat(path):
 
 
 def _source_text(rel):
-    with open(os.path.join(REPO, rel)) as fh:
+    with open(_here_or_outdated(rel)) as fh:
         return fh.read().replace(",", "")
 
 
@@ -328,6 +331,8 @@ class Deck(unittest.TestCase):
         for name, _ in f.FIGURES:
             stem = name[:-4]
             for sub, ext in (("svg", ".svg"), ("png", ".png"), ("pptx", ".pptx")):
+                if sub == "svg" and not os.path.isdir(os.path.join(f.DECK, "svg")):
+                    continue                                      # 11-23 (the user): deck folders hold png + pptx only
                 self.assertTrue(os.path.exists(os.path.join(f.DECK, sub, stem + ext)), f"{sub}/{stem}{ext}")
         self.assertTrue(os.access(os.path.join(f.DECK, "render.sh"), os.X_OK))
         self.assertTrue(os.path.exists(os.path.join(f.DECK, "deck.pptx")))

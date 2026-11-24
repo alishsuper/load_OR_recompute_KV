@@ -8,11 +8,14 @@ import subprocess
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+def _here_or_outdated(*parts):          # 11-24: the retired tasks' runners moved under outdated/, same paths below it
+    p = os.path.join(REPO, *parts)
+    return p if os.path.exists(p) else os.path.join(REPO, "outdated", *parts)
 RUN = open(os.path.join(REPO, "scripts", "t242_clock_writer_llama31.sh")).read()
 LAUNCH = open(os.path.join(REPO, "scripts", "gated_t242b_launch.sh")).read()   # 11-13: the amended run's launcher (the 11-11 one is armed and held)
 OLD_LAUNCH = open(os.path.join(REPO, "scripts", "gated_t242_launch.sh")).read()
 T241 = open(os.path.join(REPO, "scripts", "t241_heavy_writer_llama31.sh")).read()
-T240 = open(os.path.join(REPO, "scripts", "t240_preload_vs_rule_llama31.sh")).read()
+T240 = open(_here_or_outdated("scripts", "t240_preload_vs_rule_llama31.sh")).read()
 SESSIONS = ("k5", "m5", "t4")
 
 

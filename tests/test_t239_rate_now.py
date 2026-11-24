@@ -5,9 +5,12 @@ import re
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+def _here_or_outdated(*parts):          # 11-24: the retired tasks' runners moved under outdated/, same paths below it
+    p = os.path.join(REPO, *parts)
+    return p if os.path.exists(p) else os.path.join(REPO, "outdated", *parts)
 RUN = open(os.path.join(REPO, "scripts", "t239_rate_now_llama31.sh")).read()
 LAUNCH = open(os.path.join(REPO, "scripts", "gated_t239_launch.sh")).read()
-T238 = open(os.path.join(REPO, "scripts", "t238_fixed_writer_llama31.sh")).read()
+T238 = open(_here_or_outdated("scripts", "t238_fixed_writer_llama31.sh")).read()
 
 
 class TheRunner(unittest.TestCase):

@@ -196,7 +196,7 @@ class ItsShape(unittest.TestCase):
 
     def test_the_production_watch_list_names_the_chain_we_actually_run(self):
         t = read()
-        for name in ("gated_t113_merge.sh", "gated_t114_launch.sh", "=== T113 MERGED", "=== T114 FINISHED"):
+        for name in ("gated_t237_launch.sh", "=== T237 FINISHED"):   # 11-24: the list keeps only current tasks' launchers
             self.assertIn(name, t)
 
     def test_it_names_no_engine_or_client_in_full(self):

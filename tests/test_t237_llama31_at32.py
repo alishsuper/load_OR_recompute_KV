@@ -7,6 +7,9 @@ import sys
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+def _here_or_outdated(*parts):          # 11-24: the retired tasks' runners moved under outdated/, same paths below it
+    p = os.path.join(REPO, *parts)
+    return p if os.path.exists(p) else os.path.join(REPO, "outdated", *parts)
 sys.path.insert(0, os.path.join(REPO, "tools"))
 sys.path.insert(0, os.path.join(REPO, "tests"))
 import t237_analysis as T  # noqa: E402
@@ -21,7 +24,7 @@ NEW_LINES = 2   # ENV_F and the f check line
 
 
 def _read(p):
-    with open(os.path.join(REPO, p)) as fh:
+    with open(_here_or_outdated(p)) as fh:
         return fh.read()
 
 

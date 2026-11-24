@@ -20,6 +20,9 @@ import unittest
 import xml.etree.ElementTree as ET
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+def _here_or_outdated(*parts):          # 11-24: the notes and runners of finished tasks moved under outdated/, same paths below it
+    p = os.path.join(REPO, *parts)
+    return p if os.path.exists(p) else os.path.join(REPO, "outdated", *parts)
 sys.path.insert(0, os.path.join(REPO, "tools"))
 import fig_1019 as f  # noqa: E402
 
@@ -36,7 +39,7 @@ def _flat(path):
     return re.sub(r"\s+", " ", " ".join(_texts(path))).strip()
 
 def _source_text(rel):
-    with open(os.path.join(REPO, rel)) as fh:
+    with open(_here_or_outdated(rel)) as fh:
         return fh.read().replace(",", "")
 
 class Deck(unittest.TestCase):
@@ -180,7 +183,7 @@ class Deck(unittest.TestCase):
         for stem in f.NEW:
             self.assertTrue(f.SOURCES[stem], stem)
             for rel in f.SOURCES[stem]:
-                self.assertTrue(os.path.exists(os.path.join(REPO, rel)), rel)
+                self.assertTrue(os.path.exists(_here_or_outdated(rel)), rel)
             sources = " ".join(_source_text(r) for r in f.SOURCES[stem])
             header = re.sub(r"\s+", " ", f.header_line(f.ID_OF_STEM[stem]))         # the place and the updated date
             for text in _texts(self.path[stem]):

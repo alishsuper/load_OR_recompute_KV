@@ -11,13 +11,16 @@ import tempfile
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+def _here_or_outdated(*parts):          # 11-24: the retired tasks' runners moved under outdated/, same paths below it
+    p = os.path.join(REPO, *parts)
+    return p if os.path.exists(p) else os.path.join(REPO, "outdated", *parts)
 sys.path.insert(0, os.path.join(REPO, "tools")); sys.path.insert(0, os.path.join(REPO, "tests"))
 import t244_analysis as Q  # noqa: E402
 from test_t241_analysis import LOG, SERVE, decisions, preloads  # noqa: E402
 
 RUN = open(os.path.join(REPO, "scripts", "t244_heavy_writer_qwen3.sh")).read()
 T241 = open(os.path.join(REPO, "scripts", "t241_heavy_writer_llama31.sh")).read()
-T229 = open(os.path.join(REPO, "scripts", "t229_qwen3_at16.sh")).read()
+T229 = open(_here_or_outdated("scripts", "t229_qwen3_at16.sh")).read()
 LAUNCH = open(os.path.join(REPO, "scripts", "gated_t244_launch.sh")).read()
 
 

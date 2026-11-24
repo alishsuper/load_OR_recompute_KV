@@ -10,6 +10,9 @@ import sys
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+def _here_or_outdated(*parts):          # 11-24: the notes and runners of finished tasks moved under outdated/, same paths below it
+    p = os.path.join(REPO, *parts)
+    return p if os.path.exists(p) else os.path.join(REPO, "outdated", *parts)
 sys.path.insert(0, os.path.join(REPO, "tools"))
 sys.path.insert(0, os.path.join(REPO, "tests"))
 sys.path.insert(0, os.path.join(REPO, "lmcache_hook"))
@@ -30,7 +33,7 @@ CONSTS = {"llama-8": (282, 2530), "llama-32": (277, 3307), "qwen-8": (268, 11786
 
 
 def _read(p):
-    with open(os.path.join(REPO, p)) as fh:
+    with open(_here_or_outdated(p)) as fh:
         return fh.read()
 
 
@@ -72,8 +75,8 @@ class T215(unittest.TestCase):
         self.assertIn('OFF_ENV="RLKV_SCHED_OFFLINE=1 $OFF_C RLKV_SCHED_OFFLINE_WS_MS=0 RLKV_SCHED_OFFLINE_T0_MS=60 RLKV_SCHED_OFFLINE_RC_MBPS=0"', t)
         self.assertIn('    E) run_cell "$ARM" "$MB" "$LD" "$RULE_ENV_P $OFF_ENV"; RULE_ARMS="$RULE_ARMS $ARM";;', t)
         self.assertIn('    *) run_cell "$ARM" "$MB" "$LD" "$RULE_ENV_P"; RULE_ARMS="$RULE_ARMS $ARM";;', t)                    # the rule alone: Z
-        self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, R)]).returncode, 0)
-        self.assertTrue(os.access(os.path.join(REPO, R), os.X_OK))
+        self.assertEqual(subprocess.run(["bash", "-n", _here_or_outdated(R)]).returncode, 0)
+        self.assertTrue(os.access(_here_or_outdated(R), os.X_OK))
 
     def test_the_reading(self):
         self.assertTrue(T.REGISTRATION.startswith("2026-11-02, before any arm ran"))
@@ -100,7 +103,7 @@ class T215(unittest.TestCase):
         self.assertIn("for W in hiloc4800L hiloc4800 hiloc4800T3L; do", t); self.assertIn('grep -q "SCHED OFFLINE ESTIMATE ACTIVE" lmcache_hook/rlkv_sched_rule.py', t)
         for a in ARMS:
             self.assertIn(os.path.basename(a)[:-5], t)
-        self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, L)]).returncode, 0)
+        self.assertEqual(subprocess.run(["bash", "-n", _here_or_outdated(L)]).returncode, 0)
         n = _read(NOTE)
         for s in ('"put this on slide 30"', "e8", "f8", "g8", "h8", "RLKV_SCHED_OFFLINE=1", "+300", "never \"Mooncake\"", "no queue term", "60 ms"):
             self.assertIn(s, n, s)

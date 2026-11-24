@@ -60,10 +60,11 @@ class FigTest(unittest.TestCase):
     def test_the_meeting_folder_is_self_contained(self):
         """Standing rule: the folder holds every figure as svg AND png, plus render.sh and an
         index — nothing points at an older folder."""
-        svgs = sorted(n[:-4] for n in os.listdir(os.path.join(DECK, "svg")) if n.endswith(".svg"))
         pngs = sorted(n[:-4] for n in os.listdir(os.path.join(DECK, "png")) if n.endswith(".png"))
-        self.assertEqual(svgs, pngs)
-        self.assertEqual(svgs, sorted(n[:-4] for n, _ in f.FIGURES))
+        if os.path.isdir(os.path.join(DECK, "svg")):              # 11-23 (the user): deck folders hold png + pptx only
+            svgs = sorted(n[:-4] for n in os.listdir(os.path.join(DECK, "svg")) if n.endswith(".svg"))
+            self.assertEqual(svgs, pngs)
+        self.assertEqual(pngs, sorted(n[:-4] for n, _ in f.FIGURES))
         for doc in ("README.md", "OUTLINE.md"):
             self.assertTrue(os.path.exists(os.path.join(DECK, doc)), doc)
         self.assertTrue(os.access(os.path.join(DECK, "render.sh"), os.X_OK))

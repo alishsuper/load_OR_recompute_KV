@@ -4953,16 +4953,15 @@
       "id": "T216",
       "title": "D: ANOTHER JOB ON THE SSD AT UP TO 16, THREE MODELS -- the rule alone, the plain preload, the gated timing choice (window 8); T202's runner at 16",
       "why": "Slide 30's direction 2 (decision 1 + 2 ahead of both the plain preload and decision 1 alone where the drive's state changes); the user, 11-03: D first for the night run.",
-      "notes": "REGISTERED 11-03 (docs/notes/t216_shared_up16_2026-11-03.md); no serving-path change; order 1: Llama-3 (i8, j8) after T215's marker, then T217 (A), then Llama-2 and Qwen2.5 (i8, j8) after T217's marker (RLKV_T216_AFTER=T217, T216_RESUME); T216_HOLD between sessions.",
+      "notes": "11-24 the user: retire the stale held tasks (repo revision); was 'held 21:38 before any arm: add 3 baselines; user's call'; files under outdated/. | REGISTERED 11-03 (docs/notes/t216_shared_up16_2026-11-03.md); no serving-path change; order 1: Llama-3 (i8, j8) after T215's marker, then T217 (A), then Llama-2 and Qwen2.5 (i8, j8) after T217's marker (RLKV_T216_AFTER=T217, T216_RESUME); T216_HOLD between sessions.",
       "passes_if": "(1) p - z > +300 ms over the writer's phases in both sessions; (2) g - z < -300 and g - p < -300 over the run in both",
       "fails_if": "(1) p - z <= +300 in both (nothing to refuse); (2) g - z >= -300 or g - p >= -300 in both",
       "runner": "scripts/gated_t216_launch.sh (after T215; gate; RLKV_T216_SESSIONS) -> scripts/t216_shared_up16.sh llama3 i8|j8 <order>; read: tools/t216_analysis.py lm_i8 lm_j8",
       "machine_hours": "10.5",
       "work_hours": "2.0",
-      "status": "held 21:38 before any arm: add 3 baselines; user's call",
+      "status": "retired 11-24: superseded by the dynamic run (step 16)",
       "start": "Fri 11-27 09:30",
-      "eta_end": "Fri 11-27 20:00",
-      "order": 8
+      "eta_end": "TBD"
     },
     {
       "priority": "P1",
@@ -4973,16 +4972,15 @@
       "id": "T217",
       "title": "A: MIXED HIT LENGTHS IN ONE RUN, LLAMA-3 AT UP TO 8 -- never-load, the rule alone, LMCache as shipped on hiloc4800T3M (documents cut to 128-3,328 tokens each)",
       "why": "Slide 30's direction 1 (decision 1 beats both fixed policies where the better policy changes within the run); the user, 11-03: A after D for the night run.",
-      "notes": "REGISTERED 11-03 (docs/notes/t217_mixed_hits_2026-11-03.md); no serving-path change; the generator's --mixed option; after T216's marker; sessions k8 forward, m8 reverse; T217_HOLD between sessions. 11-13: its workload (hiloc4800T3M) runs beside the heavy writer as T249.",
+      "notes": "11-24 the user: retire the stale held tasks (repo revision); was 'held 21:55: ~2 % of hits below break-even; redesign'; files under outdated/. | REGISTERED 11-03 (docs/notes/t217_mixed_hits_2026-11-03.md); no serving-path change; the generator's --mixed option; after T216's marker; sessions k8 forward, m8 reverse; T217_HOLD between sessions. 11-13: its workload (hiloc4800T3M) runs beside the heavy writer as T249.",
       "passes_if": "z - n < -300 ms and z - a < -300 ms in both sessions",
       "fails_if": "z - n >= -300 or z - a >= -300 in both sessions",
       "runner": "scripts/gated_t217_launch.sh (after T216; gate; RLKV_T217_SESSIONS) -> scripts/t217_mixed_hits.sh llama3m k8|m8 <order> 8; read: tools/t217_analysis.py lm_k8 lm_m8",
       "machine_hours": "5.5",
       "work_hours": "1.5",
-      "status": "held 21:55: ~2 % of hits below break-even; redesign",
+      "status": "retired 11-24: superseded by the dynamic run (step 16)",
       "start": "Fri 11-27 20:15",
-      "eta_end": "Sat 11-28 01:45",
-      "order": 9
+      "eta_end": "TBD"
     },
     {
       "priority": "P2",
@@ -5352,16 +5350,15 @@
       "id": "T243",
       "title": "ST: STABILITY TESTS ON T241'S SETTING -- one arm (decision 1) at a time with ONE change: a GPU power cap, the SSD conditioned before the arm, the processes pinned to cores; a plain repeat as the noise reference",
       "why": "The user, 11-11: \"did we try all the options to reduce the session mismatch?\" ... \"other options from the list sounds reasonable too\" ... \"we can try those options around 8am\". Known from the logs: GPU 0's clock drifts (1,768-1,835 MHz at 82-83 C against GPU 1's 1,908-1,918), and the other job's second start is always 1.4-1.6 times slower than its first.",
-      "notes": "REGISTERED 11-12 (docs/notes/t243_stability_2026-11-12.md); no serving-path change; scripts/t243_stability_llama31.sh = T241's runner + switches off by default (RLKV_T243_COND, RLKV_T243_PIN, RLKV_T243_KINDS, order shuffle:<seed>); the launcher runs a list of one-arm sessions after one gate and HOLDS ITSELF (logs/T243_HOLD unless logs/T243_GO); read by tools/t243_analysis.py against arm x of T241's i5 / g5 / h5. The power cap is the user's sudo.",
+      "notes": "11-24 the user: retire the stale held tasks (repo revision); was 'held: skipped 11-12 (spread 0.30 s; the user's option 1)'; files under outdated/. | REGISTERED 11-12 (docs/notes/t243_stability_2026-11-12.md); no serving-path change; scripts/t243_stability_llama31.sh = T241's runner + switches off by default (RLKV_T243_COND, RLKV_T243_PIN, RLKV_T243_KINDS, order shuffle:<seed>); the launcher runs a list of one-arm sessions after one gate and HOLDS ITSELF (logs/T243_HOLD unless logs/T243_GO); read by tools/t243_analysis.py against arm x of T241's i5 / g5 / h5. The power cap is the user's sudo.",
       "passes_if": "a change moves its target outside the reference's range (steadier GPU 0 clock; the writer's two starts within 15 %) and the arm is not slower than the reference's slowest session",
       "fails_if": "a change that moves nothing is dropped; no bar on TTFT (one arm cannot show that sessions agree)",
       "runner": "scripts/gated_t243_launch.sh (by hand, RLKV_T243_SESSIONS; logs/T243_HOLD until the user's word; gate) -> scripts/t243_stability_llama31.sh",
       "machine_hours": "5.5",
       "work_hours": "3.0",
-      "status": "held: skipped 11-12 (spread 0.30 s; the user's option 1)",
+      "status": "retired 11-24: skipped 11-12 (spread 0.30 s)",
       "start": "Fri 11-27 03:45",
-      "eta_end": "Fri 11-27 09:15",
-      "order": 7
+      "eta_end": "TBD"
     },
     {
       "priority": "P1",
@@ -5412,16 +5409,15 @@
       "id": "T247",
       "title": "ES: THE ESTIMATE IN THE HEAVY-WRITER SETTING, TWO MORE SESSIONS A MODEL -- T245's runner (n e x) on c4, e4 (Llama-3.1-8B) and d4, e5 (Qwen3-8B): three sessions a model, as the other rows",
       "why": "The user, 11-13: \"will you run estimate three times too as other ones? ... consider this as a final run\" and \"ok, go, start mistral now and chain the other two\". T245 tied as registered on one session a model (1.9 / 1.6 standard errors); always-load needed three sessions pooled to pass two.",
-      "notes": "REGISTERED 11-13 (docs/notes/t247_estimate_sessions_2026-11-13.md); no serving-path change; T245's runner and constants unchanged; reader tools/t247_analysis.py pools three sessions a model. 11-15 (the user): \"the task 9 is not needed anymore cause I think we will probably run a new experiment with using rate variant and cachedattention on three models after monday\" -- superseded by T259, which gives every row of the results table three sessions with the estimate.",
+      "notes": "11-24 the user: retire the stale held tasks (repo revision); was 'held: superseded by T259 (the user, 11-15); not planned'; files under outdated/. | REGISTERED 11-13 (docs/notes/t247_estimate_sessions_2026-11-13.md); no serving-path change; T245's runner and constants unchanged; reader tools/t247_analysis.py pools three sessions a model. 11-15 (the user): \"the task 9 is not needed anymore cause I think we will probably run a new experiment with using rate variant and cachedattention on three models after monday\" -- superseded by T259, which gives every row of the results table three sessions with the estimate.",
       "passes_if": "BEATS THE ESTIMATE on both models: pooled x - e over three sessions more than two standard errors below zero and below zero in every session; each session's x - n within 1.0 s of -2.91 / -2.88",
       "fails_if": "TIES or BEHIND THE ESTIMATE on a model; NOT THE SETTING (a session's x - n off by more than 1.0 s: that session is not read)",
       "runner": "scripts/gated_t247_launch.sh (by hand; after a NEW T242 marker AND T249's release of logs/T247_HOLD; gate) -> scripts/t245_estimate_addon.sh x 4 sessions",
       "machine_hours": "10.0",
       "work_hours": "1.5",
-      "status": "held: superseded by T259 (the user, 11-15); not planned",
+      "status": "retired 11-24: superseded by T259 (the user, 11-15)",
       "start": "Sat 11-28 08:00",
-      "eta_end": "Sat 11-28 17:15",
-      "order": 11
+      "eta_end": "TBD"
     },
     {
       "priority": "P1",
@@ -5511,16 +5507,15 @@
       "id": "T251",
       "title": "LR: A LONGER RUN, LLAMA-3.1-8B -- T241's setting over 4,000 requests with the other job writing eight times (n a x j), one session: does the lead hold over a run four times as long?",
       "why": "The user, 11-13: \"maybe try to use more requests?\" and \"let's queue all of them\" (step 7 of the plan slide). Floodgate runs 40,000 short requests; at 6,770 tokens a prompt 4,000 is what one night allows.",
-      "notes": "NOT BUILT, NOT REGISTERED: it needs the other job's driver (tools/cotenant_phases.sh) to start more than twice, and that driver serves the weekend's final chain, so it is built after the chain ends (Mon 11-16). MODEL Llama-3.1-8B. Optional (the user's word needed): about 3.4 TB of writes a run, about 14 TB in all, on an SSD at 171 % of its rated wear; three sessions of 1,000 requests already show the same four policies. Slides to slides/11232026.",
+      "notes": "11-24 the user: retire the stale held tasks (repo revision); was 'held: not needed (the user, 11-16)'; files under outdated/. | NOT BUILT, NOT REGISTERED: it needs the other job's driver (tools/cotenant_phases.sh) to start more than twice, and that driver serves the weekend's final chain, so it is built after the chain ends (Mon 11-16). MODEL Llama-3.1-8B. Optional (the user's word needed): about 3.4 TB of writes a run, about 14 TB in all, on an SSD at 171 % of its rated wear; three sessions of 1,000 requests already show the same four policies. Slides to slides/11232026.",
       "passes_if": "to be registered when built",
       "fails_if": "to be registered when built",
       "runner": "not built (after the weekend's chain): T241's runner with 4,000 requests and a writer that starts eight times",
       "machine_hours": "8.0",
       "work_hours": "4.0",
-      "status": "held: not needed (the user, 11-16)",
+      "status": "retired 11-24: not needed (the user, 11-16)",
       "start": "Thu 11-26 19:30",
-      "eta_end": "Fri 11-27 03:30",
-      "order": 6
+      "eta_end": "TBD"
     },
     {
       "priority": "P1",
@@ -5560,7 +5555,7 @@
       "status": "held: deferred by the user 11-10 (sessions first)",
       "start": "Tue 11-10 09:00",
       "eta_end": "TBD",
-      "order": 3
+      "order": 2
     },
     {
       "priority": "P2",
@@ -5571,16 +5566,15 @@
       "id": "T234",
       "title": "G3: B'S DESIGN ON GEMMA-3-4B -- decision 1 against all three baselines on the shared drive, Prof. Du's third model; a pilot for the estimate's constants",
       "why": "The user's three-day plan (11-06): Gemma-3-4B only if the chain is early. Floodgate's third model; 5 of 6 layers sliding-window, so a hit is small and a recompute cheap: goal 2's tie is the expectation.",
-      "notes": "REGISTERED 11-07 (docs/notes/t234_gemma3_b_2026-11-07.md); T219's runner with a gemma3 phase (TP=1); the chain's FALLBACK: after T229, started only before Mon 11-09 14:00 (past it: NOT RUN, no alert); pilot k8 (decision 1 alone = the engine smoke, fits the estimate); sessions u8 forward, v8 reverse (letter m); landed with E2 after T231. The user, 11-08 20:45: not queued (low chance for both goals); keep it on slide 30_2 as planned; its launcher stopped (NOT RUN marker).",
+      "notes": "11-24 the user: retire the stale held tasks (repo revision); was 'planned 11-08 (user): low chance; not queued'; files under outdated/. | REGISTERED 11-07 (docs/notes/t234_gemma3_b_2026-11-07.md); T219's runner with a gemma3 phase (TP=1); the chain's FALLBACK: after T229, started only before Mon 11-09 14:00 (past it: NOT RUN, no alert); pilot k8 (decision 1 alone = the engine smoke, fits the estimate); sessions u8 forward, v8 reverse (letter m); landed with E2 after T231. The user, 11-08 20:45: not queued (low chance for both goals); keep it on slide 30_2 as planned; its launcher stopped (NOT RUN marker).",
       "passes_if": "(1) z - x* < +300 over the run in both sessions (x* = the best baseline); (2) z - x < -300 for the other two, both sessions",
       "fails_if": "the pilot does not bank (the engine or LMCache on Gemma-3's sliding-window KV), or (1) REFUTES in both (the probe and the few loads cost more than 300 ms where nothing is worth loading)",
       "runner": "scripts/gated_t234_launch.sh (after T229; deadline; gate; pilot; --offc) -> scripts/t234_gemma3_b.sh gemma3 k8|u8|v8; read: tools/t234_analysis.py lm_u8 lm_v8",
       "machine_hours": "6.5",
       "work_hours": "3.0",
-      "status": "planned 11-08 (user): low chance; not queued",
+      "status": "retired 11-24: Gemma not planned; Mistral is the third",
       "start": "Tue 11-10 13:30",
-      "eta_end": "TBD",
-      "order": 4
+      "eta_end": "TBD"
     },
     {
       "priority": "P1",
@@ -5651,16 +5645,15 @@
       "id": "T233",
       "title": "E2: THE DRIVE GATE v2 ON LLAMA-3 -- P2's setting (the shared host at up to 16, 4 GB tier, the writer half the run), six arms (n z p g d f), two sessions",
       "why": "The user, 11-07: \"Build E2\". P2: a decision-2 version best in each session but a different one each time -- one arm a session took an 8-9 s writer-phase hit; the drive gate E took none but gave back the quiet half.",
-      "notes": "REGISTERED 11-07 (docs/notes/t233_e2_2026-11-07.md); a serving-path change (lmcache_hook/rlkv_prefetch.py: RLKV_PREFETCH_DRIVE_RECENT_N=3, _ABANDON=1, _INFLIGHT_MB=512; arm f) landed at the quiet point after T231; T232 and T229 run arm f too; after T235 (E2 on Llama-3.1 first, the user 11-07 18:40); sessions i7 forward, j7 reverse; the futility check after i7; T229 follows this marker. The user, 11-08 21:50: deprioritized, not queued (E2 trailed E by 0.4-0.5 s in both sessions on Llama-3.1, the same architecture; Llama-3-8B's results moved to the appendix); its launcher wrote NOT RUN, T229 follows T235.",
+      "notes": "11-24 the user: retire the stale held tasks (repo revision); was 'planned 11-08 (user): deprioritized; not queued'; files under outdated/. | REGISTERED 11-07 (docs/notes/t233_e2_2026-11-07.md); a serving-path change (lmcache_hook/rlkv_prefetch.py: RLKV_PREFETCH_DRIVE_RECENT_N=3, _ABANDON=1, _INFLIGHT_MB=512; arm f) landed at the quiet point after T231; T232 and T229 run arm f too; after T235 (E2 on Llama-3.1 first, the user 11-07 18:40); sessions i7 forward, j7 reverse; the futility check after i7; T229 follows this marker. The user, 11-08 21:50: deprioritized, not queued (E2 trailed E by 0.4-0.5 s in both sessions on Llama-3.1, the same architecture; Llama-3-8B's results moved to the appendix); its launcher wrote NOT RUN, T229 follows T235.",
       "passes_if": "(6) f beats n, z, p by 300 ms in both sessions (the main bar); (1) p - z > +300 writing; (2)/(5) g / d best of all; (4) z beats n",
       "fails_if": "no decision-2 variant beats every arm in i7 (futility), or (6) REFUTES in both: the writer-phase hit is not tied to promotions in flight, or the recent-N wait re-opens too early under the writer",
       "runner": "scripts/gated_t233_launch.sh (after T235; gate; i7; futility; j7) -> scripts/t233_e2_at16.sh llama3 i7|j7; read: tools/t233_analysis.py lm_i7 lm_j7",
       "machine_hours": "9.0",
       "work_hours": "3.0",
-      "status": "planned 11-08 (user): deprioritized; not queued",
+      "status": "retired 11-24: drive gate v2 not needed (quiet-drive pay)",
       "start": "Sun 11-08 23:15",
-      "eta_end": "TBD",
-      "order": 2
+      "eta_end": "TBD"
     },
     {
       "priority": "P1",
@@ -5671,16 +5664,15 @@
       "id": "T225",
       "title": "Q: H ON QWEN2.5 WITH LONG HITS -- hiloc4800Q16 (8,000-token documents), up to 16, the writer, a pilot picks the tier; n/a/e/z/p/g/c/d twice",
       "why": "The user, 11-04: a realistic setting where decision 1 + decision 2 can win on Qwen2.5 -- its hits were too short for the preload to matter.",
-      "notes": "REGISTERED 11-04 (docs/notes/t225_qwen_long_2026-11-04.md); no serving-path change beyond T224; after T222; pilot k5 (4 GB) / m5 (8 GB); the estimate fitted on the pilot; full x4 / y4; futility after x4. Waits on logs/T225_HOLD for T227 (11-05). Waits on logs/T225_HOLD for T228 (11-05). Parked 11-06 15:50 (launcher stopped, NOT RUN line in its log): the user decides between Q and P2's design on Qwen3-8B. Parked: not in the three-day plan (11-06); Qwen3-8B covers Qwen with better odds.",
+      "notes": "11-24 the user: retire the stale held tasks (repo revision); was 'held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued'; files under outdated/. | REGISTERED 11-04 (docs/notes/t225_qwen_long_2026-11-04.md); no serving-path change beyond T224; after T222; pilot k5 (4 GB) / m5 (8 GB); the estimate fitted on the pilot; full x4 / y4; futility after x4. Waits on logs/T225_HOLD for T227 (11-05). Waits on logs/T225_HOLD for T228 (11-05). Parked 11-06 15:50 (launcher stopped, NOT RUN line in its log): the user decides between Q and P2's design on Qwen3-8B. Parked: not in the three-day plan (11-06); Qwen3-8B covers Qwen with better odds.",
       "passes_if": "H's bars on Qwen2.5: (1) p - z > +300 writing; (2)/(3)/(5) g / c / d beat n, a, e, z, p by 300 ms; (4) z beats n, a, e -- both sessions",
       "fails_if": "the pilot gate closes (no tier: p - z > +300 writing and < -600 quiet even with 16,000-token hits)",
       "runner": "scripts/gated_t225_launch.sh (after T222; gate; pilot; tier gate; fitted estimate) -> scripts/t225_qwen_long.sh qwen k5|m5|x4|y4; read: tools/t225_analysis.py",
       "machine_hours": "26.0",
       "work_hours": "2.0",
-      "status": "held 11-06: deciding Q vs Qwen3-8B (P2's arms); not queued",
+      "status": "retired 11-24: Qwen3-8B replaced Qwen2.5 (T262)",
       "start": "Sat 11-28 02:00",
-      "eta_end": "TBD",
-      "order": 10
+      "eta_end": "TBD"
     },
     {
       "priority": "P1",
@@ -5939,7 +5931,7 @@
       "status": "held: for the new SSD (the user, 11-16); not run",
       "start": "Sun 11-29 02:00",
       "eta_end": "Sun 11-29 16:00",
-      "order": 12
+      "order": 4
     },
     {
       "priority": "P1",
@@ -6016,10 +6008,10 @@
       "runner": "not built",
       "machine_hours": "0",
       "work_hours": "0",
-      "status": "held: after 11-26; 2 items left (1 future work, 2 a setting)",
+      "status": "held: after the 11-30 meeting; 2 items left",
       "start": "Tue 11-24 09:00",
       "eta_end": "TBD",
-      "order": 5
+      "order": 3
     },
     {
       "priority": "P1",

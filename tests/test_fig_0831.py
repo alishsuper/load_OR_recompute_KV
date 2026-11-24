@@ -27,6 +27,8 @@ def _texts(path):
 class FigTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        if not os.path.exists(os.path.join(REPO, "slides", "08282026", "svg", "04a_architecture.svg")):
+            raise unittest.SkipTest("the 08-28 deck's svg (an input of fig_0831.py) is not on this tree: slides/ is gitignored, svg folders removed 11-23")
         cls.out = tempfile.mkdtemp()
         p = subprocess.run([sys.executable, os.path.join(REPO, "tools", "fig_0831.py"), cls.out],
                            capture_output=True, text=True)

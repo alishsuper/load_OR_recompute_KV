@@ -475,6 +475,8 @@ class FigTest(unittest.TestCase):
         for name, _ in f.FIGURES:
             stem = name[:-4]
             for sub, ext in (("svg", ".svg"), ("png", ".png"), ("pptx", ".pptx")):
+                if sub == "svg" and not os.path.isdir(os.path.join(DECK, "svg")):
+                    continue                                      # 11-23 (the user): deck folders hold png + pptx only
                 self.assertTrue(os.path.exists(os.path.join(DECK, sub, stem + ext)), f"{sub}/{stem}{ext}")
         self.assertTrue(os.access(os.path.join(DECK, "render.sh"), os.X_OK))
         self.assertTrue(os.path.exists(os.path.join(DECK, "deck.pptx")))

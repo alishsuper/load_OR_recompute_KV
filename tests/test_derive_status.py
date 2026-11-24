@@ -29,8 +29,10 @@ class Derivation(unittest.TestCase):
         self.assertIsNone(ds.derive({"id": "Tzz9", "status": "queued"}, ""))
 
     def test_a_running_runner_is_reported_as_running(self):
-        ps = "bash scripts/t208_gain_timing.sh llama3 x1 forward\n"            # 11-01: a current runner (T58's moved under outdated/)
-        d = ds.derive({"id": "T208", "status": "queued"}, ps)
+        ps = "bash scripts/t258_load_sweep_llama31.sh llama31 x1 forward\n"    # 11-24: a current runner (T208's moved under outdated/)
+        real = ds.chain_logs_for; ds.chain_logs_for = lambda tid: []           # no logs: T258's real ones hold an earlier refusal
+        self.addCleanup(lambda: setattr(ds, "chain_logs_for", real))
+        d = ds.derive({"id": "T258", "status": "queued"}, ps)
         self.assertIsNotNone(d)
         self.assertTrue(d.startswith("running"), d)
 
@@ -80,9 +82,9 @@ class ALauncherLogIsNotARunnersLog(unittest.TestCase):
         return p
 
     def test_an_armed_launcher_with_a_live_process_is_armed_and_waiting(self):
-        self.write("t113_merge.log", "09-22 23:39:09 [t113] armed; waiting for every T123 session to finish\n")
-        ps = "bash scripts/gated_t113_merge.sh\n"
-        self.assertEqual(ds.derive({"id": "T113", "status": "queued"}, ps), "armed, waiting for its trigger")
+        self.write("t237_launch.log", "11-10 09:00:00 [t237] armed; waiting for T236 to finish\n")     # 11-24: T113's launcher moved
+        ps = "bash scripts/gated_t237_launch.sh\n"
+        self.assertEqual(ds.derive({"id": "T237", "status": "queued"}, ps), "armed, waiting for its trigger")
 
     def test_an_armed_launcher_whose_process_is_gone_is_an_alarm(self):
         """THE case this was written for. Silence must not read the same as health."""
