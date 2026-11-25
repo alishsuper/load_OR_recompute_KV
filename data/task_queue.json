@@ -5931,7 +5931,7 @@
       "status": "held: for the new SSD (the user, 11-16); not run",
       "start": "Sun 11-29 02:00",
       "eta_end": "Sun 11-29 16:00",
-      "order": 4
+      "order": 5
     },
     {
       "priority": "P1",
@@ -6032,6 +6032,26 @@
       "start": "Mon 11-23 00:05",
       "eta_end": "Mon 11-23 17:49",
       "order": 5
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T272",
+      "title": "KS (step 10 on the Kingston): A LOAD SWEEP AT TWO LEVELS, LLAMA-3.1-8B, THE CURRENT IMPLEMENTATION -- T257's Kingston runner with T258's writers at 0 and 4 other writers, five arms n a e x s (x, s: fast split, quiet-drive pricing at 2.5 ms / 2,800 MB/s on nvme0n1, no probe on a busy drive, s the quiet-drive pay), two sessions in opposite orders (kz10 kz14 kz24 kz20)",
+      "why": "The user, 11-25: run step 10 on the Kingston while waiting for the 11-30 meeting, with the latest implementation; the pilot (no engine) showed 0-2 writers keep reads far above the 270 MB/s break-even and 3 reach it, so levels 0 and 4 sit on its two sides. The user: start with the 2-level plan, extend to 4 levels if it is not enough.",
+      "notes": "11-25 REGISTERED before any arm: docs/notes/t272_kingston_sweep_2026-11-25.md; pilot ~/rlkv_ops/kpilot1125. Space: LMCache disk 100 GB a rank, writer footprint 75 GB (650 GB at level 4 with the 100 GB floor; 750 GB free). ~16 h, ~38 TB to the Kingston (~2 % of its rating).",
+      "passes_if": "At both levels, pooled over the two sessions: Q1 decision 1 FOLLOWS the better fixed policy (x - better of n and a not more than two standard errors above zero) and Q2 the full system FOLLOWS the best other (s - best of n a e x not more than two standard errors above zero).",
+      "fails_if": "Q1 or Q2 BEHIND at a level. NOT READ: an arm failed a check. A technical trigger (an arm NOT READ, or the sessions differ beyond their noise): reported; a third session only on the user's word.",
+      "runner": "scripts/gated_t272_launch.sh (on the user's word: logs/T272_GO, RLKV_T272_WINDOW) -> scripts/t272_kingston_sweep_llama31.sh llama31 kz10 forward 0, kz14 forward 4, kz24 reverse 4, kz20 reverse 0",
+      "machine_hours": "16",
+      "work_hours": "3.0",
+      "status": "armed 11-25: step 10 on the Kingston, 2 levels",
+      "start": "Wed 11-25 16:00",
+      "eta_end": "Thu 11-26 09:00",
+      "order": 4
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
