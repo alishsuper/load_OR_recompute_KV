@@ -6048,9 +6048,9 @@
       "runner": "scripts/gated_t272_launch.sh (on the user's word: logs/T272_GO, RLKV_T272_WINDOW) -> scripts/t272_kingston_sweep_llama31.sh llama31 kz10 forward 0, kz14 forward 4, kz24 reverse 4, kz20 reverse 0",
       "machine_hours": "16",
       "work_hours": "3.0",
-      "status": "armed 11-25: step 10 on the Kingston, 2 levels",
+      "status": "running: kz10 level 0, 3 of 20 runs banked",
       "start": "Wed 11-25 16:00",
-      "eta_end": "Thu 11-26 09:00",
+      "eta_end": "Thu 11-26 13:00",
       "order": 4
     }
   ],
