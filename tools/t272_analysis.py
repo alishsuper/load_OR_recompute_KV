@@ -32,6 +32,11 @@ standard error over both sessions' 25-request blocks):
   more than their own noise on x - better or s - best (|d1 - d2| > 2 sqrt(se1^2 + se2^2)) -- reported to the user, never on who won.
   THROTTLING (this drive throttles; T254 was unreadable for it): every arm's T1 / T2 seconds are reported; a level where two arms of
   one session differ by more than 120 s in total or 60 s of T2 carries a THROTTLE NOTE beside its verdicts (described, not a trigger).
+  AMENDED 11-25 21:50 (K6), before any level-4 number was read: four writers share ~1 GB/s of sustained Kingston writes (lm_kz14vn:
+  429 GB a writer in ~1,690 s), so with 430 GB a start no writer could start twice and every level-4 arm failed the writer check by
+  construction. Level 4 is re-run as lm_kz15 (forward) and lm_kz25 (reverse) with 120 GB a writer a start (480 GB together, ~8 min);
+  the writer check reads 2 x 120 GB +-2 % there. lm_kz14 is VOID (vn failed the check; va was stopped by hand at request 82, before its
+  writers started). Level 0 (lm_kz10 banked, lm_kz20 to come) is unchanged.
   Expected by the author before the run: level 0 -- a the better fixed policy (about 95 %), Q1 FOLLOWS (about 85 %: x loads nearly
   everything), Q2 FOLLOWS (about 80 %); level 4 -- n the better fixed policy (about 70 %: the pilot's 3 writers sat at the
   break-even), Q1 FOLLOWS (about 70 %), Q2 FOLLOWS (about 75 %). CROSSOVER "a then n" about 70 %.
@@ -54,8 +59,10 @@ A = TH.A
 REPO = TH.REPO
 REGISTRATION = __doc__.split("REGISTERED", 1)[1].split("usage:", 1)[0].strip()
 LEVELS = (0, 4)
-SESSIONS = {0: ("lm_kz10", "lm_kz20"), 4: ("lm_kz14", "lm_kz24")}
-ORDERS = {"lm_kz10": "forward", "lm_kz14": "forward", "lm_kz24": "reverse", "lm_kz20": "reverse"}
+SESSIONS = {0: ("lm_kz10", "lm_kz20"), 4: ("lm_kz15", "lm_kz25")}   # K6: level 4 re-run as kz15 / kz25; lm_kz14 is VOID (430 GB a start could not start twice)
+ORDERS = {"lm_kz10": "forward", "lm_kz15": "forward", "lm_kz25": "reverse", "lm_kz20": "reverse"}
+VOID = ("lm_kz14",)
+CAP_GB = {0: None, 4: 120}                           # K6: a writer's bytes a start at level 4 (T241's 430 elsewhere)
 KINDS = ("n", "a", "e", "x", "s")
 NAMES = {"n": "always recompute", "a": "always load (LMCache)", "e": "offline estimate (Mooncake-style)", "x": "decision 1",
          "s": "decision 1 + decision 2"}
@@ -106,6 +113,20 @@ def throttling(prefix, root=REPO):
     return {a: tuple(v["after"][i] - v["before"][i] for i in range(4)) for a, v in seen.items() if "before" in v and "after" in v}
 
 
+def writer_ok(log, cap):
+    """T241's writer check at this level's cap (K6: 120 GB a start at level 4): 2 starts, each cap +-2 %, no overlap."""
+    import t238_pilot as TP
+    w = TP.writer_check(log)
+    why = []
+    if w["starts"] != 2:
+        why.append(f"{w['starts']} writer starts (want 2)")
+    if len(w["gb"]) != 2 or any(abs(g - cap) > TH.CAP_TOL * cap for g in w["gb"]):
+        why.append(f"bytes per start {[round(g, 1) for g in w['gb']]} GB (want 2 x {cap} +-2 %)")
+    if w["overlap"]:
+        why.append("writer 2 had to wait for writer 1 (OVERLAP)")
+    return {"ok": not why, "why": "; ".join(why), "gb": w["gb"], "secs": w["secs"]}
+
+
 def check_banners(kind, serve):
     want, never = BANNERS[kind]
     return [f"{b.strip()} missing" for b in want if b not in serve] + [f"{b} present" for b in never if b in serve]
@@ -127,7 +148,7 @@ def one_block(prefix, level, root=REPO):
             bad.append(f"stamped with drive {d} serial {sn}, registered {DRIVE} {SERIAL}")
         secs = []
         for n_, p in enumerate(writer_logs(arm, level, root), 1):
-            w = TH.writer(p)
+            w = writer_ok(p, CAP_GB[level])
             secs.append(w["secs"])
             if not w["ok"]:
                 bad.append(f"writer {n_}: {w['why']}")

@@ -109,6 +109,8 @@ MINRET_ENV="LMCACHE_MIN_RETRIEVE_TOKENS=$K_TOKENS"       # LMCache's OWN knob ab
 PROBE_ENV="RLKV_SCHED_PROBE_S=15"                                # T155b: the one-chunk probe, every 15 s at most
 FIX_ENV="RLKV_FUSED_COPY_FIX=1"                                  # T168: T163's copy, in EVERY arm
 COTENANT_PH=250; COTENANT_MAX_GB=430; COTENANT_FOOT_GB=75   # T272 (K4): 75 GB a writer (T257: 100)    # T155b: phases of 250 completions
+[ "$COTENANT_N" = 4 ] && COTENANT_MAX_GB=120   # T272 (K6), amended 11-25 21:50 before any level-4 number was read: four writers share ~1 GB/s of sustained
+#   Kingston writes (lm_kz14vn: 429 GB a writer in ~1,690 s), so 430 GB a start left no time for the second start; 120 GB a writer (480 GB) does
 COTENANT_RATE=max; COTENANT_MODE=fixed                          # T241: NOT paced, 430 GB a start (~450 s at the old writer's 0.95 GB/s), never stopped at the OFF mark
 CONC_CAP=64                       # a CAP, never the load: the schedule sets the in-flight count per request index
 for S in stoch_a stoch_a_w16 stoch_a_w32; do   # T216: up to 16 offered
@@ -185,7 +187,7 @@ A_BAD=$(env $TIMERS_ENV $FIX_ENV RLKV_SCHED_KEY=preflight LMCACHE_MAX_LOCAL_CPU_
 case "$TIMERS_ENV $FIX_ENV" in *MIN_RETRIEVE*|*RLKV_SCHED*|*RLKV_PREFETCH*) A_BAD=$((A_BAD+1));; esac
 say "  T241: arm j (x + arm d's env, pinned share 0.5) -- drive-gate banner ${J_ON:-0} (want >= 1), outcome-gate banner ${J_GATE:-0} (want >= 1), current-rate banner ${J_NOW:-0} (want >= 1), a rate rule / gate v2 / room check beside it ${J_BAD:-0} (want 0); always-load -- a rule, a probe, a preload or the measure mode under its env ${A_BAD:-0} (want 0)"
 [ "${J_ON:-0}" -ge 1 ] && [ "${J_GATE:-0}" -ge 1 ] && [ "${J_NOW:-0}" -ge 1 ] && [ "${J_BAD:-0}" = 0 ] && [ "${A_BAD:-0}" = 0 ] || { say "ABORT: the treatment preflight FAILED -- T241's arm j or always-load did not announce itself as registered"; exit 1; }
-[ "$COTENANT_RATE" = max ] && [ "$COTENANT_MAX_GB" = 430 ] && [ "$COTENANT_MODE" = fixed ] || { say "ABORT: the treatment preflight FAILED -- the writer is not T241's (rate max, 430 GB a start, fixed)"; exit 1; }
+[ "$COTENANT_RATE" = max ] && { [ "$COTENANT_MAX_GB" = 430 ] || { [ "$COTENANT_N" = 4 ] && [ "$COTENANT_MAX_GB" = 120 ]; }; } && [ "$COTENANT_MODE" = fixed ] || { say "ABORT: the treatment preflight FAILED -- the writer is not T241's (rate max, 430 GB a start -- 120 at level 4, T272 (K6) --, fixed)"; exit 1; }
 say "treatment preflight PASSED"
 say "T272 step 10 on the Kingston (n a e x s, the current implementation) on Llama-3.1-8B at up to 16, LEVEL $COTENANT_N (other writers on the SSD) | phase=$PHASE order=$ORDER | up to 16 offered (stoch_a_w16), 1,000 requests, B=4, CPU tier 4 GB per rank, LMCache disk ${LM_DISK_GB:-100} GB a rank, $COTENANT_N writer(s) of ${COTENANT_FOOT_GB} GB footprint starting at completions $COTENANT_PH and $((3*COTENANT_PH))"
 say "  disk=1 (LM_DISK_GB per phase); requests per arm: 1000; --concurrency is a CAP of $CONC_CAP, the schedule is the load"

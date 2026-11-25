@@ -81,3 +81,18 @@ parent-disk fix: all kept) with named changes (its header lists them):
 - RISKS: (a) the Kingston throttles over long writes (T254: 630-1,300 s an arm with one writer) -- recorded per arm, noted per level;
   (b) the system disk is everyone's: the free-space guard stops the arm below 100 GB free (logs/ARM_ALERT, logs/T272_HOLD); no other user
   was logged in on 11-25; (c) the cache cap (100 GB a rank) evicts the oldest stored prefixes -- the same for every arm.
+
+## 6. Amendment 11-25 21:50, before any level-4 number was read: 120 GB a writer a start at level 4 (K6)
+- What happened: session kz10 (level 0) banked its five arms, every check PASS (16:52-20:10). At level 4, arm lm_kz14vn's four writers
+  each wrote 429 GB in about 1,690 s: together ~1.0 GB/s, the Kingston's sustained write rate once its cache is full (the pilot's
+  2.4-3.3 GB/s were three-minute phases). A writer's first start (at completion 250) was still writing when completion 750 came, so no
+  writer started twice and the arm failed T241's writer check (2 starts of 430 GB +-2 %) by construction: NOT BANKED. Every level-4 arm
+  would have failed it the same way. logs/T272_HOLD was set at 21:42; arm lm_kz14va was stopped by hand at request 82, before its writers
+  started (no bytes written for it). Only the writer checks were looked at; no level-4 TTFT was read.
+- The user, 11-25 ~21:50, chose (of three options): "Cap 120 GB per start". So at level 4 each of the four writers writes **120 GB a
+  writer a start** (480 GB together, about 8 minutes at ~1 GB/s), twice an arm at completions 250 and 750, still not paced, still fixed
+  work; the writer check reads 2 x 120 GB +-2 % at level 4. The drive is saturated while the writers run, as registered; about 1 TB of
+  writes an arm instead of 3.4 TB.
+- Level 4 is re-run under new names: **lm_kz15** (forward) and **lm_kz25** (reverse). lm_kz14 is VOID and is not read. Level 0 is
+  unchanged (lm_kz10 banked; lm_kz20, reverse, to come). The bars, the expectations and everything else stand.
+- Cost now: 15 arms (kz15, kz25, kz20) after the gate, about 13 h; ETA Thu 11-26 about 12:00.

@@ -57,6 +57,11 @@ class TheRunner(unittest.TestCase):
         self.assertIn('lat_ms=$DEVQ_LAT ")', self.c)
         self.assertIn('llama31) OFF_C="RLKV_SCHED_OFFLINE_P_US=243 RLKV_SCHED_OFFLINE_RS_MBPS=2800"', self.c)
 
+    def test_k6_level_four_writes_120_gb_a_start(self):
+        self.assertIn('[ "$COTENANT_N" = 4 ] && COTENANT_MAX_GB=120', self.c)
+        self.assertIn('{ [ "$COTENANT_MAX_GB" = 430 ] || { [ "$COTENANT_N" = 4 ] && [ "$COTENANT_MAX_GB" = 120 ]; }; }', self.c)
+        self.assertLess(self.c.index('COTENANT_N=${4:-}'), self.c.index('[ "$COTENANT_N" = 4 ] && COTENANT_MAX_GB=120'))   # the level is known first
+
     def test_the_space_fits_the_system_disk(self):
         self.assertIn("phase_llama31() { MODEL=unsloth/Llama-3.1-8B-Instruct; TP=2; KV_BYTES=4294967296; LM_DISK_GB=100; }", self.c)
         self.assertIn("COTENANT_PH=250; COTENANT_MAX_GB=430; COTENANT_FOOT_GB=75", self.c)
@@ -97,8 +102,8 @@ class TheLauncher(unittest.TestCase):
 
     def test_four_blocks_two_sessions_opposite_orders(self):
         m = re.search(r'RLKV_T272_SESSIONS:-([^}]*)\}"; NS=0', self.c).group(1).split("|")
-        self.assertEqual([tuple(x.split()) for x in m], [("llama31", "kz10", "forward", "0"), ("llama31", "kz14", "forward", "4"),
-                                                         ("llama31", "kz24", "reverse", "4"), ("llama31", "kz20", "reverse", "0")])
+        self.assertEqual([tuple(x.split()) for x in m], [("llama31", "kz10", "forward", "0"), ("llama31", "kz15", "forward", "4"),
+                                                         ("llama31", "kz25", "reverse", "4"), ("llama31", "kz20", "reverse", "0")])   # K6
 
     def test_the_clock_lock_twice_and_nothing_after(self):
         self.assertEqual(self.c.count("tools/clock_lock_check.py"), 2)
@@ -112,7 +117,8 @@ class TheLauncher(unittest.TestCase):
 class TheReader(unittest.TestCase):
     def test_sessions_kinds_and_constants(self):
         self.assertEqual(T.LEVELS, (0, 4))
-        self.assertEqual(T.SESSIONS, {0: ("lm_kz10", "lm_kz20"), 4: ("lm_kz14", "lm_kz24")})
+        self.assertEqual(T.SESSIONS, {0: ("lm_kz10", "lm_kz20"), 4: ("lm_kz15", "lm_kz25")})   # K6: kz14 is void
+        self.assertEqual((T.VOID, T.CAP_GB[4]), (("lm_kz14",), 120))
         self.assertEqual(T.KINDS, ("n", "a", "e", "x", "s"))
         self.assertEqual((T.DRIVE, T.SERIAL), ("kingston", "50026B7686498AE0"))
         self.assertEqual(T.arm_name("lm_kz14", "s"), "lm_kz14vs_s16b4")
@@ -152,11 +158,26 @@ class TheReader(unittest.TestCase):
         self.assertEqual(T.throttle_note(blk, {}), "a throttling stamp is missing")
 
 
+    def test_the_writer_check_reads_the_levels_cap(self):
+        import tempfile, shutil
+        d = tempfile.mkdtemp()
+        try:
+            p = os.path.join(d, "c.log")
+            with open(p, "w") as fh:
+                fh.write("12:00:00 COTENANT ON at feed 250\nDONE 120000000000 1 0 ''\n12:10:00 COTENANT ON at feed 750\nDONE 119500000000 1 0 ''\n")
+            w = T.writer_ok(p, 120)
+            self.assertEqual(w["gb"], [120.0, 119.5])
+            self.assertNotIn("bytes per start", w["why"])
+            self.assertIn("bytes per start", T.writer_ok(p, 430)["why"])
+        finally:
+            shutil.rmtree(d)
+
+
 class TheRegistration(unittest.TestCase):
     def test_note_names_the_pilot_the_constants_and_the_bars(self):
         n = read("docs/notes/t272_kingston_sweep_2026-11-25.md")
         for s in ("4,990 (4,737)", "251 (202)", "RLKV_SCHED_DEVQ_LAT_MS=2.5", "RLKV_SCHED_DEVQ_RS_MBPS=2800", "650 GB", "**Q1**", "**Q2**",
-                  "CROSSOVER", "kz10 (forward, level 0)", "THROTTLE NOTE"):
+                  "CROSSOVER", "kz10 (forward, level 0)", "THROTTLE NOTE", "Amendment 11-25 21:50", "120 GB a writer a start", "lm_kz15"):
             self.assertIn(s, n)
 
 

@@ -3,8 +3,8 @@
 # step 10 on the Kingston -- a load sweep at levels 0 and 4 other writers, Llama-3.1-8B, five policies (n a e x s) with the current
 # implementation -- scripts/t272_kingston_sweep_llama31.sh. The Kingston is the SYSTEM disk: the runner refuses without logs/T272_GO
 # and a window (RLKV_T272_WINDOW, passed through from this launcher's environment). No serving-path change. HELD (logs/T272_HOLD)
-# unless logs/T272_GO (the user's word). No predecessor. Blocks (two sessions, opposite orders): kz10 (forward, level 0), kz14
-# (forward, level 4), kz24 (reverse, level 4), kz20 (reverse, level 0). AFTER T272 THIS LAUNCHER STARTS NOTHING.
+# unless logs/T272_GO (the user's word). No predecessor. Blocks (two sessions, opposite orders): kz10 (forward, level 0), kz15
+# (forward, level 4), kz25 (reverse, level 4), kz20 (reverse, level 0) -- amended 11-25 (K6): level 4 re-run as kz15 / kz25, 120 GB a writer a start. AFTER T272 THIS LAUNCHER STARTS NOTHING.
 #
 # NOT NAMED t272_launch.sh: tools/launcher_watchdog.sh matches launchers by their exact script name.
 MAIN=$(cd "$(dirname "$0")/.." && pwd)
@@ -62,7 +62,7 @@ grep -q "PREFETCH DRIVE GATE ACTIVE" lmcache_hook/rlkv_prefetch.py 2>/dev/null |
 grep -q "SCHED OFFLINE ESTIMATE ACTIVE" lmcache_hook/rlkv_sched_rule.py 2>/dev/null || stop "the offline-estimate rule (T215) is not on the tree"
 grep -q "PREFETCH CPU ROOM ACTIVE" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "the CPU-room check (T212) is not on the tree"
 # session names must be unused ON THIS DRIVE: tools/arm_banked.sh skips a cell whose file exists (T150's p1/p2 hit T97's, 10-11)
-for A in $(for K in n a e x s; do for S in 10 14 24 20; do echo lm_kz${S}v${K}_s16b4; done; done); do
+for A in $(for K in n a e x s; do for S in 10 15 25 20; do echo lm_kz${S}v${K}_s16b4; done; done); do   # T272 (K6): level 4 as kz15 / kz25 (kz14 voided)
   [ -f "results/prefetch_ceiling/$A.json" ] && [ ! -f logs/T272_RESUME ] && stop "results/prefetch_ceiling/$A.json exists -- the session name is taken (logs/T272_RESUME to resume)"
 done
 # the GPU clocks must be LOCKED at 1,800 MHz (the user, 11-22, as T271); a light load shows it (at idle both read 210 MHz)
@@ -88,10 +88,10 @@ if ! tools/chain_gate.sh "$RUNNER" >> "$LOG" 2>&1; then
   say "every red module passes alone (a flaky test) -- the alert is set aside and the gate runs once more"
   tools/chain_gate.sh "$RUNNER" >> "$LOG" 2>&1 || refused
 fi
-say "gate passed; sessions ${RLKV_T272_SESSIONS:-llama31 kz10 forward 0|llama31 kz14 forward 4|llama31 kz24 reverse 4|llama31 kz20 reverse 0}; the registration: docs/notes/t272_kingston_sweep_2026-11-25.md"
+say "gate passed; sessions ${RLKV_T272_SESSIONS:-llama31 kz10 forward 0|llama31 kz15 forward 4|llama31 kz25 reverse 4|llama31 kz20 reverse 0}; the registration: docs/notes/t272_kingston_sweep_2026-11-25.md"
 systemctl --user reset-failed 2>/dev/null   # a stopped arm's leftover scope blocks the same arm's next start (11-11)
 RC_ALL=0
-IFS="|" read -r -a SESSIONS <<< "${RLKV_T272_SESSIONS:-llama31 kz10 forward 0|llama31 kz14 forward 4|llama31 kz24 reverse 4|llama31 kz20 reverse 0}"; NS=0
+IFS="|" read -r -a SESSIONS <<< "${RLKV_T272_SESSIONS:-llama31 kz10 forward 0|llama31 kz15 forward 4|llama31 kz25 reverse 4|llama31 kz20 reverse 0}"; NS=0
 for SESSION in "${SESSIONS[@]}"; do
   set -- $SESSION; PHASE=$1; SFX=$2; ORDER=$3; LEVEL=$4; RUNNER=scripts/t272_kingston_sweep_llama31.sh
   [ -f logs/T272_HOLD ] && { say "logs/T272_HOLD appeared before $PHASE $SFX -- stopping the chain here"; break; }
