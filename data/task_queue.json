@@ -6067,7 +6067,7 @@
       "runner": "scripts/gated_t273_launch.sh (logs/T273_GO, the user's word 11-26: 'as soon as it's ready') -> scripts/t273_abandon_qwen3.sh qwen3 ab1 forward, ab2 reverse (s v n)",
       "machine_hours": "14",
       "work_hours": "3.0",
-      "status": "built 11-26; launching after the onset smoke + gate",
+      "status": "held: gate refused (smk3's 2 Xids); the user's call",
       "start": "Thu 11-26 23:00",
       "eta_end": "Fri 11-27 15:00",
       "order": 4
