@@ -37,6 +37,7 @@ table at the end; the runners set exactly the ones their registration names.
 | requests at a fixed rate (open loop), Llama-3.1-8B | `t270_rate_sweep_current_2026-11-19.md` | `t270_rate_sweep_current_llama31.sh` | `t270_analysis.py` | `t270_result_2026-11-22.md` |
 | the same on Qwen3-8B (a first look, one session a rate) | `t271_rate_sweep_qwen3_2026-11-22.md` | `t271_rate_sweep_qwen3.sh` | `t271_analysis.py` | `t271_result_2026-11-23.md` |
 | a load sweep on a second SSD (the Kingston, the system disk), Llama-3.1-8B: no other writer against four writers | `t272_kingston_sweep_2026-11-25.md` | `t272_kingston_sweep_llama31.sh` | `t272_analysis.py` | `t272_result_2026-11-26.md` |
+| the busy-onset fix on Qwen3-8B (running; slide 59): the full system with and without it, beside always recompute, on T262's run | `t273_abandon_qwen3_2026-11-26.md` | `t273_abandon_qwen3.sh` | `t273_analysis.py` | (pending) |
 
 Seven policies run side by side in every session (two sessions per model, in opposite orders):
 
@@ -186,6 +187,8 @@ the measured rates and waits, the prices); decision 2's preloads are the `RLKV-P
 | `RLKV_PREFETCH_AT_ARRIVAL=1` (+ `_PIN_FRAC`, `_TTL_S`, `_MIN_AHEAD`) | the preload at arrival; alone, the plain preload (every hit, no check) |
 | `RLKV_PREFETCH_LEVERS=1 RLKV_PREFETCH_RATE_RULE=1 ...` | decision 2: the pay, fit and headroom tests at the drive's current rate (T239, T240) |
 | `RLKV_PREFETCH_RR_DEVQ=1` | decision 2's pay test at the quiet drive's rate while the drive reads quiet (T261) |
+| `RLKV_SCHED_DEVQ_ONSET=1` (with `RLKV_SCHED_DEVQ_PERIOD_S=0.2`) | **under test (T273), not part of the current implementation:** while the drive flag reads busy and no SSD rate was measured since it turned busy, the SSD part is priced out |
+| `RLKV_ABANDON=1` (+ `_RSTAR_MBPS`) | **not used:** stop a load from the SSD half-way when it runs below break-even AND the drive reads busy (T273's first design; vLLM 0.27.1 cannot recover the stopped load: two smoke-test crashes) |
 | `RLKV_FUSED_COPY_FIX=1` | the fix for LMCache 0.5.4's copy into vLLM 0.27.1's fused KV layout (without it loaded hits return wrong KV); in every arm |
 | `RLKV_TERM_TIMERS=1` | accounting only: times every term (lookup, CPU and SSD reads, recompute), in every arm |
 | `LMCACHE_MIN_RETRIEVE_TOKENS=8192` | LMCache's own threshold above every hit: the always-recompute baseline |

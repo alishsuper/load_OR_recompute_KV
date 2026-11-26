@@ -202,6 +202,13 @@ DEVQ_WS_MS = float(os.environ.get("RLKV_SCHED_DEVQ_WS_MS", "50") or 50)
 # reads of a busy spell measure it, the measure stands until the flag reads quiet, and then the quiet pricing of T260 (B) takes over.
 # Off: every arm before unchanged.
 DEVQ_NOPROBE = os.environ.get("RLKV_SCHED_DEVQ_NOPROBE", "0") == "1"
+# T273 (11-26) BUSY ONSET -- in T262 / T265 every busy phase began with one load decided as the writer started: either before the flag
+# (sampled every DEVQ_PERIOD_S) flipped, or just after it, priced at a rate the worker measured on the QUIET drive seconds before (fresh
+# by NOW_STALE_S, 60 s). That load read at 34-81 MB/s a worker for 5-7 s while the engine's step waited. With DEVQ_ONSET = 1 (and DEVQ on),
+# while the flag reads busy and the SSD rate was not measured since the flag turned busy, the SSD part is priced out (DEVQ_ONSET_RS_BPS),
+# so the hit is recomputed or cut to its CPU part; a rate measured inside the busy spell prices it as before. Off (default): unchanged.
+DEVQ_ONSET = os.environ.get("RLKV_SCHED_DEVQ_ONSET", "0") == "1"
+DEVQ_ONSET_RS_BPS = 1.0
 KEEP_LOOKUPS = FAST_KEEP if FAST_SPLIT else 512
 CPU_NAME, DISK_NAME = "LocalCPUBackend", "LocalDiskBackend"
 
@@ -227,6 +234,7 @@ stats = {"sched_rule_on": int(ON), "sched_decisions": 0, "sched_recompute": 0, "
          "sched_probe_dev_held": 0, "sched_probe_dev_trig": 0,   # T206: probes withheld while the device was busy; probes sent because it went quiet
          "sched_probe_devq_held": 0,                             # T267: due probes withheld while the drive flag (DEVQ) read busy
          "sched_devq_held": 0,                                   # T267: decisions priced at the busy spell's held rate (the sample was stale)
+         "sched_devq_onset": 0,                                  # T273: decisions with the SSD priced out at a busy spell's onset
          "sched_coin_h_load": 0, "sched_coin_h_rec": 0, "sched_coin_l_load": 0, "sched_coin_l_rec": 0,   # T92: per block
          "sched_offline_on": int(ON and OFFLINE), "sched_offline_decisions": 0}   # T215: decisions priced from the offline constants
 _stash = {"adapter": None, "num_computed": 0, "min_retrieve_saved": None, "arrival": None}
@@ -595,7 +603,7 @@ def dev_step(state, io_ticks, now, busy_at=None, quiet_at=None):
     return util
 
 
-_devq = {"prev": None, "quiet": False, "run": 0, "lat_ms": None, "util": None, "started": False, "last_log": 0.0}
+_devq = {"prev": None, "quiet": False, "run": 0, "lat_ms": None, "util": None, "started": False, "last_log": 0.0, "busy_since": None}
 _devq_held = {}                                                  # T267: the busy spell's last fresh disk rate and wait (scheduler side)
 
 
@@ -623,6 +631,8 @@ def devq_step(state, sample, now, lat_ms=None, util_at=None, min_reads=None, n_q
     lat = (float(d_ms) / d_reads) if d_reads >= max(1, min_reads) else None
     busy = (lat is not None and lat >= lat_ms) or (lat is None and util >= util_at)
     if busy:
+        if state["quiet"]:
+            state["busy_since"] = now                                # T273: a busy spell starts (quiet -> busy; not the start-up)
         state["quiet"] = False; state["run"] = 0
     else:
         state["run"] += 1
@@ -695,6 +705,17 @@ def devq_hold(rates, hold, quiet, now, stale_s):
     w, hw = rates.get("wait_s_s"), hold.get("wait_s_s")
     new_w = w if hw is None else (hw if w is None else max(float(w), float(hw)))
     return dict(rates, r_s_bps=new_r, wait_s_s=new_w), (new_r != r_s or new_w != w)
+
+
+def devq_onset(rates, busy_since, quiet, rs_bps=None):
+    """T273: busy, and the SSD rate not measured since the spell began (s_ts missing or before busy_since): the SSD part is priced out.
+    Quiet, no spell seen yet (busy_since None: the start-up), or a rate measured inside the spell: the rates pass. Returns (rates, onset?)."""
+    if quiet or busy_since is None:
+        return rates, False
+    s_ts = rates.get("s_ts")
+    if s_ts is not None and float(s_ts) >= float(busy_since):
+        return rates, False
+    return dict(rates, r_s_bps=DEVQ_ONSET_RS_BPS if rs_bps is None else rs_bps), True
 
 
 def devq_probe_ok(due, noprobe, devq_on, quiet):
@@ -895,8 +916,13 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
             held = False
             if DEVQ_NOPROBE:                                       # T267: a busy drive keeps this busy spell's last fresh measure
                 rates, held = devq_hold(rates, _devq_held, quiet, time.time(), NOW_STALE_S)
-            devq_note = " devq=%d" % int(quiet) + (" hold=1" if held else "")
+            onset = False
+            if DEVQ_ONSET:                                         # T273: the busy spell's onset, before any rate measured inside it
+                rates, onset = devq_onset(rates, _devq.get("busy_since"), quiet)
+            devq_note = " devq=%d" % int(quiet) + (" hold=1" if held else "") + (" onset=1" if onset else "")
             with _lock:
+                if onset:
+                    stats["sched_devq_onset"] += 1
                 stats["sched_devq_quiet" if quiet else "sched_devq_busy"] += 1
                 if moved:
                     stats["sched_devq_repriced"] += 1
@@ -1358,6 +1384,12 @@ def install_sched_rule() -> bool:
                   "busy and the SSD part is priced no better than this busy spell's last fresh read; the flag, not a read, says when the drive recovered (T267)" % DEVQ_DEV)
         else:
             _emit("RLKV: SCHED NO PROBE ON A BUSY DRIVE NOT ACTIVE -- RLKV_SCHED_DEVQ_NOPROBE=1 needs RLKV_SCHED_DEVQ=1 with its device and a probe (T267)")
+    if wrapped and DEVQ_ONSET:
+        if DEVQ and DEVQ_DEV:
+            _emit("RLKV: SCHED DEVICE BUSY ONSET ACTIVE dev=%s period_s=%.2f -- while the drive flag reads busy and no SSD rate was measured "
+                  "since it turned busy, the SSD part is priced out (the hit is recomputed or cut to its CPU part) (T273)" % (DEVQ_DEV, DEVQ_PERIOD_S))
+        else:
+            _emit("RLKV: SCHED DEVICE BUSY ONSET NOT ACTIVE -- RLKV_SCHED_DEVQ_ONSET=1 needs RLKV_SCHED_DEVQ=1 with its device (T273)")
     if wrapped and OFFLINE:
         _emit("RLKV: SCHED OFFLINE ESTIMATE ACTIVE p_us=%g rS_mbps=%g wS_ms=%g t0_ms=%g rC_mbps=%g -- the three cuts priced from "
               "constants fitted before the run, after Mooncake's Algorithm 1 (an estimated transfer time against an estimated prefill "

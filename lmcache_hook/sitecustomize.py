@@ -72,6 +72,14 @@ if os.environ.get("RLKV_PREFETCH_DEFER", ""):
         rlkv_defer.install_defer()
     except Exception as exc:  # noqa: BLE001
         print(f"RLKV: PREFETCH DEFER install FAILED ({exc!r}); the arm defers nothing", flush=True)
+if os.environ.get("RLKV_ABANDON", "0") == "1":
+    # T273 (11-26): stop a load from the SSD half-way when it runs below break-even AND the drive reads busy; the rest is
+    # recomputed (the runner sets vLLM's kv_load_failure_policy=recompute). Off by default: every arm before T273 ran without it.
+    try:
+        import rlkv_abandon
+        rlkv_abandon.install_abandon()
+    except Exception as exc:  # noqa: BLE001
+        print(f"RLKV: ABANDON install FAILED ({exc!r}); the arm abandons nothing", flush=True)
 if int(os.environ.get("RLKV_LMCACHE_GATE_BYTES", "0") or 0) > 0:
     try:
         import rlkv_lmcache_gate
