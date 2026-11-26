@@ -410,6 +410,7 @@ done
 # ---------------------------------------------------------------- verify-by-effect per arm, then the table
 kconf() { grep -oE "'min_retrieve_tokens': [0-9]+" "$1" 2>/dev/null | grep -oE '[0-9]+$' | sort -n | tail -1; }
 wstat() { grep -oE "$1=[0-9]+" "$2" 2>/dev/null | tail -1 | cut -d= -f2; }
+wsum() { grep -oE "$1=[0-9]+" "$2" 2>/dev/null | awk -F= '{s += $2} END {print s + 0}'; }   # 11-26: the sched_* counters are PER WINDOW (the last window is 0); T260's line sums them
 for ARM in $ARMS; do
   SL=logs/serve_lmcache_${ARM}.log
   say "  $ARM: FUSED COPY FIX banner=$(grep -c 'RLKV FUSED COPY FIX ACTIVE' "$SL" 2>/dev/null) (MUST be > 0), TERM TIMERS banner=$(grep -c 'TERM TIMERS ACTIVE' "$SL" 2>/dev/null) (MUST be > 0), CPU reads=$(wstat term_cpu_reads "$SL"), ENOSPC lines=$(grep -c 'Errno 28' "$SL" 2>/dev/null) (MUST be 0), ttft feed rows=$(wc -l < logs/ttft_feed_${ARM}.jsonl 2>/dev/null || echo 0) (MUST be ~1000), evictor: $(tail -1 "logs/pagecache_evictor_${ARM}.log" 2>/dev/null | cut -c1-80)"
@@ -429,7 +430,7 @@ for ARM in $ARMS; do
     *tn_*) say "    NEVER-LOAD: min_retrieve_tokens=$(kconf "$SL") (MUST be $K_TOKENS), rule banners=$(grep -c 'SCHED RULE ACTIVE' "$SL" 2>/dev/null) (MUST be 0)";;
   esac
 done
-for ARM in $ARMS; do SL=logs/serve_lmcache_${ARM}.log; say "  T260 $ARM: fast-split banner=$(grep -c 'SCHED FAST SPLIT ACTIVE' "$SL" 2>/dev/null) quiet-pricing banner=$(grep -c 'SCHED DEVICE QUIET PRICING ACTIVE' "$SL" 2>/dev/null) relists=$(wstat sched_split_relist "$SL") devq quiet/busy decisions=$(wstat sched_devq_quiet "$SL")/$(wstat sched_devq_busy "$SL") repriced=$(wstat sched_devq_repriced "$SL") rule_us=$(wstat sched_rule_us "$SL") decisions=$(wstat sched_decisions "$SL")"; done
+for ARM in $ARMS; do SL=logs/serve_lmcache_${ARM}.log; say "  T260 $ARM: fast-split banner=$(grep -c 'SCHED FAST SPLIT ACTIVE' "$SL" 2>/dev/null) quiet-pricing banner=$(grep -c 'SCHED DEVICE QUIET PRICING ACTIVE' "$SL" 2>/dev/null) relists=$(wsum sched_split_relist "$SL") devq quiet/busy decisions=$(wsum sched_devq_quiet "$SL")/$(wsum sched_devq_busy "$SL") repriced=$(wsum sched_devq_repriced "$SL") rule_us=$(wsum sched_rule_us "$SL") decisions=$(wsum sched_decisions "$SL")"; done
 say "analysis (the registration is printed before any number)"
 k2_clear "$LM_DISK_DIR"; k2_clear "$TIER_DIR"; say "scratch cleared at the end: / has $(k2_free)G free"   # T254: the system disk is handed back empty of this run
 .venv/bin/python3 tools/t272_analysis.py --session "$LMP" "$COTENANT_N" >> $LOG 2>&1 || say "analysis PENDING -- tools/t272_analysis.py"

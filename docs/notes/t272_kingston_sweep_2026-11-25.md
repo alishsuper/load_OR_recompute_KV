@@ -96,3 +96,8 @@ parent-disk fix: all kept) with named changes (its header lists them):
 - Level 4 is re-run under new names: **lm_kz15** (forward) and **lm_kz25** (reverse). lm_kz14 is VOID and is not read. Level 0 is
   unchanged (lm_kz10 banked; lm_kz20, reverse, to come). The bars, the expectations and everything else stand.
 - Cost now: 15 arms (kz15, kz25, kz20) after the gate, about 13 h; ETA Thu 11-26 about 12:00.
+
+## 7. Result (11-26 10:53)
+`results/notes/t272_result_2026-11-26.md`. Q1 and Q2 FOLLOW at both levels; the crossover came as expected (always load at level 0,
+always recompute at level 4). The reader's TECHNICAL TRIGGER fired at both levels; the deep dive traces it to the Kingston's own
+run-to-run speed (writer seconds 465-1,585 an arm at level 4; slow-read bursts with no writer at level 0). A third session is the user's call.

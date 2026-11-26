@@ -36,6 +36,7 @@ table at the end; the runners set exactly the ones their registration names.
 | the fix: no test reads on a busy drive | `t267_no_probe_busy_2026-11-18.md` | `t267_no_probe_llama31.sh` | `t267_analysis.py` | `t267_result_2026-11-19.md` |
 | requests at a fixed rate (open loop), Llama-3.1-8B | `t270_rate_sweep_current_2026-11-19.md` | `t270_rate_sweep_current_llama31.sh` | `t270_analysis.py` | `t270_result_2026-11-22.md` |
 | the same on Qwen3-8B (a first look, one session a rate) | `t271_rate_sweep_qwen3_2026-11-22.md` | `t271_rate_sweep_qwen3.sh` | `t271_analysis.py` | `t271_result_2026-11-23.md` |
+| a load sweep on a second SSD (the Kingston, the system disk), Llama-3.1-8B: no other writer against four writers | `t272_kingston_sweep_2026-11-25.md` | `t272_kingston_sweep_llama31.sh` | `t272_analysis.py` | `t272_result_2026-11-26.md` |
 
 Seven policies run side by side in every session (two sessions per model, in opposite orders):
 
@@ -207,7 +208,7 @@ The SSD tier is a consumer drive spent on purpose (198 % of its rated writes on 
 generates a one-page case from the logs -- the drive's own counters (archived every 6 h in `logs/nvme_smart/`), the working-
 footprint read test, and the stop rule agreed in advance -- for the decision to replace it; the latest page is
 `docs/notes/drive_case_2026-11-03.md`. The kernel's read-time counter (`rd_ticks` in /proc/diskstats) is not monotonic on this
-drive and is not used; the busy flag reads the per-read latency instead.
+drive and is not used; the busy flag reads the per-read latency instead. On the Kingston (the system disk, T272) the counter is monotonic (0 decreases in 5,946 samples over 20 runs); `logs/kingston_await_<arm>.csv` records it every 5 s.
 
 ## `outdated/`
 

@@ -62,6 +62,21 @@ class TheRunner(unittest.TestCase):
         self.assertIn('{ [ "$COTENANT_MAX_GB" = 430 ] || { [ "$COTENANT_N" = 4 ] && [ "$COTENANT_MAX_GB" = 120 ]; }; }', self.c)
         self.assertLess(self.c.index('COTENANT_N=${4:-}'), self.c.index('[ "$COTENANT_N" = 4 ] && COTENANT_MAX_GB=120'))   # the level is known first
 
+    def test_t260_summary_sums_the_per_window_counters(self):
+        # 11-26: the summary printed the LAST window's value (0) for every arm; the counters are per window and must be summed
+        import subprocess, tempfile
+        fn = next(l for l in self.c.splitlines() if l.startswith("wsum() {"))
+        line = next(l for l in self.c.splitlines() if 'say "  T260 $ARM: fast-split banner=' in l)
+        self.assertNotIn("$(wstat sched_", line)
+        self.assertIn('$(wsum sched_devq_busy "$SL")', line)
+        with tempfile.NamedTemporaryFile("w", suffix=".log", delete=False) as fh:
+            fh.write("x sched_devq_busy=5 y\nx sched_devq_busy=7 y\nx sched_devq_busy=0 y\n")
+        try:
+            out = subprocess.run(["bash", "-c", fn + '\nwsum sched_devq_busy "$1"', "_", fh.name], capture_output=True, text=True).stdout.strip()
+            self.assertEqual(out, "12")
+        finally:
+            os.unlink(fh.name)
+
     def test_the_space_fits_the_system_disk(self):
         self.assertIn("phase_llama31() { MODEL=unsloth/Llama-3.1-8B-Instruct; TP=2; KV_BYTES=4294967296; LM_DISK_GB=100; }", self.c)
         self.assertIn("COTENANT_PH=250; COTENANT_MAX_GB=430; COTENANT_FOOT_GB=75", self.c)
