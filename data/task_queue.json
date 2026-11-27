@@ -6067,10 +6067,11 @@
       "runner": "scripts/gated_t273_launch.sh (logs/T273_GO, the user's word 11-26: 'as soon as it's ready') -> scripts/t273_abandon_qwen3.sh qwen3 ab1 forward, ab2 reverse (s v n)",
       "machine_hours": "14",
       "work_hours": "3.0",
-      "status": "held: gate refused (smk3's 2 Xids); the user's call",
-      "start": "Thu 11-26 23:00",
-      "eta_end": "Fri 11-27 15:00",
-      "order": 4
+      "status": "armed: gate at 21:00, first arm ~22:05 (the user)",
+      "start": "Fri 11-27 21:00",
+      "eta_end": "Sat 11-28 11:00",
+      "order": 4,
+      "notes": "11-27 09:11 launched after the reboot (the host check clean); the user, 09:20: start tonight, not now -> the launcher stopped in its gate and re-armed with RLKV_T273_NOT_BEFORE 21:00. | "
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
