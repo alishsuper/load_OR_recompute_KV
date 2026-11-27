@@ -102,6 +102,24 @@ if ! tools/chain_gate.sh "$RUNNER" >> "$LOG" 2>&1; then
   tools/chain_gate.sh "$RUNNER" >> "$LOG" 2>&1 || refused
 fi
 say "gate passed; sessions $SESSIONS_STR; the registration: docs/notes/t273_abandon_qwen3_2026-11-26.md"
+# 11-27 (the user: "you can continue the current run since it's only 40 minutes but the main experiment should start after 11pm"):
+# RLKV_T273_SESSIONS_NOT_BEFORE holds the SESSIONS (not the gate) until then. The suite's verdict belongs to the code it ran on, so at
+# that time no code file may differ from the gated commit, the tree must be clean, and the gate's other checks (host / Xid, drive, GPUs)
+# run again without the suite; any failure stops here.
+GATED_HEAD=$(git rev-parse HEAD)
+SESS_NB=${RLKV_T273_SESSIONS_NOT_BEFORE:-}
+if [ -n "$SESS_NB" ]; then
+  T_SNB=$(date -d "$SESS_NB" +%s) || stop "RLKV_T273_SESSIONS_NOT_BEFORE='$SESS_NB' is not a time"
+  say "the suite passed on $GATED_HEAD; the sessions wait until $SESS_NB"
+  while [ "$(date +%s)" -lt "$T_SNB" ]; do [ -f logs/T273_HOLD ] && break; sleep 30; done
+  [ -f logs/T273_HOLD ] && { say "logs/T273_HOLD appeared while waiting -- stopping here"; echo "=== T273 NOT RUN: held while waiting for $SESS_NB ===" >> "$LOG"; exit 0; }
+  [ -f logs/ARM_ALERT ] && stop "logs/ARM_ALERT present at $SESS_NB: $(head -c 160 logs/ARM_ALERT)"
+  CODE_MOVED=$(git diff --name-only "$GATED_HEAD" HEAD -- lmcache_hook scripts tools tests | head -5 | tr '\n' ' ')
+  [ -z "$CODE_MOVED" ] || stop "code changed since the suite passed on $GATED_HEAD ($CODE_MOVED) -- relaunch to run the suite again"
+  [ "$(git status --porcelain | grep -v '^??' | wc -l)" = 0 ] || stop "main's tree is dirty at $SESS_NB"
+  RLKV_GATE_SKIP_SUITE=1 tools/chain_gate.sh "$RUNNER" >> "$LOG" 2>&1 || refused
+  say "at $SESS_NB: no code changed since $GATED_HEAD; the host, drive and GPU checks passed again -- the sessions start"
+fi
 systemctl --user reset-failed 2>/dev/null   # a stopped arm's leftover scope blocks the same arm's next start (11-11)
 RC_ALL=0
 for SESSION in "${SESSIONS[@]}"; do

@@ -89,6 +89,16 @@ class Launcher(unittest.TestCase):
         self.assertIn('stop "the busy-onset fix (T273) is not on the tree"', self.c)
         self.assertIn(".venv/bin/python3 tools/t273_analysis.py", self.c)
 
+    def test_sessions_can_wait_after_the_gate(self):
+        # 11-27 (the user): the gate now, the experiment after 23:00 -- the wait sits between the gate and the sessions, and the
+        # suite's verdict is only reused if no code file changed; the other checks run again
+        c = self.c
+        i_gate, i_wait, i_sess = c.index('say "gate passed; sessions'), c.index("RLKV_T273_SESSIONS_NOT_BEFORE"), c.index('for SESSION in "${SESSIONS[@]}"; do\n  set -- $SESSION; S_PHASE=$1; SFX=$2; S_ORDER')
+        self.assertLess(i_gate, i_wait); self.assertLess(i_wait, i_sess)
+        self.assertIn('git diff --name-only "$GATED_HEAD" HEAD -- lmcache_hook scripts tools tests', c)
+        self.assertIn('RLKV_GATE_SKIP_SUITE=1 tools/chain_gate.sh "$RUNNER" >> "$LOG" 2>&1 || refused', c)
+        self.assertLess(c.index("GATED_HEAD=$(git rev-parse HEAD)"), c.index('RLKV_GATE_SKIP_SUITE=1 tools/chain_gate.sh'))
+
     def test_the_reader_names_the_same_sessions(self):
         self.assertEqual(T.SESSIONS, ("lm_ab1", "lm_ab2")); self.assertEqual(T.LETTER, "w"); self.assertEqual(T.KINDS, ("s", "v", "n"))
 
