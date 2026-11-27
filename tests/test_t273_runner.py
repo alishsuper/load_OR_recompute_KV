@@ -101,6 +101,51 @@ class Launcher(unittest.TestCase):
 
     def test_the_reader_names_the_same_sessions(self):
         self.assertEqual(T.SESSIONS, ("lm_ab1", "lm_ab2")); self.assertEqual(T.LETTER, "w"); self.assertEqual(T.KINDS, ("s", "v", "n"))
+        self.assertEqual({m: (v[1], v[2]) for m, v in T.MODELS.items()},
+                         {"qwen3": ("w", ("lm_ab1", "lm_ab2")), "llama31": ("v", ("lm_ab3", "lm_ab4")), "mistral": ("m", ("lm_ab5", "lm_ab6"))})
+
+    def test_each_model_is_read_after_its_run(self):
+        self.assertIn('.venv/bin/python3 tools/t273_analysis.py --model "$PH"', self.c)
+        self.assertIn('.venv/bin/python3 tools/t273_analysis.py --model "$PHASE"', read("scripts/t273_abandon_qwen3.sh"))
+
+
+class Chain(unittest.TestCase):
+    # 11-27 (the user): Qwen3 first, the sessions after 23:00; Llama-3.1 only if Qwen3's fix shows better results; Mistral only if
+    # Llama-3.1's also does; the reader's registered bars decide, nothing else
+    @classmethod
+    def setUpClass(cls):
+        cls.c = read("scripts/t273_chain.sh")
+
+    def test_the_order_and_the_conditions(self):
+        i = self.c.index("gate_ok qwen3 && run_model qwen3 ab1 ab2")
+        blk = self.c[i:i + 400]
+        self.assertIn('gate_ok qwen3 && run_model qwen3 ab1 ab2 "$FIRST_NB" && better qwen3', blk)
+        self.assertIn('gate_ok llama31 && run_model llama31 ab3 ab4 "" && better llama31', blk)
+        self.assertIn('gate_ok mistral && run_model mistral ab5 ab6 "" && better mistral', blk)
+        self.assertLess(blk.index("better qwen3"), blk.index("run_model llama31")); self.assertLess(blk.index("better llama31"), blk.index("run_model mistral"))
+
+    def test_the_first_model_waits_until_23(self):
+        self.assertIn('FIRST_NB=${RLKV_T273_CHAIN_FIRST_NOT_BEFORE:-2026-11-27 23:00}', self.c)
+        self.assertIn('RLKV_T273_SESSIONS_NOT_BEFORE="$4" bash scripts/gated_t273_launch.sh', self.c)
+
+    def test_only_the_readers_yes_continues(self):
+        self.assertIn('tools/t273_analysis.py --model "$1" --better', self.c)
+        self.assertIn('0) say "$1: BETTER RESULTS: YES', self.c)
+        self.assertIn('[ -f logs/T273_HOLD ]', self.c); self.assertIn('[ -f logs/ARM_ALERT ]', self.c)
+        self.assertIn('*"NOT RUN"*) say "$1: not run -- the chain stops"; return 1;;', self.c)
+
+    def test_better_exit_codes(self):
+        keep = T.one
+        try:
+            T.one = lambda p, root=None, letter=None: fake_session(p, -0.4)
+            self.assertEqual(T.main(["--model", "qwen3", "--better"]), 0)
+            T.one = lambda p, root=None, letter=None: fake_session(p, 0.0)
+            self.assertEqual(T.main(["--model", "qwen3", "--better"]), 1)
+            T.one = lambda p, root=None, letter=None: {}
+            self.assertEqual(T.main(["--model", "llama31", "--better"]), 2)
+            self.assertEqual(T.main(["--model", "nope"]), 2)
+        finally:
+            T.one = keep
 
 
 def fake_session(prefix, shift):
@@ -122,7 +167,7 @@ def fake_session(prefix, shift):
 class Bars(unittest.TestCase):
     def run_with(self, shift, bad=None):
         keep = T.one
-        T.one = lambda p, root=None: (lambda s: (s["v"]["bad"].append(bad) if bad and p == "lm_ab2" else None, s)[1])(fake_session(p, shift))
+        T.one = lambda p, root=None, letter=None: (lambda s: (s["v"]["bad"].append(bad) if bad and p == "lm_ab2" else None, s)[1])(fake_session(p, shift))
         try:
             return T.reading()
         finally:
@@ -147,7 +192,7 @@ class Bars(unittest.TestCase):
 
     def test_running_until_both_sessions(self):
         keep = T.one
-        T.one = lambda p, root=None: fake_session(p, -0.4) if p == "lm_ab1" else {}
+        T.one = lambda p, root=None, letter=None: fake_session(p, -0.4) if p == "lm_ab1" else {}
         try:
             self.assertEqual(T.reading()["f1"], "RUNNING")
         finally:

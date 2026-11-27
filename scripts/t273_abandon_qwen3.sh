@@ -492,5 +492,5 @@ for ARM in $ARMS; do
 done
 for ARM in $ARMS; do SL=logs/serve_lmcache_${ARM}.log; say "  T260 $ARM: fast-split banner=$(grep -c 'SCHED FAST SPLIT ACTIVE' "$SL" 2>/dev/null) quiet-pricing banner=$(grep -c 'SCHED DEVICE QUIET PRICING ACTIVE' "$SL" 2>/dev/null) relists=$(wstat sched_split_relist "$SL") devq quiet/busy decisions=$(wstat sched_devq_quiet "$SL")/$(wstat sched_devq_busy "$SL") repriced=$(wstat sched_devq_repriced "$SL") rule_us=$(wstat sched_rule_us "$SL") decisions=$(wstat sched_decisions "$SL")"; done
 say "analysis (the registration is printed before any number)"
-[ "$SMOKE" = 1 ] || .venv/bin/python3 tools/t273_analysis.py >> $LOG 2>&1 || say "analysis PENDING -- tools/t273_analysis.py"
+[ "$SMOKE" = 1 ] || .venv/bin/python3 tools/t273_analysis.py --model "$PHASE" >> $LOG 2>&1 || say "analysis PENDING -- tools/t273_analysis.py"
 echo "=== T273 COMPLETE $PHASE $SUFFIX tier=${LM_CPU_GB}GB ($ARMS) ===" >> $LOG

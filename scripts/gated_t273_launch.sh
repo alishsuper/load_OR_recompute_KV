@@ -131,6 +131,8 @@ for SESSION in "${SESSIONS[@]}"; do
   say "session $S_PHASE $SFX: runner exit $RC"; [ "$RC" = 0 ] || RC_ALL=$RC
 done
 say "the reading: tools/t273_analysis.py"
-.venv/bin/python3 tools/t273_analysis.py >> "$LOG" 2>&1 || say "the analysis did not complete"
+for PH in $(for SESSION in "${SESSIONS[@]}"; do set -- $SESSION; echo $1; done | sort -u); do   # 11-27: the chain -- each model's own reading
+  .venv/bin/python3 tools/t273_analysis.py --model "$PH" >> "$LOG" 2>&1 || say "the analysis of $PH did not complete"
+done
 echo "=== T273 FINISHED (worst runner exit $RC_ALL) ===" >> "$LOG"
 exit $RC_ALL

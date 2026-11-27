@@ -22,7 +22,11 @@ throttled during an arm, or the two sessions' v - s over the busy requests diffe
 Described beside: every arm's cells, the sessions' own values, and the mechanism -- the decisions the fix priced out (onset=1) and the
 loads from the SSD decided in the busy phases, by condition, in s and v.
 
-    tools/t273_analysis.py [--json FILE]
+THE CHAIN (11-27, the user, before any arm): Qwen3 first; if its fix shows better results (F1 HELPS and F2 HOLDS), the same design on
+Llama-3.1-8B (lm_ab3 forward, lm_ab4 reverse); if that also does, on Mistral-7B (lm_ab5, lm_ab6). Same arms, bars and rules a model.
+
+    tools/t273_analysis.py [--model qwen3|llama31|mistral] [--json FILE] [--better]
+    --better: exit 0 if the model's fix shows better results, 1 if it does not, 2 if not complete or NOT READ (the chain's test)
 """
 import json
 import os
@@ -35,9 +39,11 @@ import t263_analysis as R  # noqa: E402
 import t262_analysis as T2  # noqa: E402
 
 A, REPO, COND = R.A, R.REPO, R.COND
-LETTER = "w"                                   # Qwen3-8B's arm letter (T262-1)
-SESSIONS = ("lm_ab1", "lm_ab2")
-ORDERS = {"lm_ab1": "forward", "lm_ab2": "reverse"}
+MODELS = {"qwen3": ("Qwen3-8B", "w", ("lm_ab1", "lm_ab2")),            # the arm letters as T262-1 named them
+          "llama31": ("Llama-3.1-8B", "v", ("lm_ab3", "lm_ab4")),
+          "mistral": ("Mistral-7B-v0.3", "m", ("lm_ab5", "lm_ab6"))}
+LETTER, SESSIONS = MODELS["qwen3"][1], MODELS["qwen3"][2]            # the first model's (kept for the slide and the tests)
+ORDERS = ("forward", "reverse")
 KINDS = ("s", "v", "n")
 NAMES = {"s": "the full system (as shipped)", "v": "the full system + the busy-onset fix", "n": "always recompute"}
 ONSET_BANNER = "RLKV: SCHED DEVICE BUSY ONSET ACTIVE"
@@ -58,9 +64,9 @@ def mechanism(serve):
     return out
 
 
-def one(prefix, root=REPO):
+def one(prefix, root=REPO, letter=None):
     keep = A.LETTER
-    A.LETTER = LETTER
+    A.LETTER = LETTER if letter is None else letter
     try:
         out = {}
         for k in KINDS:
@@ -98,10 +104,11 @@ def one(prefix, root=REPO):
         A.LETTER = keep
 
 
-def reading(root=REPO):
-    sessions = [one(p, root) for p in SESSIONS]
+def reading(root=REPO, model="qwen3"):
+    name, letter, prefixes = MODELS[model]
+    sessions = [one(p, root, letter) for p in prefixes]
     have = [s for s in sessions if s]
-    r = {"sessions": list(SESSIONS), "have": [sorted(s) for s in sessions], "means": {}, "cond": {}, "pairs": {}, "per_session": {},
+    r = {"model": model, "name": name, "sessions": list(prefixes), "have": [sorted(s) for s in sessions], "means": {}, "cond": {}, "pairs": {}, "per_session": {},
          "not_read": [f"{v['arm']}: {'; '.join(v['bad'])}" for s in sessions for v in s.values() if v["bad"]],
          "f1": "RUNNING", "f2": "RUNNING", "f3": {},
          "mech": [{k: s[k]["mech"] for k in "sv" if k in s} for s in sessions]}
@@ -134,11 +141,11 @@ def reading(root=REPO):
     return r
 
 
-def report(root=REPO, out=print):
-    r = reading(root)
+def report(root=REPO, out=print, model="qwen3"):
+    r = reading(root, model)
     pm = lambda v: "--" if v is None else f"{v[0]:+.2f} +- {v[1]:.2f}"  # noqa: E731
-    out("T273: the busy-onset fix on Qwen3-8B (registered 11-26; TTFT per request, s; ten phases of 200: " + " ".join(R.SCHEDULE) + ")")
-    out(f"  sessions {' '.join(SESSIONS)} ({', '.join(ORDERS[p] for p in SESSIONS)}); arms banked a session: {[len(h) for h in r['have']]}")
+    out(f"T273: the busy-onset fix on {r['name']} (registered 11-26; TTFT per request, s; ten phases of 200: " + " ".join(R.SCHEDULE) + ")")
+    out(f"  sessions {' '.join(r['sessions'])} ({', '.join(ORDERS)}); arms banked a session: {[len(h) for h in r['have']]}")
     for k in KINDS:
         if k in r["means"]:
             m, v = r["means"][k]
@@ -150,7 +157,7 @@ def report(root=REPO, out=print):
     for i, mm in enumerate(r["mech"]):
         for k, v in mm.items():
             if v:
-                out(f"    {SESSIONS[i]} {k}: decisions priced out at a busy onset " + " ".join(f"{COND[c]} {v['onset'][c]}" for c in "qscb")
+                out(f"    {r['sessions'][i]} {k}: decisions priced out at a busy onset " + " ".join(f"{COND[c]} {v['onset'][c]}" for c in "qscb")
                     + " | loads of every hit from the SSD " + " ".join(f"{COND[c]} {v['ssd_loads'][c]}" for c in "qscb"))
     for nr in r["not_read"]:
         out("    NOT READ " + nr)
@@ -158,16 +165,21 @@ def report(root=REPO, out=print):
         out("    TWO SESSIONS STAND (no technical trigger)" if not r["trigger"] else "    A TECHNICAL TRIGGER (a third session is the user's call): " + "; ".join(r["trigger"]))
     out(f"    F1 THE FIX'S JOB (v - s, busy): {r['f1']}   F2 NO HARM (v - s, quiet + CPU busy): {r['f2']}   F3 FASTEST IN EVERY COLUMN: "
         + (" ".join(f"{COND[c]} {r['f3'][c]}" for c in "qscb") if r["f3"] else "RUNNING")
-        + ("" if "better" not in r else f"   QWEN SHOWS BETTER RESULTS: {'YES' if r['better'] else 'NO'}"))
+        + ("" if "better" not in r else f"   {r['name'].upper()} SHOWS BETTER RESULTS: {'YES' if r['better'] else 'NO'}"))
     return r
 
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
-    r = report()
+    model = argv[argv.index("--model") + 1] if "--model" in argv else "qwen3"
+    if model not in MODELS:
+        print(f"unknown model {model!r}; one of {', '.join(MODELS)}"); return 2
+    r = report(model=model)
     if "--json" in argv:
         with open(argv[argv.index("--json") + 1], "w") as fh:
             json.dump(r, fh, indent=1, default=str)
+    if "--better" in argv:
+        return 0 if r.get("better") is True else (1 if r.get("better") is False else 2)
     return 0
 
 

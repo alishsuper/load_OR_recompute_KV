@@ -5929,8 +5929,8 @@
       "machine_hours": "14",
       "work_hours": "3.0",
       "status": "held: for the new SSD (the user, 11-16); not run",
-      "start": "Sun 11-29 02:00",
-      "eta_end": "Sun 11-29 16:00",
+      "start": "Tue 12-01 09:00",
+      "eta_end": "Wed 12-02 09:00",
       "order": 5
     },
     {
@@ -6064,14 +6064,14 @@
       "why": "The user, 11-26: implement the fix and re-run it on Qwen first, the current implementation kept, the results on a separate slide; if Qwen shows better results, re-run Llama-3.1 and Mistral. T262's SSD-busy cell: s ties n (+0.13 +- 0.17 s); its queue part (+0.41 s) is one load a busy phase start, decided before the 1 s flag flipped or just after it at a rate measured on the quiet drive, reading at 34-81 MB/s a worker for 5-7 s while the engine's step waits. K6 (22:40): the first design (stop the load mid-way) crashed vLLM 0.27.1's recovery in two smoke tests, so the fix acts before the load is sent.",
       "passes_if": "Pooled over the two sessions: F1 HELPS (v - s over the SSD-busy and both-busy requests below -2 SE) and F2 HOLDS (v - s over the quiet and CPU-busy requests not above +2 SE) -- then Qwen shows better results; F3 (v fastest in every column) reported.",
       "fails_if": "F1 LEVEL or HURTS, or F2 HURTS. NOT READ: an arm failed a check. A technical trigger (an arm NOT READ, throttling, the sessions' v - s over the busy requests beyond their noise): reported; a third session only on the user's word.",
-      "runner": "scripts/gated_t273_launch.sh (logs/T273_GO, the user's word 11-26: 'as soon as it's ready') -> scripts/t273_abandon_qwen3.sh qwen3 ab1 forward, ab2 reverse (s v n)",
-      "machine_hours": "14",
+      "runner": "scripts/t273_chain.sh (the user, 11-27) -> scripts/gated_t273_launch.sh -> scripts/t273_abandon_qwen3.sh: qwen3 ab1/ab2 (sessions after 23:00), then llama31 ab3/ab4 and mistral ab5/ab6 while each shows better results",
+      "machine_hours": "40",
       "work_hours": "3.0",
-      "status": "gate now; first arm after 23:00 (the user)",
+      "status": "chain: Qwen3 after 23:00, then Llama, Mistral if better",
       "start": "Fri 11-27 23:00",
-      "eta_end": "Sat 11-28 12:00",
+      "eta_end": "Sun 11-29 15:00",
       "order": 4,
-      "notes": "11-27 09:11 launched after the reboot (the host check clean); the user, 09:14: start tonight, not now; then: the 40-minute gate now, the experiment after 23:00 -> the launcher re-armed with RLKV_T273_SESSIONS_NOT_BEFORE 23:00. | "
+      "notes": "11-27 ~10:00 the user: if Qwen3 is better, Llama-3.1 next, then Mistral if also better; Sunday 15:00 is fine; slide 56 stays the main result for Monday (registration section 9). | 11-27 09:11 launched after the reboot (the host check clean); the user, 09:14: start tonight, not now; then: the 40-minute gate now, the experiment after 23:00 -> the launcher re-armed with RLKV_T273_SESSIONS_NOT_BEFORE 23:00. | "
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
