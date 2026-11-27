@@ -8,7 +8,9 @@
 #   3. If Llama's says YES: Mistral-7B-v0.3, sessions ab5 / ab6.
 # A NO, a model not read, a launcher that did not run, logs/T273_HOLD or logs/ARM_ALERT stop the chain; each stop is written to
 # logs/t273_chain.log with its reason. Nothing here decides a result: the reader's registered bars do.
-#   usage: setsid nohup bash scripts/t273_chain.sh &        (RLKV_T273_CHAIN_FIRST_NOT_BEFORE overrides the 23:00 of step 1)
+# NAMED chain_t273.sh, not t273_chain.sh: the launcher waits for two minutes with no "bash scripts/t<digits>...sh" process (a runner),
+# and the chain itself would match it -- the launcher waited forever (11-27 09:55-10:00).
+#   usage: setsid nohup bash scripts/chain_t273.sh &        (RLKV_T273_CHAIN_FIRST_NOT_BEFORE overrides the 23:00 of step 1)
 MAIN=$(cd "$(dirname "$0")/.." && pwd); cd "$MAIN" || exit 1
 LOG=logs/t273_chain.log
 say() { echo "$(date '+%m-%d %H:%M:%S') [t273 chain] $*" >> "$LOG"; }

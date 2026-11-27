@@ -8,6 +8,7 @@ refuses a taken session name; the reader's bars do what the registration says on
 """
 import os
 import random
+import re
 import sys
 import unittest
 
@@ -114,7 +115,7 @@ class Chain(unittest.TestCase):
     # Llama-3.1's also does; the reader's registered bars decide, nothing else
     @classmethod
     def setUpClass(cls):
-        cls.c = read("scripts/t273_chain.sh")
+        cls.c = read("scripts/chain_t273.sh")
 
     def test_the_order_and_the_conditions(self):
         i = self.c.index("gate_ok qwen3 && run_model qwen3 ab1 ab2")
@@ -123,6 +124,14 @@ class Chain(unittest.TestCase):
         self.assertIn('gate_ok llama31 && run_model llama31 ab3 ab4 "" && better llama31', blk)
         self.assertIn('gate_ok mistral && run_model mistral ab5 ab6 "" && better mistral', blk)
         self.assertLess(blk.index("better qwen3"), blk.index("run_model llama31")); self.assertLess(blk.index("better llama31"), blk.index("run_model mistral"))
+
+    def test_the_chain_is_not_mistaken_for_a_runner(self):
+        # 11-27 09:55: named scripts/t273_chain.sh, the chain matched the launcher's quiet test (no runner for two minutes) -- forever
+        lau = read("scripts/gated_t273_launch.sh")
+        pat = re.search(r"pgrep -f '(bash scripts/t\[0-9\][^']*)'", lau).group(1)
+        self.assertIsNone(re.search(pat, "bash scripts/chain_t273.sh"))
+        self.assertIsNotNone(re.search(pat, "bash scripts/t273_abandon_qwen3.sh"))      # the runner still counts
+        self.assertFalse(os.path.exists(os.path.join(REPO, "scripts", "t273_chain.sh")))
 
     def test_the_first_model_waits_until_23(self):
         self.assertIn('FIRST_NB=${RLKV_T273_CHAIN_FIRST_NOT_BEFORE:-2026-11-27 23:00}', self.c)

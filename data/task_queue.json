@@ -6064,7 +6064,7 @@
       "why": "The user, 11-26: implement the fix and re-run it on Qwen first, the current implementation kept, the results on a separate slide; if Qwen shows better results, re-run Llama-3.1 and Mistral. T262's SSD-busy cell: s ties n (+0.13 +- 0.17 s); its queue part (+0.41 s) is one load a busy phase start, decided before the 1 s flag flipped or just after it at a rate measured on the quiet drive, reading at 34-81 MB/s a worker for 5-7 s while the engine's step waits. K6 (22:40): the first design (stop the load mid-way) crashed vLLM 0.27.1's recovery in two smoke tests, so the fix acts before the load is sent.",
       "passes_if": "Pooled over the two sessions: F1 HELPS (v - s over the SSD-busy and both-busy requests below -2 SE) and F2 HOLDS (v - s over the quiet and CPU-busy requests not above +2 SE) -- then Qwen shows better results; F3 (v fastest in every column) reported.",
       "fails_if": "F1 LEVEL or HURTS, or F2 HURTS. NOT READ: an arm failed a check. A technical trigger (an arm NOT READ, throttling, the sessions' v - s over the busy requests beyond their noise): reported; a third session only on the user's word.",
-      "runner": "scripts/t273_chain.sh (the user, 11-27) -> scripts/gated_t273_launch.sh -> scripts/t273_abandon_qwen3.sh: qwen3 ab1/ab2 (sessions after 23:00), then llama31 ab3/ab4 and mistral ab5/ab6 while each shows better results",
+      "runner": "scripts/chain_t273.sh (the user, 11-27) -> scripts/gated_t273_launch.sh -> scripts/t273_abandon_qwen3.sh: qwen3 ab1/ab2 (sessions after 23:00), then llama31 ab3/ab4 and mistral ab5/ab6 while each shows better results",
       "machine_hours": "40",
       "work_hours": "3.0",
       "status": "chain: Qwen3 after 23:00, then Llama, Mistral if better",
