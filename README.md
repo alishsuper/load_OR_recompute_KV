@@ -37,7 +37,7 @@ table at the end; the runners set exactly the ones their registration names.
 | requests at a fixed rate (open loop), Llama-3.1-8B | `t270_rate_sweep_current_2026-11-19.md` | `t270_rate_sweep_current_llama31.sh` | `t270_analysis.py` | `t270_result_2026-11-22.md` |
 | the same on Qwen3-8B (a first look, one session a rate) | `t271_rate_sweep_qwen3_2026-11-22.md` | `t271_rate_sweep_qwen3.sh` | `t271_analysis.py` | `t271_result_2026-11-23.md` |
 | a load sweep on a second SSD (the Kingston, the system disk), Llama-3.1-8B: no other writer against four writers | `t272_kingston_sweep_2026-11-25.md` | `t272_kingston_sweep_llama31.sh` | `t272_analysis.py` | `t272_result_2026-11-26.md` |
-| the busy-onset fix (running; slides 59-61): the full system with and without it, beside always recompute, on T262's run -- Qwen3-8B, then Llama-3.1-8B and Mistral-7B while it shows better results (`chain_t273.sh`) | `t273_abandon_qwen3_2026-11-26.md` | `t273_abandon_qwen3.sh` | `t273_analysis.py` | (pending) |
+| the busy-onset fix (slide 59): the full system with and without it, beside always recompute, on T262's run -- Qwen3-8B only (not better, so the chain stopped before Llama-3.1-8B and Mistral-7B; `chain_t273.sh`) | `t273_abandon_qwen3_2026-11-26.md` | `t273_abandon_qwen3.sh` | `t273_analysis.py` | `t273_result_2026-11-28.md` |
 
 Seven policies run side by side in every session (two sessions per model, in opposite orders):
 
