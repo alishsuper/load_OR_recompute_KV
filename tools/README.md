@@ -25,7 +25,7 @@ tools that compute slide data from the banked arms (attainment, breakdowns, the 
 one per task: its registered bars, the checks that void an arm, the slide's data (`--json`). The main slides read T262/T265
 (the dynamic run, `t262_analysis.py`), T269 (Llama-3.1-8B), T270 and T271 (the rate sweeps); the appendix the others.
 
-`t237_analysis.py`  `t239_analysis.py`  `t241_analysis.py`  `t242_analysis.py`  `t244_analysis.py`  `t246_analysis.py`  `t248_analysis.py`  `t249_analysis.py`  `t254_analysis.py`  `t255_analysis.py`  `t256_analysis.py`  `t257_analysis.py`  `t258_analysis.py`  `t260_analysis.py`  `t261_analysis.py`  `t262_analysis.py`  `t263_analysis.py`  `t267_analysis.py`  `t269_analysis.py`  `t270_analysis.py`  `t271_analysis.py`  `t272_analysis.py`  `t273_analysis.py`  `old_writer_review.py`  `preload_pays.py`  `cpu_cotenant.py`
+`t237_analysis.py`  `t239_analysis.py`  `t241_analysis.py`  `t242_analysis.py`  `t244_analysis.py`  `t246_analysis.py`  `t248_analysis.py`  `t249_analysis.py`  `t254_analysis.py`  `t255_analysis.py`  `t256_analysis.py`  `t257_analysis.py`  `t258_analysis.py`  `t260_analysis.py`  `t261_analysis.py`  `t262_analysis.py`  `t263_analysis.py`  `t267_analysis.py`  `t269_analysis.py`  `t270_analysis.py`  `t271_analysis.py`  `t272_analysis.py`  `t273_analysis.py`  `t274_analysis.py`  `old_writer_review.py`  `preload_pays.py`  `cpu_cotenant.py`
 
 ## Task readers -- older, kept as libraries
 

@@ -38,6 +38,7 @@ table at the end; the runners set exactly the ones their registration names.
 | the same on Qwen3-8B (a first look, one session a rate) | `t271_rate_sweep_qwen3_2026-11-22.md` | `t271_rate_sweep_qwen3.sh` | `t271_analysis.py` | `t271_result_2026-11-23.md` |
 | a load sweep on a second SSD (the Kingston, the system disk), Llama-3.1-8B: no other writer against four writers | `t272_kingston_sweep_2026-11-25.md` | `t272_kingston_sweep_llama31.sh` | `t272_analysis.py` | `t272_result_2026-11-26.md` |
 | the busy-onset fix (slide 59): the full system with and without it, beside always recompute, on T262's run -- Qwen3-8B only (not better, so the chain stopped before Llama-3.1-8B and Mistral-7B; `chain_t273.sh`) | `t273_abandon_qwen3_2026-11-26.md` | `t273_abandon_qwen3.sh` | `t273_analysis.py` | `t273_result_2026-11-28.md` |
+| each rank's chunks (slide 62): the full system with decision 1 counting a chunk as in CPU memory only if every GPU holds it there and not counting the chunks the GPU prefix holds, beside the full system as shipped and always recompute, on T273's run -- Qwen3-8B (Llama-3.1-8B and Mistral-7B after the 11-30 meeting) | `t274_every_rank_qwen3_2026-11-28.md` | `t274_every_rank_qwen3.sh` | `t274_analysis.py` | (running) |
 
 Seven policies run side by side in every session (two sessions per model, in opposite orders):
 
