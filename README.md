@@ -188,6 +188,8 @@ the measured rates and waits, the prices); decision 2's preloads are the `RLKV-P
 | `RLKV_PREFETCH_LEVERS=1 RLKV_PREFETCH_RATE_RULE=1 ...` | decision 2: the pay, fit and headroom tests at the drive's current rate (T239, T240) |
 | `RLKV_PREFETCH_RR_DEVQ=1` | decision 2's pay test at the quiet drive's rate while the drive reads quiet (T261) |
 | `RLKV_SCHED_DEVQ_ONSET=1` (with `RLKV_SCHED_DEVQ_PERIOD_S=0.2`) | **under test (T273), not part of the current implementation:** while the drive flag reads busy and no SSD rate was measured since it turned busy, the SSD part is priced out |
+| `RLKV_SCHED_CPU_BEYOND_GPU=1` | **built (T194), unset in every runner since T206; to be re-tested (T274):** the chunks vLLM's GPU prefix already holds are not counted as the CPU part |
+| `RLKV_SCHED_CPU_EVERY_RANK=1` | **built 11-28 (T274), not run yet:** a chunk counts as in CPU memory only if every tensor-parallel rank holds it there (the slower rank's split) |
 | `RLKV_ABANDON=1` (+ `_RSTAR_MBPS`) | **not used:** stop a load from the SSD half-way when it runs below break-even AND the drive reads busy (T273's first design; vLLM 0.27.1 cannot recover the stopped load: two smoke-test crashes) |
 | `RLKV_FUSED_COPY_FIX=1` | the fix for LMCache 0.5.4's copy into vLLM 0.27.1's fused KV layout (without it loaded hits return wrong KV); in every arm |
 | `RLKV_TERM_TIMERS=1` | accounting only: times every term (lookup, CPU and SSD reads, recompute), in every arm |

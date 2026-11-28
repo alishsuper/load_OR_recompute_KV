@@ -53,13 +53,16 @@ class TheDecisionPathAndTheBanner(unittest.TestCase):
     def test_the_wiring(self):
         src = open(os.path.join(HOOK, "rlkv_sched_rule.py")).read()
         self.assertIn('CPU_BEYOND_GPU = os.environ.get("RLKV_SCHED_CPU_BEYOND_GPU", "0") == "1"', src)
-        self.assertIn("h_c, h_s = beyond_gpu(h_c_raw, h_s_raw, num_computed, CHUNK)", src)
+        # 11-28 (T274): applied to the counts read_split returned (the every-rank ones when RLKV_SCHED_CPU_EVERY_RANK is on)
+        self.assertIn("h_c, h_s = beyond_gpu(h_c_e, h_s_e, num_computed, CHUNK)", src)
         # the adjustment comes BEFORE the cuts are priced
-        self.assertLess(src.index("h_c, h_s = beyond_gpu(h_c_raw, h_s_raw, num_computed, CHUNK)"),
+        self.assertLess(src.index("h_c, h_s = beyond_gpu(h_c_e, h_s_e, num_computed, CHUNK)"),
                         src.index("cut, cls, tie, t_load, t_rec = decide(hits_beyond, h_c, h_s, CHUNK"))
         # the decision line keeps the worker's raw counts (every reader of hC / hS unchanged) and carries the adjusted ones
         self.assertIn("% (lookup_id, L, num_computed, hits, h_c_raw, h_s_raw, p_us,", src)
-        self.assertIn('bg = " hCb=%d hSb=%d" % (h_c, h_s)', src); self.assertIn("coin += bg", src)
+        # 11-28 (T274, a1): APPENDED to the drive flag's fields (devq / hold / onset), which it used to replace
+        self.assertIn('bg += " hCb=%d hSb=%d" % (h_c, h_s)', src); self.assertIn("coin += bg", src)
+        self.assertNotIn('bg = " hCb=', src)
         self.assertIn("coin += _pf_note(lookup_id, h_c_raw, h_s_raw)", src)   # the preload's notes keep the raw counts
         self.assertIn("RLKV: SCHED CPU PART COUNTED BEYOND THE GPU PREFIX", src)
         self.assertIn("if wrapped and CPU_BEYOND_GPU:", src)

@@ -98,6 +98,16 @@ PROBE_LAST = os.environ.get("RLKV_SCHED_PROBE_LAST", "0") == "1"
 # GPU covers come off the CPU count first, then off the disk count, before the three cuts are priced (beyond_gpu()). 0 = every arm
 # before T194 (the decision lines carry the raw counts either way; the adjusted ones as hCb / hSb).
 CPU_BEYOND_GPU = os.environ.get("RLKV_SCHED_CPU_BEYOND_GPU", "0") == "1"
+# T274 (11-28): a chunk counted as in CPU memory only if EVERY rank holds it there. Under tensor parallelism each rank holds half of
+# every chunk's KV and loads its own half; the engine's step waits for the slower rank. read_split took ONE rank's counts (the
+# smallest hit, the first listed on a tie), so when decision 2 had promoted a hit on one rank only (the other's 2 GB pin budget full,
+# or its promotion still reading), the "CPU part" was priced at the link rate (~17 ms) while the other rank read it from the SSD --
+# T273's busy phases: lm_ab1 s request 1204, TP0 5.94 s at 38 MB/s, TP1 0.02 s; 3 such loads in s, 8 in v over two sessions. With
+# CPU_EVERY_RANK = 1 the CPU count is the smallest over the ranks that published the lookup (each rank's CPU chunks taken as its
+# prefix, as _cands assumes) and the rest of the hit's chunks count as on disk: the slower rank's split. The hit (LMCache's minimum)
+# and the rates (the same rank as before) are unchanged. 0 = every arm before T274 (the decision lines carry the one-rank counts
+# either way; the every-rank ones as hCe / hSe with the ranks counted).
+CPU_EVERY_RANK = os.environ.get("RLKV_SCHED_CPU_EVERY_RANK", "0") == "1"
 # T195 (10-25): a disk read priced as a FIXED COST plus its bytes over the drive's rate. Every LMCache disk read pays a fixed cost
 # (T178, Llama-3: a 16 MB one-chunk probe took 72 ms where a whole hit's 203 MB took 139 ms; a fit over the quiet drive's whole loads
 # reads 59-63 ms + bytes / 3 GB/s a rank and predicts the probes at 65-69 ms). Taken as bytes / time, a probe reads ~8x slower than
@@ -226,6 +236,7 @@ stats = {"sched_rule_on": int(ON), "sched_decisions": 0, "sched_recompute": 0, "
          "sched_probe_held": 0, "sched_probe_iv_s": 0,           # T191: probes the pricing withheld; the last priced interval, s
          "sched_probe_last": 0, "sched_probe_last_mbps": 0,      # T192: pricings from the last disk sample; that sample's rate, MB/s
          "sched_beyond_gpu": 0, "sched_beyond_gpu_cpu_chunks": 0,  # T194: decisions whose counts the GPU prefix moved; CPU chunks it removed
+         "sched_every_rank": 0, "sched_every_rank_cpu_chunks": 0,  # T274: decisions whose CPU count another rank lowered; CPU chunks moved to disk
          "sched_read_fits": 0, "sched_read_fit_rejects": 0, "sched_read_t0_us": 0,   # T195: accepted / rejected fits; the held fixed cost
          "sched_read_slope_held": 0, "sched_read_slope_mbps": 0, "sched_read_slope_drops": 0,   # T205: reads published at the slope's rate; that rate; slopes dropped by a slow read
          "sched_dev_samples": 0, "sched_dev_busy_samples": 0, "sched_dev_transitions": 0, "sched_dev_util_pct": 0,   # T206: the device sampler
@@ -501,12 +512,28 @@ def publish(rank):
         stats["sched_published"] += 1
 
 
+def every_rank_split(ents):
+    """T274: (hits, h_c, h_s) over the ranks' lookup entries ([hits, h_c, h_s, ...] each). The hit is the smallest (LMCache's), its
+    chunks the smallest-hit rank's (the first listed on a tie, the rank read_split takes); a chunk counts as in CPU memory only if
+    every rank holds it there -- the smallest CPU count, never more than those chunks -- and the rest count as on disk."""
+    best = None
+    for e in ents:
+        if best is None or e[0] < best[0]:
+            best = e
+    if best is None:
+        return None
+    t = int(best[1] or 0) + int(best[2] or 0)
+    h_c = min(min(int(e[1] or 0) for e in ents), t)
+    return int(best[0]), h_c, t - h_c
+
+
 def read_split(lookup_id, now=None):
     """Scheduler: (hits_tok, h_c, h_s, rates) for this lookup from every fresh rank, taking the minimum hit like LMCache does.
-    None when no fresh rank has it."""
+    None when no fresh rank has it. T274 (CPU_EVERY_RANK): h_c / h_s counted on every rank (every_rank_split), the one rank's counts
+    kept in rates["one_rank_split"] as (h_c, h_s, ranks) for the decision line."""
     now = time.time() if now is None else now
     for attempt in ((0, 1) if FAST_SPLIT else (1,)):           # T260 (A): the cached list first; on a miss, list once more
-        best, rates = None, None
+        best, rates, ents = None, None, []
         names = _rank_names(now, fresh=bool(attempt))
         if names is None:
             return None
@@ -522,12 +549,16 @@ def read_split(lookup_id, now=None):
             ent = rec.get("lookups", {}).get(lookup_id)
             if not ent:
                 continue
+            ents.append(ent)
             if best is None or ent[0] < best[0]:
                 best = ent
                 rates = {"r_c_bps": rec.get("r_c_bps"), "r_s_bps": rec.get("r_s_bps"),
                          "bytes_per_chunk": rec.get("bytes_per_chunk"), "wait_s_s": rec.get("wait_s_s"), "s_ts": rec.get("s_ts"),
                          "r_s_last_bps": rec.get("r_s_last_bps"), "t0_s_s": rec.get("t0_s_s") or 0.0}
         if best is not None:
+            if CPU_EVERY_RANK:                                     # T274: the CPU part only where every rank holds it
+                rates["one_rank_split"] = (best[1], best[2], len(ents))
+                return every_rank_split(ents) + (rates,)
             return best[0], best[1], best[2], rates
         if attempt == 0:
             with _lock:
@@ -906,6 +937,7 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
         decision = "split_missing"
     else:
         hits_w, h_c, h_s, rates = rec
+        one_rank = rates.pop("one_rank_split", None)               # T274: the one rank's counts, when counted on every rank
         devq_note = ""
         if DEVQ and DEVQ_DEV:                                      # T260 (B): a quiet drive's SSD part is priced as a quiet drive's
             _devq_start()
@@ -934,14 +966,21 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
             with _lock:
                 stats["sched_wait_missing"] += 1
             wait_s = 0.0
-        h_c_raw, h_s_raw = h_c, h_s
-        bg = devq_note
-        if CPU_BEYOND_GPU:                                         # T194: price the cuts on the chunks beyond the GPU's prefix
-            h_c, h_s = beyond_gpu(h_c_raw, h_s_raw, num_computed, CHUNK)
-            bg = " hCb=%d hSb=%d" % (h_c, h_s)
+        # the decision line's hC / hS stay the one rank's raw counts (every reader of them unchanged)
+        h_c_raw, h_s_raw = (one_rank[0], one_rank[1]) if one_rank is not None else (h_c, h_s)
+        bg = devq_note                                             # T274 (11-28): KEPT under T194 -- it had replaced devq / onset
+        if one_rank is not None:                                   # T274: the counts on every rank, and how many ranks published
+            bg += " hCe=%d hSe=%d ranks=%d" % (h_c, h_s, one_rank[2])
             if (h_c, h_s) != (h_c_raw, h_s_raw):
                 with _lock:
-                    stats["sched_beyond_gpu"] += 1; stats["sched_beyond_gpu_cpu_chunks"] += (h_c_raw or 0) - h_c
+                    stats["sched_every_rank"] += 1; stats["sched_every_rank_cpu_chunks"] += (h_c_raw or 0) - h_c
+        if CPU_BEYOND_GPU:                                         # T194: price the cuts on the chunks beyond the GPU's prefix
+            h_c_e, h_s_e = h_c, h_s                                # (T274: applied to the every-rank counts when those are on)
+            h_c, h_s = beyond_gpu(h_c_e, h_s_e, num_computed, CHUNK)
+            bg += " hCb=%d hSb=%d" % (h_c, h_s)
+            if (h_c, h_s) != (h_c_e, h_s_e):
+                with _lock:
+                    stats["sched_beyond_gpu"] += 1; stats["sched_beyond_gpu_cpu_chunks"] += (h_c_e or 0) - h_c
         if h_c and not rates.get("r_c_bps"):
             with _lock:
                 stats["sched_r_c_fallback"] += 1                   # T132: the CPU part priced at the link rate, not measured
@@ -1366,6 +1405,9 @@ def install_sched_rule() -> bool:
     if wrapped and CPU_BEYOND_GPU:
         _emit("RLKV: SCHED CPU PART COUNTED BEYOND THE GPU PREFIX -- the chunks vLLM's GPU prefix cache already holds come off the "
               "CPU count, then the disk count, before the cuts are priced: a CPU part the GPU covers is no CPU part (T194)")
+    if wrapped and CPU_EVERY_RANK:
+        _emit("RLKV: SCHED CPU PART COUNTED ON EVERY RANK -- a chunk counts as in CPU memory only if every rank that published the "
+              "lookup holds it there; the rest of the hit's chunks are priced as on disk: the slower rank's split (T274)")
     if wrapped and FAST_SPLIT:
         _emit("RLKV: SCHED FAST SPLIT ACTIVE keep=%d list_s=%g -- the workers publish their last %d lookups, the scheduler keeps the "
               "list of rank files for %g s and lists again on a miss; the same decisions at a fraction of the rule's own cost (T260 A)"

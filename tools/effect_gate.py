@@ -76,6 +76,22 @@ def _max_counter(text, key):
     return max(vals) if vals else None
 
 
+def dec_fields(text, *keys):
+    """11-28 (T274): (gpu, hC, hS, <each key's value or "">) for every RLKV-DEC line -- each key read anywhere on its line, so a field
+    another fix appends in between (decision 2's " pf=1", T274's " hCe=") never hides it."""
+    out = []
+    for line in re.findall(r"RLKV-DEC req=\S+ [^\n]*", text):
+        m = re.search(r" gpu=(\d+) hits=\d+ hC=(\d+) hS=(\d+) ", line)
+        if not m:
+            continue
+        extra = []
+        for k in keys:
+            v = re.search(r" %s=(\d+)(?= |$)" % k, line)
+            extra.append(v.group(1) if v else "")
+        out.append(m.groups() + tuple(extra))
+    return out
+
+
 def _last_tier_line(text):
     m = None
     for m in re.finditer(r"RLKV-SSD tier=.*", text):
@@ -475,7 +491,9 @@ def _judge(arm, text, n, lmcache=False):
                 # every arm before T194 did and reports itself as the fix.
                 # 10-27 (T201): with T195's fix on too, " t0S_ms=N" sits between hSb and admit_ms -- the pattern allows it (T201's c6qz was
                 # stopped at 300 requests by this check reading 0 of 243 lines while 13 CPU chunks had moved)
-                dl = re.findall(r"RLKV-DEC req=\S+ L=\d+ gpu=(\d+) hits=\d+ hC=(\d+) hS=(\d+) .*?(?: hCb=(\d+) hSb=(\d+))?(?: t0S_ms=\d+)? admit_ms=", text)
+                # 11-28 (T274): read hCb / hSb ANYWHERE on the line -- decision 2's " pf=1" (and T274's hCe / hSe) sit between them and
+                # admit_ms, so the old adjacent pattern read 0 lines carrying them and would have failed a full-system arm with T194 on
+                dl = dec_fields(text, "hCb", "hSb")
                 carry = [d for d in dl if d[3] != ""]
                 should = [d for d in carry if int(d[0]) // 256 > 0 and (int(d[1]) + int(d[2])) > 0]
                 moved = [d for d in should if (int(d[3]), int(d[4])) != (int(d[1]), int(d[2]))]
@@ -486,6 +504,25 @@ def _judge(arm, text, n, lmcache=False):
                         f"CPU chunk(s) taken off the CPU count")
                 else:
                     note(f"CPU part beyond the GPU prefix: {len(dl)} decision line(s) so far -- judged from 20")
+            if "SCHED CPU PART COUNTED ON EVERY RANK" in text:
+                # T274: the CPU part counted on every rank. Every decision line must carry the every-rank counts from both ranks (a line
+                # read from one rank alone cannot count on "every" rank); they never show more CPU chunks than the one rank's count nor
+                # change the hit's chunk total -- else the arm prices the one-rank split, as every arm before T274 did, under the
+                # treatment's name. How often another rank lowered the count is the treatment's effect, reported, not judged (a run
+                # whose preloads always land on both ranks moves nothing).
+                dl = dec_fields(text, "hCe", "hSe", "ranks")
+                carry = [d for d in dl if d[3] != ""]
+                both = [d for d in carry if int(d[5]) >= 2]
+                bad = [d for d in carry if int(d[3]) > int(d[1]) or int(d[3]) + int(d[4]) != int(d[1]) + int(d[2])]
+                moved = [d for d in carry if int(d[3]) < int(d[1])]
+                if len(dl) >= 20:
+                    (ok if len(carry) >= 0.95 * len(dl) and len(both) >= 0.95 * len(carry) and not bad else fail)(
+                        f"the CPU part is counted on every rank: {len(carry)} of {len(dl)} decision lines carry hCe / hSe, {len(both)} of them "
+                        f"from two or more ranks; {len(bad)} with more CPU chunks than the one rank's count or another chunk total")
+                    note(f"every-rank split: another rank lowered the CPU count on {len(moved)} of {len(carry)} decision lines; "
+                         f"{_max_counter(text, 'sched_every_rank_cpu_chunks') or 0} CPU chunk(s) moved to the disk count")
+                else:
+                    note(f"CPU part on every rank: {len(dl)} decision line(s) so far -- judged from 20")
             if "SCHED READ PRICED AS A FIXED COST PLUS BYTES" in text:
                 # T195: the read as a fixed cost plus bytes. The decision lines carry the published fixed cost; once 20 whole-hit loads
                 # have read the disk (sizes spanning the fit's 1.5x), the worker must have accepted a fit and published a t0 > 0 -- else the
