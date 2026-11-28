@@ -75,3 +75,12 @@ T273's run, unchanged except the arms (`scripts/t274_every_rank_qwen3.sh`, named
 Run directly (`RLKV_T274_SMOKE=1 bash scripts/t274_every_rank_qwen3.sh qwen3 smk1 forward`); never banked; its result file moved out
 of results/prefetch_ceiling before the launch. Must show: both banners, the decision lines carrying `hCe= hSe= ranks=2` and `hCb= hSb=`
 with `devq=` kept, the effect gate PASS on both checks at 300 requests.
+
+## 8. Result (2026-11-29; full note `results/notes/t274_result_2026-11-29.md`, slide 62 final)
+- 6 of 6 arms banked; ec2's first y arm was voided by the drive keeper (22:55 Sat) and re-run with s on the user's word.
+- **G1 LEVEL** (y - s over the busy requests +0.01 +- 0.22 s), **G2 HOLDS** (+0.03 +- 0.11 s), **G3** quiet NO, SSD busy NO, CPU busy
+  YES, both busy NO. **Better: NO**, as the author expected (section 5).
+- The mechanism: busy-phase CPU-part loads over 1 s went from 6 (49 s) in s to 0 in y (expected ~2). The SSD-busy column gained
+  -0.52 +- 0.33 s, and y ties always recompute there (+0.21 +- 0.30; expected about 0).
+- The both-busy column lost +0.54 +- 0.21 s. The cause is the whole-hit reads both arms make (T273's guard hole (b), and a read
+  decided before the writer starts), which ran 2-3x longer in y, not y's decisions. Why the drive was slower for them is not traced.
