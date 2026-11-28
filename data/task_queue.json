@@ -6087,9 +6087,9 @@
       "runner": "scripts/gated_t274_launch.sh (logs/T274_GO, the user's word 11-28) -> scripts/t274_every_rank_qwen3.sh qwen3 ec1 forward, ec2 reverse; smoke first (RLKV_T274_SMOKE=1, smk1); Llama-3.1 (ec3 / ec4) and Mistral (ec5 / ec6) after 11-30 on the user's word",
       "machine_hours": "15",
       "work_hours": "3.0",
-      "status": "re-running ec2 y + s (the user, 23:08); ETA Sun 03:00",
+      "status": "running: 5 of 6 arms banked (ec2 y 01:36); ETA 03:05",
       "start": "Sat 11-28 14:44",
-      "eta_end": "Sun 11-29 03:00",
+      "eta_end": "Sun 11-29 03:05",
       "order": 4,
       "notes": "11-28 23:08 the user: 'yes, re-run ec2s y and s' -- the void arm's files in logs/t274_void_ec2wy_2255/ (marker .substrate_void_lm_ec2wy_s16b4_void2255 kept for drive_case.py); relaunched with RLKV_T274_SESSIONS='qwen3 ec2 reverse' (n skipped, banked). 11-28 22:55 tools/drive_keeper.sh aborted lm_ec2wy_s16b4 at 2,158 of ~2,164 request lines (the last quiet phase, 3 min after the writer stopped): 54 % of the drive's utilised samples under 433 MB/s (others 31-38 %); SMART clean, drive_health 0 % slow today; T274_HOLD set so s did not start; ec1 complete, ec2 has n only; the user decides on re-running ec2 y + s. 11-28 smoke lm_smk1wy (431 requests, not banked by design): the effect gate PASS on both new checks at 300 and 431, 233 of 233 decision lines from two ranks, devq kept; launched ~14:15. 11-28 registered before any arm: docs/notes/t274_every_rank_qwen3_2026-11-28.md; the fix built and tested (tests/test_t274_cpu_every_rank.py), the runner / launcher / reader with tests/test_t274_runner.py. Slide 56 stays the main result for Monday 11-30; T274 is for the next discussion."
     }
