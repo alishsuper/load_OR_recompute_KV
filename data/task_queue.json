@@ -6087,7 +6087,7 @@
       "runner": "scripts/gated_t274_launch.sh (logs/T274_GO, the user's word 11-28) -> scripts/t274_every_rank_qwen3.sh qwen3 ec1 forward, ec2 reverse; smoke first (RLKV_T274_SMOKE=1, smk1); Llama-3.1 (ec3 / ec4) and Mistral (ec5 / ec6) after 11-30 on the user's word",
       "machine_hours": "15",
       "work_hours": "3.0",
-      "status": "running: 3 of 6 arms banked (ec1 done 19:35)",
+      "status": "running: 4 of 6 arms banked (ec2 n 21:27)",
       "start": "Sat 11-28 14:44",
       "eta_end": "Sun 11-29 00:30",
       "order": 4,
