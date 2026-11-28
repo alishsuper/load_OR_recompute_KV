@@ -6087,9 +6087,9 @@
       "runner": "scripts/gated_t274_launch.sh (logs/T274_GO, the user's word 11-28) -> scripts/t274_every_rank_qwen3.sh qwen3 ec1 forward, ec2 reverse; smoke first (RLKV_T274_SMOKE=1, smk1); Llama-3.1 (ec3 / ec4) and Mistral (ec5 / ec6) after 11-30 on the user's word",
       "machine_hours": "15",
       "work_hours": "3.0",
-      "status": "running 11-28 14:44: 6 arms (ec1 fwd, ec2 rev)",
+      "status": "running: 1 of 6 arms banked (ec1 s 16:23)",
       "start": "Sat 11-28 14:44",
-      "eta_end": "Sun 11-29 05:15",
+      "eta_end": "Sun 11-29 00:30",
       "order": 4,
       "notes": "11-28 smoke lm_smk1wy (431 requests, not banked by design): the effect gate PASS on both new checks at 300 and 431, 233 of 233 decision lines from two ranks, devq kept; launched ~14:15. 11-28 registered before any arm: docs/notes/t274_every_rank_qwen3_2026-11-28.md; the fix built and tested (tests/test_t274_cpu_every_rank.py), the runner / launcher / reader with tests/test_t274_runner.py. Slide 56 stays the main result for Monday 11-30; T274 is for the next discussion."
     }
