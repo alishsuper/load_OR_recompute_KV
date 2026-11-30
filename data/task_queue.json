@@ -5922,16 +5922,16 @@
       "id": "T258",
       "title": "LS: A LOAD SWEEP ON ONE SSD, LLAMA-3.1-8B ON THE CRUCIAL -- 0, 1, 2 and 3 other jobs (T241's writer each) beside four arms a level (n always recompute, a always load, x decision 1, s decision 1 + the rate variant); one session in four level blocks (lm_ls0..lm_ls3)",
       "why": "The user, 11-15 about 23:45: \"if SSD is fast (like Kingston) we can always give it a lot of load to make it slow ... so in this case our method would pay?\" -- \"yes please\" to queueing it held. T254: on the Kingston under one writer the read rate was 310-640 MB/s, near the break-even of about 400 MB/s for a 3,328-token prefix (0.4 GB against about 1 s to recompute), and decision 1 loaded 70 % of hits there against 13 % on the Crucial.",
-      "notes": "NOT BUILT, NOT REGISTERED (queued 11-15). Ideally on a new dedicated SSD (the user is considering a KC3000 2 TB), not the system disk. The load must be one a deployment could see (several tenants), and every level is reported, including those where decision 1 does not win. About 16 runs, roughly 12 h. 11-16 01:35 (the user): \"step 13 can be queued after step 9 for Tuesday night run. even we use old SSD, it's allright. so we have the data to compare with when we get a new SSD\" -- on the Crucial, right after T252; NOT BUILT yet: the design (levels, writers, policies) is shown to the user and registered before it runs; the write cost on the Crucial (177 % wear) is stated in the registration. 11-16 01:45 (the user): \"don't build anything yet, it's more like a planning\" -- planned, not built; built and registered only on the user's word. 11-16 01:55 (the user): \"step 10 must be queued, but you can build it anytime you get a chance without impacting the current run\" -- queued; built in its own worktree, tests only between arms. BUILT 11-16 (branch t258_load_sweep, worktree ~/rlkv_wt/t258) and REGISTERED: docs/notes/t258_load_sweep_2026-11-16.md; reader tools/t258_analysis.py; tests tests/test_t258_load_sweep.py. About 14 h (arms 35-65 min, longer with more writers), about 20.6 TB of the other jobs' writes on the Crucial at 177 % wear; L = 3 needs 750 GB of the about 855 GB free after the clear.",
+      "notes": "11-30: held dates moved after T275 (placeholders; T258 stays held for a new SSD). | NOT BUILT, NOT REGISTERED (queued 11-15). Ideally on a new dedicated SSD (the user is considering a KC3000 2 TB), not the system disk. The load must be one a deployment could see (several tenants), and every level is reported, including those where decision 1 does not win. About 16 runs, roughly 12 h. 11-16 01:35 (the user): \"step 13 can be queued after step 9 for Tuesday night run. even we use old SSD, it's allright. so we have the data to compare with when we get a new SSD\" -- on the Crucial, right after T252; NOT BUILT yet: the design (levels, writers, policies) is shown to the user and registered before it runs; the write cost on the Crucial (177 % wear) is stated in the registration. 11-16 01:45 (the user): \"don't build anything yet, it's more like a planning\" -- planned, not built; built and registered only on the user's word. 11-16 01:55 (the user): \"step 10 must be queued, but you can build it anytime you get a chance without impacting the current run\" -- queued; built in its own worktree, tests only between arms. BUILT 11-16 (branch t258_load_sweep, worktree ~/rlkv_wt/t258) and REGISTERED: docs/notes/t258_load_sweep_2026-11-16.md; reader tools/t258_analysis.py; tests tests/test_t258_load_sweep.py. About 14 h (arms 35-65 min, longer with more writers), about 20.6 TB of the other jobs' writes on the Crucial at 177 % wear; L = 3 needs 750 GB of the about 855 GB free after the clear.",
       "passes_if": "TRACKS THE LOWER: at every level decision 1 is not more than two standard errors behind the better of always recompute and always load (paired, one session); CROSSOVER read beside it (the lowest level at which always load is no longer the better fixed policy)",
       "fails_if": "DOES NOT TRACK: at some level decision 1 is more than two standard errors behind the better fixed policy (the level named); NOT READ if an arm failed a check (writer bytes, banners, pinned bytes) or did not fit on the SSD",
       "runner": "scripts/gated_t258_launch.sh (after T261's marker; logs/T258_HOLD unless logs/T258_GO; chain gate) -> scripts/t258_load_sweep_llama31.sh llama31 <ls0..ls3> forward <0..3>",
       "machine_hours": "14",
       "work_hours": "3.0",
       "status": "held: for the new SSD (the user, 11-16); not run",
-      "start": "Tue 12-01 09:00",
-      "eta_end": "Wed 12-02 09:00",
-      "order": 4
+      "start": "Wed 12-02 03:00",
+      "eta_end": "Thu 12-03 03:00",
+      "order": 5
     },
     {
       "priority": "P1",
@@ -6092,6 +6092,26 @@
       "eta_end": "Sun 11-29 03:07",
       "order": 4,
       "notes": "11-29 DONE (results/notes/t274_result_2026-11-29.md; slide 62 final): Qwen3, pooled y - s busy +0.01 +- 0.22 (G1 LEVEL), quiet + CPU busy +0.03 +- 0.11 (G2 HOLDS); NOT better, as the author expected. The fix did its job: busy-phase CPU-part loads over 1 s 6 (49 s) -> 0, SSD busy y - s -0.52 +- 0.33 (y ties always recompute there); both busy +0.54 +- 0.21 from the whole-hit reads both arms make (T273 guard hole (b) in phase 8, the pre-writer floor in phase 3) running longer in y, not from y's decisions. Next, the user's call: guard hole (b); Llama-3.1 / Mistral after 11-30. | 11-28 23:08 the user: 'yes, re-run ec2s y and s' -- the void arm's files in logs/t274_void_ec2wy_2255/ (marker .substrate_void_lm_ec2wy_s16b4_void2255 kept for drive_case.py); relaunched with RLKV_T274_SESSIONS='qwen3 ec2 reverse' (n skipped, banked). 11-28 22:55 tools/drive_keeper.sh aborted lm_ec2wy_s16b4 at 2,158 of ~2,164 request lines (the last quiet phase, 3 min after the writer stopped): 54 % of the drive's utilised samples under 433 MB/s (others 31-38 %); SMART clean, drive_health 0 % slow today; T274_HOLD set so s did not start; ec1 complete, ec2 has n only; the user decides on re-running ec2 y + s. 11-28 smoke lm_smk1wy (431 requests, not banked by design): the effect gate PASS on both new checks at 300 and 431, 233 of 233 decision lines from two ranks, devq kept; launched ~14:15. 11-28 registered before any arm: docs/notes/t274_every_rank_qwen3_2026-11-28.md; the fix built and tested (tests/test_t274_cpu_every_rank.py), the runner / launcher / reader with tests/test_t274_runner.py. Slide 56 stays the main result for Monday 11-30; T274 is for the next discussion."
+    },
+    {
+      "priority": "P1",
+      "risks": [],
+      "claims": [
+        "C10"
+      ],
+      "id": "T275",
+      "title": "TR (step 23, ranked #1 on 11-30): KIMI'S MOONCAKE TRACES ON LLAMA-3.1-8B -- the multi-turn chat (conversation) and tool-agent traces in the spread order inside a 32k window (16k if the pilot refuses 32k), slide 56's load; four arms s (the full system as slide 56's), e (the offline estimate, the RAG constants), a (always load), n (always recompute); two sessions a trace (tc1 / tc2, tt1 / tt2)",
+      "why": "The 11-30 meeting asked what service the work assumes (agentic, single-user or multi-user?) and for concrete assumptions; our runs are multi-user RAG. The Mooncake traces carry Kimi's real reuse structure: 562 / 179 of 2,000 requests reuse their own history from the SSD (conversation / tool-agent, 32k). The user, 11-30: spread order, the same load as slide 56, four policies, two sessions, 'if 32k really helps experiment, do it'.",
+      "passes_if": "Per trace, pooled over its two sessions: D1-T FOLLOWS (s not behind the best of e a n by more than 2 SE).",
+      "fails_if": "D1-T BEHIND. NOT READ: an arm failed a check (T263's, the writer's cap, s's no-probe banner, mixed windows). A third session only on a technical trigger.",
+      "runner": "scripts/gated_t275_launch.sh (logs/T275_GO, the user's word) -> scripts/t275_traces_llama31.sh conv tc1 forward, conv tc2 reverse, tool tt1 forward, tool tt2 reverse (window from the pilot); pilot first: RLKV_T275_PILOT_REQS=400 RLKV_T275_PILOT_PH=100, suffix tcp1, arm s only",
+      "machine_hours": "24",
+      "work_hours": "3.0",
+      "status": "queued",
+      "start": "Tue 12-01 01:00",
+      "eta_end": "Wed 12-02 03:00",
+      "order": 4,
+      "notes": "11-30 registered before any arm: docs/notes/t275_traces_2026-11-30.md; workloads mcconv2000sp32t / mctool2000sp32t / ...16t (manifests tracked); tests/test_t275_traces.py. Llama-3 tokenizer verified to encode text as Llama-3.1-8B's. Start / ETA are estimates: the pilot (~1 h) first, then four sessions of four arms (~24 h machine) once the user's GO is given."
     }
   ],
   "_eta": "work_hours = total effort. machine_hours = engine time, the scarce resource (one engine at a time). Items whose work is mostly NOT machine time can proceed in parallel with a running arm.",
