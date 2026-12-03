@@ -11,7 +11,7 @@ import unittest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
 sys.path.insert(0, os.path.join(REPO, "tests"))
-import t212_analysis as T  # noqa: E402
+import analyze_cpu_tier_room_llama2 as T  # noqa: E402
 import registration_order as RO  # noqa: E402
 
 R, L, NOTE = "scripts/t212_cpu_room.sh", "scripts/gated_t212_launch.sh", "docs/notes/t212_cpu_room_2026-11-01.md"
@@ -20,7 +20,7 @@ NAMED = ("LOG=logs/t212_", 'mkdir "$LOCK"', 'C_ENV="$W_ENV RLKV_PREFETCH_CPU_ROO
          "NOCR=$(env", 'say "  T212:', '[ "${CR_BANNER:-0}" -ge 1 ]', 'say "T212 the CPU',
          "    nohup systemd-run --user --scope --quiet --unit=rlkv-t212-", 'LIST="${LMP}${P}z_s16b4|4|stoch_a_w16|Z ${LMP}${P}c_s16b4',
          '    C) run_cell "$ARM" "$MB" "$LD" "$RULE_ENV_P $C_ENV"', '    *c_*) say "    RULE + THE GATED TIMING CHOICE + THE CPU ROOM (T212)',
-         ".venv/bin/python3 tools/t212_analysis.py", 'echo "=== T212 COMPLETE')
+         ".venv/bin/python3 tools/analyze_cpu_tier_room_llama2.py", 'echo "=== T212 COMPLETE')
 
 
 def _read(p):

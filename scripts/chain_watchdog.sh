@@ -33,13 +33,13 @@ while true; do
   # quiet wait IS the chain being alive: on 08-27 21:14 the watchdog flagged CHAIN IDLE in the
   # middle of drift_ab's designed quiet wait because this list did not know the new runners.
   # tests/test_chain_watchdog.py fails when a runner is added without being listed here.
-  # Generic: any runner launched as `bash scripts/<name>.sh`, minus the guards themselves. A
+  # Generic: any runner launched as `bash scripts/<name>.sh` or `bash experiments/<what>/<name>.sh` (12-03), minus the guards themselves. A
   # hand-kept list went stale the day it was written (30 runners missing on 08-27).
   # 09-09: ENGINE used the bare literal 'vllm serve', so it matched ANY process whose command line merely mentions
   # it -- including every Claude health check that greps for an engine. A phantom engine resets the idle counter,
   # which is why an hour of idle GPU (15:44-16:46) went unflagged and the user noticed before the watchdog did.
   # The bracket form matches a real engine and never a command that names one; it is what the rest of the tree uses.
-  CHAIN=$(pgrep -af 'bash scripts/[a-z0-9_]+\.sh' 2>/dev/null | grep -vcE 'chain_watchdog|mem_guard|arm_health|guards_up')
+  CHAIN=$(pgrep -af 'bash (scripts|experiments/[a-z0-9_]+)/[a-z0-9_]+\.sh' 2>/dev/null | grep -vcE 'chain_watchdog|mem_guard|arm_health|guards_up')
   ENGINE=$(pgrep -f 'vll[m] serv[e]' 2>/dev/null | wc -l)
   if [ "$CHAIN" -eq 0 ] && [ "$ENGINE" -eq 0 ]; then
     IDLE=$((IDLE+1))

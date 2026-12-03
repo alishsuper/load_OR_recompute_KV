@@ -9,7 +9,7 @@ import unittest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
 sys.path.insert(0, os.path.join(REPO, "tests"))
-import t220_analysis as T  # noqa: E402
+import analyze_both_decisions_shared_host as T  # noqa: E402
 import registration_order as RO  # noqa: E402
 
 R, L, NOTE = "scripts/t220_shared_tight.sh", "scripts/gated_t220_launch.sh", "docs/notes/t220_shared_tight_2026-11-03.md"
@@ -17,7 +17,7 @@ ARMS = [f"results/prefetch_ceiling/lm_{s}t{k}_s16b4.json" for s in ("s8", "t8") 
 NAMED = ('case "$PHASE" in llama|qwen|llama3) ;; *) echo "phase must be llama, qwen or llama3 (T220', "LOG=logs/t220_shared_tight_", 'mkdir "$LOCK"', "LM_CPU_GB=4;",
          'case "$PHASE" in llama3) OFF_C=', 'OFF_ENV="RLKV_SCHED_OFFLINE=1', "OFF_BANNER=$(", 'say "  T220: offline-estimate banner', 'say "T220 ',
          "ENV_E=", 'LIST="', "    nohup systemd-run --user --scope --quiet --unit=rlkv-t220-", '  case "$KIND" in N) E="$ENV_N";;',
-         '    *e_s16b4) say "    OFFLINE-ESTIMATE RULE (T220)', ".venv/bin/python3 tools/t220_analysis.py", 'echo "=== T220 COMPLETE')
+         '    *e_s16b4) say "    OFFLINE-ESTIMATE RULE (T220)', ".venv/bin/python3 tools/analyze_both_decisions_shared_host.py", 'echo "=== T220 COMPLETE')
 
 
 def _read(p):

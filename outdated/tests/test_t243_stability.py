@@ -11,7 +11,7 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
-import t243_analysis as T  # noqa: E402
+import analyze_session_stability as T  # noqa: E402
 
 RUN = open(os.path.join(REPO, "scripts", "t243_stability_llama31.sh")).read()
 LAUNCH = open(os.path.join(REPO, "scripts", "gated_t243_launch.sh")).read()

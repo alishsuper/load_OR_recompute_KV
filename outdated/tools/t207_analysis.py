@@ -21,10 +21,10 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import t177_analysis as T7  # noqa: E402  (arm; paired; verdict)
-import t181_analysis as T81  # noqa: E402  (resident_share)
-import t187_analysis as T87  # noqa: E402  (the fit's counters)
-import t193_analysis as T93  # noqa: E402  (the gate's counters, its banners and done_verdict -- read, never extended)
+import analyze_rule_llama3_busy_overloaded as T7  # noqa: E402  (arm; paired; verdict)
+import analyze_measured_defer_pilot as T81  # noqa: E402  (resident_share)
+import analyze_timing_choice_full_rate as T87  # noqa: E402  (the fit's counters)
+import analyze_outcome_gate as T93  # noqa: E402  (the gate's counters, its banners and done_verdict -- read, never extended)
 
 REGISTRATION = __doc__.split("REGISTERED", 1)[1].strip()
 BAND = 300.0

@@ -3,7 +3,7 @@
 This file is T157, approved by the user on 10-12: for each in-paper supporting claim (C5, C4, C3, C9, C1, then C10's
 decision-time point) it states the open gap and gives the paper text that closes it by citation and wording, with no new run.
 Every number in a "Text for the paper" part is traced to a banked note listed under that claim's "Sources" (checked by
-`tests/test_t157_supporting_text.py`).
+`tests/test_supporting_claims_text.py`).
 
 ## C5: the LMCache baseline on our tier
 

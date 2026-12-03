@@ -15,10 +15,59 @@ announces itself ("RLKV FUSED COPY FIX ACTIVE") and counts its copies (stats).
 """
 import os
 import threading
+import time
 
 ENABLED = os.environ.get("RLKV_FUSED_COPY_FIX", "0") == "1"
-stats = {"fused_h2d": 0, "fused_d2h": 0, "fused_tokens_h2d": 0, "fused_tokens_d2h": 0, "passthrough": 0}
+# T276 (step 21, 11-30): time every load from CPU memory to the GPU. slide 56's logs (LMCache's own per-load line) showed loads
+# served whole from CPU memory at 9.3-9.8 GB/s a GPU with the CPU quiet but 0.7-0.8 GB/s with the CPU job on, while the rule priced
+# them at the link's 13.47 GB/s: its CPU-tier rate was never measured. batched_to_gpu queues each chunk's copy on the load stream
+# (CPU work: Python and kernel launches) and then waits on the stream (the transfer): both halves are timed apart, so the run can
+# tell CPU time from memory bandwidth. The pair goes to the listener (rlkv_sched_rule sets it: R_CPU) and to one line per load.
+# Off (default): batched_to_gpu is not wrapped; every arm before T276 unchanged.
+CPU_LIVE = os.environ.get("RLKV_SCHED_CPU_LIVE", "0") == "1"
+stats = {"fused_h2d": 0, "fused_d2h": 0, "fused_tokens_h2d": 0, "fused_tokens_d2h": 0, "passthrough": 0,
+         "h2d_loads": 0, "h2d_bytes": 0, "h2d_launch_us": 0, "h2d_sync_us": 0}
 _lock = threading.Lock()
+h2d_listener = None          # T276: called (nbytes, launch_s, sync_s, nchunks) after each timed load; set by rlkv_sched_rule
+
+
+def obj_bytes(memory_objs):
+    """T276: the bytes of the memory objects a load moves (their tensors' sizes); 0 for anything without a tensor."""
+    n = 0
+    for m in memory_objs or ():
+        try:
+            t = m.tensor
+            n += int(t.numel()) * int(t.element_size())
+        except Exception:  # noqa: BLE001 -- accounting must never break a load
+            pass
+    return n
+
+
+def timed_batched_to_gpu(self, memory_objs, starts, ends, torch, **kwargs):
+    """T276: V2's batched_to_gpu (queue every chunk's to_gpu on the load stream, then wait on it), with both halves timed."""
+    t0 = time.perf_counter()
+    with torch.cuda.stream(self.load_stream):
+        for memory_obj, start, end in zip(memory_objs, starts, ends, strict=False):
+            self.to_gpu(memory_obj, start, end, **kwargs)
+    t1 = time.perf_counter()
+    self.load_stream.synchronize()
+    t2 = time.perf_counter()
+    note_h2d(obj_bytes(memory_objs), t1 - t0, t2 - t1, len(memory_objs or ()))
+
+
+def note_h2d(nbytes, launch_s, sync_s, nchunks):
+    """T276: count one timed load, print its line, tell the listener. Never raises."""
+    try:
+        with _lock:
+            stats["h2d_loads"] += 1; stats["h2d_bytes"] += nbytes
+            stats["h2d_launch_us"] += int(launch_s * 1e6); stats["h2d_sync_us"] += int(sync_s * 1e6)
+        tot = launch_s + sync_s
+        print("RLKV-H2D bytes=%d chunks=%d launch_ms=%.2f sync_ms=%.2f gbps=%.2f" % (
+            nbytes, nchunks, launch_s * 1e3, sync_s * 1e3, (nbytes / tot / 1e9) if tot > 0 else 0.0), flush=True)
+        if h2d_listener is not None and nbytes > 0 and tot > 0:
+            h2d_listener(nbytes, launch_s, sync_s, nchunks)
+    except Exception:  # noqa: BLE001 -- a timer must never break a load
+        pass
 
 
 def _rows(kind, t, blk, off):
@@ -132,4 +181,10 @@ def install_fused_copy_fix() -> bool:
     C._rlkv_fused_fixed = True
     print("RLKV FUSED COPY FIX ACTIVE: VLLMPagedMemGPUConnectorV2.to_gpu / from_gpu replaced for NL_X_NB_BS_NH_CS and "
           "NL_X_NB_NH_BS_CS (T163)", flush=True)
+    if CPU_LIVE:                                     # T276: every load's two halves timed (queueing on the CPU, the transfer)
+        def batched_to_gpu(self, memory_objs, starts, ends, **kwargs):
+            return timed_batched_to_gpu(self, memory_objs, starts, ends, torch, **kwargs)
+        C.batched_to_gpu = batched_to_gpu
+        print("RLKV H2D TIMER ACTIVE: VLLMPagedMemGPUConnectorV2.batched_to_gpu timed (queue, then the load stream's wait) (T276)",
+              flush=True)
     return True

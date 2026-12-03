@@ -31,8 +31,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import t155_analysis as T5  # noqa: E402  (read_arm, the phases, the writer, T155b's validity)
-import t167_analysis as K  # noqa: E402  (paired: the per-request difference with its interval)
-import t177_analysis as T7  # noqa: E402  (verdict)
+import analyze_rule_on_fixed_copy as K  # noqa: E402  (paired: the per-request difference with its interval)
+import analyze_rule_llama3_busy_overloaded as T7  # noqa: E402  (verdict)
 
 REGISTRATION = __doc__.split("REGISTERED", 1)[1].strip()
 STATE = "s8b4"

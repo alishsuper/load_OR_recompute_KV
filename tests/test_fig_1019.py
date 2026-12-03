@@ -24,6 +24,7 @@ def _here_or_outdated(*parts):          # 11-24: the notes and runners of finish
     p = os.path.join(REPO, *parts)
     return p if os.path.exists(p) else os.path.join(REPO, "outdated", *parts)
 sys.path.insert(0, os.path.join(REPO, "tools"))
+sys.path.append(os.path.join(REPO, "outdated", "tools"))   # 12-03: retired tools the tests still import
 import fig_1019 as f  # noqa: E402
 
 NS = "{http://www.w3.org/2000/svg}"

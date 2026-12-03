@@ -412,6 +412,9 @@ class TheDetectors(unittest.TestCase):
         self.assertRegex("/bin/bash scripts/t152_prefetch_levers.sh llama r2 reverse", C.RUNNER_RE)
         self.assertNotRegex("bash scripts/gated_t154_launch.sh", C.RUNNER_RE)
         self.assertNotRegex("bash tools/cotenant_probe.sh", C.RUNNER_RE)
+        # 12-03: the runners moved to experiments/<what>/run_*.sh; their launchers (launch_*.sh) are not runners
+        self.assertRegex("/bin/bash experiments/mooncake_traces_chat_and_agents/run_mooncake_traces.sh conv tc2 reverse 32k", C.RUNNER_RE)
+        self.assertNotRegex("bash experiments/mooncake_traces_chat_and_agents/launch_mooncake_traces.sh", C.RUNNER_RE)
         self.assertIsNone(C.ENGINE_RE.search(" ".join(sys.argv)))
 
 

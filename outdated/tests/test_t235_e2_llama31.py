@@ -9,13 +9,13 @@ import unittest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
 sys.path.insert(0, os.path.join(REPO, "tests"))
-import t235_analysis as T  # noqa: E402
+import analyze_both_decisions_llama31 as T  # noqa: E402
 import registration_order as RO  # noqa: E402
 
 R, L, NOTE = "scripts/t235_e2_llama31.sh", "scripts/gated_t235_launch.sh", "docs/notes/t235_e2_llama31_2026-11-07.md"
 ARMS = [f"results/prefetch_ceiling/lm_{s}v{k}_s16b4.json" for s in ("q7", "q8") for k in "nzpgdf"]
 NAMED = ('case "$PHASE" in llama|qwen|llama3|llama31) ;; *) echo "phase must be llama, qwen, llama3 or llama31 (T235', "LOG=logs/t235_e2_llama31_", 'mkdir "$LOCK"', 'say "T235 ',
-         "    nohup systemd-run --user --scope --quiet --unit=rlkv-t235-", ".venv/bin/python3 tools/t235_analysis.py", 'echo "=== T235 COMPLETE', "ENV_F=", '  case "$KIND" in', "    *f_s16b4) say", 'LIST="')
+         "    nohup systemd-run --user --scope --quiet --unit=rlkv-t235-", ".venv/bin/python3 tools/analyze_both_decisions_llama31.py", 'echo "=== T235 COMPLETE', "ENV_F=", '  case "$KIND" in', "    *f_s16b4) say", 'LIST="')
 
 
 def _read(p):
@@ -53,7 +53,7 @@ class T235(unittest.TestCase):
     def test_the_launcher_and_the_registration(self):
         t = _read(L)
         self.assertIn("PRED=T232; PREDLOG=logs/t232_launch.log", t); self.assertIn("RUNNER=scripts/t235_e2_llama31.sh", t)
-        self.assertIn("RLKV_T235_SESSIONS:-llama31 q7 forward|llama31 q8 reverse", t); self.assertIn('FUT=$(.venv/bin/python3 tools/t235_analysis.py --futility lm_q7', t)
+        self.assertIn("RLKV_T235_SESSIONS:-llama31 q7 forward|llama31 q8 reverse", t); self.assertIn('FUT=$(.venv/bin/python3 tools/analyze_both_decisions_llama31.py --futility lm_q7', t)
         self.assertIn('[ "$FUT" = STOP ] && {', t); self.assertIn("=== T235 FINISHED", t); self.assertIn("logs/T235_HOLD", t)
         self.assertNotIn("--offc", t); self.assertNotIn("git merge", t)
         for a in ARMS:

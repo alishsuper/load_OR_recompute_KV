@@ -61,7 +61,7 @@ class T221(unittest.TestCase):
         t = _read(L)
         self.assertIn("PRED=T219; PREDLOG=logs/t219_launch.log", t); self.assertIn('until grep -qE "=== $PRED (FINISHED|NOT RUN)" "$PREDLOG"', t)
         self.assertIn("RUNNER=scripts/t221_shared_room.sh", t); self.assertIn("RLKV_T221_SESSIONS:-llama3 t8 reverse", t); self.assertIn("logs/T221_HOLD", t)
-        self.assertIn("tools/t220_analysis.py lm_s8 lm_t8", t); self.assertIn("=== T221 FINISHED", t); self.assertNotIn("git merge", t)
+        self.assertIn("tools/analyze_both_decisions_shared_host.py lm_s8 lm_t8", t); self.assertIn("=== T221 FINISHED", t); self.assertNotIn("git merge", t)
         for a in ARMS:
             self.assertIn(os.path.basename(a)[:-5], t)
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, L)]).returncode, 0)

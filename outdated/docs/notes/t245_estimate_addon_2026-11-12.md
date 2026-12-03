@@ -39,4 +39,4 @@ supports "ahead by several seconds" if the gap is that large; it does not suppor
 
 ## 6. To launch
 `touch logs/T245_GO; rm -f logs/T245_HOLD; nohup setsid bash scripts/gated_t245_launch.sh > /dev/null 2>&1 &` -- it waits for a new
-T244 FINISHED / NOT RUN marker, a quiet box and the chain gate. Read: `tools/t245_analysis.py`.
+T244 FINISHED / NOT RUN marker, a quiet box and the chain gate. Read: `tools/analyze_offline_estimate_heavy_writer.py`.

@@ -236,5 +236,5 @@ for ARM in $ARMS; do
   esac
 done
 say "analysis (the registration is printed before any number)"
-.venv/bin/python3 tools/t198_analysis.py "$LMP" >> $LOG 2>&1 || say "analysis PENDING -- tools/t198_analysis.py"
+.venv/bin/python3 tools/analyze_preload_conversation_trace.py "$LMP" >> $LOG 2>&1 || say "analysis PENDING -- tools/analyze_preload_conversation_trace.py"
 echo "=== T198 COMPLETE $PHASE $SUFFIX ($ARMS) ===" >> $LOG

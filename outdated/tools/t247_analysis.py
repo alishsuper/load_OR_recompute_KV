@@ -22,7 +22,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import t245_analysis as E  # noqa: E402
+import analyze_offline_estimate_heavy_writer as E  # noqa: E402
 
 TH = E.TH
 REPO = E.REPO

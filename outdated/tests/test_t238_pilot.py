@@ -1,4 +1,4 @@
-"""tools/t238_pilot.py (11-10): the fixed-writer pilot's reader -- V2 from the writer's log, the two bars, the verdict, and the measure the
+"""tools/analyze_fixed_writer_pilot.py (11-10): the fixed-writer pilot's reader -- V2 from the writer's log, the two bars, the verdict, and the measure the
 bars were set from (the session deep dive's whole-run mean over each arm's requests: q7 / q8's gaps must come out as registered)."""
 import json
 import os
@@ -9,7 +9,7 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
-import t238_pilot as P  # noqa: E402
+import analyze_fixed_writer_pilot as P  # noqa: E402
 
 GOOD_LOG = """10:00:00 DRIVER START phase_reqs=250 max_gb_per_start=320 rate_mbps=800 mode=fixed feed=f dir=d
 10:05:00 COTENANT ON at feed 250 (writer pid 1; fixed: 800 MB/s up to 320 GB)

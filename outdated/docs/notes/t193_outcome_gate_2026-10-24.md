@@ -50,7 +50,7 @@ Sessions d2 (cells forward) and e2 (cells reverse); names unused on this drive (
 Launcher `scripts/gated_t193_launch.sh` (on main): after T188's FINISHED marker, the quiet point; it merges branch t193-outcome (which
 carries T192's branch beneath it, so the two merges cannot conflict) in that gap, runs T193's tests on the merged tree and rolls main
 back if any is red; it refuses unless the gate is on the merged tree; then the chain gate (the full suite) with its responder, the two
-sessions, the reader. Honours logs/T193_HOLD and logs/T193_RESUME. Reader `tools/t193_analysis.py lm_d2 lm_e2`.
+sessions, the reader. Honours logs/T193_HOLD and logs/T193_RESUME. Reader `tools/analyze_outcome_gate.py lm_d2 lm_e2`.
 
 ## The bars, set before the run
 

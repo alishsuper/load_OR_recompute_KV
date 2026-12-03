@@ -25,7 +25,7 @@ class T226(unittest.TestCase):
         self.assertIn('RLKV_T155_CELLS="tg_s16b4" bash "$RUNNER" llama3 t8 reverse', t)
         self.assertIn('grep -q "P_BAND_SHARED = (100, 2000)" tools/effect_gate.py', t)
         self.assertIn('[ -f "$f" ] && [ ! -f "$f.failed1" ] && cp -p "$f" "$f.failed1"', t)
-        self.assertIn("tools/t220_analysis.py lm_s8 lm_t8", t); self.assertIn("=== T226 FINISHED", t); self.assertIn("logs/T226_HOLD", t)
+        self.assertIn("tools/analyze_both_decisions_shared_host.py lm_s8 lm_t8", t); self.assertIn("=== T226 FINISHED", t); self.assertIn("logs/T226_HOLD", t)
         self.assertNotIn("git merge", t)
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, L)]).returncode, 0)
         self.assertIn('"scripts/gated_t226_launch.sh|logs/t226_launch.log|=== T226 FINISHED"', _read("tools/launcher_watchdog.sh"))

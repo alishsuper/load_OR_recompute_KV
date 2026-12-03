@@ -47,6 +47,12 @@ KEY = os.environ.get("RLKV_SCHED_KEY", "default")
 DIR = os.environ.get("RLKV_SCHED_DIR", "/dev/shm")
 STALE_S = float(os.environ.get("RLKV_SCHED_STALE_S", "60"))
 TIE_FRAC = float(os.environ.get("RLKV_SCHED_TIE_FRAC", "0.10"))
+# T276 (step 21, 11-30): the CPU tier's rate MEASURED. rlkv_fused_copy times every load from CPU memory to the GPU (its
+# batched_to_gpu: the queueing and the stream wait); the worker turns each into a tier-C sample (_note_rate), published as r_c_bps,
+# so the CPU part is priced at the measured rate (cpu_rate: no faster than the link) instead of the link's 13.47 GB/s -- slide 56's
+# logs: 9.3-9.8 GB/s a GPU with the CPU quiet, 0.7-0.8 with the CPU job on. And the SSD part, which reaches the GPU through CPU memory
+# too, is charged that stage as well (blocking stages: the times add, A3). Off (default): every arm before T276 unchanged.
+CPU_LIVE = os.environ.get("RLKV_SCHED_CPU_LIVE", "0") == "1"
 STATS_PERIOD_S = float(os.environ.get("RLKV_SCHED_STATS_PERIOD_S", "30"))
 CHUNK = int(os.environ.get("RLKV_LMCACHE_CHUNK_TOKENS", "256"))
 P_FALLBACK_US = float(os.environ.get("RLKV_LMCACHE_PREFILL_US_PER_TOKEN", "300"))
@@ -223,7 +229,7 @@ KEEP_LOOKUPS = FAST_KEEP if FAST_SPLIT else 512
 CPU_NAME, DISK_NAME = "LocalCPUBackend", "LocalDiskBackend"
 
 _lock = threading.Lock()
-stats = {"sched_rule_on": int(ON), "sched_decisions": 0, "sched_recompute": 0, "sched_cut_cpu": 0, "sched_load_all": 0,
+stats = {"sched_rule_on": int(ON), "sched_h2d_samples": 0, "sched_decisions": 0, "sched_recompute": 0, "sched_cut_cpu": 0, "sched_load_all": 0,
          "sched_tie": 0, "sched_split_missing": 0, "sched_wait_missing": 0, "sched_rule_us_max": 0, "sched_rule_us": 0,
          "sched_rtt_us": 0, "sched_rtt_us_max": 0, "sched_p_us": 0, "sched_p_step_us": 0, "sched_p_reqs": 0, "sched_p_skipped_loads": 0, "sched_b_used": 0, "sched_steps": 0,
          "sched_published": 0, "term_cpu_reads": 0, "term_cpu_bytes": 0, "term_cpu_us": 0,
@@ -433,6 +439,8 @@ def _cands(hits_beyond, h_c, h_s, chunk, bytes_per_chunk, p_us, r_c_bps, r_s_bps
     p = p_us / 1e6
     load_c = (hc_tok * bpt / cpu_rate(r_c_bps, h2d_bps)) if hc_tok else 0.0      # T132: never free
     load_s = ((wait_s_s or 0.0) + (t0_s or 0.0) + hs_tok * bpt / r_s_bps) if (hs_tok and r_s_bps) else 0.0   # T195: + the read's fixed cost
+    if CPU_LIVE and load_s:                                                   # T276: the SSD part also crosses CPU memory to the GPU
+        load_s += hs_tok * bpt / cpu_rate(r_c_bps, h2d_bps)
     return [
         (0, "recompute", 0.0, p * hits_beyond),
         (hc_tok, "cpu", load_c, p * (hits_beyond - hc_tok)),
@@ -1192,6 +1200,16 @@ def _devq_start():
     threading.Thread(target=loop, name="rlkv-sched-devq", daemon=True).start()
 
 
+def note_h2d_load(nbytes, launch_s, sync_s, nchunks):
+    """T276: one timed load from CPU memory to the GPU (queueing + the stream wait) -> a tier-C rate sample. Never raises."""
+    try:
+        with _lock:
+            _note_rate("C", nbytes, launch_s + sync_s, nchunks)
+            stats["sched_h2d_samples"] += 1
+    except Exception:  # noqa: BLE001 -- a rate sample must never break a load
+        pass
+
+
 def install_sched_rule() -> bool:
     """Wrap what this process has. Returns True if anything was wrapped. Never raises into the host."""
     if not ON:
@@ -1226,6 +1244,15 @@ def install_sched_rule() -> bool:
             wrapped.append("LMCacheEngine.lookup")
     except Exception as exc:  # noqa: BLE001
         _emit("RLKV: SCHED RULE could not wrap the worker lookup (%r) -- no split will be published here" % (exc,))
+
+    # ---- worker: T276, the CPU tier's rate from rlkv_fused_copy's timer of every load from CPU memory to the GPU
+    if CPU_LIVE:
+        try:
+            import rlkv_fused_copy as _fc
+            _fc.h2d_listener = note_h2d_load
+            wrapped.append("rlkv_fused_copy.h2d_listener")
+        except Exception as exc:  # noqa: BLE001
+            _emit("RLKV: SCHED CPU LIVE could not set the H2D listener (%r) -- the CPU part stays at the link's rate" % (exc,))
 
     # ---- worker: each tier's service rate on the read path 0.5.4 actually uses
     for name, tier, mod in ((CPU_NAME, "C", "lmcache.v1.storage_backend.local_cpu_backend"),
@@ -1377,6 +1404,8 @@ def install_sched_rule() -> bool:
     except Exception as exc:  # noqa: BLE001
         _emit("RLKV: SCHED RULE could not wrap the scheduler side (%r) -- the decision stays LMCache's own" % (exc,))
 
+    if wrapped and CPU_LIVE:                                                  # T276
+        _emit("RLKV: SCHED CPU LIVE ACTIVE -- the CPU part is priced at the measured rate of loads from CPU memory to the GPU (rlkv_fused_copy's timer, published as r_c_bps; no faster than the link), and the SSD part is charged that stage too (T276)")
     if wrapped and RATE_NOW:
         _emit("RLKV: SCHED CURRENT RATE ACTIVE window_s=%g stale_s=%g min_reads=%d probe_budget_ms=%g -- the disk rate the rule prices at is "
               "the bytes over the seconds of every drive read of the worker in the last %g s (its loads, its probe, the preloads' reads); the "

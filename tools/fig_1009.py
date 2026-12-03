@@ -34,7 +34,7 @@ RN = "results/notes/"
 ROOF, T130, T125, T131, T115 = (RN + "roofline_2026-09-30.md", RN + "t130_t114_session3_2026-09-28.md",
                                 RN + "t125_a100_twin_2026-09-29.md", RN + "t131_sched_rule_session4_2026-09-28.md",
                                 RN + "t115_llama_2026-09-23.md")
-T136, T137, T140 = RN + "t136_llama_coin_sweep_2026-10-02.md", RN + "t137_qwen_coin_sweep_2026-10-03.md", RN + "t140_qwen_short_sweep_2026-10-04.md"
+T136, T137, T140 = RN + "llama_coin_sweep_2026-10-02.md", RN + "t137_qwen_coin_sweep_2026-10-03.md", RN + "t140_qwen_short_sweep_2026-10-04.md"
 T133, T139, T97 = (RN + "t133_sched_rule_session5_2026-10-01.md", RN + "t139_conversation_workload_s3_2026-10-03.md",
                    RN + "t97_production_trace_four_sessions_2026-10-05.md")
 RUNG2, T97REG = RN + "rung2_externality_by_queue_2026-10-04.md", "docs/notes/t97_trace_workload_2026-10-03.md"

@@ -45,7 +45,7 @@ for W in hiloc4800L hiloc4800 hiloc4800T3L; do
 done
 for S in stoch_a stoch_a_w16 stoch_a_w32; do [ -f "data/sched/$S.json" ] || stop "data/sched/$S.json is missing"; done
 [ -f scripts/t216_shared_up16.sh ] || stop "scripts/t216_shared_up16.sh is not on the tree"
-[ -f tools/t216_analysis.py ] || stop "tools/t216_analysis.py is not on the tree"
+[ -f tools/analyze_shared_ssd_three_models.py ] || stop "tools/analyze_shared_ssd_three_models.py is not on the tree"
 [ -x tools/cotenant_phases.sh ] || stop "the co-tenant driver is not on the tree"
 [ -f lmcache_hook/rlkv_fused_copy.py ] || stop "the fused-copy fix (T163) is not on the tree"
 for K in "PREFETCH OUTCOME GATE ACTIVE" "PREFETCH FULL RATE ACTIVE" "PREFETCH WHOLE HIT ACTIVE" "PREFETCH LEVERS ACTIVE"; do grep -q "$K" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "$K is not on the tree"; done
@@ -85,7 +85,7 @@ for SESSION in "${SESSIONS[@]}"; do
   say "session $PHASE $SFX: runner exit $RC"
   [ "$RC" = "0" ] || RC_ALL=$RC
 done
-say "the reading: tools/t216_analysis.py lm_i8 lm_j8"
-.venv/bin/python3 tools/t216_analysis.py lm_i8 lm_j8 >> "$LOG" 2>&1 || say "the analysis did not complete"
+say "the reading: tools/analyze_shared_ssd_three_models.py lm_i8 lm_j8"
+.venv/bin/python3 tools/analyze_shared_ssd_three_models.py lm_i8 lm_j8 >> "$LOG" 2>&1 || say "the analysis did not complete"
 echo "=== T216 FINISHED (worst runner exit $RC_ALL) ===" >> "$LOG"
 exit $RC_ALL

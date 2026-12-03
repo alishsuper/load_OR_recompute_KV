@@ -27,7 +27,8 @@ DETECTOR = re.compile(r"\b(pgrep|pkill)\b[^|;&]*?['\"]([^'\"]+)['\"]")
 
 def shell_files():
     return sorted(glob.glob(os.path.join(REPO, "scripts", "*.sh"))
-                  + glob.glob(os.path.join(REPO, "tools", "*.sh")))
+                  + glob.glob(os.path.join(REPO, "tools", "*.sh"))
+                  + glob.glob(os.path.join(REPO, "experiments", "*", "*.sh")))   # 12-03: the runners and launchers moved there
 
 
 class NoBareLiteralInAnyDetector(unittest.TestCase):

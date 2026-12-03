@@ -18,20 +18,20 @@ the drawing library (`fig_1109.py`: `Svg`, `head`, `fit`, `card`, `footer`, ...)
 
 tools that compute slide data from the banked arms (attainment, breakdowns, the task table).
 
-`attainment.py`  `writer_slowdown.py`  `decision_breakdown.py`  `wait_breakdown.py`  `shared_breakdown.py`  `slide4_pooled_cells.py`  `summary_tables.py`
+`attainment.py`  `writer_slowdown.py`  `summary_tables.py`
 
 ## Task readers -- the current tasks
 
 one per task: its registered bars, the checks that void an arm, the slide's data (`--json`). The main slides read T262/T265
-(the dynamic run, `t262_analysis.py`), T269 (Llama-3.1-8B), T270 and T271 (the rate sweeps); the appendix the others.
+(the dynamic run, `analyze_changing_load.py`), T269 (Llama-3.1-8B), T270 and T271 (the rate sweeps); the appendix the others.
 
-`t237_analysis.py`  `t239_analysis.py`  `t241_analysis.py`  `t242_analysis.py`  `t244_analysis.py`  `t246_analysis.py`  `t248_analysis.py`  `t249_analysis.py`  `t254_analysis.py`  `t255_analysis.py`  `t256_analysis.py`  `t257_analysis.py`  `t258_analysis.py`  `t260_analysis.py`  `t261_analysis.py`  `t262_analysis.py`  `t263_analysis.py`  `t267_analysis.py`  `t269_analysis.py`  `t270_analysis.py`  `t271_analysis.py`  `t272_analysis.py`  `t273_analysis.py`  `t274_analysis.py`  `t275_analysis.py`  `old_writer_review.py`  `preload_pays.py`  `cpu_cotenant.py`
+`t237_analysis.py`  `analyze_decision1_current_rate.py`  `analyze_heavy_writer_llama31.py`  `analyze_heavy_writer_qwen3.py`  `analyze_heavy_writer_mistral.py`  `analyze_heavy_writer_second_ssd.py`  `analyze_preload_cpu_room.py`  `analyze_busy_cpu.py`  `analyze_changing_load.py`  `analyze_changing_load_pilot.py`  `analyze_no_probe_busy_drive.py`  `analyze_changing_load_our_arms_llama31.py`  `analyze_mooncake_traces.py`  `analyze_cpu_tier_rate_live.py`  `old_writer_review.py`  `preload_pays.py`  `cpu_cotenant.py`
 
 ## Task readers -- older, kept as libraries
 
 finished tasks whose readers the current readers still import (arm parsing, waits, pairing, phase splits).
 
-`t114_analysis.py`  `t115_analysis.py`  `t118_analysis.py`  `t123_analysis.py`  `t136_analysis.py`  `t143_analysis.py`  `t146_analysis.py`  `t148_analysis.py`  `t149_analysis.py`  `t156_analysis.py`  `t158_analysis.py`  `t167_analysis.py`  `t177_analysis.py`  `t181_analysis.py`  `t187_analysis.py`  `t193_analysis.py`  `t198_analysis.py`  `t212_analysis.py`  `t215_analysis.py`  `t216_analysis.py`  `t219_analysis.py`  `t220_analysis.py`  `t222_analysis.py`  `t223_analysis.py`  `t228_analysis.py`  `t229_analysis.py`  `t231_analysis.py`  `t232_analysis.py`  `t233_analysis.py`  `t234_analysis.py`  `t235_analysis.py`  `t238_pilot.py`  `t240_analysis.py`  `t243_analysis.py`  `t245_analysis.py`
+`analyze_rule_on_fixed_copy.py`  `analyze_rule_llama3_busy_overloaded.py`  `analyze_measured_defer_pilot.py`  `analyze_timing_choice_full_rate.py`  `analyze_outcome_gate.py`  `analyze_preload_conversation_trace.py`  `analyze_cpu_tier_room_llama2.py`  `analyze_shared_ssd_three_models.py`  `analyze_both_decisions_shared_host.py`  `analyze_both_decisions_llama31.py`  `analyze_fixed_writer_pilot.py`  `analyze_plain_preload_vs_rate_rule.py`  `analyze_session_stability.py`  `analyze_offline_estimate_heavy_writer.py`
 
 ## Keepers, guards and samplers
 
@@ -43,7 +43,7 @@ long-running; scripts/guards_up.sh and scripts/keepers_up.sh start them at boot 
 
 what runners and launchers call: the chain gate, preflights, arm bookkeeping, the co-tenant, workloads.
 
-`chain_gate.sh`  `chain_next.sh`  `arm_banked.sh`  `arm_verdict.py`  `cool_down.sh`  `clear_dir.sh`  `reap_engine.sh`  `reap_shm.sh`  `treatment_preflight.py`  `effect_gate.py`  `gpu_gate.py`  `clock_lock_check.py`  `gpu_preflight.py`  `drive_gate.py`  `drive_probe.sh`  `check_pairing.py`  `check_mem_budget.py`  `provenance.py`  `cotenant_phases.sh`  `cotenant_schedule.sh`  `cotenant_probe.py`  `cotenant_probe.sh`  `pagecache_evictor.py`  `device_reads.sh`  `ctx_workloads.py`  `trace_workload.py`  `never_ready_check.sh`  `orphaned_client_check.sh`  `prefill_under_load.py`  `load_time_profile.py`  `tier_replay.py`  `gate_learnability.py`  `wait_arm_trace.py`  `gpu_mem_trace.sh`
+`chain_gate.sh`  `arm_banked.sh`  `arm_verdict.py`  `cool_down.sh`  `clear_dir.sh`  `reap_engine.sh`  `reap_shm.sh`  `treatment_preflight.py`  `effect_gate.py`  `gpu_gate.py`  `clock_lock_check.py`  `gpu_preflight.py`  `drive_gate.py`  `drive_probe.sh`  `check_pairing.py`  `check_mem_budget.py`  `provenance.py`  `cotenant_phases.sh`  `cotenant_schedule.sh`  `cotenant_probe.py`  `cotenant_probe.sh`  `pagecache_evictor.py`  `device_reads.sh`  `trace_workload.py`  `never_ready_check.sh`  `orphaned_client_check.sh`  `tier_replay.py`  `gate_learnability.py`  `gpu_mem_trace.sh`
 
 ## The drive and status
 
@@ -58,3 +58,6 @@ the pre-commit hook (tools/hooks/) and the guards it runs.
 `precommit_fast.sh`  `git_health.sh`  `large_file_guard.sh`  `mid_run_commit_guard.sh`  `running_script_guard.sh`
 
 `hooks/` holds the tracked pre-commit hook and `hooks/install.sh`, which links it into .git/hooks.
+
+Retired 12-03 (the repo reorganization; history kept with git mv): t222_analysis.py t257_analysis.py t258_analysis.py t261_analysis.py chain_next.sh ctx_workloads.py decision_breakdown.py load_time_profile.py prefill_under_load.py shared_breakdown.py slide4_pooled_cells.py t114_analysis.py t115_analysis.py t118_analysis.py t123_analysis.py t136_analysis.py t143_analysis.py t146_analysis.py t148_analysis.py t149_analysis.py t156_analysis.py t158_analysis.py wait_arm_trace.py wait_breakdown.py -> outdated/tools/.
+Retired 12-03 (second pass: finished tasks' readers; the current ones renamed by what they read, docs/NAMES.md): t215_analysis.py t219_analysis.py t223_analysis.py t228_analysis.py t229_analysis.py t231_analysis.py t232_analysis.py t233_analysis.py t234_analysis.py t242_analysis.py t248_analysis.py t249_analysis.py t260_analysis.py t261_analysis.py t270_analysis.py t271_analysis.py t272_analysis.py t273_analysis.py t274_analysis.py -> outdated/tools/.

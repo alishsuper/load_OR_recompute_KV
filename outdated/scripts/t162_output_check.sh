@@ -9,7 +9,7 @@
 #   usage: scripts/t162_output_check.sh <qwen|llama|llama3> [fix]
 # T163 (10-15): with "fix", engine A also carries the fused-copy fix (PYTHONPATH=lmcache_hook RLKV_FUSED_COPY_FIX=1 -- sitecustomize
 # installs only the fix and the always-on eviction crash guard, which touches the disk tier this check does not use); both
-# engines run again, outputs suffixed _fix. Registered in docs/notes/t163_fused_copy_fix_2026-10-15.md.
+# engines run again, outputs suffixed _fix. Registered in docs/notes/fused_copy_fix_2026-10-15.md.
 PHASE=${1:?qwen|llama|llama3}; FIX=${2:-}
 case "$FIX" in ""|fix) ;; *) echo "the second argument is fix or nothing"; exit 2;; esac
 SUF=$( [ "$FIX" = fix ] && echo _fix )

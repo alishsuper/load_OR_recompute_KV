@@ -26,9 +26,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import effect_gate as EG  # noqa: E402  (_max_counter)
-import t177_analysis as T7  # noqa: E402  (arm; paired; verdict)
-import t187_analysis as T87  # noqa: E402  (the fit's counters)
-import t193_analysis as T93  # noqa: E402  (the gate's counters)
+import analyze_rule_llama3_busy_overloaded as T7  # noqa: E402  (arm; paired; verdict)
+import analyze_timing_choice_full_rate as T87  # noqa: E402  (the fit's counters)
+import analyze_outcome_gate as T93  # noqa: E402  (the gate's counters)
 
 REGISTRATION = __doc__.split("REGISTERED", 1)[1].strip()
 LETTER = "t"

@@ -14,7 +14,7 @@ import unittest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools")); sys.path.insert(0, os.path.join(REPO, "tests"))
 import t253_analysis as V  # noqa: E402
-from test_t241_analysis import LOG, RULE, SERVE, decisions, preloads  # noqa: E402
+from test_analyze_heavy_writer_llama31 import LOG, RULE, SERVE, decisions, preloads  # noqa: E402
 
 
 def _read(*p):

@@ -67,7 +67,7 @@ for W in hiloc4800L; do
   [ -s "data/workload/$W/requests.jsonl" ] || stop "data/workload/$W/requests.jsonl is missing"
 done
 [ -f "$RUNNER" ] || stop "$RUNNER is not on the tree"
-[ -f tools/t193_analysis.py ] || stop "tools/t193_analysis.py is not on the tree"
+[ -f tools/analyze_outcome_gate.py ] || stop "tools/analyze_outcome_gate.py is not on the tree"
 [ -f lmcache_hook/rlkv_fused_copy.py ] || stop "the fused-copy fix (T163) is not on the tree"
 grep -q "RLKV_PREFETCH_WHOLE" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "the whole-hit fit (T187) is not on the tree"
 grep -q "RLKV_PREFETCH_OUTCOME" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "the outcome gate (T193) is not on the tree -- the merge of $BRANCH did not land"
@@ -106,7 +106,7 @@ for SESSION in "llama d2 forward" "llama e2 reverse"; do
   say "session $PHASE $SFX: runner exit $RC"
   [ "$RC" = "0" ] || RC_ALL=$RC
 done
-say "both sessions: tools/t193_analysis.py lm_d2 lm_e2"
-.venv/bin/python3 tools/t193_analysis.py lm_d2 lm_e2 >> "$LOG" 2>&1 || say "the analysis did not complete"
+say "both sessions: tools/analyze_outcome_gate.py lm_d2 lm_e2"
+.venv/bin/python3 tools/analyze_outcome_gate.py lm_d2 lm_e2 >> "$LOG" 2>&1 || say "the analysis did not complete"
 echo "=== T193 FINISHED (worst runner exit $RC_ALL) ===" >> "$LOG"
 exit $RC_ALL

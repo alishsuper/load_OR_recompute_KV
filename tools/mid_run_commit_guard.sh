@@ -26,7 +26,7 @@ SERVING="run_baseline.sh bench_client.py bounded_fs_tier.py rlkv_engine_ext.py w
 # exactly that gap during T58 x3, which would have voided the session the same way 3faf4bd voided T56.
 # So: a live RUNNER means a session is in progress, engine or no engine.
 engine_alive() { pgrep -f 'vll[m] serv[e]' > /dev/null 2>&1; }
-runner_alive() { pgrep -f 'bash scripts/t[0-9][0-9a-z_]*\.sh' > /dev/null 2>&1; }
+runner_alive() { pgrep -f 'bash (scripts/t[0-9][0-9a-z_]*|experiments/[a-z0-9_]+/run_[a-z0-9_]+)\.sh' > /dev/null 2>&1; }   # 12-03: + experiments/<what>/run_*.sh
 session_live()  { engine_alive || runner_alive; }
 why_live() { engine_alive && echo "an engine is RUNNING" || echo "a multi-arm RUNNER is between arms (cool-down)"; }
 

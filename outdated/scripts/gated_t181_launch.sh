@@ -80,7 +80,7 @@ for SESSION in "llama p9 0 forward" "llama q9 0 reverse"; do
   say "session $PHASE $SFX: runner exit $RC"
   [ "$RC" = "0" ] || RC_ALL=$RC
 done
-say "both sessions: tools/t181_analysis.py lm_p9 lm_q9"
-.venv/bin/python3 tools/t181_analysis.py lm_p9 lm_q9 >> "$LOG" 2>&1 || say "the analysis did not complete"
+say "both sessions: tools/analyze_measured_defer_pilot.py lm_p9 lm_q9"
+.venv/bin/python3 tools/analyze_measured_defer_pilot.py lm_p9 lm_q9 >> "$LOG" 2>&1 || say "the analysis did not complete"
 echo "=== T181 FINISHED (worst runner exit $RC_ALL) ===" >> "$LOG"
 exit $RC_ALL

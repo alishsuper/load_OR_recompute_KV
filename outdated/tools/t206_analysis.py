@@ -30,7 +30,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import t177_analysis as T7  # noqa: E402  (verdict)
+import analyze_rule_llama3_busy_overloaded as T7  # noqa: E402  (verdict)
 import t192_analysis as T192  # noqa: E402
 import t195_analysis as T195  # noqa: E402
 import t205_recovery_replay as RR  # noqa: E402

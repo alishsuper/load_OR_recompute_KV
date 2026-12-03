@@ -32,8 +32,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import effect_gate as EG  # noqa: E402  (_max_counter)
-import t177_analysis as T7  # noqa: E402  (arm; paired; verdict)
-import t181_analysis as T81  # noqa: E402  (resident_share)
+import analyze_rule_llama3_busy_overloaded as T7  # noqa: E402  (arm; paired; verdict)
+import analyze_measured_defer_pilot as T81  # noqa: E402  (resident_share)
 
 REGISTRATION = __doc__.split("REGISTERED", 1)[1].strip()
 STATE = "s8b4"

@@ -1,0 +1,53 @@
+# T276 (step 21), registered 12-03 before any arm: the CPU tier's rate measured live, Llama-3.1-8B, slide 56's setting
+
+The user, 11-30: "why don't we just measure them? ... i think we should do it, please add it to the slide 24", "also measure
+R_PCIe"; 12-03: "keep going with step 21 and 28". Slide 24 rank #3 (this paper).
+
+## 1. The case (no engine time; slide 56's own logs, ~/rlkv_ops/step21/step21_logs.json, ~/rlkv_ops/step21/DESIGN.md, slide 25)
+Loads served WHOLE from CPU memory in slide 56's six full-system sessions, timed by LMCache's own per-load line on GPU 0 and joined
+by request id to the rule's decision line:
+- quiet and SSD-busy phases: 9.3-9.8 GB/s a GPU (one 3,328-token document 23-25 ms);
+- CPU-busy and both-busy phases: 0.7-0.8 GB/s a GPU (280-316 ms) -- about 12 times slower;
+- the rule priced every one at the link's 13.47 GB/s (16 ms): rC_mbps = 0 in every decision line. Priced / measured, median
+  (reproduced 12-03 by tools/analyze_cpu_tier_rate_live.py on lm_dx1vs): quiet 0.71, SSD busy 0.70, CPU busy 0.058, both 0.063.
+- margin of loading over recomputing a token: ~40x quiet, 3-4x (p10 2-3x) with the CPU busy; 4 of ~3,600 loads were slower than
+  recomputing. The decisions held; the price was 17-20x too cheap with the CPU busy.
+Why it was never measured: the hook's tier-C timer wraps the CPU backend's batched_get (a lookup of objects already in CPU memory);
+the copy to the GPU happens later in the GPU connector's to_gpu / batched_to_gpu (ours: lmcache_hook/rlkv_fused_copy.py, T163).
+
+## 2. What runs
+experiments/cpu_tier_rate_live/run_cpu_tier_rate_live.sh: T269's runner (slide 56's Llama full-system arm, its setting, schedule and checks) with named
+changes T276-1..3 only. TWO arms: **s** exactly slide 56's s; **u** = s + RLKV_SCHED_CPU_LIVE=1:
+- rlkv_fused_copy times every batched_to_gpu (the queueing of each chunk's copy on the CPU, then the load stream's wait), prints
+  RLKV-H2D lines and hands each load to the worker, which turns it into a tier-C rate sample (_note_rate, published as r_c_bps);
+- decision 1 prices the CPU part at that rate (cpu_rate: no faster than the link) and charges the SSD part its CPU-to-GPU stage
+  too (blocking stages: the times add, assumption A3 of the formal statement).
+Llama-3.1-8B, hiloc4800T3L, 2,000 requests an arm, ten co-tenant phases of 200 (q s c b q c s q b q), B = 4, TP 2, CPU tier 4 GB a
+GPU, the Crucial. Sessions **lm_cl1 forward, lm_cl2 reverse** (unused), fixed now; a third (lm_cl3) only on a technical trigger
+(an arm NOT READ, the drive throttled during an arm, another user's work), never on who won. The three standing baselines (n, a, e)
+are NOT re-run: they cost hours and slide 56 has them on this setting (listed as such on the slide, per the standing rule).
+Launcher experiments/cpu_tier_rate_live/launch_cpu_tier_rate_live.sh (logs/T276_GO: the user's word; waits for T275's launcher; the chain gate; starts nothing
+after itself). Effect gate (tools/effect_gate.py, T276): under u's banner, from 300 requests, the H2D timer installed, loads timed
+and decisions priced with rC > 0 (a NOTE before any load at all, the 10-04 rule); a timer on s fails as a control acting.
+
+## 3. Predictions and bars (tools/analyze_cpu_tier_rate_live.py; pooled over the two sessions)
+1. **The price is right.** On loads served whole from CPU memory, u's priced / measured CPU-part time has a median within
+   1/1.5 .. 1.5 in EVERY phase (q, s, c, b). s beside it is expected to repeat slide 56's 0.06-0.7. CONFIRMS if all four phases of
+   u are inside; REFUTES if any is outside.
+2. **TTFT level with s.** u - s over all requests, pooled, +- the 25-request block bootstrap SE (as slide 56's readers). LEVEL if
+   |u - s| <= 2 SE -- the expected outcome, since the margin stayed 3-4x even with the CPU busy, so few decisions can flip; it
+   reads as "the price is now right", NOT as a gain. BETTER (u - s < -2 SE) or WORSE (> +2 SE) are reported as such. Scale of the
+   noise: slide 56's s on Llama-3.1-8B, two sessions: 19.88 / 19.84 s; paired s-minus-policy SEs on this setting 0.07-0.67 s
+   (T266 / T267 / T269).
+INCONCLUSIVE: an arm NOT READ that a third session cannot replace.
+
+## 4. Described, no bar
+- The decisions the measured rate changed: u's decision lines priced twice by rlkv_sched_rule.decide from the same logged inputs
+  (at the link without the SSD stage, and at the logged rC with it), per phase.
+- The H2D timer's split per phase: the queueing on the CPU (Python, kernel launches) against the stream's wait (the transfer) --
+  whether a busy CPU slows the CPU's work or the memory bandwidth.
+- Per phase the TTFT means of s and u.
+
+## 5. What follows either way
+CONFIRMS (1): assumption A9 of the formal statement becomes "the CPU tier's rate is measured live"; slide 25 gets its part 2.
+REFUTES (1): the timer's split says which side is mispriced (CPU time vs transfer) -- the next step prices that side.

@@ -200,6 +200,7 @@ def stamp(extra_env=()):
                 "RLKV_SCHED_DEVQ_N", "RLKV_SCHED_DEVQ_PERIOD_S", "RLKV_SCHED_DEVQ_RS_MBPS", "RLKV_SCHED_DEVQ_WS_MS",   # 11-16 T260 (B): quiet-drive pricing
                 "RLKV_SCHED_DEVQ_NOPROBE",   # 11-18 T267: no probe while the drive flag reads busy
                 "RLKV_SCHED_DEVQ_ONSET",     # 11-26 T273: the SSD priced out at a busy spell's onset
+                "RLKV_SCHED_CPU_LIVE",       # 12-03 T276: the CPU tier's rate measured live (the H2D timer feeding r_c_bps)
                 "RLKV_ABANDON", "RLKV_ABANDON_DEV", "RLKV_ABANDON_LAT_MS", "RLKV_ABANDON_UTIL", "RLKV_ABANDON_MIN_READS",
                 "RLKV_ABANDON_RSTAR_MBPS", "RLKV_ABANDON_T_MIN_S", "RLKV_ABANDON_CHECK_S", "RLKV_ABANDON_PIECE_MB",   # 11-26 T273's first design (off)
                 "RLKV_TERM_TIMERS", "RLKV_TERM_TIMERS_PERIOD_S",   # 09-23: the reporter's period is read by the hook, so it is stamped

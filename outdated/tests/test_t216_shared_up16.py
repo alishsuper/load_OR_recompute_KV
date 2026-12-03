@@ -11,7 +11,7 @@ import unittest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
 sys.path.insert(0, os.path.join(REPO, "tests"))
-import t216_analysis as T  # noqa: E402
+import analyze_shared_ssd_three_models as T  # noqa: E402
 import registration_order as RO  # noqa: E402
 
 R, L, NOTE = "scripts/t216_shared_up16.sh", "scripts/gated_t216_launch.sh", "docs/notes/t216_shared_up16_2026-11-03.md"
@@ -20,7 +20,7 @@ NAMED = ("PHASE=${1:?llama|qwen|llama3}", 'case "$PHASE" in llama|qwen|llama3)',
          'MEASURE_ENV_Q="', '[ "$PHASE" = qwen ] && MEASURE_ENV_L="$MEASURE_ENV_Q"', "for S in stoch_a stoch_a_w16 stoch_a_w32; do", 'say "T216 (T202 at up to 16',
          "    nohup systemd-run --user --scope --quiet --unit=rlkv-t216-", 'case "$PHASE" in llama) P=l; WL=hiloc4800L;;', 'LIST="${LMP}${P}z_s16b4|4|stoch_a_w16|${WL}|1000|Z ${LMP}${P}p_s16b4',
          '    *p_s16b4) say "    RULE + PRELOAD (T216)', '    *g_s16b4) say "    RULE + THE GATED TIMING CHOICE, WINDOW 8 (T202 / T216)',
-         ".venv/bin/python3 tools/t216_analysis.py", 'echo "=== T216 COMPLETE')
+         ".venv/bin/python3 tools/analyze_shared_ssd_three_models.py", 'echo "=== T216 COMPLETE')
 
 
 def _read(p):

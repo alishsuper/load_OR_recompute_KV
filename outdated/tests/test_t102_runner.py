@@ -105,7 +105,7 @@ class Launcher(unittest.TestCase):
         self.assertIn("git apply -R --index", LCODE)
         self.assertGreaterEqual(len(re.findall(r'echo "=== T102 (?:NOT RUN|FINISHED)[^"]*"', LAUNCHER)), 2)
         self.assertIn("logs/ARM_ALERT", LCODE)
-        i_tests = LCODE.index("tests.test_t102_gated_admission"); i_commit = LCODE.index("git commit"); i_gate = LCODE.index("tools/chain_gate.sh"); i_run = LCODE.index("bash scripts/t102_gated_admission.sh")
+        i_tests = LCODE.index("tests.test_gated_admission"); i_commit = LCODE.index("git commit"); i_gate = LCODE.index("tools/chain_gate.sh"); i_run = LCODE.index("bash scripts/t102_gated_admission.sh")
         self.assertLess(i_tests, i_commit); self.assertLess(i_commit, i_gate); self.assertLess(i_gate, i_run)
         self.assertNotIn("RLKV_ALLOW_MIDRUN_COMMIT", LCODE, "no override: at the marker no session is live, so the guard passes on its own")
         self.assertNotIn("reset --hard", LCODE)

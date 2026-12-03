@@ -29,10 +29,20 @@ class Derivation(unittest.TestCase):
         self.assertIsNone(ds.derive({"id": "Tzz9", "status": "queued"}, ""))
 
     def test_a_running_runner_is_reported_as_running(self):
-        ps = "bash scripts/t258_load_sweep_llama31.sh llama31 x1 forward\n"    # 11-24: a current runner (T208's moved under outdated/)
-        real = ds.chain_logs_for; ds.chain_logs_for = lambda tid: []           # no logs: T258's real ones hold an earlier refusal
+        ps = "bash scripts/t237_llama31_at32.sh llama31 m8 forward\n"    # 12-03: the one runner left under scripts/ (T258's retired)
+        real = ds.chain_logs_for; ds.chain_logs_for = lambda tid: []     # no logs: a task's real ones may hold an earlier refusal
         self.addCleanup(lambda: setattr(ds, "chain_logs_for", real))
-        d = ds.derive({"id": "T258", "status": "queued"}, ps)
+        d = ds.derive({"id": "T237", "status": "queued"}, ps)
+        self.assertIsNotNone(d)
+        self.assertTrue(d.startswith("running"), d)
+
+    def test_a_runner_renamed_into_experiments_is_found_through_the_names_table(self):
+        """12-03: runners moved to experiments/<what>/run_*.sh; docs/NAMES.md ties each to its task ID."""
+        self.assertIn(os.path.join(REPO, "experiments", "cpu_tier_rate_live", "run_cpu_tier_rate_live.sh"), ds.scripts_for("T276"))
+        ps = "bash experiments/cpu_tier_rate_live/run_cpu_tier_rate_live.sh\n"
+        real = ds.chain_logs_for; ds.chain_logs_for = lambda tid: []
+        self.addCleanup(lambda: setattr(ds, "chain_logs_for", real))
+        d = ds.derive({"id": "T276", "status": "queued"}, ps)
         self.assertIsNotNone(d)
         self.assertTrue(d.startswith("running"), d)
 

@@ -11,7 +11,7 @@ import unittest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
 sys.path.insert(0, os.path.join(REPO, "tests"))
-import t198_analysis as T  # noqa: E402
+import analyze_preload_conversation_trace as T  # noqa: E402
 import registration_order as RO  # noqa: E402
 
 R, R190, L = "scripts/t198_trace_preload.sh", "scripts/t190_trace_two_models.sh", "scripts/gated_t198_launch.sh"
@@ -38,7 +38,7 @@ class TheRunner(unittest.TestCase):
                  'O_ENV="$F_ENV RLKV_PREFETCH_OUTCOME=0.8', "PF_ON=$(env $RULE_ENV $PREFETCH_ENV", "OUT_ON=$(env $RULE_ENV $O_ENV", 'say "  T198: the preload',
                  '[ "${PF_ON:-0}" -ge 1 ]', 'say "T198 the rule alone', "    nohup systemd-run --user --scope --quiet --unit=rlkv-t198-", "P=t   # T198",
                  'LIST="${LMP}${P}z_mc|4|trace|Z ${LMP}${P}p_mc|4|trace|P', '    P) run_cell "$ARM" "$MB" "$LD" "$RULE_ENV_P $PREFETCH_ENV"',
-                 '    O) run_cell "$ARM" "$MB" "$LD" "$RULE_ENV_P $O_ENV"', "    *p_*|*o_*) say", ".venv/bin/python3 tools/t198_analysis.py", 'echo "=== T198 COMPLETE')
+                 '    O) run_cell "$ARM" "$MB" "$LD" "$RULE_ENV_P $O_ENV"', "    *p_*|*o_*) say", ".venv/bin/python3 tools/analyze_preload_conversation_trace.py", 'echo "=== T198 COMPLETE')
         hit = [next((i for i, n in enumerate(named) if l.startswith(n)), None) for l in added]
         self.assertNotIn(None, hit, [l for l, h in zip(added, hit) if h is None]); self.assertEqual(sorted(set(hit)), list(range(len(named))), added)
         body = "\n".join(ours)
@@ -73,7 +73,7 @@ class TheRegistrationAndTheLauncher(unittest.TestCase):
         self.assertIn("RUNNER=scripts/t198_trace_preload.sh", t)
         for a in ARMS:
             self.assertIn(os.path.basename(a)[:-5], t)
-        self.assertIn("tools/t198_analysis.py lm_k4 lm_m4", t); self.assertIn('echo "=== T198 FINISHED', t)
+        self.assertIn("tools/analyze_preload_conversation_trace.py lm_k4 lm_m4", t); self.assertIn('echo "=== T198 FINISHED', t)
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, L)]).returncode, 0)
         n = _read(NOTE)
         for s in ("(o - z) <= +300 ms in both sessions", "(p - z) < -300 ms in both sessions", "k4 (cells forward) and m4 (reverse)", "after T197's",

@@ -27,8 +27,8 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import t167_analysis as T167  # noqa: E402
-import t177_analysis as T7  # noqa: E402  (verdict)
+import analyze_rule_on_fixed_copy as T167  # noqa: E402
+import analyze_rule_llama3_busy_overloaded as T7  # noqa: E402  (verdict)
 import t190_analysis as T190  # noqa: E402
 import t192_analysis as T192  # noqa: E402
 import t195_analysis as T195  # noqa: E402

@@ -45,7 +45,7 @@ for W in hiloc4800T3L hiloc4800; do
 done
 for S in stoch_a stoch_a_w16 stoch_a_w32; do [ -f "data/sched/$S.json" ] || stop "data/sched/$S.json is missing"; done
 [ -f scripts/t220_shared_tight.sh ] || stop "scripts/t220_shared_tight.sh is not on the tree"
-[ -f tools/t220_analysis.py ] || stop "the reader is not on the tree"
+[ -f tools/analyze_both_decisions_shared_host.py ] || stop "the reader is not on the tree"
 [ -x tools/cotenant_phases.sh ] || stop "the co-tenant driver is not on the tree"
 grep -q "SCHED OFFLINE ESTIMATE ACTIVE" lmcache_hook/rlkv_sched_rule.py 2>/dev/null || stop "the offline-estimate rule (T215) is not on the tree"
 # session names must be unused ON THIS DRIVE: tools/arm_banked.sh skips a cell whose file exists (T150's p1/p2 hit T97's, 10-11)
@@ -84,7 +84,7 @@ for SESSION in "${SESSIONS[@]}"; do
   say "session $PHASE $SFX: runner exit $RC"
   [ "$RC" = "0" ] || RC_ALL=$RC
 done
-say "the reading: tools/t220_analysis.py lm_s8"
-.venv/bin/python3 tools/t220_analysis.py lm_s8 >> "$LOG" 2>&1 || say "the analysis did not complete"
+say "the reading: tools/analyze_both_decisions_shared_host.py lm_s8"
+.venv/bin/python3 tools/analyze_both_decisions_shared_host.py lm_s8 >> "$LOG" 2>&1 || say "the analysis did not complete"
 echo "=== T220 FINISHED (worst runner exit $RC_ALL) ===" >> "$LOG"
 exit $RC_ALL

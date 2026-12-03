@@ -53,7 +53,7 @@ for W in hiloc4800T3L; do
 done
 for S in stoch_a stoch_a_w16 stoch_a_w32; do [ -f "data/sched/$S.json" ] || stop "data/sched/$S.json is missing"; done
 [ -f scripts/t253_rate_variant_llama31.sh ] || stop "scripts/t253_rate_variant_llama31.sh is not on the tree"
-for T in t238_pilot t239_analysis t241_analysis t242_analysis t244_analysis t246_analysis t253_analysis; do [ -f "tools/$T.py" ] || stop "the reader tools/$T.py is not on the tree"; done
+for T in analyze_fixed_writer_pilot analyze_decision1_current_rate analyze_heavy_writer_llama31 t242_analysis analyze_heavy_writer_qwen3 analyze_heavy_writer_mistral t253_analysis; do [ -f "tools/$T.py" ] || stop "the reader tools/$T.py is not on the tree"; done
 grep -q "SCHED CURRENT RATE ACTIVE" lmcache_hook/rlkv_sched_rule.py 2>/dev/null || stop "decision 1's current rate (T239) is not on the tree"
 grep -q "PREFETCH RATE RULE ACTIVE" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "the throughput rule (T239) is not on the tree"
 grep -q 'MODE=${7:-phases}' tools/cotenant_phases.sh 2>/dev/null || stop "the co-tenant driver's fixed mode (T239) is not on the tree"

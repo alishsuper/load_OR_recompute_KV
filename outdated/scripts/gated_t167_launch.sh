@@ -80,8 +80,8 @@ for SESSION in "llama e6 forward" "llama f6 reverse" "qwen e6 forward" "qwen f6 
   [ "$RC" = "0" ] || RC_ALL=$RC
 done
 for PHASE in llama qwen; do
-  say "both sessions, $PHASE: tools/t167_analysis.py lm_e6 lm_f6 --phase $PHASE"
-  .venv/bin/python3 tools/t167_analysis.py lm_e6 lm_f6 --phase "$PHASE" >> "$LOG" 2>&1 || say "the two-session analysis ($PHASE) did not complete"
+  say "both sessions, $PHASE: tools/analyze_rule_on_fixed_copy.py lm_e6 lm_f6 --phase $PHASE"
+  .venv/bin/python3 tools/analyze_rule_on_fixed_copy.py lm_e6 lm_f6 --phase "$PHASE" >> "$LOG" 2>&1 || say "the two-session analysis ($PHASE) did not complete"
 done
 echo "=== T167 FINISHED (worst runner exit $RC_ALL) ===" >> "$LOG"
 exit $RC_ALL

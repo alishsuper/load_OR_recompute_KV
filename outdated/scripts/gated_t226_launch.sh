@@ -46,7 +46,7 @@ for W in hiloc4800T3L hiloc4800; do
 done
 for S in stoch_a stoch_a_w16 stoch_a_w32; do [ -f "data/sched/$S.json" ] || stop "data/sched/$S.json is missing"; done
 [ -f scripts/t221_shared_room.sh ] || stop "scripts/t221_shared_room.sh is not on the tree"
-[ -f tools/t221_analysis.py ] && [ -f tools/t220_analysis.py ] || stop "the readers are not on the tree"
+[ -f tools/t221_analysis.py ] && [ -f tools/analyze_both_decisions_shared_host.py ] || stop "the readers are not on the tree"
 grep -q "P_BAND_SHARED = (100, 2000)" tools/effect_gate.py || stop "the shared-host ceiling is not on the tree"
 [ -x tools/cotenant_phases.sh ] || stop "the co-tenant driver is not on the tree"
 grep -q "SCHED OFFLINE ESTIMATE ACTIVE" lmcache_hook/rlkv_sched_rule.py 2>/dev/null || stop "the offline-estimate rule (T215) is not on the tree"
@@ -85,8 +85,8 @@ else
   RLKV_T155_CELLS="tg_s16b4" bash "$RUNNER" llama3 t8 reverse; RC_ALL=$?
   say "the cell: runner exit $RC_ALL"
 fi
-say "the readings: tools/t221_analysis.py lm_t8, tools/t220_analysis.py lm_s8 lm_t8"
+say "the readings: tools/t221_analysis.py lm_t8, tools/analyze_both_decisions_shared_host.py lm_s8 lm_t8"
 .venv/bin/python3 tools/t221_analysis.py lm_t8 >> "$LOG" 2>&1 || say "T221's analysis did not complete"
-.venv/bin/python3 tools/t220_analysis.py lm_s8 lm_t8 >> "$LOG" 2>&1 || say "T220's analysis did not complete"
+.venv/bin/python3 tools/analyze_both_decisions_shared_host.py lm_s8 lm_t8 >> "$LOG" 2>&1 || say "T220's analysis did not complete"
 echo "=== T226 FINISHED (runner exit $RC_ALL) ===" >> "$LOG"
 exit $RC_ALL

@@ -42,9 +42,9 @@ import statistics
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import t241_analysis as TH  # noqa: E402
+import analyze_heavy_writer_llama31 as TH  # noqa: E402
 import t242_analysis as TC  # noqa: E402
-import t246_analysis as TM  # noqa: E402
+import analyze_heavy_writer_mistral as TM  # noqa: E402
 
 REPO = TH.REPO
 REGISTRATION = __doc__.split("REGISTERED", 1)[1].strip()

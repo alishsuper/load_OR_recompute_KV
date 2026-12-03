@@ -465,6 +465,25 @@ def _judge(arm, text, n, lmcache=False):
                     (ok if heard > 0 else (note if no_disk_load_yet else fail))(
                         f"decision 1's current rate: {heard} drive read(s) heard, {npr} probe(s) reading {nch} chunk(s)"
                         + ("" if heard > 0 else (pending if no_disk_load_yet else " -- no drive read reached the window")))
+            # T276 (step 21, 12-03): the CPU tier's rate measured live. Under its banner the H2D timer must be installed, every load
+            # from CPU memory to the GPU timed (RLKV-H2D lines / sched_h2d_samples) and decision 1 must price with it (rC > 0 on its
+            # decision lines). Before any load at all there is nothing to time: the 10-04 rule -- a NOTE while the arm runs, judged at
+            # the end. A timer acting without the banner is the treatment under a control's name.
+            h2d_lines = len(re.findall(r"RLKV-H2D bytes=\d+", text)); h2d_n = max(h2d_lines, _max_counter(text, "sched_h2d_samples") or 0)
+            rc_dec = len(re.findall(r"RLKV-DEC [^\n]*rC_mbps=[1-9]", text))
+            if "SCHED CPU LIVE ACTIVE" in text and n >= 300:
+                no_load_yet = ("TERM TIMERS ACTIVE" in text) and not ended and (disk_loads + cpu_loads) == 0
+                (ok if "H2D TIMER ACTIVE" in text else fail)("the CPU tier's rate live: the H2D timer is installed (RLKV H2D TIMER ACTIVE)"
+                                                             + ("" if "H2D TIMER ACTIVE" in text else " -- absent: nothing times the loads"))
+                if h2d_n == 0 and no_load_yet:
+                    note("the CPU tier's rate live: 0 load(s) timed -- no load has reached the GPU yet: nothing to time; judged at the end of the arm")
+                else:
+                    (ok if h2d_n > 0 else fail)(f"the CPU tier's rate live: {h2d_n} load(s) timed from CPU memory to the GPU"
+                                                + ("" if h2d_n > 0 else " -- loads ran and none was timed"))
+                    (ok if rc_dec > 0 or h2d_n == 0 else fail)(f"decision 1 prices the CPU part at the measured rate: {rc_dec} decision(s) with rC > 0"
+                                                              + ("" if rc_dec > 0 or h2d_n == 0 else " -- loads were timed but no decision used the rate"))
+            elif h2d_lines > 0:
+                fail(f"a CONTROL arm shows {h2d_lines} RLKV-H2D line(s): the CPU tier's rate is measured under a control's name")
             if "SCHED PROBE PRICED" in text:
                 # T191: the probe priced -- how many probes the pricing withheld and the last interval it set; reported, not judged
                 note(f"priced probe: {_max_counter(text, 'sched_probe_held') or 0} probe(s) withheld by the pricing, the last interval "
@@ -572,10 +591,18 @@ def _judge(arm, text, n, lmcache=False):
             if n >= 300:
                 (ok if pf_sent > 0 else fail)(f"the scheduler looked up at arrival: pf_sent={pf_sent} (skipped, no wait: {_max_counter(text, 'pf_skipped_idle') or 0})"
                                               + ("" if pf_sent > 0 else " -- no request waited or the arrival hook is inert"))
-                (ok if pf_prom > 0 else (note if no_disk_load_yet else fail))(   # 12-03: no SSD load yet -> judged at the end (10-04)
+                # 12-03 20:53 (T275 tt1 s, the effect keeper): under the throughput rule a promotion can only follow a STARTED preload;
+                # with every weighed hit refused for a named reason (no rate yet: no drive read) there is nothing to move. While the arm
+                # runs that is a NOTE judged at the end; a started preload with nothing moved, or an arm ENDED with none, still FAILS.
+                rr_started = _max_counter(text, "pf_rr_started") or 0
+                none_started_yet = ("PREFETCH RATE RULE ACTIVE" in text) and rr_started == 0 and not ended
+                started_note = (" -- no preload started yet (every weighed hit refused for a named reason: see the throughput rule's"
+                                " line); judged at the end of the arm")
+                (ok if pf_prom > 0 else (note if (no_disk_load_yet or none_started_yet) else fail))(   # 12-03: no SSD load / no start yet
                     f"the workers promoted disk chunks into the CPU tier: pf_promoted_keys={pf_prom} "
                     f"(no room {_max_counter(text, 'pf_no_room') or 0}, stale {_max_counter(text, 'pf_stale') or 0})"
-                    + ("" if pf_prom > 0 else (pending if no_disk_load_yet else " -- nothing moved; the arm is the rule under the prefetch's name")))
+                    + ("" if pf_prom > 0 else (pending if no_disk_load_yet else (started_note if none_started_yet
+                                                                               else " -- nothing moved; the arm is the rule under the prefetch's name"))))
                 (ok if pf_cpu > 0 else fail)(f"prefetched requests admitted with a CPU-resident hit: pf_admit_cpu_only={pf_cpu} "
                                              f"(mixed {_max_counter(text, 'pf_admit_mixed') or 0}, still on disk {_max_counter(text, 'pf_admit_disk_only') or 0})"
                                              + ("" if pf_cpu > 0 else " -- no promotion reached an admission"))
@@ -606,9 +633,11 @@ def _judge(arm, text, n, lmcache=False):
                 # T187: the fit must be priced at the rate the promotions complete; before any promotion completes it cannot be.
                 fs = _max_counter(text, "pf_full_samples") or 0
                 if n >= 300:
-                    (ok if fs > 0 else (note if no_disk_load_yet else fail))(   # 12-03: no SSD load yet -> judged at the end (10-04)
+                    no_promo_yet = (not ended) and (_max_counter(text, "pf_promoted_keys") or 0) == 0   # 12-03 20:53: needs a promotion first
+                    (ok if fs > 0 else (note if (no_disk_load_yet or no_promo_yet) else fail))(   # 12-03: no SSD load / no promotion yet
                         f"the full promotion rate is measured: pf_full_samples={fs}, {_max_counter(text, 'pf_full_mbps') or 0} MB/s"
-                        + ("" if fs > 0 else (pending if no_disk_load_yet else " -- no promotion completed; the fit ran on its bootstrap rate only")))
+                        + ("" if fs > 0 else (pending if no_disk_load_yet else (" -- no promotion has completed yet; judged at the end of the arm"
+                                                                                if no_promo_yet else " -- no promotion completed; the fit ran on its bootstrap rate only"))))
             if "PREFETCH WHOLE HIT ACTIVE" in text and n >= 300:
                 note(f"the whole-hit fit: refused as a prefix {_max_counter(text, 'pf_skip_partial') or 0} of {_max_counter(text, 'pf_fit_checked') or 0} weighed")
             if "PREFETCH OUTCOME GATE ACTIVE" in text and n >= 300:

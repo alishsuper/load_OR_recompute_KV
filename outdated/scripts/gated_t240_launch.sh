@@ -20,7 +20,7 @@ say "armed; waiting for $PRED's FINISHED marker, then logs/T240_HOLD if present;
 until grep -qE "=== $PRED (FINISHED|NOT RUN)" "$PREDLOG" 2>/dev/null; do sleep 60; done
 say "$PRED ended: $(grep -E "=== $PRED (FINISHED|NOT RUN)" "$PREDLOG" | tail -1)"
 # "if it makes sense" (the user): T240 builds on the decision-1 fix -- it runs only if T239 did not refute it
-VER=$(.venv/bin/python3 tools/t239_analysis.py lm_t8 lm_u8 2>/dev/null | grep -E "^VERDICT:" | tail -1)
+VER=$(.venv/bin/python3 tools/analyze_decision1_current_rate.py lm_t8 lm_u8 2>/dev/null | grep -E "^VERDICT:" | tail -1)
 say "T239's reading: ${VER:-no verdict}"
 case "$VER" in "VERDICT: CONFIRMS"|"VERDICT: INCONCLUSIVE") ;; *) [ -f logs/T240_GO ] || { say "T239 left no fix to build on (${VER:-no verdict}) -- holding for the user (logs/T240_HOLD; logs/T240_GO overrides)"; touch logs/T240_HOLD; };; esac
 HELD=0
@@ -51,7 +51,7 @@ for W in hiloc4800T3L hiloc4800; do
 done
 for S in stoch_a stoch_a_w16 stoch_a_w32; do [ -f "data/sched/$S.json" ] || stop "data/sched/$S.json is missing"; done
 [ -f scripts/t240_preload_vs_rule_llama31.sh ] || stop "scripts/t240_preload_vs_rule_llama31.sh is not on the tree"
-[ -f tools/t240_analysis.py ] || stop "the reader is not on the tree"
+[ -f tools/analyze_plain_preload_vs_rate_rule.py ] || stop "the reader is not on the tree"
 grep -q "SCHED CURRENT RATE ACTIVE" lmcache_hook/rlkv_sched_rule.py 2>/dev/null || stop "decision 1's current rate (T239) is not on the tree"
 grep -q "PREFETCH RATE RULE ACTIVE" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "the throughput rule (T239) is not on the tree"
 grep -q 'MODE=${7:-phases}' tools/cotenant_phases.sh 2>/dev/null || stop "the co-tenant driver's fixed mode (T239) is not on the tree"
@@ -96,7 +96,7 @@ for SESSION in "${SESSIONS[@]}"; do
   say "session $PHASE $SFX: runner exit $RC"
   [ "$RC" = "0" ] || RC_ALL=$RC
 done
-say "the reading: tools/t240_analysis.py lm_z8 lm_l8"
-.venv/bin/python3 tools/t240_analysis.py lm_z8 lm_l8 >> "$LOG" 2>&1 || say "the analysis did not complete"
+say "the reading: tools/analyze_plain_preload_vs_rate_rule.py lm_z8 lm_l8"
+.venv/bin/python3 tools/analyze_plain_preload_vs_rate_rule.py lm_z8 lm_l8 >> "$LOG" 2>&1 || say "the analysis did not complete"
 echo "=== T240 FINISHED (worst runner exit $RC_ALL) ===" >> "$LOG"
 exit $RC_ALL

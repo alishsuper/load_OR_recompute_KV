@@ -54,3 +54,6 @@ results/invalid/
 
 # Belt and braces for anything large that slips past a path rule: tools/hooks/pre-commit refuses any staged file
 # over 10 MB outright (user, 09-09), which catches new kinds no pattern anticipated.
+
+# 12-03: Claude Code local settings stay on this machine (they were tracked by mistake)
+.claude/

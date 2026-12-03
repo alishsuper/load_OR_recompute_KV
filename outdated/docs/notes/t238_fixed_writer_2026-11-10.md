@@ -1,7 +1,7 @@
 # T238 (FW), REGISTERED 2026-11-10 before any arm ran: the fixed-writer pilot -- does decoupling the other job make sessions agree?
 
 Approved by the user 11-10 ~10:00: "yes add both bars, six arms, 800 MB/s, go ahead". Runner scripts/t238_fixed_writer_llama31.sh, launcher
-scripts/gated_t238_launch.sh (sessions r8 forward, s8 reverse), reader tools/t238_pilot.py (the bars below, verbatim in its docstring). H31 (T237) deferred by the user 11-10:
+scripts/gated_t238_launch.sh (sessions r8 forward, s8 reverse), reader tools/analyze_fixed_writer_pilot.py (the bars below, verbatim in its docstring). H31 (T237) deferred by the user 11-10:
 "H31 is not needed now ... more important is to fix the different results between sessions".
 
 ## 1. The question
@@ -76,7 +76,7 @@ the version that leads on Llama-3.1) was -1.31 / -1.03 / -0.70 / -0.19 s over th
    today's behavior, so old runners are unchanged. Test with a fake feed.
 2. scripts/t238_fixed_writer_llama31.sh (T235's runner with the fixed writer; unused session names) + scripts/gated_t238_launch.sh
    (chain gate, full suite) + the launcher-watchdog entry + the queue row (T238; T237 H31 -> deferred) + README.
-3. tools/t238_pilot.py: windows from the writer's logged on/off times, V1 / V2, the bar; tests.
+3. tools/analyze_fixed_writer_pilot.py: windows from the writer's logged on/off times, V1 / V2, the bar; tests.
 4. After the result: one slide, past vs new spread per arm.
 Launch: the chain gate (drive probe about 20 min: the drive gate asks for one; full suite about 23 min), then the two sessions.
 

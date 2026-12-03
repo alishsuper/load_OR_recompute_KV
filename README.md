@@ -29,57 +29,60 @@ table at the end; the runners set exactly the ones their registration names.
 
 ## The experiments behind the current results
 
-| result | registration (`docs/notes/`) | runner (`scripts/`) | reader (`tools/`) | result note (`results/notes/`) |
-|---|---|---|---|---|
-| one run whose load changes, Llama-3.1-8B: 2,000 requests, ten phases of quiet / SSD busy / CPU busy / both; the decision-1 arms with the fix (T269) beside T266's other arms | `t269_dynamic_with_fix_2026-11-18.md`, `t266_dynamic_whole_phase_2026-11-17.md` | `t269_dynamic_with_fix_llama31.sh` | `t269_analysis.py` | `t269_result_2026-11-19.md`, `t266_result_2026-11-18.md` |
-| the same run on Qwen3-8B (T262) and Mistral-7B (T265) | `t262_dynamic_per_model_2026-11-17.md` | `t262_dynamic_three_models.sh` | `t262_analysis.py` | `t262_qwen3_result_2026-11-21.md`, `t265_mistral_result_2026-11-22.md` |
-| the fix: no test reads on a busy drive | `t267_no_probe_busy_2026-11-18.md` | `t267_no_probe_llama31.sh` | `t267_analysis.py` | `t267_result_2026-11-19.md` |
-| requests at a fixed rate (open loop), Llama-3.1-8B | `t270_rate_sweep_current_2026-11-19.md` | `t270_rate_sweep_current_llama31.sh` | `t270_analysis.py` | `t270_result_2026-11-22.md` |
-| the same on Qwen3-8B (a first look, one session a rate) | `t271_rate_sweep_qwen3_2026-11-22.md` | `t271_rate_sweep_qwen3.sh` | `t271_analysis.py` | `t271_result_2026-11-23.md` |
-| a load sweep on a second SSD (the Kingston, the system disk), Llama-3.1-8B: no other writer against four writers | `t272_kingston_sweep_2026-11-25.md` | `t272_kingston_sweep_llama31.sh` | `t272_analysis.py` | `t272_result_2026-11-26.md` |
-| the busy-onset fix (slide 59): the full system with and without it, beside always recompute, on T262's run -- Qwen3-8B only (not better, so the chain stopped before Llama-3.1-8B and Mistral-7B; `chain_t273.sh`) | `t273_abandon_qwen3_2026-11-26.md` | `t273_abandon_qwen3.sh` | `t273_analysis.py` | `t273_result_2026-11-28.md` |
-| each rank's chunks (slide 62): the full system with decision 1 counting a chunk as in CPU memory only if every GPU holds it there and not counting the chunks the GPU prefix holds, beside the full system as shipped and always recompute, on T273's run -- Qwen3-8B (not better: G1 LEVEL, G2 HOLDS; Llama-3.1-8B and Mistral-7B only after the 11-30 meeting, on the user's word) | `t274_every_rank_qwen3_2026-11-28.md` | `t274_every_rank_qwen3.sh` | `t274_analysis.py` | `t274_result_2026-11-29.md` |
-| step 23 (11-30): Kimi's Mooncake traces -- multi-turn chat (conversation) and tool-agent -- in the spread order inside a 32k window (16k if the pilot refuses 32k), slide 56's load; four arms s e a n, two sessions a trace (tc1 / tc2, tt1 / tt2), launcher `gated_t275_launch.sh` (logs/T275_GO) | `t275_traces_2026-11-30.md` | `t275_traces_llama31.sh` | `t275_analysis.py` | (queued) |
+Each current experiment has a folder in `experiments/` named by what it tests; its README names the task ID, the slide, the
+runner and launcher, the sessions, and where the registration, reader and result are. `docs/NAMES.md` maps every descriptive
+name to its task ID.
+
+| what was tested | folder | task | shown on |
+|---|---|---|---|
+| TTFT of seven policies while another job loads the SSD, the CPU or both, changing every 200 requests; Llama-3.1-8B, Qwen3-8B, Mistral-7B | `experiments/ttft_under_changing_load/` (check it: `validation/ttft_under_changing_load/`) | T262, T265, T266, T269 | slide 56 of the 11-23 deck, presented 11-30 |
+| the same comparison on Kimi's Mooncake traces: multi-turn chat and agents | `experiments/mooncake_traces_chat_and_agents/` | T275 (step 23) | `slides/11302026`, slide 26 |
+| the CPU tier's load rate measured live and fed to decision 1 | `experiments/cpu_tier_rate_live/` | T276 (step 21) | `slides/11302026`, slide 25 |
 
 Seven policies run side by side in every session (two sessions per model, in opposite orders):
 
-| arm | policy | how it is set |
+| arm | policy | settings |
 |---|---|---|
-| s | **decision 1 + decision 2** (the full system) | the current implementation |
-| x | **decision 1** | the current implementation without decision 2 |
+| s | **decision 1 + decision 2** (the full system) | `config/decision1.env` + `config/decision2.env` |
+| x | **decision 1** | `config/decision1.env` |
 | q | decision 1 + a plain preload | x + `RLKV_PREFETCH_AT_ARRIVAL=1` (every hit, no check) |
-| n | always recompute | `LMCACHE_MIN_RETRIEVE_TOKENS=8192` (LMCache's own threshold above every hit) |
-| h | always load + preload (after CachedAttention) | every hit loaded (`RLKV_SCHED_COIN=1.0`) + the plain preload |
-| e | offline estimate (after Mooncake's Algorithm 1) | `RLKV_SCHED_OFFLINE=1`: decision 1's cuts priced from constants fitted before the run |
-| a | always load (LMCache as shipped) | no switch |
+| n | always recompute | `baselines/README.md` (LMCache's own threshold above every hit) |
+| h | always load + preload (after CachedAttention) | `baselines/README.md` |
+| e | offline estimate (after Mooncake's Algorithm 1) | `baselines/README.md` |
+| a | always load (LMCache as shipped) | `baselines/README.md` |
 
-The earlier experiments (T239-T261: the heavy writer, the busy CPU, a second SSD, mixed hit sizes) are kept with their notes;
-the deck's appendix cites them. `data/task_queue.json` is the task register (status, bars, runner of every task).
+Every arm's full environment, per model: `config/arms_ttft_under_changing_load.md`. The earlier experiments (the heavy writer,
+the busy CPU, a second SSD, rate sweeps, mixed hit sizes) are under `outdated/` with their notes; the deck's appendix cites them.
+`data/task_queue.json` is the task register (status, bars, runner of every task, under the task IDs).
 
 ## Repository layout
 
 | path | what it holds |
 |---|---|
-| `lmcache_hook/` | **the rule itself** (decision 1, decision 2, the copy fix for LMCache 0.5.4 into vLLM 0.27.1's fused KV layout) |
-| `bench_client.py` | the load generator: replays a workload on an arrival schedule (closed or open loop), records the time to first token per request |
-| `hw_etiquette.py` | the pre-run check of a shared machine (GPU memory, other users' jobs) |
-| `rag_workload.py` | builds the retrieval workloads (`hiloc4800*`) from a Wikipedia corpus |
-| `scripts/` | one runner per experiment (`t<N>_<name>.sh`) and its launcher (`gated_t<N>_launch.sh`); the boot-time guards and keepers (`guards_up.sh`, `keepers_up.sh`) |
-| `tools/` | per-experiment readers (`t<N>_analysis.py`), the run infrastructure (gates, cool-down, drive probe, status), workload builders, the drawing library for the slides; indexed by role in `tools/README.md` |
-| `tests/` | the unittest suite (`test_t<N>_*.py` per experiment; the hook, the gates, the readers, the slides) |
-| `docs/notes/` | experiment **registrations**: design, bars and expectations, written before the run (`t<N>_<name>_<date>.md`) |
-| `results/notes/` | experiment **results** (`t<N>_result_<date>.md`) |
-| `results/prefetch_ceiling/` | per-arm summaries, `lm_<session><model letter><arm>_<load>.json` (e.g. `lm_dx1vs_s16b4.json`: session dx1, Llama-3.1 (v), the full system (s), 16 clients at batch 4; models: v Llama-3.1, w Qwen3, m Mistral) |
-| `data/` | the task register (`task_queue.json`), arrival schedules (`sched/`), workload manifests (`workload/<name>/manifest.json`) |
-| `docs/meetings/`, `docs/proposal/`, `docs/analysis/` | advisor meetings, the proposal, related work |
-| `config/requirements-*.txt` | the exact Python environments (tools / serving) |
+| `lmcache_hook/` | **the rule itself**: decision 1 (`rlkv_sched_rule.py`), decision 2 (`rlkv_prefetch.py`), the copy fix for LMCache 0.5.4 into vLLM 0.27.1's fused KV layout (`rlkv_fused_copy.py`), attached at start-up by `sitecustomize.py` |
+| `config/` | how decision 1 and decision 2 are set (`decision1.env`, `decision2.env`) and every arm's full environment |
+| `baselines/` | the four policies we compare against (always load, always recompute, offline estimate, load + preload): settings and papers |
+| `vllm/` | the serving stack: pinned versions (`requirements-*.txt`, `requirements-lock-*.txt`), the `vllm serve` command, how the hook attaches |
+| `experiments/` | one folder per current experiment: its README, runner (`run_*.sh`) and launcher (`launch_*.sh`) |
+| `validation/` | one folder per published result: a script that rebuilds the published numbers from the per-request data and compares them, and where the run logs are |
+| `results/` | per-arm result files (`prefetch_ceiling/`, decoded in `results/README.md`) and result notes (`notes/`) |
+| `data/` | workloads (`workload/`), arrival schedules (`sched/`), the public traces (`traces/`), the task register; `data/README.md` |
+| `docs/` | registrations written before each run (`notes/`), meetings, the proposal, related work, `NAMES.md` |
+| `tools/` | readers (`analyze_*.py`), the run infrastructure (gates, cool-down, drive probe, status, keepers), workload builders, the slide drawing library; indexed by role in `tools/README.md` |
+| `scripts/` | the boot-time guards and keepers (`guards_up.sh`, `keepers_up.sh` and what they start) and T237's held launcher |
+| `tests/` | the unittest suite (the hook, the gates, the runners, the readers, the validation) |
+| `bench_client.py`, `rag_workload.py`, `hw_etiquette.py` | the load generator (replays a workload on an arrival schedule, records each request's TTFT), the RAG workload builder, the shared-machine pre-run check |
 | `logs/`, `slides/`, `models/` | gitignored: run logs, rendered decks, model weights |
 | `outdated/` | earlier work kept for its history, under its original paths (see the end) |
 
-Every experiment `T<N>` follows one chain: registration `docs/notes/t<N>_*.md` -> runner `scripts/t<N>_*.sh` (+ launcher
-`scripts/gated_t<N>_launch.sh`) -> arm files `results/prefetch_ceiling/lm_*.json` and logs `logs/` -> reader `tools/t<N>_analysis.py`
--> result `results/notes/t<N>_result_*.md` -> slide. A runner is a copy of an earlier runner except the lines its test names
-(`tests/test_t<N>_*.py` diffs the two), so a design's lineage can be followed back, into `outdated/` where it began.
+Every experiment follows one chain: registration `docs/notes/<what>_<date>.md` -> runner `experiments/<what>/run_*.sh` (+ launcher
+`launch_*.sh`) -> arm files `results/prefetch_ceiling/lm_*.json` and logs `logs/` -> reader `tools/analyze_<what>.py` -> result
+`results/notes/<what>_result_<date>.md` -> slide. A runner is a copy of an earlier runner except the lines its test names
+(`tests/test_run_<what>.py` diffs the two), so a design's lineage can be followed back, into `outdated/` where it began.
+
+The runners and launchers live in `experiments/`, and the machine's guards recognise a running experiment by its command line,
+`bash experiments/<what>/run_*.sh` (and the older `bash scripts/t<N>_*.sh`): the pre-commit guard, the drive probe, the chain
+watchdog, every launcher's quiet check and the status snapshot. Start a runner from the repository root by that path.
 
 ## Setup
 
@@ -93,8 +96,8 @@ After every boot: `sudo nvidia-smi -pm 1` (persistence) and `sudo nvidia-smi -lg
 git clone https://github.com/alishsuper/load_OR_recompute_KV.git && cd load_OR_recompute_KV
 
 # two environments: tools / analysis / tests, and serving (vLLM 0.27.1 + LMCache 0.5.4)
-python3 -m venv .venv          && .venv/bin/pip install -r config/requirements-tools.txt
-python3 -m venv .venv_lmcache  && .venv_lmcache/bin/pip install -r config/requirements-serving.txt
+python3 -m venv .venv          && .venv/bin/pip install -r vllm/requirements-tools.txt
+python3 -m venv .venv_lmcache  && .venv_lmcache/bin/pip install -r vllm/requirements-serving.txt
 
 # models come from the Hugging Face Hub: unsloth/Llama-3.1-8B-Instruct, Qwen/Qwen3-8B, mistralai/Mistral-7B-Instruct-v0.3;
 # the Llama tokenizers used to cut the workloads are local folders (gitignored): models/llama-2-7b-hf/, models/llama-3-8b-hf/
@@ -134,26 +137,25 @@ a cool-down) and verifies each arm while it runs (`tools/effect_gate.py`: the tr
 
 ```bash
 # 1. the launch gate: the full suite, a drive probe if due, an idle GPU, the clock lock
-tools/chain_gate.sh scripts/t262_dynamic_three_models.sh
+tools/chain_gate.sh experiments/ttft_under_changing_load/run_changing_load_three_models.sh
 
-# 2. one session of the run whose load changes on Qwen3-8B (seven arms, ~13 h); the suffix must be unused
-bash scripts/t262_dynamic_three_models.sh qwen3 dn9 forward
-#    one session of the rate sweep on Qwen3-8B at 0.32 requests/s (five arms, ~5 h)
-bash scripts/t271_rate_sweep_qwen3.sh qwen3 qr7 forward 0.32
+# 2. one session of the run whose load changes on Qwen3-8B (seven arms, ~13 h); the session name must be unused
+bash experiments/ttft_under_changing_load/run_changing_load_three_models.sh qwen3 dn9 forward
 
-# 3. read it (the registered bars first)
-.venv/bin/python3 tools/t262_analysis.py --model qwen3
-.venv/bin/python3 tools/t271_analysis.py
-tail -f logs/t262_dynamic_dn9qwen3_chain.log               # the session's own log while it runs
+# 3. read it (the registered bars first), and check slide 56's table
+.venv/bin/python3 tools/analyze_changing_load.py --model qwen3
+python3 validation/ttft_under_changing_load/rebuild_table.py
+tail -f logs/t262_dynamic_dn9qwen3_chain.log               # the session's own log while it runs (logs keep the task IDs)
 ```
 
-A launcher (`scripts/gated_t<N>_launch.sh`) chains sessions: it waits for its trigger, the quiet point and the gate, then runs the
-registered sessions and the reader. `logs/T<N>_HOLD` holds it; nothing starts without `logs/T<N>_GO`.
+A launcher (`experiments/<what>/launch_*.sh`) chains sessions: it waits for its trigger, the quiet point and the gate, then runs
+the registered sessions and the reader. `logs/T<N>_HOLD` holds it; nothing starts without `logs/T<N>_GO` (`docs/NAMES.md` gives
+each launcher's task ID).
 
 ## Serve with the rule by hand
 
 The runners assemble each arm's environment from named pieces; the full system (arm s) of
-`scripts/t262_dynamic_three_models.sh` is the reference. On Llama-3.1-8B it amounts to:
+`experiments/ttft_under_changing_load/run_changing_load_three_models.sh` is the reference. On Llama-3.1-8B it amounts to:
 
 ```bash
 env PYTHONHASHSEED=0 PYTHONPATH=$PWD/lmcache_hook VLLM_USE_FLASHINFER_SAMPLER=0 \
@@ -206,7 +208,7 @@ their tasks' notes under `outdated/` describe them.
 
 `slides/` is gitignored. The current deck (`slides/11232026`: png + editable pptx per slide + `deck.pptx`) is drawn by slide
 scripts kept outside the repository, which import this repository's drawing library (`tools/fig_1109.py`) and readers
-(`tools/t<N>_analysis.py --json`) and render with `tools/render_deck.sh <deck folder> <slide name>` (svg to png + pptx). The
+(`tools/analyze_*.py --json`) and render with `tools/render_deck.sh <deck folder> <slide name>` (svg to png + pptx). The
 earlier decks' builders are here: `tools/fig_1109.py` (11-09 / 11-16), `tools/fig_1019.py` (11-02).
 
 ## The tier drive
@@ -230,3 +232,9 @@ the launcher watchdog's list -- they move here with `git mv` at a quiet point, w
 `tools/README.md` (kept complete by `tests/test_tools_index.py`) updated in the same commit. The 11-10 clean-up moved the T99-T218
 era's finished tasks; the 11-24 revision moved the rest of the finished or retired tasks (T92-T264 era: 25 tools, 94 scripts,
 33 tests, 248 notes) and the workload manifests, schedules and data nothing current uses (41 files).
+
+The 12-03 revision (the user: only what is needed in the main tree, everything named by what was tested): the current
+experiments' runners and launchers moved to `experiments/<what>/`, the current readers, tests and notes got descriptive names
+(`docs/NAMES.md`), and the finished tasks' files still in the main tree moved here (62 scripts and tools in the first pass,
+then T239, T241, T242 and the T215-T274 readers, tests and notes nothing current reaches). T237's held launcher, its runner,
+reader and registration keep their numbered names and paths because the launcher watchdog starts them by path.

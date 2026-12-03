@@ -24,7 +24,7 @@ class WatchdogTest(unittest.TestCase):
     def test_generic_runner_pattern_excludes_only_the_guards(self):
         """A hand-kept runner list went stale immediately (30 runners missing on 08-27);
         the watchdog must count ANY `bash scripts/<x>.sh` and exclude only the guards."""
-        self.assertIn("pgrep -af 'bash scripts/[a-z0-9_]+\\.sh'", WD)
+        self.assertIn("pgrep -af 'bash (scripts|experiments/[a-z0-9_]+)/[a-z0-9_]+\\.sh'", WD)
         self.assertIn("grep -vcE 'chain_watchdog|mem_guard|arm_health|guards_up'", WD)
 
     def test_live_count_sees_a_parked_runner(self):

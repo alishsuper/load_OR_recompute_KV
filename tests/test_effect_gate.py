@@ -488,8 +488,76 @@ class T275NoDriveReadYetOnATraceThatStartsOnTheCpuTier(NoDiskLoadYetIsNotABroken
 
     def test_a_disk_load_makes_them_fail_at_once_while_running(self):
         k, lines = self.kinds(disk=3)
-        for c in self.THREE:
+        for c in self.THREE[:2]:
             self.assertEqual(k[c], ["FAIL"], (c, lines))
+        # 12-03 20:53: the promotion rate needs a completed promotion first; while running, the promotions check carries the FAIL
+        self.assertEqual(k[self.THREE[2]], ["NOTE"], lines)
+
+
+class T276CpuTierRateLive(NoDiskLoadYetIsNotABrokenReadPath):
+    """12-03 (step 21): under "SCHED CPU LIVE ACTIVE" the H2D timer must be installed, loads timed and decision 1 must price with the
+    measured rate (rC > 0); before any load at all it is a NOTE while running (the 10-04 rule); a timer without the banner fails."""
+    LIVE = "RLKV: SCHED CPU LIVE ACTIVE -- x (T276)\n"
+    TIMER = "RLKV H2D TIMER ACTIVE: VLLMPagedMemGPUConnectorV2.batched_to_gpu timed (T276)\n"
+    H2D = "(Worker_TP0 pid=1) RLKV-H2D bytes=218103808 chunks=13 launch_ms=3.10 sync_ms=19.40 gbps=9.70\n"
+    DEC = "(EngineCore pid=1) RLKV-DEC req=cmpl-1 L=6761 gpu=0 hits=3328 hC=13 hS=0 p_us=273 rC_mbps={rc} rS_mbps=2198 cut=3328 class=cpu\n"
+
+    def lines_for(self, live=True, timer=True, h2d=3, rc=9700, **kw):
+        text = self.log(**kw) + (self.LIVE if live else "") + (self.TIMER if timer else "") + self.H2D * h2d + self.DEC.format(rc=rc) * 3
+        _, lines = effect_gate.judge("lm_cl1vu_s16b4", text, 300, lmcache=True)
+        return [l for l in lines if "CPU tier's rate" in l or "prices the CPU part" in l]
+
+    def test_timed_loads_and_priced_decisions_pass(self):
+        ls = self.lines_for()
+        self.assertEqual(len(ls), 3, ls); self.assertTrue(all(l.strip().startswith("PASS") for l in ls), ls)
+
+    def test_no_load_yet_while_running_is_a_note(self):
+        ls = self.lines_for(h2d=0, rc=0, cpu=0)
+        self.assertTrue(any(l.strip().startswith("NOTE") and "judged at the end of the arm" in l for l in ls), ls)
+        self.assertFalse(any(l.strip().startswith("FAIL") for l in ls), ls)
+
+    def test_loads_without_timing_or_without_priced_decisions_fail(self):
+        self.assertTrue(any(l.strip().startswith("FAIL") and "none was timed" in l for l in self.lines_for(h2d=0, rc=0)))
+        self.assertTrue(any(l.strip().startswith("FAIL") and "no decision used the rate" in l for l in self.lines_for(rc=0)))
+        self.assertTrue(any(l.strip().startswith("FAIL") and "absent" in l for l in self.lines_for(timer=False)))
+
+    def test_the_same_no_load_reading_at_the_end_fails(self):
+        ls = self.lines_for(h2d=0, rc=0, cpu=0, ended=True)
+        self.assertTrue(any(l.strip().startswith("FAIL") for l in ls), ls)
+
+    def test_a_timer_without_the_banner_is_a_control_acting(self):
+        ls = self.lines_for(live=False)
+        self.assertTrue(any(l.strip().startswith("FAIL") and "control's name" in l for l in ls), ls)
+        self.assertEqual(self.lines_for(live=False, timer=False, h2d=0), [])
+
+
+class T275NoPreloadStartedYetIsNotABrokenPrefetch(T275NoDriveReadYetOnATraceThatStartsOnTheCpuTier):
+    """12-03 20:53 (T275 tt1 s, the effect keeper): seconds after the runner's gate PASSED, the keeper's check came after the first
+    SSD load -- so the pending rule turned 'promoted chunks = 0' and 'promotion rate = 0' into FAILs, although decision 2 had weighed
+    one hit and refused it for 'no rate' (no drive read yet): no preload could have run. Pinned: under the throughput rule, while the
+    arm runs and no preload has STARTED, both are NOTEs judged at the end; an arm that ENDED with none started, or a started preload
+    that moved nothing, still FAILS."""
+    RR = "RLKV: PREFETCH RATE RULE ACTIVE window_s=20 stale_s=60 min_reads=2 batch=4 -- x\n"
+
+    def kinds2(self, started=0, **kw):
+        text = self.log(**kw) + self.EXTRA + self.RR + f"RLKV-PF-STATS pf_rr_checks=1 pf_rr_started={started} pf_rr_no_rate=1\n"
+        _, lines = effect_gate.judge("lm_tt1vs_s16b4", text, 300, lmcache=True)
+        two = self.THREE[1:]
+        return {c: [l.split()[0] for l in lines if c in l] for c in two}, lines
+
+    def test_a_disk_load_but_no_preload_started_yet_is_a_note_while_running(self):
+        k, lines = self.kinds2(disk=3)
+        for c, v in k.items():
+            self.assertEqual(v, ["NOTE"], (c, lines))
+
+    def test_none_started_by_the_end_still_fails(self):
+        k, lines = self.kinds2(disk=3, ended=True)
+        for c, v in k.items():
+            self.assertEqual(v, ["FAIL"], (c, lines))
+
+    def test_a_started_preload_that_moved_nothing_fails_at_once(self):
+        k, lines = self.kinds2(disk=3, started=5)
+        self.assertEqual(k["the workers promoted disk chunks into the CPU tier"], ["FAIL"], lines)
 
 if __name__ == "__main__":
     unittest.main()

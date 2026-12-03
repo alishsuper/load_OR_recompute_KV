@@ -47,7 +47,7 @@ for W in hiloc4800T3L hiloc4800; do
 done
 for S in stoch_a stoch_a_w16 stoch_a_w32; do [ -f "data/sched/$S.json" ] || stop "data/sched/$S.json is missing"; done
 [ -f scripts/t238_fixed_writer_llama31.sh ] || stop "scripts/t238_fixed_writer_llama31.sh is not on the tree"
-[ -f tools/t238_pilot.py ] || stop "the reader is not on the tree"
+[ -f tools/analyze_fixed_writer_pilot.py ] || stop "the reader is not on the tree"
 grep -q 'MODE=${7:-phases}' tools/cotenant_phases.sh 2>/dev/null || stop "the co-tenant driver's fixed mode (T238) is not on the tree"
 [ -d "$HOME/.cache/huggingface/hub/models--unsloth--Llama-3.1-8B-Instruct/snapshots" ] || stop "Llama-3.1-8B is not in the Hugging Face cache"
 grep -q "PREFETCH DRIVE GATE ACTIVE" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "the drive gate (T224) is not on the tree"
@@ -90,7 +90,7 @@ for SESSION in "${SESSIONS[@]}"; do
   say "session $PHASE $SFX: runner exit $RC"
   [ "$RC" = "0" ] || RC_ALL=$RC
 done
-say "the reading: tools/t238_pilot.py lm_r8 lm_s8"
-.venv/bin/python3 tools/t238_pilot.py lm_r8 lm_s8 >> "$LOG" 2>&1 || say "the analysis did not complete"
+say "the reading: tools/analyze_fixed_writer_pilot.py lm_r8 lm_s8"
+.venv/bin/python3 tools/analyze_fixed_writer_pilot.py lm_r8 lm_s8 >> "$LOG" 2>&1 || say "the analysis did not complete"
 echo "=== T238 FINISHED (worst runner exit $RC_ALL) ===" >> "$LOG"
 exit $RC_ALL

@@ -59,7 +59,7 @@ else
     stop "the merge was not clean; main is untouched"
   fi
   say "merged: $(git rev-parse --short HEAD); diffstat $(git diff --shortstat "$BEFORE" HEAD | tr -d '\n')"
-  if ! RLKV_IN_GATE_SUITE=1 timeout 900 .venv/bin/python3 -m unittest tests.test_t155b_cotenant_phases tests.test_t155b_probe tests.test_sched_rule \
+  if ! RLKV_IN_GATE_SUITE=1 timeout 900 .venv/bin/python3 -m unittest tests.test_t155b_cotenant_phases tests.test_sched_rule_one_chunk_probe tests.test_sched_rule \
           tests.test_t154_prefetch_v3 tests.test_effect_gate tests.test_arm_verdict tests.test_cool_down >> "$LOG" 2>&1; then
     say "the merged tree FAILS T155b's tests -- rolling main back to $BEFORE"
     git reset --hard "$BEFORE" >> "$LOG" 2>&1

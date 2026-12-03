@@ -27,6 +27,7 @@ import unittest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOOK = os.path.join(REPO, "lmcache_hook")
 sys.path.insert(0, HOOK)
+sys.path.append(os.path.join(REPO, "outdated", "tools"))   # 12-03: retired tools the tests still import
 LM = os.path.join(REPO, ".venv_lmcache", "bin", "python3")
 HAVE_LM = os.path.exists(LM)
 

@@ -1,7 +1,7 @@
 #!/bin/bash
 # T235 LAUNCHER (2026-11-07; E2 on Llama-3.1-8B: the user, "I like this plan") -- scripts/t235_e2_llama31.sh. The serving path changed
 # (E2 in lmcache_hook/rlkv_prefetch.py): landed at the quiet point after T231. Predecessor: T232's FINISHED marker (Qwen3-14B). Sessions q7
-# (forward) then q8 (reverse); the registered futility check after q7 (tools/t235_analysis.py --futility lm_q7: STOP skips q8). No pilot:
+# (forward) then q8 (reverse); the registered futility check after q7 (tools/analyze_both_decisions_llama31.py --futility lm_q7: STOP skips q8). No pilot:
 # the estimate keeps Llama-3's constants. logs/T235_HOLD between sessions stops the chain. T233 (E2 on Llama-3) follows this task's marker.
 #
 # NOT NAMED t235_launch.sh: tools/launcher_watchdog.sh matches launchers by their exact script name.
@@ -46,7 +46,7 @@ for W in hiloc4800T3L hiloc4800; do
 done
 for S in stoch_a stoch_a_w16 stoch_a_w32; do [ -f "data/sched/$S.json" ] || stop "data/sched/$S.json is missing"; done
 [ -f scripts/t235_e2_llama31.sh ] || stop "scripts/t235_e2_llama31.sh is not on the tree"
-[ -f tools/t235_analysis.py ] || stop "the reader is not on the tree"
+[ -f tools/analyze_both_decisions_llama31.py ] || stop "the reader is not on the tree"
 [ -d "$HOME/.cache/huggingface/hub/models--unsloth--Llama-3.1-8B-Instruct/snapshots" ] || stop "Llama-3.1-8B is not in the Hugging Face cache"
 grep -q "PREFETCH DRIVE GATE ACTIVE" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "the drive gate (T224) is not on the tree"
 [ -x tools/cotenant_phases.sh ] || stop "the co-tenant driver is not on the tree"
@@ -91,13 +91,13 @@ for SESSION in "${SESSIONS[@]}"; do
   if [ "$SFX" = q7 ]; then
     # the FUTILITY CHECK (registered for H, carried to P2 and T235 before any arm): every goal-1 bar needs both sessions, so if no decision-2
     # variant (g, c, d) beat every other arm by 300 ms in q7, q8 cannot make one CONFIRM -- it is not run
-    FUT=$(.venv/bin/python3 tools/t235_analysis.py --futility lm_q7 2>> "$LOG" | tail -1)
-    .venv/bin/python3 tools/t235_analysis.py --futility --verbose lm_q7 >> "$LOG" 2>&1
+    FUT=$(.venv/bin/python3 tools/analyze_both_decisions_llama31.py --futility lm_q7 2>> "$LOG" | tail -1)
+    .venv/bin/python3 tools/analyze_both_decisions_llama31.py --futility --verbose lm_q7 >> "$LOG" 2>&1
     say "the futility check after q7 (registered): $FUT"
     [ "$FUT" = STOP ] && { say "no decision-2 variant beat every other arm in q7 -- q8 is NOT run; the user decides what next"; break; }
   fi
 done
-say "the reading: tools/t235_analysis.py lm_q7 lm_q8"
-.venv/bin/python3 tools/t235_analysis.py lm_q7 lm_q8 >> "$LOG" 2>&1 || say "the analysis did not complete"
+say "the reading: tools/analyze_both_decisions_llama31.py lm_q7 lm_q8"
+.venv/bin/python3 tools/analyze_both_decisions_llama31.py lm_q7 lm_q8 >> "$LOG" 2>&1 || say "the analysis did not complete"
 echo "=== T235 FINISHED (worst runner exit $RC_ALL) ===" >> "$LOG"
 exit $RC_ALL

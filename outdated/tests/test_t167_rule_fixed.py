@@ -10,7 +10,7 @@ import unittest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
 sys.path.insert(0, os.path.join(REPO, "tests"))
-import t167_analysis as T  # noqa: E402
+import analyze_rule_on_fixed_copy as T  # noqa: E402
 import registration_order as RO  # noqa: E402
 
 R, R146, L = "scripts/t167_rule_fixed.sh", "scripts/t146_never_load.sh", "scripts/gated_t167_launch.sh"

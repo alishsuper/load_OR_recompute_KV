@@ -11,7 +11,7 @@ import unittest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
 sys.path.insert(0, os.path.join(REPO, "tests"))
-import t181_analysis as T  # noqa: E402
+import analyze_measured_defer_pilot as T  # noqa: E402
 import registration_order as RO  # noqa: E402
 
 R, R170, L = "scripts/t181_defer_pilot.sh", "scripts/t170_defer_smoke.sh", "scripts/gated_t181_launch.sh"
@@ -37,7 +37,7 @@ class TheRunner(unittest.TestCase):
         named = ("LOG=logs/t181_defer_pilot_", 'mkdir "$LOCK"', 'DEFER_ENV="RLKV_PREFETCH_READ_BATCH=2', "BATCH_ENV=", "STOP_ENV=", "TIMEOUT_ENV=", "TO_BANNER=$(env",
                  'say "  T181: timeout-mode banner', '[ "${TO_BANNER:-0}" = 1 ]', 'say "T181 the measured defer, the pilot', 'ENV_N="$TIMERS_ENV $MINRET_ENV',
                  'ENV_B="$TIMERS_ENV', 'LIST="${LMP}ln_s8b4|4|stoch_a|hiloc4800L|1000|N', '  case "$KIND" in N)',
-                 "    *ln_*) say", "    *lp_*|*lb_*) say", "    *lt_*|*ld_*) say", ".venv/bin/python3 tools/t181_analysis.py", 'echo "=== T181 COMPLETE')
+                 "    *ln_*) say", "    *lp_*|*lb_*) say", "    *lt_*|*ld_*) say", ".venv/bin/python3 tools/analyze_measured_defer_pilot.py", 'echo "=== T181 COMPLETE')
         hit = [next((i for i, n in enumerate(named) if l.startswith(n)), None) for l in added]
         self.assertNotIn(None, hit, added); self.assertEqual(sorted(set(hit)), list(range(len(named))), added)
         body = "\n".join(ours)
@@ -72,7 +72,7 @@ class TheRegistrationAndTheLauncher(unittest.TestCase):
         self.assertIn('for SESSION in "llama p9 0 forward" "llama q9 0 reverse"; do', t); self.assertIn('bash "$RUNNER" "$PHASE" "$SFX" "$ORDER"', t)
         for a in ARMS:
             self.assertIn(os.path.basename(a)[:-5], t)
-        self.assertIn("tools/t181_analysis.py lm_p9 lm_q9", t)
+        self.assertIn("tools/analyze_measured_defer_pilot.py lm_p9 lm_q9", t)
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, L)]).returncode, 0)
         n = _read(NOTE)
         for s in ("TTFT(d) - TTFT(never-load) < -300 ms in both sessions", "TTFT(d) - TTFT(the timeout) < -300 ms in both sessions",

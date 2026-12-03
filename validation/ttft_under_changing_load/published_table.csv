@@ -1,0 +1,23 @@
+# Slide 56 of the 11-23 deck (slides/11232026/pptx/56_dynamic_load_three_models.pptx), its table read cell by cell on 2026-12-03
+policy,arm,model,whole,quiet,ssd_busy,cpu_busy,both_busy
+"Decision 1 + decision 2 (Ours)",s,Llama-3.1-8B,19.86,10.12,20.65,22.53,35.87
+"Decision 1 + decision 2 (Ours)",s,Qwen3-8B,21.92,11.29,22.45,25.10,39.47
+"Decision 1 + decision 2 (Ours)",s,Mistral-7B,19.91,10.13,20.74,22.55,36.03
+"Decision 1 (Ours)",x,Llama-3.1-8B,20.99,11.77,21.03,24.44,35.94
+"Decision 1 (Ours)",x,Qwen3-8B,23.07,12.92,22.64,27.03,39.81
+"Decision 1 (Ours)",x,Mistral-7B,21.06,11.70,21.12,24.51,36.30
+"Decision 1 (Ours) + preload",q,Llama-3.1-8B,22.19,10.57,25.79,23.54,40.48
+"Decision 1 (Ours) + preload",q,Qwen3-8B,24.33,11.76,27.65,25.82,44.66
+"Decision 1 (Ours) + preload",q,Mistral-7B,20.81,10.43,21.05,23.14,38.99
+"Always recompute",n,Llama-3.1-8B,24.15,16.80,21.06,29.71,36.37
+"Always recompute",n,Qwen3-8B,26.04,17.91,22.32,32.31,39.75
+"Always recompute",n,Mistral-7B,23.99,16.62,20.81,29.72,36.19
+"Load + preload (CachedAttention)",h,Llama-3.1-8B,36.97,11.03,72.77,23.92,66.10
+"Load + preload (CachedAttention)",h,Qwen3-8B,43.23,12.47,83.20,26.97,81.07
+"Load + preload (CachedAttention)",h,Mistral-7B,37.14,10.86,72.85,24.30,66.81
+"Offline estimate (Mooncake-style)",e,Llama-3.1-8B,46.67,12.06,87.40,25.40,96.43
+"Offline estimate (Mooncake-style)",e,Qwen3-8B,55.12,13.40,105.26,28.42,115.08
+"Offline estimate (Mooncake-style)",e,Mistral-7B,47.00,12.10,89.71,25.39,95.68
+"Always load (LMCache)",a,Llama-3.1-8B,47.23,11.90,88.86,25.06,98.41
+"Always load (LMCache)",a,Qwen3-8B,55.15,13.47,105.77,27.79,115.25
+"Always load (LMCache)",a,Mistral-7B,47.37,11.86,89.77,25.06,98.31

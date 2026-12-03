@@ -26,7 +26,7 @@ sys.path.insert(0, os.path.join(REPO, "tests"))
 import effect_gate  # noqa: E402
 import t102_analysis as ta  # noqa: E402
 import treatment_preflight as tp  # noqa: E402
-from test_t102_gated_admission import BAN, GATED, G_, HIT, drive  # noqa: E402
+from test_gated_admission import BAN, GATED, G_, HIT, drive  # noqa: E402
 
 ACTIVATE = "G._emit = lambda m: out.setdefault('msgs', []).append(m)\n"
 

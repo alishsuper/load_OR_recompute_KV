@@ -196,8 +196,8 @@ MTDSN = "docs/analysis/reference_notes/mtds-s40747-2026.md"                  # M
 T155BR = RN + "t155b_result_2026-10-13.md"
 T161AR = RN + "t161a_copy_probe_2026-10-15.md"                  # 10-15: T161 step a, the copy probe (and its HND addendum)
 T162R = RN + "t162_result_2026-10-15.md"                        # 10-15: T162, the answer check (BROKEN on both models)
-T163REG = "docs/notes/t163_fused_copy_fix_2026-10-15.md"         # 10-15: T163, our fused-layout copy and its end-to-end check
-T163R = RN + "t163_result_2026-10-15.md"                         # 10-15 12:10: T163 PASSES (CORRECT on both models)
+T163REG = "docs/notes/fused_copy_fix_2026-10-15.md"         # 10-15: T163, our fused-layout copy and its end-to-end check
+T163R = RN + "fused_copy_fix_result_2026-10-15.md"                         # 10-15 12:10: T163 PASSES (CORRECT on both models)
 T167REG = "docs/notes/t167_rule_fixed_copy_2026-10-15.md"           # 10-15: T167, the rule against never-load and LMCache as shipped
 T167R = RN + "t167_result_2026-10-16.md"                          # 10-16 15:02: T167 FINISHED, both models
 T177R = RN + "t177_result_2026-10-20.md"
@@ -1532,7 +1532,7 @@ def fig_23(out):
 
 # ====================================================================== 24: LMCache's CPU-tier load returns wrong KV (T161 step a, T162, T163)
 # Values from results/notes/t161a_copy_probe_2026-10-15.md (the copy), results/notes/t162_result_2026-10-15.md (the answer) and
-# docs/notes/t163_fused_copy_fix_2026-10-15.md (our copy); T163's end-to-end row reads "running" until it banks.
+# docs/notes/fused_copy_fix_2026-10-15.md (our copy); T163's end-to-end row reads "running" until it banks.
 T161A_ROWS = (("split (the old layout)", "13.15-13.28", "10 of 10: CORRECT"),                   # 10-23 (the user): a verdict on every row
               ("fused, as vLLM 0.27.1 serves", "25.79-26.76", "0 of 80: BROKEN"),
               ("fused, the HND order", "25.67-26.72", "0 of 20: BROKEN"),
@@ -1542,7 +1542,7 @@ T162_ROWS = (("Qwen2.5", "0; 0 of 16", "32; 11 of 16", "32; 13 of 16"),
              ("Llama-2", "0; 0 of 16", "32; 16 of 16", "32; 16 of 16"))
 T162_SAMPLE = ('recomputed: " A sword  Question: What is the name of the first animated film?"',
                'loaded:      " the 300-g-F1e. This-g, the subject to, the subject to..."')
-T163_STATUS = "CORRECT on both models"          # 10-15 12:10: the answer check with our copy (results/notes/t163_result_2026-10-15.md)
+T163_STATUS = "CORRECT on both models"          # 10-15 12:10: the answer check with our copy (results/notes/fused_copy_fix_result_2026-10-15.md)
 T24_CARDS = (("What it means for our numbers", "Time to first token does not depend on the KV's values, so our timings stand; only the copy was understated, about 2x. A correct copy costs 5.9 us per token on Qwen2.5 and 22.7 per Llama-2 rank, timed (T164), against 260-340 to recompute: no load-or-recompute decision changes. On the SSD tier the disk read (688 to 702 us per token, T166) dominates."),
              ("LMCache as shipped", "On this stack LMCache 0.5.4 serves a wrong answer for every hit it loads from its CPU tier, and the SSD path ends in the same copy. vLLM 0.27.1 uses the fused layout in every main attention backend. vLLM's own GPU prefix cache is not affected: its hits return the recomputed answers."),
              ("Our copy (T163)", "A plain torch copy for both fused layouts, installed by our hook behind a flag: every byte verified on both layouts in the probe, at 74-87 % of the link. The answer check with it: " + T163_STATUS + " -- the loaded answers are the recomputed ones (16 of 16 exact on Llama-2). Every later run carries it."))

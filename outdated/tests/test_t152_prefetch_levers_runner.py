@@ -77,7 +77,7 @@ class TheLauncher(unittest.TestCase):
         self.assertIn('for SESSION in "r1 forward" "r2 reverse"; do', t)
         self.assertIn('bash "$RUNNER" llama "$SFX" "$ORDER"; RC=$?', t)
         self.assertIn("tools/t152_analysis.py lm_r1 lm_r2", t); self.assertIn("=== T152 FINISHED", t)
-        self.assertIn("tests.test_t152_prefetch_levers tests.test_t152_prefetch_levers_runner tests.test_rlkv_prefetch", t)
+        self.assertIn("tests.test_prefetch_levers tests.test_t152_prefetch_levers_runner tests.test_rlkv_prefetch", t)
         self.assertLess(t.index("gap_t73_exitline.sh"), t.index('git merge --no-ff -m "merge $BRANCH'),
                         "10-12: T73's exit line missed T151's quiet point; it lands here, before the merge, so both sessions run on it")
         self.assertLess(t.index('git merge --no-ff -m "merge $BRANCH'), t.index('tools/chain_gate.sh "$RUNNER"'))

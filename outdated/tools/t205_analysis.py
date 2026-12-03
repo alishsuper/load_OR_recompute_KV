@@ -31,7 +31,7 @@ import statistics as st
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import t177_analysis as T7  # noqa: E402  (verdict)
+import analyze_rule_llama3_busy_overloaded as T7  # noqa: E402  (verdict)
 import t190_analysis as T190  # noqa: E402
 import t195_analysis as T195  # noqa: E402
 import t204_analysis as T204  # noqa: E402  (mechanism)

@@ -22,7 +22,7 @@ import statistics
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import t263_analysis as R  # noqa: E402
+import analyze_changing_load_pilot as R  # noqa: E402
 
 REPO, KINDS, NAMES, COND = R.REPO, R.KINDS, R.NAMES, R.COND
 SESSIONS = ("lm_d1", "lm_dy2", "lm_dy3")

@@ -42,7 +42,7 @@ class TheRunners(unittest.TestCase):
         named = ("PHASE=${1:?llama3}", 'case "$PHASE" in llama3)', "LOG=logs/t177_rule_", 'mkdir "$LOCK"',
                  "phase_llama3() { MODEL=$PWD/models/llama-3-8b-hf; TP=2; KV_BYTES=4294967296; LM_DISK_GB=200; WORKLOAD=$PWD/data/workload/hiloc4800T3L",
                  'say "T177 ', "    nohup systemd-run --user --scope --quiet --unit=rlkv-t177-", "P=t", 'LIST="${LMP}${P}n_s8b4|4|stoch_a|N',
-                 ".venv/bin/python3 tools/t177_analysis.py", 'echo "=== T177 COMPLETE')
+                 ".venv/bin/python3 tools/analyze_rule_llama3_busy_overloaded.py", 'echo "=== T177 COMPLETE')
         self.assertEqual(sorted(next(i for i, n in enumerate(named) if l.startswith(n)) for l in added), list(range(len(named))), added)
         self.assertIn("${LMP}${P}z_s32b4|4|stoch_a_w32|Z", "\n".join(added))
 
@@ -79,7 +79,7 @@ class TheRunners(unittest.TestCase):
 @unittest.skipUnless(os.path.exists(os.path.join(REPO, "logs", "ttft_feed_lm_e6lz_s8b4.jsonl")), "the banked Llama-2 / Qwen2.5 logs are not on this tree")
 class TheReadersReproduceTheirParents(unittest.TestCase):
     def test_t177_reads_t167s_session_e6(self):
-        import t177_analysis as A
+        import analyze_rule_llama3_busy_overloaded as A
         s = A.load_session("lm_e6", "s8b4", letter="l")
         self.assertEqual(s["better"], "never-load")
         self.assertEqual([round(x) for x in s["d_n"][:3]], [30, -8, 68]); self.assertEqual(round(s["d_a"][0]), -3042)

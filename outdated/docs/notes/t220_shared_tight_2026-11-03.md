@@ -21,7 +21,7 @@ mechanism that made the preload hurt on Llama-2 (T211). No run has had both befo
   plain preload (T185's env, pin 0.5), `g` the rule + the gated timing choice (window 8, T202's); every rule arm with the 15 s probe.
 - Session s8 (forward) tonight is the pilot and the main run's first session; t8 (reverse) follows on the user's word. No serving-path change.
 
-## The reading -- `tools/t220_analysis.py lm_s8 lm_t8`
+## The reading -- `tools/analyze_both_decisions_shared_host.py lm_s8 lm_t8`
 
 Per request joined by id, ms; phases by request index.
 (1) "On a shared host the plain preload hurts while the other job writes": CONFIRMS if (p - z) over the writing phases > +300 ms in both

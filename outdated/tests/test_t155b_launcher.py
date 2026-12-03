@@ -27,7 +27,7 @@ class TheLauncher(unittest.TestCase):
     def test_it_merges_t155b_with_its_tests_and_verifies_the_probe(self):
         t = _read()
         self.assertIn("BRANCH=t155b\n", t)
-        self.assertIn("tests.test_t155b_cotenant_phases tests.test_t155b_probe", t)
+        self.assertIn("tests.test_t155b_cotenant_phases tests.test_sched_rule_one_chunk_probe", t)
         self.assertIn("grep -q 'SCHED PROBE ACTIVE' lmcache_hook/rlkv_sched_rule.py", t)
 
     def test_two_sessions_on_unused_names_and_the_reading(self):

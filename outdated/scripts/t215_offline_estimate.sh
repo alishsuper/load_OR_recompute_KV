@@ -8,7 +8,7 @@
 #     <sfx><m>z_s<L>b4     the rule alone (measured at the hit)            <m> = l Llama-2, q Qwen2.5, t Llama-3;  <L> = 8 or 32
 #     <sfx><m>e_s<L>b4     the offline-estimate rule (the constants of that model and load)
 #
-# Machinery is scripts/t213_llama2_cells.sh's VERBATIM except the named lines (tests/test_t215_offline_estimate.py diffs it): the three
+# Machinery is scripts/t213_llama2_cells.sh's VERBATIM except the named lines (tests/test_offline_estimate.py diffs it): the three
 # models, the load argument, the constants, the two cells, the names, the reading. PRE-REGISTERED in docs/notes/t215_offline_estimate_2026-11-02.md.
 #
 #   usage: scripts/t215_offline_estimate.sh <llama|qwen|llama3> <suffix> [forward|reverse] <8|32>

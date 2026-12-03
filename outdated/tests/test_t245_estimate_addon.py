@@ -12,8 +12,8 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools")); sys.path.insert(0, os.path.join(REPO, "tests"))
-import t245_analysis as E  # noqa: E402
-from test_t241_analysis import LOG, SERVE  # noqa: E402
+import analyze_offline_estimate_heavy_writer as E  # noqa: E402
+from test_analyze_heavy_writer_llama31 import LOG, SERVE  # noqa: E402
 
 RUN = open(os.path.join(REPO, "scripts", "t245_estimate_addon.sh")).read()
 T244 = open(os.path.join(REPO, "scripts", "t244_heavy_writer_qwen3.sh")).read()

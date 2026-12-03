@@ -25,7 +25,7 @@ import unittest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
 sys.path.insert(0, os.path.join(REPO, "tests"))
-from test_t102_gated_admission import GATED, PY, WAIT, drive  # noqa: E402
+from test_gated_admission import GATED, PY, WAIT, drive  # noqa: E402
 from test_t109_probe import AGE  # noqa: E402
 
 FIN = dict(WAIT, RLKV_LMCACHE_WAIT_FINISHED="1")

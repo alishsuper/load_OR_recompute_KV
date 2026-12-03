@@ -26,7 +26,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import t155_analysis as T5  # noqa: E402  (the phases, the writer, T155b's validity)
-import t177_analysis as T7  # noqa: E402  (load_session; verdict; the two bars)
+import analyze_rule_llama3_busy_overloaded as T7  # noqa: E402  (load_session; verdict; the two bars)
 
 REGISTRATION = __doc__.split("REGISTERED", 1)[1].strip()
 STATE = "s8b4"

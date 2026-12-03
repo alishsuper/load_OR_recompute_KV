@@ -5,7 +5,7 @@
 cd "$(dirname "$0")/.." || exit 1
 V='vllm '; B='bench_cl'; W='chain_ne'
 echo "== $(date '+%a %H:%M') =="
-pgrep -af 'bash scripts/t[0-9]' | grep -oE 'scripts/t[0-9a-z_]+\.sh( [a-z0-9]+)*' | sort -u | while read -r r; do echo "runner: $r"; done
+pgrep -af 'bash (scripts/t[0-9]|experiments/[a-z0-9_]+/run_)' | grep -oE '(scripts/t[0-9a-z_]+|experiments/[a-z0-9_]+/run_[a-z0-9_]+)\.sh( [a-z0-9]+)*' | sort -u | while read -r r; do echo "runner: $r"; done
 S=$(ls -t logs/serve_*.log 2>/dev/null | head -1)
 if pgrep -f "${V}serve" >/dev/null 2>&1; then
   A=$(basename "$S" .log | sed -E 's/^serve_(standard_lru|lmcache)_//'); N=$(grep -c '200 OK' "$S" 2>/dev/null)

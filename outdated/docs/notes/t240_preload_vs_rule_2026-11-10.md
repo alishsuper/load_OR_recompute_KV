@@ -64,4 +64,4 @@ registered (T238's V2). An arm that fails a check is not read.
   any re-run.
 
 ## 7. Read with
-`tools/t240_analysis.py lm_z8 lm_l8`
+`tools/analyze_plain_preload_vs_rate_rule.py lm_z8 lm_l8`

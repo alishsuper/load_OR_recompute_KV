@@ -1,4 +1,4 @@
-"""tools/t240_analysis.py (11-10): the reader of T240 -- the plain preload against the throughput rule on decision 1 at the current
+"""tools/analyze_plain_preload_vs_rate_rule.py (11-10): the reader of T240 -- the plain preload against the throughput rule on decision 1 at the current
 rate: the three bars, the verdict, the checks that separate the four arms (banners; the pinned bytes that tell r from s)."""
 import json
 import os
@@ -9,7 +9,7 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools")); sys.path.insert(0, os.path.join(REPO, "tests"))
-import t240_analysis as B  # noqa: E402
+import analyze_plain_preload_vs_rate_rule as B  # noqa: E402
 from test_t238_pilot import GOOD_LOG  # noqa: E402
 
 SERVE = {"x": "RLKV: SCHED RULE ACTIVE\nRLKV: SCHED CURRENT RATE ACTIVE\n",

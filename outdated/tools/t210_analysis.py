@@ -20,7 +20,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import t177_analysis as T7  # noqa: E402  (arm)
+import analyze_rule_llama3_busy_overloaded as T7  # noqa: E402  (arm)
 
 REGISTRATION = __doc__.split("REGISTERED", 1)[1].strip()
 PREFIXES = ("lm_r7", "lm_u7")

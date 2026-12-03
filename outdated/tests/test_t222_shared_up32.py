@@ -69,7 +69,7 @@ class T222(unittest.TestCase):
         not (-338 > -600) -- the gate must close, which is why H exists."""
         if not os.path.exists(os.path.join(REPO, "results", "prefetch_ceiling", "lm_s8tp_s16b4.json")):
             return
-        import t177_analysis as T7
+        import analyze_rule_llama3_busy_overloaded as T7
         orig = T7.arm
         try:
             # k7 -> P's s8 (the gate must close on it); m7 -> an unbanked prefix (11-05: the real m7 banked and passes, which this test is not about)

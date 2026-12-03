@@ -82,9 +82,9 @@ for SESSION in "llama y0 forward" "llama z0 reverse" "llama3 p0 forward" "llama3
   say "session $PHASE $SFX: runner exit $RC"
   [ "$RC" = "0" ] || RC_ALL=$RC
 done
-say "all sessions: tools/t187_analysis.py --phase llama lm_y0 lm_z0; --phase llama3 lm_p0 lm_q0; --two-models lm_y0 lm_z0 lm_p0 lm_q0"
-.venv/bin/python3 tools/t187_analysis.py --phase llama lm_y0 lm_z0 >> "$LOG" 2>&1 || say "the Llama-2 analysis did not complete"
-.venv/bin/python3 tools/t187_analysis.py --phase llama3 lm_p0 lm_q0 >> "$LOG" 2>&1 || say "the Llama-3 analysis did not complete"
-.venv/bin/python3 tools/t187_analysis.py --two-models lm_y0 lm_z0 lm_p0 lm_q0 >> "$LOG" 2>&1 || say "the two-model analysis did not complete"
+say "all sessions: tools/analyze_timing_choice_full_rate.py --phase llama lm_y0 lm_z0; --phase llama3 lm_p0 lm_q0; --two-models lm_y0 lm_z0 lm_p0 lm_q0"
+.venv/bin/python3 tools/analyze_timing_choice_full_rate.py --phase llama lm_y0 lm_z0 >> "$LOG" 2>&1 || say "the Llama-2 analysis did not complete"
+.venv/bin/python3 tools/analyze_timing_choice_full_rate.py --phase llama3 lm_p0 lm_q0 >> "$LOG" 2>&1 || say "the Llama-3 analysis did not complete"
+.venv/bin/python3 tools/analyze_timing_choice_full_rate.py --two-models lm_y0 lm_z0 lm_p0 lm_q0 >> "$LOG" 2>&1 || say "the two-model analysis did not complete"
 echo "=== T187 FINISHED (worst runner exit $RC_ALL) ===" >> "$LOG"
 exit $RC_ALL

@@ -20,7 +20,7 @@ import statistics as st
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import t177_analysis as T7  # noqa: E402  (arm with the state and the letter; verdict)
+import analyze_rule_llama3_busy_overloaded as T7  # noqa: E402  (arm with the state and the letter; verdict)
 
 REGISTRATION = __doc__.split("REGISTERED", 1)[1].strip()
 STATE, LETTER, SHARE, NULL_FLIPS = "s32b4", "l", 0.01, 2000

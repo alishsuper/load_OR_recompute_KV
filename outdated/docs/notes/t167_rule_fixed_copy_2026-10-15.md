@@ -22,7 +22,7 @@ in every arm (its banner checked by effect at each milestone and on the finished
 Two sessions per model: e6 (cells forward) and f6 (reverse); Llama-2 then Qwen2.5. Arms `lm_{e6,f6}{l,q}{n,z,a}_s8b4` (12). Launcher
 `scripts/gated_t167_launch.sh`, after T166's FINISHED marker. About 2.2 TB of writes per Llama-2 arm, less on Qwen2.5.
 
-## The verdicts (fixed now) -- `tools/t167_analysis.py lm_e6 lm_f6 --phase llama|qwen`
+## The verdicts (fixed now) -- `tools/analyze_rule_on_fixed_copy.py lm_e6 lm_f6 --phase llama|qwen`
 
 d_never = mean TTFT(the rule) - mean TTFT(never-load); d_shipped = mean TTFT(the rule) - mean TTFT(LMCache as shipped); ms, per session.
 

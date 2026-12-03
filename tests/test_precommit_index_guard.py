@@ -140,7 +140,10 @@ class TheExpensiveCheckMovedToWhereTheStakesAre(unittest.TestCase):
     def test_only_a_hand_dry_run_can_skip_it(self):
         """The chain never sets it; it exists so checking free space by hand does not cost eight minutes."""
         self.assertIn("RLKV_GATE_SKIP_SUITE", self.GBODY)
-        chain_next = open(os.path.join(REPO, "tools", "chain_next.sh"), errors="ignore").read()
+        cn = os.path.join(REPO, "tools", "chain_next.sh")
+        if not os.path.exists(cn):                                   # 12-03: retired to outdated/tools
+            cn = os.path.join(REPO, "outdated", "tools", "chain_next.sh")
+        chain_next = open(cn, errors="ignore").read()
         self.assertNotIn("RLKV_GATE_SKIP_SUITE", chain_next, "the chain itself skips the suite it is gated by")
 
     def test_the_hook_still_runs_the_full_suite_for_a_serving_path_change(self):

@@ -11,7 +11,7 @@ import unittest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
 sys.path.insert(0, os.path.join(REPO, "tests"))
-import t193_analysis as T  # noqa: E402
+import analyze_outcome_gate as T  # noqa: E402
 import registration_order as RO  # noqa: E402
 
 R, R187, L = "scripts/t193_outcome_gate.sh", "scripts/t187_fit_full.sh", "scripts/gated_t193_launch.sh"
@@ -40,7 +40,7 @@ class TheRunner(unittest.TestCase):
                  '[ "${OUT_BANNER:-0}" -ge 1 ] && [ "${NOOUT:-0}" = 0 ] || PRE_OK=0', 'say "T193 the outcome gate',
                  "    nohup systemd-run --user --scope --quiet --unit=rlkv-t193-", 'LIST="${LMP}${P}z_s8b4|4|stoch_a|Z ${LMP}${P}o_s8b4|4|stoch_a|O"',
                  '    O) run_cell "$ARM" "$MB" "$LD" "$RULE_ENV_P $O_ENV"', '    *o_*) say "    RULE + THE GATED TIMING CHOICE (T193)',
-                 ".venv/bin/python3 tools/t193_analysis.py", 'echo "=== T193 COMPLETE')
+                 ".venv/bin/python3 tools/analyze_outcome_gate.py", 'echo "=== T193 COMPLETE')
         hit = [next((i for i, n in enumerate(named) if l.startswith(n)), None) for l in added]
         self.assertNotIn(None, hit, [l for l, h in zip(added, hit) if h is None]); self.assertEqual(sorted(set(hit)), list(range(len(named))), added)
         body = "\n".join(ours)
@@ -86,7 +86,7 @@ class TheRegistrationAndTheLauncher(unittest.TestCase):
         self.assertIn("for W in hiloc4800L; do", t); self.assertIn("logs/T193_HOLD", t); self.assertIn("logs/T193_RESUME", t)
         for a in ARMS:
             self.assertIn(os.path.basename(a)[:-5], t)
-        self.assertIn("tools/t193_analysis.py lm_d2 lm_e2", t); self.assertIn('echo "=== T193 FINISHED', t)
+        self.assertIn("tools/analyze_outcome_gate.py lm_d2 lm_e2", t); self.assertIn('echo "=== T193 FINISHED', t)
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, L)]).returncode, 0)
 
     def test_the_registration_precedes_every_arm(self):

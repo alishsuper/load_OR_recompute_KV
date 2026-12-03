@@ -30,10 +30,10 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import effect_gate as EG  # noqa: E402
-import t177_analysis as T7  # noqa: E402
-import t212_analysis as T12  # noqa: E402  (lmcache_waits)
-import t216_analysis as T16  # noqa: E402  (phase_of, paired_phase)
-import t220_analysis as T20  # noqa: E402  (the six arms, their checks, decode per phase)
+import analyze_rule_llama3_busy_overloaded as T7  # noqa: E402
+import analyze_cpu_tier_room_llama2 as T12  # noqa: E402  (lmcache_waits)
+import analyze_shared_ssd_three_models as T16  # noqa: E402  (phase_of, paired_phase)
+import analyze_both_decisions_shared_host as T20  # noqa: E402  (the six arms, their checks, decode per phase)
 
 REGISTRATION = __doc__.split("REGISTERED", 1)[1].strip()
 LETTER, MODEL, STATE = "t", "Llama-3-8B", "s16b4"

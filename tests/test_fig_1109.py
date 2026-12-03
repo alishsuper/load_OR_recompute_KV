@@ -11,12 +11,13 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
+sys.path.append(os.path.join(REPO, "outdated", "tools"))   # 12-03: retired tools the tests still import
 import decision_breakdown as DB  # noqa: E402
 import wait_breakdown as WB  # noqa: E402
 import fig_1109 as F  # noqa: E402
 import t215_analysis as T215  # noqa: E402
 import shared_breakdown as SB  # noqa: E402
-import t220_analysis as T220  # noqa: E402
+import analyze_both_decisions_shared_host as T220  # noqa: E402
 import t219_analysis as T219  # noqa: E402
 import t222_analysis as T222  # noqa: E402
 import t228_analysis as T228  # noqa: E402
@@ -25,7 +26,7 @@ import t231_analysis as T231  # noqa: E402
 import t232_analysis as T232  # noqa: E402
 import t233_analysis as T233  # noqa: E402
 import t234_analysis as T234  # noqa: E402
-import t235_analysis as T235  # noqa: E402
+import analyze_both_decisions_llama31 as T235  # noqa: E402
 import t237_analysis as T237  # noqa: E402
 import attainment as ATT  # noqa: E402
 import fig_1109_attainment as FA  # noqa: E402

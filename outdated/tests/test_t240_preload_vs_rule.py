@@ -36,7 +36,7 @@ class TheRunner(unittest.TestCase):
     def test_the_preflight_checks_the_two_new_arms(self):
         self.assertIn("PREFETCH LEVERS ACTIVE|PREFETCH RATE RULE ACTIVE|DRIVE GATE ACTIVE|OUTCOME GATE ACTIVE|PREFETCH WHOLE HIT ACTIVE", RUN)
         self.assertIn("T240's two new arms did not announce themselves as registered", RUN)
-        self.assertIn("tools/t240_analysis.py", RUN); self.assertNotIn("tools/t239_analysis.py", RUN)
+        self.assertIn("tools/analyze_plain_preload_vs_rate_rule.py", RUN); self.assertNotIn("tools/analyze_decision1_current_rate.py", RUN)
 
 
 class TheLauncher(unittest.TestCase):

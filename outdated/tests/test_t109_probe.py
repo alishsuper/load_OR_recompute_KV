@@ -36,7 +36,7 @@ sys.path.insert(0, os.path.join(REPO, "tools"))
 sys.path.insert(0, os.path.join(REPO, "tests"))
 import effect_gate  # noqa: E402
 import t109_analysis as t9  # noqa: E402
-from test_t102_gated_admission import BAN, GATED, G_, HIT, PY, WAIT, drive  # noqa: E402
+from test_gated_admission import BAN, GATED, G_, HIT, PY, WAIT, drive  # noqa: E402
 
 PROBE = dict(WAIT, RLKV_LMCACHE_WAIT_PROBE_STALE_S="60")
 AGE = ("import time as _t\n"

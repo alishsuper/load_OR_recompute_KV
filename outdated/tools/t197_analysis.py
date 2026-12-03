@@ -25,8 +25,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import effect_gate as EG  # noqa: E402  (_max_counter)
 import t155_analysis as T155  # noqa: E402  (read_arm, problems, phase_means)
-import t187_analysis as T87  # noqa: E402  (the fit's counters)
-import t193_analysis as T93  # noqa: E402  (the gate's counters)
+import analyze_timing_choice_full_rate as T87  # noqa: E402  (the fit's counters)
+import analyze_outcome_gate as T93  # noqa: E402  (the gate's counters)
 
 REGISTRATION = __doc__.split("REGISTERED", 1)[1].strip()
 ARMS = (("tz", "the rule alone"), ("tp", "+ the plain preload"), ("to", "+ the gated timing choice"))

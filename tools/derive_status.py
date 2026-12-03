@@ -46,7 +46,25 @@ def stem_for(task_id):
     return f"t{m.group(1)}" if m else str(task_id).lower()
 
 
+NAMES_ROW = re.compile(r"^\| `([^`]+\.sh)` \| (T[0-9]+[a-z]?) \| `scripts/[^`]+` \|", re.M)
+
+
+def _renamed_scripts(prefix):
+    """12-03: the current experiments' runners and launchers moved to experiments/<what>/ under descriptive names; docs/NAMES.md
+    maps each to its task ID ("| `experiments/.../run_*.sh` | T276 | `scripts/t276_...sh` |"). Without this a task whose runner
+    moved would read as "built, not yet started" while it runs."""
+    try:
+        text = open(os.path.join(REPO, "docs", "NAMES.md")).read()
+    except OSError:
+        return []
+    hit = [os.path.join(REPO, m.group(1)) for m in NAMES_ROW.finditer(text) if m.group(2).lower() == prefix]
+    return sorted(p for p in hit if os.path.exists(p))
+
+
 def _glob_scripts(prefix):
+    renamed = _renamed_scripts(prefix)
+    if renamed:
+        return renamed
     for base in (os.path.join(REPO, "scripts"), os.path.join(REPO, "outdated", "scripts")):   # 11-01: the work before T108 moved under outdated/
         hit = sorted(glob.glob(os.path.join(base, f"{prefix}[_.]*.sh")) + glob.glob(os.path.join(base, f"{prefix}.sh")))
         if hit:

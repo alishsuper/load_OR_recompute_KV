@@ -112,7 +112,7 @@ MIN_DEVICE_SHARE = 0.8
 SEED = 155
 
 ENGINE_RE = re.compile(r"(^|/)vllm serve\b")
-RUNNER_RE = re.compile(r"\bbash scripts/t[0-9][0-9a-z_]*\.sh")
+RUNNER_RE = re.compile(r"\bbash (scripts/t[0-9][0-9a-z_]*|experiments/[a-z0-9_]+/run_[a-z0-9_]+)\.sh")   # 12-03: runners moved to experiments/<what>/run_*.sh
 
 
 # ======================================================================================================================

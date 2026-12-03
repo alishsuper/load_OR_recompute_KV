@@ -1453,7 +1453,7 @@ PILOT_NAMES = {"n": "Always-recompute", "z": "Decision 1", "p": "+ plain preload
 
 
 def pilot_takeaway(r):
-    """The pilot slide's footer from the reader's result (tools/t238_pilot.py reading())."""
+    """The pilot slide's footer from the reader's result (tools/analyze_fixed_writer_pilot.py reading())."""
     n = sum(len(x) for x in r["sessions"])
     if "verdict" not in r:
         if r.get("bad"):
@@ -1468,7 +1468,7 @@ def pilot_takeaway(r):
 
 
 def fig_decision_2_pilot(out):
-    import t238_pilot as TP
+    import analyze_fixed_writer_pilot as TP
     r = TP.reading(["lm_r8", "lm_s8"])
     if not any(r["sessions"]):
         return False
@@ -1525,7 +1525,7 @@ RATE_NAMES = {"n": "Always-recompute", "z": "Decision 1 (control)", "x": "Decisi
 
 
 def rate_now_takeaway(r):
-    """The slide's footer from the reader's result (tools/t239_analysis.py reading())."""
+    """The slide's footer from the reader's result (tools/analyze_decision1_current_rate.py reading())."""
     n = sum(len(x) for x in r["sessions"])
     if "verdict" not in r:
         if r.get("bad"):
@@ -1544,7 +1544,7 @@ def rate_now_takeaway(r):
 
 
 def fig_decision_2_rate_now(out):
-    import t239_analysis as TA
+    import analyze_decision1_current_rate as TA
     r = TA.reading(["lm_t8", "lm_u8"])
     if not any(r["sessions"]):
         return False
@@ -1601,7 +1601,7 @@ PR_NAMES = {"x": "Decision 1, current rate", "q": "+ plain preload", "r": "+ thr
 
 
 def preload_rule_takeaway(r):
-    """The slide's footer from the reader's result (tools/t240_analysis.py reading())."""
+    """The slide's footer from the reader's result (tools/analyze_plain_preload_vs_rate_rule.py reading())."""
     n = sum(len(x) for x in r["sessions"])
     if "verdict" not in r:
         if r.get("bad"):
@@ -1617,7 +1617,7 @@ def preload_rule_takeaway(r):
 
 
 def fig_decision_2_preload_rule(out):
-    import t240_analysis as TB
+    import analyze_plain_preload_vs_rate_rule as TB
     r = TB.reading(["lm_z8", "lm_l8"])
     if not any(r["sessions"]):
         return False
@@ -1670,7 +1670,7 @@ HW_SESSIONS = ("lm_i5", "lm_g5", "lm_h5")
 
 
 def heavy_writer_takeaway(r):
-    """The slide's footer from tools/t241_analysis.py replication()."""
+    """The slide's footer from tools/analyze_heavy_writer_llama31.py replication()."""
     d = r["diffs"]; jq, jx = d["jq"]["pool"], d["jx"]["pool"]
     if jq is None or jx is None:
         return "Running: the comparison needs decision 1, the plain preload and the full system of one session."
@@ -1689,9 +1689,9 @@ def heavy_writer_takeaway(r):
 
 def fig_decision_2_heavy_writer(out, qwen3=False):
     """T241's result slide (Llama-3.1-8B); with qwen3=True the same table for T244 (Qwen3-8B, its own sessions, bars and outcome)."""
-    import t241_analysis as TH
+    import analyze_heavy_writer_llama31 as TH
     if qwen3:
-        import t244_analysis as TQ
+        import analyze_heavy_writer_qwen3 as TQ
         sess, read, model, sid = TQ.SESSIONS, TQ.session, "Qwen3-8B", "decision_2_P.12"
     else:
         sess, read, model, sid = HW_SESSIONS, TH.session, "Llama-3.1-8B", "decision_2_P.11"
@@ -1782,7 +1782,7 @@ def fig_decision_2_heavy_writer(out, qwen3=False):
 
 
 def heavy_writer_qwen3_takeaway(rq):
-    """T244's footer from tools/t244_analysis.py reading()."""
+    """T244's footer from tools/analyze_heavy_writer_qwen3.py reading()."""
     d = rq["diffs"]; jx, jq, xn = d["jx"]["pool"], d["jq"]["pool"], d["xn"]["pool"]
     n = len(rq["sessions_read"])
     if rq["outcome"] == "RUNNING":
@@ -1854,7 +1854,7 @@ def stability_prefixes(root=None):
 
 
 def stability_takeaway(r):
-    """The slide's footer from tools/t243_analysis.py reading()."""
+    """The slide's footer from tools/analyze_session_stability.py reading()."""
     t = [x for x in r["tests"] if not x["bad"]]
     if not t:
         return "No test arm banked yet."
@@ -1864,7 +1864,7 @@ def stability_takeaway(r):
 
 
 def fig_stability(out):
-    import t243_analysis as TS
+    import analyze_session_stability as TS
     tests = stability_prefixes()
     if not tests:
         return False
@@ -1907,7 +1907,7 @@ def fig_stability(out):
                          "the scheduler moving processes. One arm cannot show that sessions agree; it shows whether the target moved.", 11, 1200),
          size=11, lh=14, right=1240, fill=INK)
     para(s, 40, yb + 50, wrap("TTFT green / red = faster / slower than every reference session. Engine = TTFT minus the wait for admission, hit requests. Clocks over the "
-                              "samples where the GPU was working. Tool: tools/t243_analysis.py.", 10, 1200), size=10, lh=13, right=1240, fill=MUTED)
+                              "samples where the GPU was working. Tool: tools/analyze_session_stability.py.", 10, 1200), size=10, lh=13, right=1240, fill=MUTED)
     footer(s, 694, stability_takeaway(r), 15)
     write(s, out)
 
@@ -1949,8 +1949,8 @@ def fig_m_changes(out):
 def hw_estimate_cell(prefix, letter):
     """Decision 1 against the estimate beside the heavy writer, from T245's add-on session of that model: (x - e, its se, sessions in
     which x is faster, sessions) -- or None while the session has not banked both arms clean. One session a model, so the cell says 1 of 1."""
-    import t241_analysis as TH
-    import t245_analysis as TE
+    import analyze_heavy_writer_llama31 as TH
+    import analyze_offline_estimate_heavy_writer as TE
     s = TE.session(prefix, letter)
     if any(k not in s or s[k]["bad"] for k in "xe"):
         return None
@@ -1964,8 +1964,8 @@ def goal2_rows(part="main"):
     heavy writer with fixed work and the current decision 1; "appendix" = the earlier writer and the paced writer, by decision-1 version;
     "all" = both."""
     import old_writer_review as OW
-    import t239_analysis as TA
-    import t241_analysis as TH
+    import analyze_decision1_current_rate as TA
+    import analyze_heavy_writer_llama31 as TH
     rows = []
     # 11-12 (the user: "how about other model such as qwen?"): the earlier heavy writer's sessions by MODEL, not pooled into one row
     by_model = {}
@@ -1997,7 +1997,7 @@ def goal2_rows(part="main"):
         n = max(len(d["xn"]["per"]), len(d["xa"]["per"]))
         if n:
             rows.append(("Llama-3.1-8B", n, {"n": cell("xn"), "a": cell("xa"), "e": hw_estimate_cell("lm_c3", "v")}))
-    import t244_analysis as TQ
+    import analyze_heavy_writer_qwen3 as TQ
     sq = {p: TQ.session(p) for p in TQ.SESSIONS}; sq = {p: v for p, v in sq.items() if v}
     if sq:
         d = TH.replication(sq, new=TQ.SESSIONS[1:])["diffs"]
@@ -2161,7 +2161,7 @@ _COND_SEL = {"q1": lambda i: i < 250, "all": lambda i: True}
 @__import__("functools").lru_cache(maxsize=None)
 def _cond_by(prefix, k, letter):
     """{request index: TTFT} of one arm under its model's arm letter; None if the arm is not on the tree or not complete."""
-    import t239_analysis as TA
+    import analyze_decision1_current_rate as TA
     keep = TA.LETTER
     TA.LETTER = letter
     try:
@@ -2186,7 +2186,7 @@ def cond_means(arms, k, part):
 
 def cond_diff(arms, a, b, part):
     """(pooled a - b, its se, sessions in which a is faster, sessions) over the sessions that ran BOTH arms; None if none did."""
-    import t241_analysis as TH
+    import analyze_heavy_writer_llama31 as TH
     if a not in arms or b not in arms:
         return None
     v = []

@@ -46,7 +46,7 @@ for W in hiloc4800T3L hiloc4800; do
 done
 for S in stoch_a stoch_a_w16 stoch_a_w32; do [ -f "data/sched/$S.json" ] || stop "data/sched/$S.json is missing"; done
 [ -f scripts/t222_shared_up32.sh ] || stop "scripts/t222_shared_up32.sh is not on the tree"
-[ -f tools/t222_analysis.py ] && [ -f tools/t220_analysis.py ] || stop "the readers are not on the tree"
+[ -f tools/t222_analysis.py ] && [ -f tools/analyze_both_decisions_shared_host.py ] || stop "the readers are not on the tree"
 [ -x tools/cotenant_phases.sh ] || stop "the co-tenant driver is not on the tree"
 grep -q "SCHED OFFLINE ESTIMATE ACTIVE" lmcache_hook/rlkv_sched_rule.py 2>/dev/null || stop "the offline-estimate rule (T215) is not on the tree"
 grep -q "PREFETCH CPU ROOM ACTIVE" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "the CPU-room check (T212) is not on the tree"

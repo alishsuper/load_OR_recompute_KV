@@ -8,7 +8,7 @@ Algorithm 1 chooses load over recompute "if the estimated additional prefill tim
 user, after the answer: "put this on slide 30"; then "let's go for three models, let's run overnight". Slide 14 gets a fourth column: the
 same decision priced from constants fitted before the run, so "measured at the hit" is the one thing that separates the two rules.
 
-## The design (`scripts/t215_offline_estimate.sh` = `scripts/t213_llama2_cells.sh` verbatim except the named lines; `tests/test_t215_offline_estimate.py` diffs it)
+## The design (`scripts/t215_offline_estimate.sh` = `scripts/t213_llama2_cells.sh` verbatim except the named lines; `tests/test_offline_estimate.py` diffs it)
 
 - The serving-path change, `lmcache_hook/rlkv_sched_rule.py`: `RLKV_SCHED_OFFLINE=1` prices the rule's three cuts from constants --
   `RLKV_SCHED_OFFLINE_P_US` (the prefill cost), `_RS_MBPS` (the drive's read rate), `_WS_MS` (its queue wait; 0 here: Mooncake's transfer

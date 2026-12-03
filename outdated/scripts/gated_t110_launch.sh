@@ -73,7 +73,7 @@ git apply --index "$PATCH" >> "$LOG" 2>&1 || stop "the patch passed --check and 
 revert() { git apply -R --index "$PATCH" >> "$LOG" 2>&1 && say "patch reversed; main is back at $(git rev-parse --short HEAD)" || say "WARNING: the reverse apply FAILED -- main's tree needs a human"; }
 
 say "running the patch's own tests on main"
-if ! .venv/bin/python -m unittest tests.test_t110_finished_wait tests.test_wait_arm_trace tests.test_t109_probe tests.test_provenance_covers_tier tests.test_t102_gated_admission tests.test_t102b_shared_latch \
+if ! .venv/bin/python -m unittest tests.test_t110_finished_wait tests.test_wait_arm_trace tests.test_t109_probe tests.test_provenance_covers_tier tests.test_gated_admission tests.test_t102b_shared_latch \
       tests.test_t107_runner tests.test_t108_runner tests.test_t102_runner tests.test_lmcache_gate tests.test_t54_lmcache_admission tests.test_lmcache_hook_real \
       tests.test_treatment_preflight_lmcache tests.test_effect_gate tests.test_t82_mtds_hook tests.test_lmcache_runner_effect_gate tests.test_preflight_after_env \
       tests.test_chain_log_paths tests.test_task_queue_rules tests.test_no_self_matching_detectors >> "$LOG" 2>&1; then

@@ -26,10 +26,10 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import effect_gate as EG  # noqa: E402
-import t177_analysis as T7  # noqa: E402
-import t187_analysis as T87  # noqa: E402
-import t193_analysis as T93  # noqa: E402
-import t198_analysis as T98  # noqa: E402  (queue_wait_s)
+import analyze_rule_llama3_busy_overloaded as T7  # noqa: E402
+import analyze_timing_choice_full_rate as T87  # noqa: E402
+import analyze_outcome_gate as T93  # noqa: E402
+import analyze_preload_conversation_trace as T98  # noqa: E402  (queue_wait_s)
 
 REGISTRATION = __doc__.split("REGISTERED", 1)[1].strip()
 LETTER = "l"

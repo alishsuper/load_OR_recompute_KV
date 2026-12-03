@@ -45,7 +45,7 @@ for W in hiloc4800L; do
 done
 for S in stoch_a_w16; do [ -f "data/sched/$S.json" ] || stop "data/sched/$S.json is missing"; done
 [ -f scripts/t212_cpu_room.sh ] || stop "scripts/t212_cpu_room.sh is not on the tree"
-[ -f tools/t212_analysis.py ] || stop "tools/t212_analysis.py is not on the tree"
+[ -f tools/analyze_cpu_tier_room_llama2.py ] || stop "tools/analyze_cpu_tier_room_llama2.py is not on the tree"
 [ -f lmcache_hook/rlkv_fused_copy.py ] || stop "the fused-copy fix (T163) is not on the tree"
 for K in "PREFETCH OUTCOME GATE ACTIVE" "PREFETCH FULL RATE ACTIVE" "PREFETCH WHOLE HIT ACTIVE" "PREFETCH LEVERS ACTIVE" "PREFETCH CPU ROOM ACTIVE"; do grep -q "$K" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "$K is not on the tree"; done
 # session names must be unused ON THIS DRIVE: tools/arm_banked.sh skips a cell whose file exists (T150's p1/p2 hit T97's, 10-11)
@@ -83,7 +83,7 @@ for SESSION in "llama x7 forward" "llama y7 reverse"; do
   say "session $PHASE $SFX: runner exit $RC"
   [ "$RC" = "0" ] || RC_ALL=$RC
 done
-say "the reading: tools/t212_analysis.py lm_x7 lm_y7"
-.venv/bin/python3 tools/t212_analysis.py lm_x7 lm_y7 >> "$LOG" 2>&1 || say "the analysis did not complete"
+say "the reading: tools/analyze_cpu_tier_room_llama2.py lm_x7 lm_y7"
+.venv/bin/python3 tools/analyze_cpu_tier_room_llama2.py lm_x7 lm_y7 >> "$LOG" 2>&1 || say "the analysis did not complete"
 echo "=== T212 FINISHED (worst runner exit $RC_ALL) ===" >> "$LOG"
 exit $RC_ALL

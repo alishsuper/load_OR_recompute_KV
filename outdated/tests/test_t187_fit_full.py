@@ -11,8 +11,8 @@ import unittest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
 sys.path.insert(0, os.path.join(REPO, "tests"))
-import t187_analysis as T  # noqa: E402
-import t177_analysis as T7  # noqa: E402
+import analyze_timing_choice_full_rate as T  # noqa: E402
+import analyze_rule_llama3_busy_overloaded as T7  # noqa: E402
 import registration_order as RO  # noqa: E402
 
 R, R186, L = "scripts/t187_fit_full.sh", "scripts/t186_timing_rule.sh", "scripts/gated_t187_launch.sh"
@@ -41,7 +41,7 @@ class TheRunner(unittest.TestCase):
                  '[ "${LEV_BANNER:-0}" -ge 1 ] && [ "${FULL_BANNER:-0}" -ge 1 ]', 'say "T187 the timing choice at the full promotion rate',
                  "    nohup systemd-run --user --scope --quiet --unit=rlkv-t187-", 'if [ "$PHASE" = llama3 ]; then P=t; else P=l; fi',
                  'if [ "$PHASE" = llama3 ]; then LIST="${LMP}${P}p_s8b4|4|stoch_a|P', '    F) run_cell "$ARM" "$MB" "$LD" "$RULE_ENV_P $F_ENV"',
-                 '    *f_*) say "    RULE + THE TIMING CHOICE AT THE FULL RATE (T187)', ".venv/bin/python3 tools/t187_analysis.py", 'echo "=== T187 COMPLETE')
+                 '    *f_*) say "    RULE + THE TIMING CHOICE AT THE FULL RATE (T187)', ".venv/bin/python3 tools/analyze_timing_choice_full_rate.py", 'echo "=== T187 COMPLETE')
         hit = [next((i for i, n in enumerate(named) if l.startswith(n)), None) for l in added]
         self.assertNotIn(None, hit, [l for l, h in zip(added, hit) if h is None]); self.assertEqual(sorted(set(hit)), list(range(len(named))), added)
         removed = [l[2:] for l in difflib.ndiff(theirs, ours) if l.startswith("- ")]
@@ -65,8 +65,8 @@ class TheLauncher(unittest.TestCase):
                    "for A in lm_y0lz_s8b4 lm_y0lf_s8b4 lm_z0lz_s8b4 lm_z0lf_s8b4 lm_p0tp_s8b4 lm_p0tf_s8b4 lm_q0tp_s8b4 lm_q0tf_s8b4; do",
                    'grep -q "RLKV_PREFETCH_WHOLE" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop', "logs/T187_HOLD", "logs/T187_RESUME",
                    "for W in hiloc4800L hiloc4800T3L; do", "tools/chain_gate.sh", "re-running each alone",
-                   "tools/t187_analysis.py --phase llama lm_y0 lm_z0", "tools/t187_analysis.py --phase llama3 lm_p0 lm_q0",
-                   "tools/t187_analysis.py --two-models lm_y0 lm_z0 lm_p0 lm_q0", 'echo "=== T187 FINISHED'):
+                   "tools/analyze_timing_choice_full_rate.py --phase llama lm_y0 lm_z0", "tools/analyze_timing_choice_full_rate.py --phase llama3 lm_p0 lm_q0",
+                   "tools/analyze_timing_choice_full_rate.py --two-models lm_y0 lm_z0 lm_p0 lm_q0", 'echo "=== T187 FINISHED'):
             self.assertIn(sv, t, sv)
         self.assertNotIn("T190", t); self.assertNotIn("probe priced", t); self.assertNotIn("RLKV_SCHED_PROBE_DUTY", t)
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, L)]).returncode, 0)

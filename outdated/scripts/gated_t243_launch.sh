@@ -51,7 +51,7 @@ for W in hiloc4800T3L hiloc4800; do
 done
 for S in stoch_a stoch_a_w16 stoch_a_w32; do [ -f "data/sched/$S.json" ] || stop "data/sched/$S.json is missing"; done
 [ -f scripts/t243_stability_llama31.sh ] || stop "scripts/t243_stability_llama31.sh is not on the tree"
-[ -f tools/t243_analysis.py ] || stop "the reader is not on the tree"
+[ -f tools/analyze_session_stability.py ] || stop "the reader is not on the tree"
 grep -q "SCHED CURRENT RATE ACTIVE" lmcache_hook/rlkv_sched_rule.py 2>/dev/null || stop "decision 1's current rate (T239) is not on the tree"
 grep -q "PREFETCH RATE RULE ACTIVE" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "the throughput rule (T239) is not on the tree"
 grep -q 'MODE=${7:-phases}' tools/cotenant_phases.sh 2>/dev/null || stop "the co-tenant driver's fixed mode (T239) is not on the tree"
@@ -104,7 +104,7 @@ for SESSION in "${SESSIONS[@]}"; do
   [ "$RC" = "0" ] || RC_ALL=$RC
 done
 PFX=$(for SESSION in "${SESSIONS[@]}"; do set -- $SESSION; printf "lm_%s " "$2"; done)
-say "the reading: tools/t243_analysis.py $PFX"
-.venv/bin/python3 tools/t243_analysis.py $PFX >> "$LOG" 2>&1 || say "the analysis did not complete"
+say "the reading: tools/analyze_session_stability.py $PFX"
+.venv/bin/python3 tools/analyze_session_stability.py $PFX >> "$LOG" 2>&1 || say "the analysis did not complete"
 echo "=== T243 FINISHED (worst runner exit $RC_ALL) ===" >> "$LOG"
 exit $RC_ALL

@@ -23,7 +23,7 @@ B = 4, disk on, our copy in every arm; the arm letter is `t` (T190's runner took
 Sessions **k4 (cells forward) and m4 (reverse)** -- names no file carries. Launcher `scripts/gated_t198_launch.sh`, after T197's
 FINISHED marker and T175's answer check on Llama-3. No serving-path change.
 
-## The bars -- `tools/t198_analysis.py lm_k4 lm_m4`
+## The bars -- `tools/analyze_preload_conversation_trace.py lm_k4 lm_m4`
 
 Per request joined by id, ms.
 
