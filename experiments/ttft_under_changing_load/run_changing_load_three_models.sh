@@ -425,6 +425,7 @@ ARMS=""
 for C in $LIST; do
   IFS='|' read -r ARM MB LD WL NREQ KIND <<< "$C"
   [ -f logs/T262_HOLD ] && { say "logs/T262_HOLD is set -- $ARM and the cells after it are not started"; break; }   # T256 (4)
+  [ -f logs/DRIVE_HOLD ] && { say "logs/DRIVE_HOLD is set (the drive keeper stopped an arm) -- $ARM and the cells after it are not started; the user decides"; break; }   # 12-04: T276 cl1 went on to its next cell after a drive abort
   case "$KIND" in N) E="$ENV_N";; A) E="$ENV_A";; Z) E="$ENV_Z";; P) E="$ENV_P";; O) E="$ENV_O";; G) E="$ENV_G";; E) E="$ENV_E";; C) E="$ENV_C";; D) E="$ENV_D";; F) E="$ENV_F";; X) E="$ENV_X";; J) E="$ENV_J";; K) E="$ENV_K";; R) E="$ENV_R";; Q) E="$ENV_Q";; S) E="$ENV_S";; H) E="$ENV_H";; esac   # T221
   run_cell "$ARM" "$MB" "$LD" "$WL" "$E" "$NREQ" "$KIND"; ARMS="$ARMS $ARM"
 done
