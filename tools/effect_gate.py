@@ -460,8 +460,11 @@ def _judge(arm, text, n, lmcache=False):
                 if heard is None or nch is None:
                     fail("decision 1's current rate is named but its counters never appeared: the arm prices at the old average")
                 else:
-                    (ok if heard > 0 else fail)(f"decision 1's current rate: {heard} drive read(s) heard, {npr} probe(s) reading {nch} chunk(s)"
-                                                + ("" if heard > 0 else " -- no drive read reached the window"))
+                    # 12-03 (T275 tt2 s, the tool-agent trace: 3 loads by 300 requests, all from the CPU tier): no drive read YET is
+                    # the 10-04 case -- a NOTE while the arm runs and no load has read the SSD, judged at the end (still a FAIL there).
+                    (ok if heard > 0 else (note if no_disk_load_yet else fail))(
+                        f"decision 1's current rate: {heard} drive read(s) heard, {npr} probe(s) reading {nch} chunk(s)"
+                        + ("" if heard > 0 else (pending if no_disk_load_yet else " -- no drive read reached the window")))
             if "SCHED PROBE PRICED" in text:
                 # T191: the probe priced -- how many probes the pricing withheld and the last interval it set; reported, not judged
                 note(f"priced probe: {_max_counter(text, 'sched_probe_held') or 0} probe(s) withheld by the pricing, the last interval "
@@ -569,9 +572,10 @@ def _judge(arm, text, n, lmcache=False):
             if n >= 300:
                 (ok if pf_sent > 0 else fail)(f"the scheduler looked up at arrival: pf_sent={pf_sent} (skipped, no wait: {_max_counter(text, 'pf_skipped_idle') or 0})"
                                               + ("" if pf_sent > 0 else " -- no request waited or the arrival hook is inert"))
-                (ok if pf_prom > 0 else fail)(f"the workers promoted disk chunks into the CPU tier: pf_promoted_keys={pf_prom} "
-                                              f"(no room {_max_counter(text, 'pf_no_room') or 0}, stale {_max_counter(text, 'pf_stale') or 0})"
-                                              + ("" if pf_prom > 0 else " -- nothing moved; the arm is the rule under the prefetch's name"))
+                (ok if pf_prom > 0 else (note if no_disk_load_yet else fail))(   # 12-03: no SSD load yet -> judged at the end (10-04)
+                    f"the workers promoted disk chunks into the CPU tier: pf_promoted_keys={pf_prom} "
+                    f"(no room {_max_counter(text, 'pf_no_room') or 0}, stale {_max_counter(text, 'pf_stale') or 0})"
+                    + ("" if pf_prom > 0 else (pending if no_disk_load_yet else " -- nothing moved; the arm is the rule under the prefetch's name")))
                 (ok if pf_cpu > 0 else fail)(f"prefetched requests admitted with a CPU-resident hit: pf_admit_cpu_only={pf_cpu} "
                                              f"(mixed {_max_counter(text, 'pf_admit_mixed') or 0}, still on disk {_max_counter(text, 'pf_admit_disk_only') or 0})"
                                              + ("" if pf_cpu > 0 else " -- no promotion reached an admission"))
@@ -602,8 +606,9 @@ def _judge(arm, text, n, lmcache=False):
                 # T187: the fit must be priced at the rate the promotions complete; before any promotion completes it cannot be.
                 fs = _max_counter(text, "pf_full_samples") or 0
                 if n >= 300:
-                    (ok if fs > 0 else fail)(f"the full promotion rate is measured: pf_full_samples={fs}, {_max_counter(text, 'pf_full_mbps') or 0} MB/s"
-                                             + ("" if fs > 0 else " -- no promotion completed; the fit ran on its bootstrap rate only"))
+                    (ok if fs > 0 else (note if no_disk_load_yet else fail))(   # 12-03: no SSD load yet -> judged at the end (10-04)
+                        f"the full promotion rate is measured: pf_full_samples={fs}, {_max_counter(text, 'pf_full_mbps') or 0} MB/s"
+                        + ("" if fs > 0 else (pending if no_disk_load_yet else " -- no promotion completed; the fit ran on its bootstrap rate only")))
             if "PREFETCH WHOLE HIT ACTIVE" in text and n >= 300:
                 note(f"the whole-hit fit: refused as a prefix {_max_counter(text, 'pf_skip_partial') or 0} of {_max_counter(text, 'pf_fit_checked') or 0} weighed")
             if "PREFETCH OUTCOME GATE ACTIVE" in text and n >= 300:

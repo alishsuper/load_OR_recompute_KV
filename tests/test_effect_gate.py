@@ -458,6 +458,39 @@ class T195ReadAsAFixedCostPlusBytes(NoDiskLoadYetIsNotABrokenReadPath):
         self.assertEqual(v, "PASS", "\n".join(out)); self.assertFalse(any("fixed cost plus bytes" in l for l in out), out)
 
 
+
+class T275NoDriveReadYetOnATraceThatStartsOnTheCpuTier(NoDiskLoadYetIsNotABrokenReadPath):
+    """12-03 (T275 tt2 s, the Mooncake tool-agent trace): by 300 requests the full system had made 3 loads, all from the CPU tier --
+    the trace's reuse is hot prompts kept on the GPU / in CPU memory, and a session's own history returns far later -- so decision 1
+    had heard no drive read, no preload had moved a chunk and no preload rate was measured. The gate already NOTED the two timing
+    checks for that reason (the 10-04 rule) but FAILED these three and killed a healthy arm. Pinned: the three follow the same rule --
+    a NOTE while the arm runs and no load has read the SSD, a FAIL at the end, a FAIL at once once a disk load exists."""
+    EXTRA = ("RLKV: SCHED CURRENT RATE ACTIVE window_s=20 stale_s=60 min_reads=2 probe_budget_ms=150 -- x\n"
+             "RLKV: PREFETCH AT ARRIVAL ACTIVE (x)\nRLKV: PREFETCH FULL RATE ACTIVE (x)\n"
+             "RLKV-SCHED sched_rate_now=1 sched_now_reads=0 sched_probe=0 sched_probe_chunks=0\n"
+             "RLKV-PF-STATS pf_sent=40 pf_promoted_keys=0 pf_no_room=0 pf_stale=0 pf_admit_cpu_only=3 pf_full_samples=0 pf_full_mbps=0\n")
+    THREE = ("decision 1's current rate", "the workers promoted disk chunks into the CPU tier", "the full promotion rate is measured")
+
+    def kinds(self, **kw):
+        _, lines = effect_gate.judge("lm_tt2vs_s16b4", self.log(**kw) + self.EXTRA, 300, lmcache=True)
+        return {c: [l.split()[0] for l in lines if c in l] for c in self.THREE}, lines
+
+    def test_running_with_no_ssd_load_yet_the_three_are_notes_judged_at_the_end(self):
+        k, lines = self.kinds()
+        for c in self.THREE:
+            self.assertEqual(k[c], ["NOTE"], (c, lines))
+        self.assertTrue(all(any(c in l and "judged at the end of the arm" in l for l in lines) for c in self.THREE), lines)
+
+    def test_the_same_reading_at_the_end_is_still_a_fail(self):
+        k, lines = self.kinds(ended=True)
+        for c in self.THREE:
+            self.assertEqual(k[c], ["FAIL"], (c, lines))
+
+    def test_a_disk_load_makes_them_fail_at_once_while_running(self):
+        k, lines = self.kinds(disk=3)
+        for c in self.THREE:
+            self.assertEqual(k[c], ["FAIL"], (c, lines))
+
 if __name__ == "__main__":
     unittest.main()
 
