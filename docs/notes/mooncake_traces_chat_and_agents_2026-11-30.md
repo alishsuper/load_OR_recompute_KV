@@ -95,3 +95,28 @@ Arms voided in the four registered sessions, none banked, none read:
 **Re-run, in-session (logs/T275_RESUME: banked arms are skipped):** conv tc2 (s e a n), tool tt1 (s e), tool tt2 (s) -- 7 arms,
 ~14 h. The registered design, bars and the two-sessions rule are unchanged; these are technical re-runs (an arm NOT READ), not a
 third session.
+
+## 7. Result (12-04 00:42; tools/analyze_mooncake_traces.py, pooled over two sessions; +- 25-request block SE)
+
+| trace | s | e | a | n | s - n whole | quiet | SSD busy | CPU busy | both busy |
+|---|---|---|---|---|---|---|---|---|---|
+| chat | 41.01 | 53.52 | 52.87 | 41.62 | -0.61 +- 0.34 | -2.79 | +3.37 | -3.28 | +2.45 |
+| tool-agent | 19.29 | 23.04 | 22.95 | 19.83 | -0.54 +- 0.23 | -1.80 | +0.49 | -1.47 | +1.90 |
+
+D1-T: FOLLOWS on both traces (best baseline n); two sessions stand. s is the fastest policy over the run on both traces; the registered
+bar has no "leads" outcome, so this is described, not claimed. Expectations: chat -- s ahead of a where the SSD is busy (-24.3 s) and
+ahead of n where it is quiet, as expected; tool-agent -- s ahead of a by 3.66 s rather than level (a loads from the busy SSD). e behaved
+as always load (its fixed SSD rate prices every load cheap).
+
+Mechanism (deep dive, ~/rlkv_ops/dive1204): the busy-phase loss to n is s's reads under the writer plus the ~13 requests held behind
+each; requests behind no read are level with n. Most of those reads come from an implementation defect: the CPU count includes the
+GPU's own 2-chunk hot prefix, because T194's beyond-GPU switch (RLKV_SCHED_CPU_BEYOND_GPU) is unset -- also in slide 56's runs. A replay
+with it flips 74 busy decisions a chat session. One declined 21.7k-token request is loaded anyway, deterministically (37-40 s; cause
+not verified).
+
+Disclosures: arms voided and re-run in-session per section 6 -- tc2 (all four) and tt1 s / e (another user's GPU jobs, 12-01
+20:00-01:00), tt2 s (the effect gate before fix 6356916c), tc1 s (the drive keeper's abort 12-01 02:23, re-run 12:27). Effect-keeper
+false alarms on tt1 s and tt2 s at 300 requests (12-03 20:53 and 23:51; the runner's own gate passed; handled; the gate refined on the
+reorganization branch). The reorganization's CPU overlap with tc2 a: phase 9 -0.22 s, phase 10 +0.26 s, within noise; kept.
+
+Next (the user's call): log a repeat lookup for a declined request (no GPU); then one chat session, s vs s + T274's fixes (~4.5 h).
