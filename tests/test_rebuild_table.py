@@ -16,7 +16,7 @@ class RebuildTable(unittest.TestCase):
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             rc = RT.main()
-        self.assertIn("105 of 105 cells match slide 56", buf.getvalue())
+        self.assertIn("105 of 105 cells match the published table", buf.getvalue())
         self.assertEqual(rc, 0)
 
     def test_the_five_failed_requests_are_listed_not_hidden(self):

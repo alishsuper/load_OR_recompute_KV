@@ -6,18 +6,18 @@ writes can be slower than recomputing, a quiet one is much faster. Serving syste
 implements a **rule that decides for every cached hit from the machine's measured state**, inside vLLM 0.27.1 + LMCache 0.5.4,
 and measures it against fixed policies on Llama-3.1-8B, Qwen3-8B and Mistral-7B (two RTX 3090 GPUs, an NVMe SSD tier).
 
-## Check the published results (slide 56) -- no GPU needed
+## Check the published results -- no GPU needed
 
 Python 3 only (standard library), on any machine:
 
 ```bash
 git clone https://github.com/alishsuper/load_OR_recompute_KV.git && cd load_OR_recompute_KV
-python3 validation/ttft_under_changing_load/rebuild_table.py      # last line: 105 of 105 cells match slide 56
+python3 validation/ttft_under_changing_load/rebuild_table.py      # last line: 105 of 105 cells match the published table
 ```
 
-It recomputes every cell of slide 56's table (mean TTFT, seven policies x three models x five load conditions) from the
+It recomputes every cell of the published table (mean TTFT, seven policies x three models x five load conditions) from the
 per-request result files in this repository. What each cell means, the run logs and every per-request decision:
-[`validation/README.md`](validation/README.md). The slides themselves are in the group's meeting decks, not in this repository.
+[`validation/README.md`](validation/README.md).
 
 ## Run the experiments on our server
 
@@ -36,10 +36,9 @@ slot first. Prerequisites, setup, the commands and how long each run takes: [`ex
 | [`validation/`](validation/README.md) | one folder per published result: a script that rebuilds the published numbers and compares them |
 | [`results/`](results/README.md) | per-run result files (one per policy per session) and the written result of each experiment |
 | [`data/`](data/README.md) | workloads, arrival schedules, the public traces, the task register |
-| [`docs/`](docs/README.md) | registrations written before each run, meetings, related work, `NAMES.md` (descriptive names <-> task numbers) |
-| [`tools/`](tools/README.md) | readers (`analyze_*.py`), run infrastructure (gates, keepers, checks), workload builders, the slide drawing library |
+| [`docs/`](docs/README.md) | registrations written before each run, meetings, related work, `NAMES.md` (current and earlier file names) |
+| [`tools/`](tools/README.md) | readers (`analyze_*.py`), run infrastructure (gates, keepers, checks), workload builders, the figure drawing library |
 | `scripts/`, `tests/` | the boot-time guards and keepers; the test suite (`python3 -m unittest discover -s tests`, ~40 min, no GPU) |
 | `bench_client.py`, `rag_workload.py`, `hw_etiquette.py` | the load generator, the RAG workload builder, the shared-machine pre-run check |
 | [`outdated_code/`](outdated_code/README.md) | earlier work kept for its history |
 
-Task numbers (T262, ...) appear in logs, notes and the task register; `docs/NAMES.md` maps them to the descriptive names used here.

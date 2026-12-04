@@ -11,7 +11,7 @@ python3 validation/ttft_under_changing_load/rebuild_table.py
 ```
 It recomputes all 105 cells (7 policies x 3 models x 5 columns) from the per-request result files and compares each with the
 slide's own table (`published_table.csv`, read cell by cell from the slide's .pptx). Expected last line:
-`105 of 105 cells match slide 56`. `tests/test_rebuild_table.py` runs the same check in the test suite.
+`105 of 105 cells match the published table`. `tests/test_rebuild_table.py` runs the same check in the test suite.
 
 ## The data behind each cell
 Each policy ran in two sessions per model (one with the arms in forward order, one in reverse), 2,000 requests each. Every

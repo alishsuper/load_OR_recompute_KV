@@ -18,7 +18,7 @@ python3 validation/ttft_under_changing_load/rebuild_table.py
 
 1. **The numbers.** Every request's TTFT is in `results/prefetch_ceiling/<run>.json` (one file per policy per session, all in
    this repository). The script averages them the way the slide does and compares every cell with the slide's own table
-   (`ttft_under_changing_load/published_table.csv`, read from the slide). Expected last line: `105 of 105 cells match slide 56`.
+   (`ttft_under_changing_load/published_table.csv`, read from the slide). Expected last line: `105 of 105 cells match the published table`.
    `tests/test_rebuild_table.py` runs the same check in the test suite.
 2. **The method.** `ttft_under_changing_load/README.md` says which runs feed each cell, how the load phases are averaged, and
    which 5 of the 84,000 requests failed and are left out.

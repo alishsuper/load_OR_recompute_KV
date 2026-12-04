@@ -79,7 +79,7 @@ def main():
     print(f"\nfailed requests left out (no TTFT): {len(FAILED)}")
     for f, i, e in sorted(set(FAILED)):
         print(f"  {f} request {i}: {str(e)[:60]}")
-    print(f"\n{match} of {total} cells match slide 56" + ("" if match == total else "  (cells marked ! differ)"))
+    print(f"\n{match} of {total} cells match the published table" + ("" if match == total else "  (cells marked ! differ)"))
     return 0 if match == total else 1
 
 
