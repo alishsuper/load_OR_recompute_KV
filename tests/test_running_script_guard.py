@@ -113,7 +113,8 @@ class HookWiring(unittest.TestCase):
         if not os.path.exists(path):
             self.skipTest("no pre-commit hook in this checkout")
         body = open(path).read()
-        self.assertIn("tools/hooks/running_script_guard.sh $staged", body)
+        # 12-04: the hook finds its guards in tools/hooks/ (or flat tools/ on an older tree) through $G; either spelling runs the guard
+        self.assertRegex(body, r'(tools/hooks/running_script_guard\.sh|"\$G/running_script_guard\.sh") \$staged')
         self.assertIn('git diff --cached --name-only --diff-filter=ACM | grep -E "\\.sh$"', body)
         self.assertIn("RLKV_ALLOW_RUNNING_EDIT=1", body)
         self.assertLess(body.index("running_script_guard.sh"), body.index("-m unittest $SEL"),
