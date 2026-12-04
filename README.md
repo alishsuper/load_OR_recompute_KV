@@ -1,5 +1,9 @@
 # Load or Recompute? A Per-Hit Rule from Measured Tier State
 
+> **Checking the results?** Start with [`validation/ttft_under_changing_load/README.md`](validation/ttft_under_changing_load/README.md):
+> one command rebuilds the published table (105 cells) from the per-request result files in this repository, and the run
+> logs and per-request decisions behind it are in the release [`ttft-under-changing-load`](https://github.com/alishsuper/load_OR_recompute_KV/releases/tag/ttft-under-changing-load).
+
 When a request's prompt prefix is already in the KV cache, the server can **load** the cached KV (from CPU memory or an SSD tier)
 or **recompute** it on the GPU. Which is faster changes with the state of the machine: how busy the SSD is (another job writing
 to it), how busy the CPU is, how many bytes the model's KV takes per token. Serving systems decide this once, by a fixed policy.
@@ -29,15 +33,15 @@ table at the end; the runners set exactly the ones their registration names.
 
 ## The experiments behind the current results
 
-Each current experiment has a folder in `experiments/` named by what it tests; its README names the task ID, the slide, the
+The slides named below are in the group's meeting decks, which are not in this repository. Each current experiment has a folder in `experiments/` named by what it tests; its README names the task ID, the slide, the
 runner and launcher, the sessions, and where the registration, reader and result are. `docs/NAMES.md` maps every descriptive
 name to its task ID.
 
 | what was tested | folder | task | shown on |
 |---|---|---|---|
 | TTFT of seven policies while another job loads the SSD, the CPU or both, changing every 200 requests; Llama-3.1-8B, Qwen3-8B, Mistral-7B | `experiments/ttft_under_changing_load/` (check it: `validation/ttft_under_changing_load/`) | T262, T265, T266, T269 | slide 56 of the 11-23 deck, presented 11-30 |
-| the same comparison on Kimi's Mooncake traces: multi-turn chat and agents | `experiments/mooncake_traces_chat_and_agents/` | T275 (step 23) | `slides/11302026`, slide 26 |
-| the CPU tier's load rate measured live and fed to decision 1 | `experiments/cpu_tier_rate_live/` | T276 (step 21) | `slides/11302026`, slide 25 |
+| the same comparison on Kimi's Mooncake traces: multi-turn chat and agents | `experiments/mooncake_traces_chat_and_agents/` | T275 (step 23) | deck of 11-30, slide 26 |
+| the CPU tier's load rate measured live and fed to decision 1 | `experiments/cpu_tier_rate_live/` | T276 (step 21) | deck of 11-30, slides 25 and 30 (running) |
 
 Seven policies run side by side in every session (two sessions per model, in opposite orders):
 
