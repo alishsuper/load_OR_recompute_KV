@@ -18,6 +18,7 @@ Run logs, go / hold markers (`logs/T275_GO`), systemd units (`rlkv-t262-<arm>`) 
 | `experiments/ttft_under_changing_load/run_changing_load_our_arms_llama31.sh` | T269 | `scripts/t269_dynamic_with_fix_llama31.sh` |
 | `experiments/mooncake_traces_chat_and_agents/launch_mooncake_traces.sh` | T275 | `scripts/gated_t275_launch.sh` |
 | `experiments/mooncake_traces_chat_and_agents/run_mooncake_traces.sh` | T275 | `scripts/t275_traces_llama31.sh` |
+| `experiments/mooncake_traces_chat_and_agents/launch_mooncake_traces_fix.sh` | T277 | (new, 12-04) |
 | `experiments/cpu_tier_rate_live/launch_cpu_tier_rate_live.sh` | T276 | `scripts/gated_t276_launch.sh` |
 | `experiments/cpu_tier_rate_live/run_cpu_tier_rate_live.sh` | T276 | `scripts/t276_cpu_live_llama31.sh` |
 
@@ -52,6 +53,7 @@ Run logs, go / hold markers (`logs/T275_GO`), systemd units (`rlkv-t262-<arm>`) 
 | `tools/analyze_changing_load_our_arms_llama31.py` | T269 | `tools/t269_analysis.py` |
 | `tools/analyze_mooncake_traces.py` | T275 | `tools/t275_analysis.py` |
 | `tools/analyze_cpu_tier_rate_live.py` | T276 | `tools/t276_analysis.py` |
+| `tools/analyze_mooncake_traces_fix.py` | T277 | (new, 12-04) |
 
 ## Tests
 
@@ -79,6 +81,8 @@ Run logs, go / hold markers (`logs/T275_GO`), systemd units (`rlkv-t262-<arm>`) 
 | `tests/test_run_mooncake_traces.py` | T275 | `tests/test_t275_traces.py` |
 | `tests/test_cpu_tier_rate_live.py` | T276 | `tests/test_t276_cpu_live.py` |
 | `tests/test_run_cpu_tier_rate_live.py` | T276 | `tests/test_t276_run.py` |
+| `tests/test_analyze_mooncake_traces_fix.py` | T277 | (new, 12-04) |
+| `tests/test_sched_rule_keep_decline.py` | T277 | (new, 12-04) |
 
 ## Registrations (docs/notes)
 
@@ -95,6 +99,7 @@ Run logs, go / hold markers (`logs/T275_GO`), systemd units (`rlkv-t262-<arm>`) 
 | `docs/notes/changing_load_our_arms_llama31_2026-11-18.md` | T269 | `docs/notes/t269_dynamic_with_fix_2026-11-18.md` |
 | `docs/notes/mooncake_traces_chat_and_agents_2026-11-30.md` | T275 | `docs/notes/t275_traces_2026-11-30.md` |
 | `docs/notes/cpu_tier_rate_live_2026-12-03.md` | T276 | `docs/notes/t276_cpu_live_2026-12-03.md` |
+| `docs/notes/mooncake_traces_fix_test_2026-12-04.md` | T277 | (new, 12-04) |
 
 ## Results (results/notes)
 

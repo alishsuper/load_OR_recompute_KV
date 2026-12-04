@@ -526,6 +526,20 @@ def _judge(arm, text, n, lmcache=False):
                         f"CPU chunk(s) taken off the CPU count")
                 else:
                     note(f"CPU part beyond the GPU prefix: {len(dl)} decision line(s) so far -- judged from 20")
+            if "SCHED KEEP DECLINE ACTIVE" in text:
+                # T277 (12-04): a declined request stays declined when vLLM asks again (LMCache's lookup cache answered the repeat and the
+                # hit loaded in full -- step 23's request 318, 39.9 s). The property, keyed on the banner: no request whose LAST decision was
+                # recompute is loaded (a GPU-0 "Retrieved N" with N > 0). The kept and re-looked counts are the treatment's effect, noted.
+                last, got = {}, {}
+                for m in re.finditer(r"RLKV-DEC req=cmpl-rlkv(\d+)-\S+ .*?class=(\w+)", text):
+                    last[m.group(1)] = m.group(2)
+                for m in re.finditer(r"Worker_TP0 .*?\[req_id=cmpl-rlkv(\d+)-\S+\] Retrieved (\d+) out of", text):
+                    got[m.group(1)] = got.get(m.group(1), 0) + int(m.group(2))
+                leaked = sorted(r for r, c in last.items() if c == "recompute" and got.get(r, 0) > 0)
+                (ok if not leaked else fail)(f"a declined request stays declined: {len(leaked)} of {sum(1 for c in last.values() if c == 'recompute')} "
+                                             f"declined request(s) loaded anyway" + (f" ({', '.join(leaked[:3])})" if leaked else ""))
+                note(f"kept declines: {_max_counter(text, 'sched_decline_kept') or 0} repeat ask(s) answered from the lookup cache and kept "
+                     f"declined, {_max_counter(text, 'sched_decline_relooked') or 0} looked up afresh")
             if "SCHED CPU PART COUNTED ON EVERY RANK" in text:
                 # T274: the CPU part counted on every rank. Every decision line must carry the every-rank counts from both ranks (a line
                 # read from one rank alone cannot count on "every" rank); they never show more CPU chunks than the one rank's count nor

@@ -13,5 +13,16 @@ with the same four policies: `s` the full system, `e` offline estimate, `a` alwa
 **Registration** `docs/notes/mooncake_traces_chat_and_agents_2026-11-30.md` (section 6: the 12-03 amendment before the re-runs). **Reader**
 `tools/analyze_mooncake_traces.py`.
 
-Status 12-03: the first pass banked 9 of 16 arms; 7 arms voided (another user's GPU jobs on 12-01 night; one effect-gate fix)
-are re-running.
+Status 12-04: done -- 16 arms, two sessions a trace; the result is section 7 of the registration (the full system FOLLOWS always
+recompute on both traces, behind it while the SSD is busy).
+
+## The fix test (T277, registered 12-04)
+
+**What it tests.** Step 23's deep dive traced the busy-SSD loss to two defects: decisions counted the GPU's own 512-token prefix as
+a CPU part (the T194 switch `RLKV_SCHED_CPU_BEYOND_GPU` was off), and a declined request asked again by vLLM was answered from
+LMCache's lookup cache and loaded anyway (fixed by `RLKV_SCHED_KEEP_DECLINE`, T277). One session on the conversation trace, three
+arms in this order: `s` (as above), `b` = s + both switches, `n` always recompute.
+
+**Runner** `run_mooncake_traces.sh conv <suffix>` with `RLKV_TRACE_FIX=1`; **launcher** `launch_mooncake_traces_fix.sh` (go marker
+`logs/T277_GO`; waits for step 21 and step 28's heavy pilot). **Session** lm_tf1 (forward). **Registration**
+`docs/notes/mooncake_traces_fix_test_2026-12-04.md`. **Reader** `tools/analyze_mooncake_traces_fix.py`.

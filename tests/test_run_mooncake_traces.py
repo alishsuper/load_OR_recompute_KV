@@ -68,9 +68,82 @@ class Runner(unittest.TestCase):
         body = self.t[self.t.index("TRACE=${1:?"):]
         base = set(self.b.splitlines())
         new = [l for l in body.splitlines() if l not in base]
-        unmarked = [l for l in new if "T275" not in l and not l.startswith(("case \"$TRACE\"", "PHASE=llama31", "  || {", "python3 -c", "[ -n \"$PILOT_REQS$PILOT_PH\" ]", "LIST=\"", "say \"  disk=1", "    nohup systemd-run --user --scope --quiet --unit=rlkv-t275-", "      .venv_lmcache/bin/vllm $SERVE_CMD \"$MODEL\" --port $LM_PORT --max-model-len $MAXLEN "))]
+        unmarked = [l for l in new if "T275" not in l and "T277" not in l and not l.startswith(("case \"$TRACE\"", "PHASE=llama31", "  || {", "python3 -c", "[ -n \"$PILOT_REQS$PILOT_PH\" ]", "LIST=\"", "say \"  disk=1", "    nohup systemd-run --user --scope --quiet --unit=rlkv-t275-", "      .venv_lmcache/bin/vllm $SERVE_CMD \"$MODEL\" --port $LM_PORT --max-model-len $MAXLEN "))]
         self.assertEqual(unmarked, [])
-        self.assertLessEqual(len(new), 40)
+        self.assertLessEqual(len([l for l in new if 'T277' not in l and 'FIX' not in l]), 40)   # T277's lines are marked
+
+
+def _bash_list(fix, order="forward"):
+    """the runner's own LIST lines evaluated in bash: the cells a session runs."""
+    t = text(RUNNER).splitlines()
+    keep = [l for l in t if l.startswith('LIST="') or l.startswith('[ "$FIX" = 1 ] && LIST=') or l.startswith('[ "$ORDER" = reverse ] && LIST=')]
+    src = 'LMP=lm_x; P=v; WL=w; NREQ_T275=2000; FIX=%s; ORDER=%s\n' % (fix, order) + "\n".join(keep) + '\necho $LIST | tr " " "\\n" | cut -d"|" -f1,6'
+    return subprocess.run(["bash", "-c", src], capture_output=True, text=True).stdout.split()
+
+
+class FixTest(unittest.TestCase):
+    """T277 (12-04): the fix test -- s, b (s + beyond-GPU counts + kept declines), n on the conversation trace, under RLKV_TRACE_FIX=1."""
+    def setUp(self):
+        self.t = text(RUNNER)
+
+    def test_without_the_variable_the_cells_are_t275s(self):
+        self.assertEqual(_bash_list(0), ["lm_xvs_s16b4|S", "lm_xve_s16b4|E", "lm_xva_s16b4|A", "lm_xvn_s16b4|N"])
+        self.assertEqual(_bash_list(0, "reverse"), ["lm_xvn_s16b4|N", "lm_xva_s16b4|A", "lm_xve_s16b4|E", "lm_xvs_s16b4|S"])
+
+    def test_with_it_s_b_n_in_that_order(self):
+        self.assertEqual(_bash_list(1), ["lm_xvs_s16b4|S", "lm_xvb_s16b4|B", "lm_xvn_s16b4|N"])
+
+    def test_b_is_s_plus_exactly_the_two_fixes(self):
+        line = next(l for l in self.t.splitlines() if l.startswith("ENV_B="))
+        self.assertEqual(line.split("#")[0].strip(), 'ENV_B="$ENV_S RLKV_SCHED_CPU_BEYOND_GPU=1 RLKV_SCHED_KEEP_DECLINE=1"')
+        self.assertGreater(self.t.index("ENV_B="), self.t.index('NP_ENV="RLKV_SCHED_DEVQ_NOPROBE=1"; ENV_S="$ENV_S $NP_ENV"'),
+                           "b must be built from s's FINAL env")
+        self.assertIn('B) E="$ENV_B";; esac   # T221; T277: B', self.t)
+
+    def test_its_own_hold_log_reader_and_the_drive_hold(self):
+        self.assertIn('HOLDF=logs/T277_HOLD', self.t)
+        self.assertIn('LOG=logs/t277_tracefix_${SUFFIX}${TRACE}_chain.log', self.t)
+        self.assertIn("tools/analyze_mooncake_traces_fix.py --session", self.t)
+        self.assertIn('[ -f $HOLDF ] && {', self.t)
+        self.assertIn("[ -f logs/DRIVE_HOLD ] && {", self.t)
+        self.assertIn('the fix test runs the conversation trace only (T277)', self.t)
+
+    def test_the_preflight_checks_the_fix_banners_on_b_only(self):
+        self.assertIn('KS="N A H E X Q S"; [ "$FIX" = 1 ] && KS="$KS B"', self.t)
+        self.assertIn('SCHED CPU PART COUNTED BEYOND THE GPU PREFIX', self.t)
+        self.assertIn('SCHED KEEP DECLINE ACTIVE', self.t)
+
+
+class FixLauncher(unittest.TestCase):
+    """T277: the fix test's launcher -- its own go / hold, the predecessors, the fixes on the tree, one session s b n."""
+    F = os.path.join(REPO, "experiments", "mooncake_traces_chat_and_agents", "launch_mooncake_traces_fix.sh")
+
+    def test_syntax_hold_and_names(self):
+        t = text(self.F)
+        self.assertEqual(subprocess.run(["bash", "-n", self.F]).returncode, 0)
+        self.assertIn("[ -f logs/T277_GO ] || touch logs/T277_HOLD", t)
+        for old in ("T275_GO", "T275_HOLD", "t275_launch", "T275_RESUME"):
+            self.assertNotIn(old, t)
+        self.assertIn("LOG=$MAIN/logs/t277_launch.log", t)
+        self.assertIn('=== T277 FINISHED', t)
+
+    def test_waits_for_step_21_and_step_28s_pilot(self):
+        t = text(self.F)
+        self.assertIn("pgrep -f 'launch_cpu_tier_rate_liv[e]'", t)
+        self.assertIn("pgrep -f 'step28/pilot\\.p[y]'", t)
+        self.assertIn("pilot_heavy.json", t)
+        self.assertLess(t.index("waiting() {"), t.index("Q=0; while [ $Q -lt 12 ]; do"))
+
+    def test_the_fixes_must_be_on_the_tree_and_the_runner_runs_in_fix_mode(self):
+        t = text(self.F)
+        for s in ("SCHED CPU PART COUNTED BEYOND THE GPU PREFIX", "SCHED KEEP DECLINE ACTIVE", "tools/analyze_mooncake_traces_fix.py",
+                  'RLKV_TRACE_FIX=1 bash "$RUNNER" conv "$SFX" "$S_ORDER" "$S_WIN"'):
+            self.assertIn(s, t)
+        self.assertIn("for K in s b n; do echo lm_${SFX}${P}${K}_s16b4; done", t)
+
+    def test_one_session_tf1(self):
+        m = re.search(r"SESSIONS_STR=\$\{RLKV_T277_SESSIONS:-([^}]*)\}", text(self.F))
+        self.assertEqual(m.group(1), "tf1 forward 32k")
 
 
 class Launcher(unittest.TestCase):

@@ -25,7 +25,7 @@ tools that compute slide data from the banked arms (attainment, breakdowns, the 
 one per task: its registered bars, the checks that void an arm, the slide's data (`--json`). The main slides read T262/T265
 (the dynamic run, `analyze_changing_load.py`), T269 (Llama-3.1-8B), T270 and T271 (the rate sweeps); the appendix the others.
 
-`t237_analysis.py`  `analyze_decision1_current_rate.py`  `analyze_heavy_writer_llama31.py`  `analyze_heavy_writer_qwen3.py`  `analyze_heavy_writer_mistral.py`  `analyze_heavy_writer_second_ssd.py`  `analyze_preload_cpu_room.py`  `analyze_busy_cpu.py`  `analyze_changing_load.py`  `analyze_changing_load_pilot.py`  `analyze_no_probe_busy_drive.py`  `analyze_changing_load_our_arms_llama31.py`  `analyze_mooncake_traces.py`  `analyze_cpu_tier_rate_live.py`  `old_writer_review.py`  `preload_pays.py`  `cpu_cotenant.py`
+`t237_analysis.py`  `analyze_decision1_current_rate.py`  `analyze_heavy_writer_llama31.py`  `analyze_heavy_writer_qwen3.py`  `analyze_heavy_writer_mistral.py`  `analyze_heavy_writer_second_ssd.py`  `analyze_preload_cpu_room.py`  `analyze_busy_cpu.py`  `analyze_changing_load.py`  `analyze_changing_load_pilot.py`  `analyze_no_probe_busy_drive.py`  `analyze_changing_load_our_arms_llama31.py`  `analyze_mooncake_traces.py`  `analyze_mooncake_traces_fix.py`  `analyze_cpu_tier_rate_live.py`  `old_writer_review.py`  `preload_pays.py`  `cpu_cotenant.py`
 
 ## Task readers -- older, kept as libraries
 

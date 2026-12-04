@@ -114,6 +114,15 @@ CPU_BEYOND_GPU = os.environ.get("RLKV_SCHED_CPU_BEYOND_GPU", "0") == "1"
 # and the rates (the same rank as before) are unchanged. 0 = every arm before T274 (the decision lines carry the one-rank counts
 # either way; the every-rank ones as hCe / hSe with the ranks counted).
 CPU_EVERY_RANK = os.environ.get("RLKV_SCHED_CPU_EVERY_RANK", "0") == "1"
+# T277 (12-04) -- KEEP A DECLINE ACROSS REPEAT ASKS. The decline works for ONE get_num_new_matched_tokens call: the lookup returns the
+# full hit and min_retrieve_tokens is raised above it so LMCache takes its below-min branch. When vLLM asks again for the same request
+# (a long prompt waiting for KV blocks), LMCache 0.5.4 answers from lookup_client.lookup_cache(req_id) and never calls lookup
+# (vllm_v1_adapter.py 1398-1431): the deciding wrap does not run, min_retrieve_tokens stays at its default, and the declined hit is
+# loaded in full (step 23, lm_tc1vs request 318: one "skip retrieve" line, then "Retrieved 20480" in 39.9 s with the SSD busy; 1-2 a
+# chat session, none in slide 56's runs). With KEEP_DECLINE = 1 the outer wrap raises min_retrieve_tokens for a request the rule
+# declined; a fresh lookup in that call first puts the original back (so a new decision decides on the real value), and the original
+# is restored after the call either way. 0 = every arm before T277 unchanged.
+KEEP_DECLINE = os.environ.get("RLKV_SCHED_KEEP_DECLINE", "0") == "1"
 # T195 (10-25): a disk read priced as a FIXED COST plus its bytes over the drive's rate. Every LMCache disk read pays a fixed cost
 # (T178, Llama-3: a 16 MB one-chunk probe took 72 ms where a whole hit's 203 MB took 139 ms; a fit over the quiet drive's whole loads
 # reads 59-63 ms + bytes / 3 GB/s a rank and predicts the probes at 65-69 ms). Taken as bytes / time, a probe reads ~8x slower than
@@ -241,7 +250,8 @@ stats = {"sched_rule_on": int(ON), "sched_h2d_samples": 0, "sched_decisions": 0,
          "sched_rate_now": int(ON and RATE_NOW), "sched_now_reads": 0, "sched_probe_chunks": 0,   # T239: the current rate; the chunks the probes read
          "sched_probe_held": 0, "sched_probe_iv_s": 0,           # T191: probes the pricing withheld; the last priced interval, s
          "sched_probe_last": 0, "sched_probe_last_mbps": 0,      # T192: pricings from the last disk sample; that sample's rate, MB/s
-         "sched_beyond_gpu": 0, "sched_beyond_gpu_cpu_chunks": 0,  # T194: decisions whose counts the GPU prefix moved; CPU chunks it removed
+         "sched_beyond_gpu": 0, "sched_beyond_gpu_cpu_chunks": 0,
+         "sched_decline_kept": 0, "sched_decline_relooked": 0,   # T277: repeat asks of a declined request served from the cache / looked up afresh  # T194: decisions whose counts the GPU prefix moved; CPU chunks it removed
          "sched_every_rank": 0, "sched_every_rank_cpu_chunks": 0,  # T274: decisions whose CPU count another rank lowered; CPU chunks moved to disk
          "sched_read_fits": 0, "sched_read_fit_rejects": 0, "sched_read_t0_us": 0,   # T195: accepted / rejected fits; the held fixed cost
          "sched_read_slope_held": 0, "sched_read_slope_mbps": 0, "sched_read_slope_drops": 0,   # T205: reads published at the slope's rate; that rate; slopes dropped by a slow read
@@ -254,10 +264,11 @@ stats = {"sched_rule_on": int(ON), "sched_h2d_samples": 0, "sched_decisions": 0,
          "sched_devq_onset": 0,                                  # T273: decisions with the SSD priced out at a busy spell's onset
          "sched_coin_h_load": 0, "sched_coin_h_rec": 0, "sched_coin_l_load": 0, "sched_coin_l_rec": 0,   # T92: per block
          "sched_offline_on": int(ON and OFFLINE), "sched_offline_decisions": 0}   # T215: decisions priced from the offline constants
-_stash = {"adapter": None, "num_computed": 0, "min_retrieve_saved": None, "arrival": None}
+_stash = {"adapter": None, "num_computed": 0, "min_retrieve_saved": None, "arrival": None, "keep_orig": None}
 _p = {"last_t": None, "ema_us": None, "ema_step_us": None, "reqs": {}, "n": 0, "step_wall_ema": None, "loaded": {}, "skipped": 0,
       "small": 0, "sample_last_us": None, "sample_max_us": None}
 P_LOADED_KEEP = 4096        # request ids the rule chose to load, awaiting their admission; bounded
+_declined = {}              # T277: request ids the rule declined (recompute), most recent last; bounded by P_LOADED_KEEP
 P_IDLE_GAP_S = 1.0          # a call this long after the previous one is an idle engine, not a long step
 # T132 (09-30): a request with fewer tokens to prefill than this is NOT a p sample. T131's Qwen arms: one request with a small
 # denominator whose wall spanned a scheduler stall read ~21,000 us/token and moved the EMA 270 -> 2,346 in one step. One chunk.
@@ -930,6 +941,12 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
     rtt_us = int((time.monotonic() - t0) * 1e6)
     t1 = time.monotonic()
     adapter = _stash["adapter"]
+    if _stash.get("keep_orig") is not None and adapter is not None:   # T277: a fresh lookup decides on the real minimum
+        try:
+            adapter.config.min_retrieve_tokens = _stash["keep_orig"]
+        except Exception:  # noqa: BLE001
+            pass
+        _stash["keep_orig"] = None
     if hits is None or adapter is None:
         return hits
     num_computed = _stash["num_computed"]
@@ -1060,6 +1077,13 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
             stats["sched_decisions"] += 1
             if tie:
                 stats["sched_tie"] += 1
+            if KEEP_DECLINE:                                       # T277: remember a decline; a later load decision forgets it
+                if cls == "recompute":
+                    _declined.pop(lookup_id, None); _declined[lookup_id] = True
+                    while len(_declined) > P_LOADED_KEEP:
+                        _declined.pop(next(iter(_declined)))
+                else:
+                    _declined.pop(lookup_id, None)
             if cls in ("all", "cpu"):
                 _p["loaded"][lookup_id] = True
                 if len(_p["loaded"]) > P_LOADED_KEEP:
@@ -1337,6 +1361,17 @@ def install_sched_rule() -> bool:
                 # T156 (10-12): the request's arrival (vLLM sets it from time.time() at the API front end), so the decision line
                 # can carry the wait in line up to THIS decision -- TTFT minus it is the time the chosen path itself took.
                 _stash["arrival"] = getattr(request, "arrival_time", None)
+                kept = None                                          # T277: a declined request asked again keeps its decline
+                _stash["keep_orig"] = None
+                if KEEP_DECLINE:
+                    rid = getattr(request, "request_id", None)
+                    if rid is not None and rid in _declined:
+                        try:
+                            kept = self.config.min_retrieve_tokens
+                            self.config.min_retrieve_tokens = int(getattr(request, "num_tokens", 0) or 0) + 1
+                            _stash["keep_orig"] = kept
+                        except Exception:  # noqa: BLE001 -- keeping a decline must never break the scheduler
+                            kept = None
                 # The deciding lookup is set on the client INSTANCE for this one call, whatever its class: LMCache's factory
                 # may hand the adapter a wrapper client (HitLimit, ChunkStatistics), and a class-level wrap on one client
                 # type would be bypassed by all the others. Restored in finally, so nothing leaks across requests.
@@ -1365,6 +1400,18 @@ def install_sched_rule() -> bool:
                         except Exception:  # noqa: BLE001
                             pass
                         _stash["min_retrieve_saved"] = None
+                    if kept is not None:                             # T277: the original back, whichever path the call took
+                        served = _stash.get("keep_orig") is not None   # still set: the inner never ran -> answered from the cache
+                        try:
+                            self.config.min_retrieve_tokens = kept
+                        except Exception:  # noqa: BLE001
+                            pass
+                        _stash["keep_orig"] = None
+                        with _lock:
+                            stats["sched_decline_kept" if served else "sched_decline_relooked"] += 1
+                        if served:
+                            _emit("RLKV-KEEP req=%s -- a declined request asked again, answered from LMCache's lookup cache: kept "
+                                  "declined (T277)" % getattr(request, "request_id", "?"))
                     _stash["adapter"] = None
                     _stash["arrival"] = None
 
@@ -1434,6 +1481,9 @@ def install_sched_rule() -> bool:
     if wrapped and CPU_BEYOND_GPU:
         _emit("RLKV: SCHED CPU PART COUNTED BEYOND THE GPU PREFIX -- the chunks vLLM's GPU prefix cache already holds come off the "
               "CPU count, then the disk count, before the cuts are priced: a CPU part the GPU covers is no CPU part (T194)")
+    if wrapped and KEEP_DECLINE:                                              # T277
+        _emit("RLKV: SCHED KEEP DECLINE ACTIVE -- a request the rule declined stays declined when vLLM asks again and LMCache answers "
+              "from its lookup cache: min_retrieve_tokens is raised for that call and restored after it (T277)")
     if wrapped and CPU_EVERY_RANK:
         _emit("RLKV: SCHED CPU PART COUNTED ON EVERY RANK -- a chunk counts as in CPU memory only if every rank that published the "
               "lookup holds it there; the rest of the hit's chunks are priced as on disk: the slower rank's split (T274)")

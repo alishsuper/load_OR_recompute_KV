@@ -559,6 +559,39 @@ class T275NoPreloadStartedYetIsNotABrokenPrefetch(T275NoDriveReadYetOnATraceThat
         k, lines = self.kinds2(disk=3, started=5)
         self.assertEqual(k["the workers promoted disk chunks into the CPU tier"], ["FAIL"], lines)
 
+
+class T277KeptDecline(NoDiskLoadYetIsNotABrokenReadPath):
+    """T277 (12-04): with the keep-decline banner, no request whose last decision was recompute may be loaded (a GPU-0 Retrieved with
+    N > 0); a request re-decided to load is not counted; the kept / re-looked counts are noted; without the banner nothing is judged."""
+    BANNER = "RLKV: SCHED KEEP DECLINE ACTIVE -- x\n"
+    RET = ("(Worker_TP0 pid=1) [2026-12-04 10:00:00,000] LMCache INFO: [req_id=cmpl-rlkv%06d-0-x] Retrieved %d out of %d required tokens "
+           "(from 1 total tokens). size: 1 gb, cost 1.0 ms\n")
+
+    def dec(self, i, cls):
+        return (f"RLKV-DEC req=cmpl-rlkv{i:06d}-0-x L=5000 gpu=0 hits=5120 hC=0 hS=20 p_us=391 rC_mbps=0 rS_mbps=900 waitS_ms=0 cut=0 "
+                f"class={cls} tie=0 t_load_ms=0 t_rec_ms=1800 rtt_us=3000 rule_us=1500 admit_ms=900\n")
+
+    def run_it(self, lines, banner=True):
+        text = self.log() + (self.BANNER if banner else "") + "".join(lines) + "RLKV-SCHED sched_decline_kept=3 sched_decline_relooked=1\n"
+        return effect_gate.judge("lm_tf1vb_s16b4", text, 300, lmcache=True)
+
+    def test_no_declined_request_loaded_passes(self):
+        v, out = self.run_it([self.dec(1, "recompute"), self.dec(2, "all"), self.RET % (2, 5120, 5120)])
+        self.assertTrue(self.has(out, "PASS", "a declined request stays declined: 0 of 1 declined request(s) loaded anyway"), out)
+        self.assertTrue(self.has(out, "NOTE", "kept declines: 3 repeat ask(s) answered from the lookup cache and kept declined, 1 looked up afresh"), out)
+
+    def test_a_declined_request_loaded_fails(self):
+        v, out = self.run_it([self.dec(318, "recompute"), self.RET % (318, 20480, 20480)])
+        self.assertTrue(self.has(out, "FAIL", "a declined request stays declined: 1 of 1 declined request(s) loaded anyway (000318)"), out)
+
+    def test_a_request_re_decided_to_load_is_not_counted(self):
+        v, out = self.run_it([self.dec(7, "recompute"), self.dec(7, "all"), self.RET % (7, 5120, 5120)])
+        self.assertTrue(self.has(out, "PASS", "a declined request stays declined: 0 of 0 declined request(s) loaded anyway"), out)
+
+    def test_without_the_banner_nothing_is_judged(self):
+        v, out = self.run_it([self.dec(318, "recompute"), self.RET % (318, 20480, 20480)], banner=False)
+        self.assertFalse(any("stays declined" in l for l in out), out)
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -14,9 +14,16 @@
 #   (T275-6) a PILOT (never a result): RLKV_T275_PILOT_REQS limits the requests of every arm and RLKV_T275_PILOT_PH shortens the
 #            co-tenant phases; only with a session suffix containing 'p';
 #   (T275-7) the reader: tools/analyze_mooncake_traces.py.
+# T277 (12-04, the user: "yes", then "Fix + recompute"): THE FIX TEST, selected by RLKV_TRACE_FIX=1 (set by
+#   experiments/mooncake_traces_chat_and_agents/launch_mooncake_traces_fix.sh). The conversation trace only; three arms in this order:
+#   s (as above), b = s + RLKV_SCHED_CPU_BEYOND_GPU=1 (T194: the GPU's own prefix is no CPU part) + RLKV_SCHED_KEEP_DECLINE=1 (T277: a
+#   declined request asked again stays declined), n (always recompute); its own chain log / lock / HOLD (logs/T277_HOLD) and reader
+#   (tools/analyze_mooncake_traces_fix.py). REGISTERED in docs/notes/mooncake_traces_fix_test_2026-12-04.md. Unset: T275 unchanged.
 #
 #   usage: experiments/mooncake_traces_chat_and_agents/run_mooncake_traces.sh conv|tool <suffix> [forward|reverse] [32k|16k]
 TRACE=${1:?conv|tool}; SUFFIX=${2:?suffix, e.g. tc1}; ORDER=${3:-forward}; WINDOW=${4:-32k}   # T275-1
+FIX=${RLKV_TRACE_FIX:-0}   # T277: the fix test (s, b, n on the conversation trace)
+if [ "$FIX" = 1 ]; then [ "$TRACE" = conv ] || { echo "the fix test runs the conversation trace only (T277)"; exit 2; }; fi
 PHASE=llama31   # T275-1: Llama-3.1-8B only
 case "$TRACE" in conv|tool) ;; *) echo "trace must be conv or tool (T275-1)"; exit 2;; esac
 case "$WINDOW" in 32k) MAXLEN=32768;; 16k) MAXLEN=16384;; *) echo "window must be 32k or 16k (T275-1)"; exit 2;; esac   # T275-3
@@ -27,6 +34,8 @@ NREQ_T275=${PILOT_REQS:-2000}   # T275-4 / T275-6
 case "$ORDER" in forward|reverse) ;; *) echo "order must be forward or reverse"; exit 2;; esac
 LMP=lm_$SUFFIX
 LOG=logs/t275_traces_${SUFFIX}${TRACE}_chain.log; LOCK=logs/.t275_traces_${SUFFIX}${TRACE}.lock   # T275-5
+HOLDF=logs/T275_HOLD
+if [ "$FIX" = 1 ]; then LOG=logs/t277_tracefix_${SUFFIX}${TRACE}_chain.log; LOCK=logs/.t277_tracefix_${SUFFIX}${TRACE}.lock; HOLDF=logs/T277_HOLD; fi   # T277
 mkdir "$LOCK" 2>/dev/null || { echo "another t275 chain holds $LOCK"; exit 1; }   # T275-5
 say() { echo "$(date +%H:%M:%S) $*" >> $LOG; }
 restore_profile() { sudo -n powerprofilesctl set balanced 2>/dev/null; }
@@ -178,6 +187,7 @@ say "  T256: the CPU job's selftest: $(echo "$CPU_SELF" | grep -E '^CPUJOB t=' |
 say "treatment preflight PASSED"
 if [ -n "$PILOT_PH" ]; then COTENANT_PH=$PILOT_PH; fi   # T275-6: after the registered setting was checked
 [ -n "$PILOT_REQS$PILOT_PH" ] && say "PILOT (T275-6), NOT A RESULT: ${NREQ_T275} requests an arm, co-tenant phases of $COTENANT_PH completions"
+[ "$FIX" = 1 ] && say "T277 THE FIX TEST: s, b (s + beyond-GPU counts + kept declines), n on the Mooncake conversation trace -- registration docs/notes/mooncake_traces_fix_test_2026-12-04.md"
 say "T275 step 23: the Mooncake $TRACE trace (spread, $WINDOW window, workload $WL_T275) on Llama-3.1-8B, four arms s e a n, $NREQ_T275 requests, schedule $COTENANT_SCHEDULE in phases of $COTENANT_PH -- setting as T262: -- T261 / T256 on Llama-3.1-8B at up to 16 on a shared host | phase=$PHASE order=$ORDER | up to 16 offered (stoch_a_w16), 1,000 requests, B=4, CPU tier 4 GB per rank, the other job LOADING THE CPU ($CPU_WORKERS workers x $CPU_BUF_MB MB copies) from completion 250 to 500 and from 750 to the end, writing NOTHING to the SSD; seven arms; cells ${RLKV_T155_CELLS:-all seven}"
 say "  disk=1 (LM_DISK_GB per phase); requests per arm: $NREQ_T275 (T275-4); --max-model-len $MAXLEN (T275-3); --concurrency is a CAP of $CONC_CAP, the schedule is the load"
 Q=0
@@ -333,16 +343,23 @@ FAST_ENV="RLKV_SCHED_FAST_SPLIT=1"   # T260-2 (A): the cheaper side channel, on 
 DEVQ_ENV="RLKV_SCHED_DEVQ=1 RLKV_SCHED_DEVQ_DEV=$TIER_DEV RLKV_SCHED_DEVQ_LAT_MS=5 RLKV_SCHED_DEVQ_RS_MBPS=$DEVQ_RS RLKV_SCHED_DEVQ_WS_MS=50"   # T260-2 (B): decision 1's arms only
 ENV_E="$ENV_E $FAST_ENV"; ENV_H="$ENV_H $FAST_ENV"; ENV_X="$ENV_X $FAST_ENV $DEVQ_ENV"; ENV_S="$ENV_S $FAST_ENV $DEVQ_ENV RLKV_PREFETCH_RR_DEVQ=1"; ENV_Q="$ENV_Q $FAST_ENV $DEVQ_ENV"   # T261-2: the quiet-drive pay on s only
 NP_ENV="RLKV_SCHED_DEVQ_NOPROBE=1"; ENV_S="$ENV_S $NP_ENV"; ENV_X="$ENV_X $NP_ENV"; ENV_Q="$ENV_Q $NP_ENV"   # T262-5 (11-19): T267's fix on the three decision-1 arms, as T269
+ENV_B="$ENV_S RLKV_SCHED_CPU_BEYOND_GPU=1 RLKV_SCHED_KEEP_DECLINE=1"   # T277: s + the two fixes, nothing else
 t260_banners() { env $1 RLKV_SCHED_KEY=preflight LMCACHE_MAX_LOCAL_CPU_SIZE=$LM_CPU_GB PYTHONPATH="$PWD/lmcache_hook" .venv_lmcache/bin/python3 -c "pass" 2>&1; }
 T260_BAD=""
-for K in N A H E X Q S; do
-  case $K in N) E="$ENV_N";; A) E="$ENV_A";; H) E="$ENV_H";; E) E="$ENV_E";; X) E="$ENV_X";; Q) E="$ENV_Q";; S) E="$ENV_S";; esac
+KS="N A H E X Q S"; [ "$FIX" = 1 ] && KS="$KS B"   # T277: the fixed arm's banners checked in the fix test only
+for K in $KS; do   # T277
+  case $K in N) E="$ENV_N";; A) E="$ENV_A";; H) E="$ENV_H";; E) E="$ENV_E";; X) E="$ENV_X";; Q) E="$ENV_Q";; S) E="$ENV_S";; B) E="$ENV_B";; esac   # T277
   OUT=$(t260_banners "$E"); FS=$(echo "$OUT" | grep -c "SCHED FAST SPLIT ACTIVE keep=32"); DQ=$(echo "$OUT" | grep -c "SCHED DEVICE QUIET PRICING ACTIVE dev=$TIER_DEV lat_ms=5 ")
-  QP=$(echo "$OUT" | grep -c "PREFETCH RATE RULE QUIET-DRIVE PAY ACTIVE"); case $K in S) [ "${QP:-0}" -ge 1 ] || T260_BAD="$T260_BAD $K(no quiet-drive pay)";; *) [ "${QP:-0}" = 0 ] || T260_BAD="$T260_BAD $K(quiet-drive pay)";; esac   # T261-3
+  QP=$(echo "$OUT" | grep -c "PREFETCH RATE RULE QUIET-DRIVE PAY ACTIVE"); case $K in S|B) [ "${QP:-0}" -ge 1 ] || T260_BAD="$T260_BAD $K(no quiet-drive pay)";; *) [ "${QP:-0}" = 0 ] || T260_BAD="$T260_BAD $K(quiet-drive pay)";; esac   # T261-3   # T277: B as S
   DQX=$(echo "$OUT" | grep -c "DEVICE QUIET PRICING NOT ACTIVE")
-  case $K in N|A) WANT="0 0";; H|E) WANT="1 0";; X|Q|S) WANT="1 1";; esac
+  case $K in N|A) WANT="0 0";; H|E) WANT="1 0";; X|Q|S|B) WANT="1 1";; esac   # T277
   NP=$(echo "$OUT" | grep -c "SCHED NO PROBE ON A BUSY DRIVE ACTIVE dev=$TIER_DEV"); NPX=$(echo "$OUT" | grep -c "NO PROBE ON A BUSY DRIVE NOT ACTIVE")   # T262-5
-  case $K in X|Q|S) [ "${NP:-0}" -ge 1 ] && [ "${NPX:-0}" = 0 ] || T260_BAD="$T260_BAD $K(no no-probe banner)";; *) [ "${NP:-0}" = 0 ] || T260_BAD="$T260_BAD $K(no-probe banner)";; esac
+  case $K in X|Q|S|B) [ "${NP:-0}" -ge 1 ] && [ "${NPX:-0}" = 0 ] || T260_BAD="$T260_BAD $K(no no-probe banner)";; *) [ "${NP:-0}" = 0 ] || T260_BAD="$T260_BAD $K(no-probe banner)";; esac   # T277: B as S
+  if [ "$FIX" = 1 ]; then   # T277: the two fixes announce themselves on b and nowhere else
+    BG=$(echo "$OUT" | grep -c "SCHED CPU PART COUNTED BEYOND THE GPU PREFIX"); KD=$(echo "$OUT" | grep -c "SCHED KEEP DECLINE ACTIVE")   # T277
+    case $K in B) [ "${BG:-0}" -ge 1 ] && [ "${KD:-0}" -ge 1 ] || T260_BAD="$T260_BAD $K(no beyond-GPU / keep-decline banner)";;   # T277
+               *) [ "${BG:-0}" = 0 ] && [ "${KD:-0}" = 0 ] || T260_BAD="$T260_BAD $K(a fix banner on a non-fix arm)";; esac   # T277
+  fi
   GOT="$([ "${FS:-0}" -ge 1 ] && echo 1 || echo 0) $([ "${DQ:-0}" -ge 1 ] && echo 1 || echo 0)"
   say "  T260: arm $K -- fast-split banner ${FS:-0}, quiet-drive-pricing banner ${DQ:-0} (dev $TIER_DEV), not-active warning ${DQX:-0}; want '$WANT' (fast, quiet), got '$GOT'"
   [ "$GOT" = "$WANT" ] && [ "${DQX:-0}" = 0 ] || T260_BAD="$T260_BAD $K"
@@ -351,14 +368,15 @@ done
 say "T260/T261/T267 preflight PASSED: fast split on h e x q s, quiet-drive pricing on x q s (dev $TIER_DEV), neither on n a; quiet-drive pay on s only; no probe on a busy drive on x q s"
 P=v; WL=$WL_T275   # T275-2: Llama-3.1-8B's arm letter (T231); the trace's workload   # T216: the model's arm letter and workload; T231: v = Llama-3.1-8B
 LIST="${LMP}${P}s_s16b4|4|stoch_a_w16|${WL}|${NREQ_T275}|S ${LMP}${P}e_s16b4|4|stoch_a_w16|${WL}|${NREQ_T275}|E ${LMP}${P}a_s16b4|4|stoch_a_w16|${WL}|${NREQ_T275}|A ${LMP}${P}n_s16b4|4|stoch_a_w16|${WL}|${NREQ_T275}|N"   # T275-4: four arms (s e a n), 2,000 requests each
+[ "$FIX" = 1 ] && LIST="${LMP}${P}s_s16b4|4|stoch_a_w16|${WL}|${NREQ_T275}|S ${LMP}${P}b_s16b4|4|stoch_a_w16|${WL}|${NREQ_T275}|B ${LMP}${P}n_s16b4|4|stoch_a_w16|${WL}|${NREQ_T275}|N"   # T277: s, b, n
 [ "$ORDER" = reverse ] && LIST=$(echo $LIST | tr ' ' '\n' | tac | tr '\n' ' ')
 say "cell order ($ORDER): $(echo $LIST | tr ' ' '\n' | cut -d'|' -f1 | tr '\n' ' ')"
 ARMS=""
 for C in $LIST; do
   IFS='|' read -r ARM MB LD WL NREQ KIND <<< "$C"
-  [ -f logs/T275_HOLD ] && { say "logs/T275_HOLD is set -- $ARM and the cells after it are not started"; break; }   # T256 (4)
+  [ -f $HOLDF ] && { say "$HOLDF is set -- $ARM and the cells after it are not started"; break; }   # T256 (4); T277: its own HOLD
   [ -f logs/DRIVE_HOLD ] && { say "logs/DRIVE_HOLD is set (the drive keeper stopped an arm) -- $ARM and the cells after it are not started; the user decides"; break; }   # 12-04: T276 cl1 went on to its next cell after a drive abort
-  case "$KIND" in N) E="$ENV_N";; A) E="$ENV_A";; Z) E="$ENV_Z";; P) E="$ENV_P";; O) E="$ENV_O";; G) E="$ENV_G";; E) E="$ENV_E";; C) E="$ENV_C";; D) E="$ENV_D";; F) E="$ENV_F";; X) E="$ENV_X";; J) E="$ENV_J";; K) E="$ENV_K";; R) E="$ENV_R";; Q) E="$ENV_Q";; S) E="$ENV_S";; H) E="$ENV_H";; esac   # T221
+  case "$KIND" in N) E="$ENV_N";; A) E="$ENV_A";; Z) E="$ENV_Z";; P) E="$ENV_P";; O) E="$ENV_O";; G) E="$ENV_G";; E) E="$ENV_E";; C) E="$ENV_C";; D) E="$ENV_D";; F) E="$ENV_F";; X) E="$ENV_X";; J) E="$ENV_J";; K) E="$ENV_K";; R) E="$ENV_R";; Q) E="$ENV_Q";; S) E="$ENV_S";; H) E="$ENV_H";; B) E="$ENV_B";; esac   # T221; T277: B
   run_cell "$ARM" "$MB" "$LD" "$WL" "$E" "$NREQ" "$KIND"; ARMS="$ARMS $ARM"
 done
 # ---------------------------------------------------------------- verify-by-effect per arm, then the table
@@ -386,5 +404,11 @@ for ARM in $ARMS; do
 done
 for ARM in $ARMS; do SL=logs/serve_lmcache_${ARM}.log; say "  T260 $ARM: fast-split banner=$(grep -c 'SCHED FAST SPLIT ACTIVE' "$SL" 2>/dev/null) quiet-pricing banner=$(grep -c 'SCHED DEVICE QUIET PRICING ACTIVE' "$SL" 2>/dev/null) relists=$(wstat sched_split_relist "$SL") devq quiet/busy decisions=$(wstat sched_devq_quiet "$SL")/$(wstat sched_devq_busy "$SL") repriced=$(wstat sched_devq_repriced "$SL") rule_us=$(wstat sched_rule_us "$SL") decisions=$(wstat sched_decisions "$SL")"; done
 say "analysis (the registration is printed before any number)"
+if [ "$FIX" = 1 ]; then   # T277
+  .venv/bin/python3 tools/analyze_mooncake_traces_fix.py --session "$LMP" >> $LOG 2>&1 || say "analysis PENDING -- tools/analyze_mooncake_traces_fix.py"   # T277
+else   # T277
 .venv/bin/python3 tools/analyze_mooncake_traces.py --session "$TRACE" "$LMP" >> $LOG 2>&1 || say "analysis PENDING -- tools/analyze_mooncake_traces.py"   # T275-7
+fi
+if [ "$FIX" = 1 ]; then echo "=== T277 COMPLETE $TRACE $SUFFIX $WINDOW tier=${LM_CPU_GB}GB ($ARMS) ===" >> $LOG; else
 echo "=== T275 COMPLETE $TRACE $SUFFIX $WINDOW tier=${LM_CPU_GB}GB ($ARMS) ===" >> $LOG
+fi
