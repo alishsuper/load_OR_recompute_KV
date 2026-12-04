@@ -65,6 +65,7 @@ class TestItRuns(unittest.TestCase):
             self.assertGreaterEqual(pct, 0.0)
             self.assertLessEqual(pct, 100.0)
 
+    @unittest.skipUnless(any((REPO / "logs").glob("*_chain.log")), "the session logs are not in git (logs/); a fresh clone has none")
     def test_arm_slopes_finds_the_banked_crucial_arms(self):
         arms = {a for _, a, _, _ in dh.arm_slopes()}
         self.assertIn("belady_rec_cr", arms)

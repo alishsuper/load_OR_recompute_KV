@@ -58,6 +58,7 @@ class FigTest(unittest.TestCase):
             for banned in ("opacity=", "stroke-dasharray", "<tspan", "marker-end"):
                 self.assertNotIn(banned, body, f"{name}: {banned}")
 
+    @unittest.skipUnless(os.path.isdir(os.path.join(DECK, "png")), "the meeting decks are not in git (slides/)")
     def test_the_meeting_folder_is_self_contained(self):
         """Standing rule: the folder holds every figure as svg AND png, plus render.sh and an
         index — nothing points at an older folder."""

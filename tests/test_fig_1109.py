@@ -1,6 +1,7 @@
 """The 11-09 folder (11-02, after the meeting): slides 14 and 20 as presented on 11-02 and their companion slides. Pinned here: the
 presented tables are transcribed exactly; the breakdown tools read the arms named in the README and produce the fields the figures
 use; the four figures build from a fresh breakdown into a temporary folder; every presented number appears on its slide."""
+import glob
 import json
 import os
 import shutil
@@ -36,6 +37,7 @@ import writer_slowdown as WS  # noqa: E402
 PY = os.path.join(REPO, ".venv", "bin", "python3")
 HAVE_ARMS = all(os.path.exists(os.path.join(REPO, "results", "prefetch_ceiling", f"{a}.json"))
                 for a in ("lm_e6lz_s8b4", "lm_g9tz_s32b4", "lm_d2lo_s8b4", "lm_c0tp_s8b4"))
+HAVE_LOGS = bool(glob.glob(os.path.join(REPO, "logs", "serve_lmcache_*.log")))   # 12-04: a fresh clone has no logs/
 
 
 class ThePresentedTables(unittest.TestCase):
@@ -192,6 +194,7 @@ class TheHeavyWriterSlide(unittest.TestCase):
         self.assertIn("did not replicate", F.heavy_writer_takeaway({"diffs": d((0.1, 0.4), (0.2, 0.2)), "outcome": "DOES NOT REPLICATE", "sessions_read": three}))
         self.assertIn("Running", F.heavy_writer_takeaway({"diffs": d(None, None), "outcome": "RUNNING", "sessions_read": []}))
 
+    @unittest.skipUnless(HAVE_LOGS, "the run logs are not in git (logs/; the release has the published table's)")
     def test_it_follows_the_t240_slide_and_renders_when_the_arms_are_on_the_tree(self):
         import tempfile
         i = F.MAIN_ORDER.index("decision_2_P_10_plain_preload_vs_the_rule")
@@ -218,6 +221,7 @@ class TheHeavyWriterSlideOnQwen3(unittest.TestCase):
         self.assertIn("Running, 1 of 3 sessions", T({"diffs": d((-0.4, 0.6), (-0.3, 0.4), n=1), "outcome": "RUNNING", "sessions_read": ["lm_a3"]}))
         self.assertIn("not banked yet", T({"diffs": d(None, None, n=0), "outcome": "RUNNING", "sessions_read": ["lm_a3"]}))
 
+    @unittest.skipUnless(HAVE_LOGS, "the run logs are not in git (logs/; the release has the published table's)")
     def test_it_follows_t241s_slide_and_is_skipped_until_its_first_arm(self):
         import tempfile
         i = F.MAIN_ORDER.index("decision_2_P_11_heavy_writer_fixed_work")
@@ -357,6 +361,7 @@ class Slide30IsInRunOrder(unittest.TestCase):
         self.assertEqual(queued, sorted(queued), f"queued tasks in the queue's order: {tids}")
 
 
+@unittest.skipUnless(HAVE_LOGS, "the run logs are not in git (logs/; the release has the published table's)")
 class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
