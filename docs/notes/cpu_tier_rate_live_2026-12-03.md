@@ -51,3 +51,37 @@ INCONCLUSIVE: an arm NOT READ that a third session cannot replace.
 ## 5. What follows either way
 CONFIRMS (1): assumption A9 of the formal statement becomes "the CPU tier's rate is measured live"; slide 25 gets its part 2.
 REFUTES (1): the timer's split says which side is mispriced (CPU time vs transfer) -- the next step prices that side.
+
+## 6. Result (12-04; closed with 3 of 4 arms on the user's word)
+
+Banked: lm_cl1vs, lm_cl1vu, lm_cl2vu. Session 2's control lm_cl2vs was stopped twice by the drive keeper (14:07 at 709 requests,
+16:43 at 1,381; the Crucial's read rate under the synthetic writer fell to 366 and 191 MB/s), so the registered pooled reading
+(two complete sessions) is not available. The user closed the step with the three banked arms (12-04 ~18:30).
+
+**Prediction 1 (the price within 1.5x in every phase): FAILS** -- read from both u arms (it needs no s arm). Priced / measured
+time of the CPU part, median over loads served whole from CPU memory (s from lm_cl1vs only):
+
+| phase | s (the link's 13.47 GB/s) | u (the measured rate) |
+|---|---|---|
+| quiet | 0.71 | 0.98 |
+| SSD busy | 0.69 | 1.03 |
+| CPU busy | 0.06 | 0.71 |
+| both busy | 0.06 | **0.55** |
+
+The measured rate fixes the price in three phases; with both busy it is still ~2x too cheap. Cause (u's own decision lines):
+in the both-busy phases only ~19 decisions a run carry a CPU part, so the 20-s window that prices them holds older, faster
+samples -- u priced the CPU part at a median 1.5-1.7 GB/s while the timer measured 0.84-0.88 GB/s (CPU busy, ~260 decisions a
+run: priced ~1.05 against 0.79). A lag of the window under sparse loads, not a wrong model; the fix would drop stale samples once
+the CPU reads busy (as the SSD's busy flag does). Not built.
+
+**Where the time goes (the H2D timer, both sessions):** with the CPU busy a load from CPU memory waits 248-312 ms queued on the
+CPU and 0.16-0.17 ms on the GPU stream (0.79-0.88 GB/s); quiet: 22 ms and 1.1 ms (9.8 GB/s). The slowdown is LMCache's CPU-side
+work, not the PCIe link (step 28's pilot: a bare pinned copy keeps 8.6 GB/s under the same CPU job).
+
+**Prediction 2 (TTFT level with s): session 1 only, not the registered reading.** u - s = +0.21 +- 0.14 s whole run (quiet
++0.33, SSD busy +0.29, CPU busy +0.43, both busy -0.33 +- 0.59). u's measured rate changed 9 of ~3,400 decisions (both u arms),
+so a TTFT effect cannot come from the decisions; session 1 ran s first, so +0.21 is most likely run-order drift.
+
+**Disclosures:** the 05:41 abort of the first cl1vs (re-run under the same name at 08:47); that re-run was unguarded by the drive
+keeper from its start until 09:59 (a leftover void marker; the keeper restarted); two aborted cl2vs attempts (files in
+logs/t276_aborted_cl2vs_drive_1204_1407/ and _1643/). The aborted first cl1vs: logs/t276_aborted_cl1vs_drive_1204_0541/.
