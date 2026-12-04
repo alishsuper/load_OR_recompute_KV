@@ -2,7 +2,7 @@
 
 Registered 11-16 (docs/notes/changing_load_pilot_2026-11-16.md). Run 11-17 03:37 (gate) to 15:22: one session (lm_d1, forward), seven arms
 of 2,000 requests, the other jobs on ten phases of 200 (q s c b q c s q b q). Every ARM VERDICT PASS; every arm passed the schedule
-check (4 writer starts, 3 CPU-job starts, the CPU 99-100 % busy while its job ran); no alert, no other user. Read: `tools/analyze_changing_load_pilot.py lm_d1`.
+check (4 writer starts, 3 CPU-job starts, the CPU 99-100 % busy while its job ran); no alert, no other user. Read: `tools/analysis/analyze_changing_load_pilot.py lm_d1`.
 A PILOT: one session, one model, and a writer capped at 430 GB a start (see 4.3). The corrected run is T266.
 
 ## 1. TTFT per request, s

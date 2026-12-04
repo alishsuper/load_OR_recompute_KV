@@ -32,7 +32,7 @@ class Defaults(unittest.TestCase):
             self.assertIn(k, S.stats)
 
     def test_every_variable_is_stamped(self):
-        prov = open(os.path.join(REPO, "tools", "provenance.py")).read()
+        prov = open(os.path.join(REPO, "tools", "run", "provenance.py")).read()
         for v in ("RLKV_SCHED_RATE_NOW", "RLKV_SCHED_NOW_WINDOW_S", "RLKV_SCHED_NOW_STALE_S", "RLKV_SCHED_NOW_MIN", "RLKV_SCHED_PROBE_BUDGET_MS"):
             self.assertIn(v, prov, v)
 

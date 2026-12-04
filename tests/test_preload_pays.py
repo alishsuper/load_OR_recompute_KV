@@ -1,4 +1,4 @@
-"""tools/preload_pays.py (11-11): a preload pays when its read took less time than recomputing the hit; the share a test at the last
+"""tools/analysis/preload_pays.py (11-11): a preload pays when its read took less time than recomputing the hit; the share a test at the last
 three preloads' rate would have started."""
 import os
 import sys
@@ -6,6 +6,7 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 import preload_pays as P  # noqa: E402
 
 

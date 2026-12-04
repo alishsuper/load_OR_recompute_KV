@@ -1,16 +1,71 @@
 # experiments
 
 One folder per CURRENT experiment, named by what it tests. Each holds the experiment's runner (`run_*.sh`: one session, its
-arms one after another) and launcher (`launch_*.sh`: waits for the go marker and a quiet box, runs the registered sessions and
-the reader), and a README that names the task ID, the slide, the sessions, and where the registration, reader and result
-note are. Finished experiments of earlier versions are under `outdated/` (their runners in `outdated/scripts/`).
-`docs/NAMES.md` maps every descriptive name to its task ID.
+arms one after another) and launcher (`launch_*.sh`: waits for the go marker and a quiet machine, runs the registered sessions
+and the reader), and a README that names the task number, the slide, the sessions, and where the registration, reader and result
+note are. Finished experiments of earlier versions are under `outdated_code/` (their runners in `outdated_code/scripts/`).
+`docs/NAMES.md` maps every descriptive name to its task number. The slides named here are in the group's meeting decks, which are
+not in this repository.
 
 | folder | task | what it tests | shown on |
 |---|---|---|---|
-| `ttft_under_changing_load/` | T262, T265, T266, T269 | the full system against six policies while another job loads the SSD, the CPU or both, three models | slide 56 of the 11-23 deck (presented 11-30) |
-| `mooncake_traces_chat_and_agents/` | T275 (step 23) | the same comparison on Kimi's production traces: multi-turn chat and agents | slide 26 of `slides/11302026` (live) |
-| `cpu_tier_rate_live/` | T276 (step 21) | the CPU tier's load rate measured live and fed to decision 1 | slide 25 of `slides/11302026` (part 1, from the logs) |
+| `ttft_under_changing_load/` | T262, T265, T266, T269 | the full system against six policies while another job loads the SSD, the CPU or both, three models | slide 56 of the 11-23 deck (presented 11-30); check it: `validation/ttft_under_changing_load/` |
+| `mooncake_traces_chat_and_agents/` | T275 (step 23) | the same comparison on Kimi's production traces: multi-turn chat and agents | deck of 11-30, slide 26 |
+| `mooncake_traces_chat_and_agents/` (`launch_mooncake_traces_fix.sh`) | T277 | step 23's two fixes (the GPU's own prefix is not counted as CPU memory; a declined request stays declined) on the chat trace: arms s, b, n | registered 12-04 |
+| `cpu_tier_rate_live/` | T276 (step 21) | the CPU tier's load rate measured live and fed to decision 1 | deck of 11-30, slides 25 (from the logs) and 30 (the runs) |
+
+## Re-run an experiment on our server
+
+**Before you start -- the machine is shared and an experiment owns it while it runs.**
+- One experiment at a time. A run takes both GPUs, can write over 1 TB per arm to the SSD tier at `/mnt/tier`, and **clears**
+  the tier's cache folders (`/mnt/tier/ssd_tier`, `/mnt/tier/lmcache_disk`) before each arm. Agree a time slot with whoever runs
+  the current experiments.
+- `/mnt/tier` belongs to the account that runs the experiments (mode 755): run from that account, or get write access first.
+- The checks refuse to start while another user's process holds a GPU (`hw_etiquette.py`, `tools/guards/gpu_keeper.sh`), and a background
+  keeper stops a run if the SSD stalls (`tools/guards/drive_keeper.sh`, below). Leave both on.
+
+**The machine:** 2 x RTX 3090 (24 GB), 48 cores, 188 GB RAM, Ubuntu, Python 3.12, and a Crucial P5 NVMe SSD mounted at `/mnt/tier`
+as the cache's disk tier. The runners check that drive by its serial number (`tools/drive/tier_ident.sh`, `data/arm_substrate.json`) and
+refuse any other drive. Kernel and NVIDIA driver are stamped in every result file (7.0.0-42 / 595.99.02 since 11-10).
+
+**After every reboot** (needs sudo): `sudo nvidia-smi -pm 1` (persistence) and `sudo nvidia-smi -lgc 1800,1800` (the GPU clock lock
+every run since 11-22 assumes). The launch gate does not check the clock lock; `tools/run/clock_lock_check.py` does, under load.
+
+**Steps**, everything from the repository root:
+
+```bash
+# 1. two Python environments: tools / analysis / tests, and serving (vLLM 0.27.1 + LMCache 0.5.4; exact versions in vllm/)
+python3 -m venv .venv          && .venv/bin/pip install -r vllm/requirements-tools.txt
+python3 -m venv .venv_lmcache  && .venv_lmcache/bin/pip install -r vllm/requirements-serving.txt
+bash tools/hooks/install.sh                 # the pre-commit test gate
+mkdir -p logs                               # run logs (not in git)
+
+# 2. the models come from the Hugging Face Hub on first use: unsloth/Llama-3.1-8B-Instruct, Qwen/Qwen3-8B,
+#    mistralai/Mistral-7B-Instruct-v0.3. The request sets come from the release (they are not in git; data/README.md):
+gh release download ttft-under-changing-load -p workloads.tar.zst -D release/
+zstd -dc release/workloads.tar.zst | tar -xf -          # -> data/workload/hiloc4800T3L, hiloc4800, hiloc4800MiL
+
+# 3. the background guards and keepers (memory guard, watchdogs, drive / GPU keepers, samplers)
+bash scripts/guards_up.sh && bash scripts/keepers_up.sh
+
+# 4. the launch gate: host and driver, >= 450 GB free on the tier, the drive keeper and a drive check, an idle GPU that is ours
+#    alone, the full test suite green (~40 min). It prints REFUSE and why, or GATE PASSED.
+tools/guards/chain_gate.sh experiments/ttft_under_changing_load/run_changing_load_three_models.sh
+
+# 5. one session: seven arms of 2,000 requests on Qwen3-8B, ~13 h (about 1.7 h an arm, setup included). The session name
+#    (here dn9) must not exist yet in results/prefetch_ceiling/; "reverse" runs the arms in the opposite order.
+bash experiments/ttft_under_changing_load/run_changing_load_three_models.sh qwen3 dn9 forward
+tail -f logs/t262_dynamic_dn9qwen3_chain.log      # the session's own log (log names keep the task numbers)
+
+# 6. read it: the registered bars first, then the table
+.venv/bin/python3 tools/analysis/analyze_changing_load.py --model qwen3
+```
+
+Mistral-7B and Llama-3.1-8B (arms h, e, a) use the same runner with `mistral` / `llama31`; Llama-3.1-8B's s, x, q, n use
+`run_changing_load_our_arms_llama31.sh`. Which runner, sessions and result note belong to which part of the table:
+`ttft_under_changing_load/README.md`. `.venv/bin/python3 -m unittest discover -s tests` runs the whole suite (~40 min, no GPU);
+`bash tools/analysis/status_snapshot.sh` shows what runs, what was saved and the drive's health. Serving by hand, with every switch:
+`config/README.md`.
 
 **Start everything from the repository root, by these paths** (`bash experiments/<what>/run_*.sh ...`). The runners assume the
 root as their working directory, and the machine's guards recognise a running experiment by that command line: the pre-commit
@@ -18,7 +73,24 @@ guard that blocks serving-code commits during a run, the drive probe, the chain 
 status snapshot all match `bash experiments/<what>/run_*.sh` as well as the older `bash scripts/t<N>_*.sh`.
 
 **How every experiment launches.** A launcher waits for its go marker (`logs/T<N>_GO`, the user's word; `logs/T<N>_HOLD` holds
-it), for a quiet box (no engine, no runner, no other user's GPU job) and for the full test suite (`tools/chain_gate.sh`), then
-runs its sessions; each arm = one policy serving the same 2,000 requests. Every arm is checked at 300 requests and at its end
-(`tools/effect_gate.py`), banked to `results/prefetch_ceiling/<arm>.json` and committed (`tools/arm_file_keeper.sh`). Logs,
-markers and engine unit names keep the task IDs (`logs/t262_dynamic_<session><model>_chain.log`, `rlkv-t262-<arm>`).
+it), for a quiet machine (no engine, no runner, no other user's GPU job) and for the launch gate (`tools/guards/chain_gate.sh`), then
+runs its sessions; each arm = one policy serving the same 2,000 requests. While an arm runs, the runner checks that the policy
+under test actually acts (`tools/guards/effect_gate.py`, every few hundred requests and at the end); an arm that fails is not saved and
+not retried. A saved arm is `results/prefetch_ceiling/<arm>.json`, committed by `tools/guards/arm_file_keeper.sh`. Logs, markers and
+engine unit names keep the task numbers (`logs/t262_dynamic_<session><model>_chain.log`, `rlkv-t262-<arm>`).
+
+**The chain every experiment follows:** registration `docs/notes/<what>_<date>.md` (written before any run: the question, the
+arms, the bars) -> runner and launcher here -> result files `results/prefetch_ceiling/lm_*.json` and logs `logs/` -> reader
+`tools/analyze_<what>.py` -> result note `results/notes/<what>_result_<date>.md` -> slide. A runner is a copy of an earlier runner
+except the lines its test names (`tests/test_run_<what>.py` diffs the two), so a design's lineage can be followed back, into
+`outdated_code/` where it began.
+
+## The tier drive
+
+The SSD tier is a consumer drive spent on purpose (over 200 % of its rated writes by 12-04, no media errors). During every arm
+`tools/guards/drive_keeper.sh` samples it every 30 s and stops the arm (writing `logs/DRIVE_HOLD`) if the drive stalls -- reads under a
+floor set from the drive's own probe (`tools/guards/drive_gate.py`) for half the samples; every runner stops at that marker until a
+person has looked at the drive (`tools/drive/drain_check.py`, `tools/drive/drive_health.py`). `tools/drive/drive_case.py` writes a one-page case
+from the logs -- the drive's own counters (archived every 6 h in `logs/nvme_smart/`), the working-footprint read test and the stop
+rule agreed in advance -- for the decision to replace it (latest: `docs/notes/drive_case_2026-11-03.md`). The kernel's read-time
+counter (`rd_ticks` in /proc/diskstats) is not monotonic on this drive and is not used; the busy flag reads the per-read latency.

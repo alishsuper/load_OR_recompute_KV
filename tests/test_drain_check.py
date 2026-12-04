@@ -1,7 +1,7 @@
 """Is the drive draining? Asked every hour instead of when someone remembers (2026-09-08, at the user's instruction).
 
 The Kingston lost 400 GB of effective footprint over three days while every small probe looked fine, because the signal
-is the SLOPE of the per-arm wait and only the LEVEL was being read. tools/drain_check.py reads the slope automatically.
+is the SLOPE of the per-arm wait and only the LEVEL was being read. tools/drive/drain_check.py reads the slope automatically.
 These tests pin it against both drives' real numbers: it must stay silent on 48 healthy Crucial arms and must catch the
 three Kingston arms that actually collapsed.
 """
@@ -13,6 +13,7 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 import drain_check as dc  # noqa: E402
 
 # the real marks, copied from the chain logs (s/lookup at each 300-request milestone)
@@ -90,7 +91,7 @@ class RealArms(unittest.TestCase):
     def run_on(self, arms, tier, want_tier=None):
         d = tempfile.mkdtemp()
         write_log(os.path.join(d, "x_chain.log"), arms, tier)
-        r = subprocess.run([sys.executable, os.path.join(REPO, "tools", "drain_check.py"), "--logs",
+        r = subprocess.run([sys.executable, os.path.join(REPO, "tools", "drive", "drain_check.py"), "--logs",
                             os.path.join(d, "*_chain.log"), "--tier", want_tier or tier, "--quiet",
                             "--dev", "/dev/null", "--mount", d],
                            capture_output=True, text=True, timeout=120)
@@ -115,7 +116,7 @@ class RealArms(unittest.TestCase):
             pass
         write_log(os.path.join(d, "k_chain.log"), both, "data/ssd_tier")
         write_log(os.path.join(d, "c_chain.log"), CRUCIAL_HEALTHY, "/mnt/tier/ssd_tier")
-        r = subprocess.run([sys.executable, os.path.join(REPO, "tools", "drain_check.py"), "--logs",
+        r = subprocess.run([sys.executable, os.path.join(REPO, "tools", "drive", "drain_check.py"), "--logs",
                             os.path.join(d, "*_chain.log"), "--tier", "/mnt/tier", "--quiet",
                             "--dev", "/dev/null", "--mount", d], capture_output=True, text=True, timeout=120)
         self.assertEqual(r.returncode, 0, r.stdout)
@@ -131,15 +132,15 @@ class Thresholds(unittest.TestCase):
         self.assertGreater(dc.WATCH_SLOPE, healthy * 2, "the bar should not sit within noise of a healthy arm")
 
     def test_the_calibration_is_written_down_where_the_bars_are(self):
-        src = open(os.path.join(REPO, "tools", "drain_check.py")).read()
+        src = open(os.path.join(REPO, "tools", "drive", "drain_check.py")).read()
         for k in ("CALIBRATION", "adaptive_c1", "admit_a6", "Kingston"):
             self.assertIn(k, src, k)
 
 
 class Wiring(unittest.TestCase):
     def test_the_hourly_snapshot_runs_the_check(self):
-        body = open(os.path.join(REPO, "tools", "status_snapshot.sh")).read()
-        self.assertIn("tools/drain_check.py --quiet", body)
+        body = open(os.path.join(REPO, "tools", "analysis", "status_snapshot.sh")).read()
+        self.assertIn("tools/drive/drain_check.py --quiet", body)
         self.assertIn("|| true", body, "a drain verdict must never abort the status report")
         self.assertLess(body.index("drain_check.py"), body.index("ARM_ALERT"),
                         "the drain line belongs with the drive's own numbers, above the alert")
@@ -214,7 +215,7 @@ class Endurance(unittest.TestCase):
 
 class EnduranceOutput(unittest.TestCase):
     def test_the_hourly_line_carries_both_verdicts_separately(self):
-        r = subprocess.run([sys.executable, os.path.join(REPO, "tools", "drain_check.py"), "--quiet"],
+        r = subprocess.run([sys.executable, os.path.join(REPO, "tools", "drive", "drain_check.py"), "--quiet"],
                            cwd=REPO, capture_output=True, text=True, timeout=180)
         self.assertIn("drain:", r.stdout)
         if "endurance:" in r.stdout:

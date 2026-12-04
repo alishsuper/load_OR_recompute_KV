@@ -1,5 +1,5 @@
 """T269 (2026-11-18): the dynamic run with T267's fix on the decision-1 arms, Llama-3.1-8B -- experiments/ttft_under_changing_load/run_changing_load_our_arms_llama31.sh,
-experiments/ttft_under_changing_load/launch_changing_load_our_arms_llama31.sh, tools/analyze_changing_load_our_arms_llama31.py, the queue row and the registration; and the Qwen3 / Mistral launchers armed by hand.
+experiments/ttft_under_changing_load/launch_changing_load_our_arms_llama31.sh, tools/analysis/analyze_changing_load_our_arms_llama31.py, the queue row and the registration; and the Qwen3 / Mistral launchers armed by hand.
 
 Pinned: the runner is T266's with four arms (s x q with the fix, n without) in that order and the banner proved per arm; the launcher is
 held on its own GO file, two sessions forward / reverse, nothing after itself; the reader's three bars and the bridge to T266 on made-up
@@ -13,6 +13,7 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 sys.path.insert(0, os.path.join(REPO, "tests"))
 import names_map as NM  # noqa: E402  12-03: the register keeps task-era names
 import analyze_changing_load_our_arms_llama31 as F  # noqa: E402
@@ -39,7 +40,7 @@ class TheRunner(unittest.TestCase):
         self.assertIn("for K in N X Q S; do", self.c)
 
     def test_t266s_design_is_unchanged_and_its_own_names(self):
-        for w in ('COTENANT_SCHEDULE="q,s,c,b,q,c,s,q,b,q"', "COTENANT_PH=200; COTENANT_MAX_GB=10000; COTENANT_FOOT_GB=100", 'tools/analyze_changing_load_pilot.py --effect "$ARM"'):
+        for w in ('COTENANT_SCHEDULE="q,s,c,b,q,c,s,q,b,q"', "COTENANT_PH=200; COTENANT_MAX_GB=10000; COTENANT_FOOT_GB=100", 'tools/analysis/analyze_changing_load_pilot.py --effect "$ARM"'):
             self.assertIn(w, self.c); self.assertIn(w, self.donor)
         for w in ("LOG=logs/t269_dynamic_fix_${SUFFIX}${PHASE}_chain.log", "--unit=rlkv-t269-${ARM}", "logs/T269_HOLD", "=== T269 COMPLETE"):
             self.assertIn(w, self.c)
@@ -53,7 +54,7 @@ class TheLaunchers(unittest.TestCase):
         self.assertIn("[ -f logs/T269_GO ] || touch logs/T269_HOLD", self.c); self.assertIn("RUNNER=experiments/ttft_under_changing_load/run_changing_load_our_arms_llama31.sh", self.c)
         self.assertIn("SESSIONS_STR=${RLKV_T269_SESSIONS:-llama31 dx1 forward|llama31 dx2 reverse}", self.c); self.assertIn("for K in s x q n; do", self.c)
         self.assertIn("=== T269 FINISHED", self.c); self.assertNotIn("logs/T267_GO", self.c)
-        tail = self.c[self.c.index('say "the reading: tools/analyze_changing_load_our_arms_llama31.py"'):]
+        tail = self.c[self.c.index('say "the reading: tools/analysis/analyze_changing_load_our_arms_llama31.py"'):]
         self.assertNotRegex(tail, r"bash scripts/|touch logs/T2\d\d_GO|rm -f logs/T2\d\d_HOLD")
 
     def test_qwen3_and_mistral_can_be_armed_after_their_predecessor_ended(self):

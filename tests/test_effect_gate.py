@@ -1,4 +1,4 @@
-"""tools/effect_gate.py (2026-09-06): verify-by-effect at minute five. Each failure class of the week has a case."""
+"""tools/guards/effect_gate.py (2026-09-06): verify-by-effect at minute five. Each failure class of the week has a case."""
 import os
 import sys
 import unittest
@@ -6,10 +6,11 @@ import unittest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def _here_or_outdated(*parts):          # 11-01: the work before T108 moved under outdated/, same paths below it
+def _here_or_outdated(*parts):          # 11-01: the work before T108 moved under outdated_code/, same paths below it
     p = os.path.join(REPO, *parts)
-    return p if os.path.exists(p) else os.path.join(REPO, "outdated", *parts)
+    return p if os.path.exists(p) else os.path.join(REPO, "outdated_code", *parts)
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 import effect_gate  # noqa: E402
 
 CFG_L = "INFO [api_utils.py:273] non-default args: {'model': '/home/x/models/llama-2-7b-hf'}\n"
@@ -638,6 +639,13 @@ def judge_with_declog(arm, text, n, rows=None):
 
 JOINABLE = '{"req_id":"cmpl-rlkv000012-0-abc","flipped":true,"sticky":true,"margin":-1.0}\n' * 40
 HASHES = '{"req_id":"cmpl-b3a55c65a148fb7c-0-95910e6e","flipped":true,"sticky":true,"margin":-1.0}\n' * 40
+_FLAT = __import__("re").compile(r"tools/(?:analysis|cotenants|drive|figures|guards|hooks|run)/")   # 12-04: tools/ in subfolders; archived runners keep the flat paths
+
+
+def _flat(s):
+    return _FLAT.sub("tools/", s)
+
+
 
 
 class RunnersCarryTheGate(unittest.TestCase):
@@ -647,7 +655,7 @@ class RunnersCarryTheGate(unittest.TestCase):
 
     def test_vllm_runners(self):
         for n in self.VLLM:
-            b = open(_here_or_outdated("scripts", n + ".sh")).read()
+            b = _flat(open(_here_or_outdated("scripts", n + ".sh")).read())
             self.assertIn('tools/effect_gate.py "$ARM" --at "$E"', b, n)
             # 09-07: the list repeats past 1,500 (see tests/test_lmcache_runner_effect_gate.py::VllmTierRunnersRepeatToo)
             self.assertIn('for E in 300 1500 $(seq 2100 600 4800); do', b, n)
@@ -657,7 +665,7 @@ class RunnersCarryTheGate(unittest.TestCase):
 
     def test_lmcache_runners_gate_and_capacity(self):
         for n in self.LMC:
-            b = open(_here_or_outdated("scripts", n + ".sh")).read()
+            b = _flat(open(_here_or_outdated("scripts", n + ".sh")).read())
             # 09-07: the gate REPEATS at every 300-request boundary (T49 c9 died at 892, between the old single check
             # and the arm's end); tests/test_lmcache_runner_effect_gate.py pins the arithmetic.
             self.assertIn('tools/effect_gate.py "$ARM" --at "$EDONE"', b, n); self.assertIn('EFFECT GATE FAILED -- not retried', b, n)

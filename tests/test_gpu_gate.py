@@ -17,11 +17,12 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 import gpu_gate as gg  # noqa: E402
 import gpu_preflight as gp  # noqa: E402
 
-TOOL = os.path.join(REPO, "tools", "gpu_gate.py")
-KEEPER = os.path.join(REPO, "tools", "gpu_keeper.sh")
+TOOL = os.path.join(REPO, "tools", "guards", "gpu_gate.py")
+KEEPER = os.path.join(REPO, "tools", "guards", "gpu_keeper.sh")
 
 IDLE_GPUS = "0, 38, 0, 36, Enabled\n1, 15, 0, 32, Enabled\n"      # measured 09-19 20:03, nothing running
 ARM_GPUS = "0, 23716, 100, 82, Enabled\n1, 23693, 100, 72, Enabled\n"  # measured while T58's arm served
@@ -180,19 +181,19 @@ class TheKeeper(unittest.TestCase):
 class TheLaunchGateIsActuallyWired(unittest.TestCase):
     """gpu_preflight.py has existed since 09-08 and no runner or gate ever called it. A guard nothing calls is not a
     guard, and that is the failure this whole change is about."""
-    GATE = open(os.path.join(REPO, "tools", "chain_gate.sh")).read()
+    GATE = open(os.path.join(REPO, "tools", "guards", "chain_gate.sh")).read()
     KEEPERS = open(os.path.join(REPO, "scripts", "keepers_up.sh")).read()
 
     def test_the_chain_gate_calls_the_gpu_gate(self):
-        self.assertIn("tools/gpu_gate.py --launch", self.GATE)
+        self.assertIn("tools/guards/gpu_gate.py --launch", self.GATE)
 
     def test_the_chain_gate_refuses_while_the_keeper_is_down(self):
-        self.assertIn(r"pgrep -f '^bash tools/gpu_keeper\.sh'", self.GATE)
+        self.assertIn(r"pgrep -f '^bash tools/guards/gpu_keeper\.sh'", self.GATE)
         self.assertIn("GPU_KEEPER_DOWN", self.GATE)
 
     def test_the_keeper_is_armed_at_boot_with_an_anchored_pattern(self):
-        self.assertIn(r"start '^bash tools/gpu_keeper\.sh'", self.KEEPERS)
-        self.assertIn("bash tools/gpu_keeper.sh 30", self.KEEPERS)
+        self.assertIn(r"start '^bash tools/guards/gpu_keeper\.sh'", self.KEEPERS)
+        self.assertIn("bash tools/guards/gpu_keeper.sh 30", self.KEEPERS)
 
     def test_the_skip_switch_exists_for_the_space_logic_tests_only(self):
         self.assertIn("RLKV_GATE_SKIP_GPU", self.GATE)
@@ -224,7 +225,7 @@ class TheLaunchGateIsActuallyWired(unittest.TestCase):
         gpu_keeper.sh voids mid-arm. Every path that can start an engine already refuses, so a FAIL here would add
         no protection and would only stop the box answering a question while someone else is on the GPU. Revisit
         ONLY if a launch path appears that calls neither chain_gate.sh nor hw_etiquette.py."""
-        prc = open(os.path.join(REPO, "tools", "post_reboot_check.sh")).read()
+        prc = open(os.path.join(REPO, "tools", "run", "post_reboot_check.sh")).read()
         self.assertIn("check whose before launching", prc, "the 09-08 wording is pinned by its own test")
         seg = prc[prc.index("# 3. nobody else is computing"):prc.index("# 4. host memory")]
         self.assertNotIn("bad ", seg, "a foreign process must not turn this diagnostic into a refusal")
@@ -233,7 +234,7 @@ class TheLaunchGateIsActuallyWired(unittest.TestCase):
 
     def test_the_trace_records_both_gpus(self):
         """`head -1` threw gpu1 away for every TP=2 arm ever run."""
-        t = open(os.path.join(REPO, "tools", "gpu_mem_trace.sh")).read()
+        t = open(os.path.join(REPO, "tools", "run", "gpu_mem_trace.sh")).read()
         code = "\n".join(l for l in t.splitlines() if not l.lstrip().startswith("#"))
         self.assertNotIn("head -1", code)
 

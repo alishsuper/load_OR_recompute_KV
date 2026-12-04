@@ -3,7 +3,7 @@
 | folder | what |
 |---|---|
 | `prefetch_ceiling/` | one JSON file per arm (one policy serving one workload in one session): every request's TTFT and the run's provenance |
-| `notes/` | the written result of each current experiment (finished experiments' notes are under `outdated/results/notes/`) |
+| `notes/` | the written result of each current experiment (finished experiments' notes are under `outdated_code/results/notes/`) |
 | `smoke/` | short checks run before an experiment's first arm |
 
 ## Reading a result file name

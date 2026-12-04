@@ -90,7 +90,7 @@ class TheArchiverIsStillNeeded(unittest.TestCase):
             src = fh.read()
         if re.search(r"attempt", src, re.I):
             self.fail("run_baseline.sh now mentions attempts -- check whether the per-attempt log landed, and if so "
-                      "retire tools/serve_log_archiver.sh and drop it from keepers_up.sh")
+                      "retire tools/run/serve_log_archiver.sh and drop it from keepers_up.sh")
 
 
 if __name__ == "__main__":

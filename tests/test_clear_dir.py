@@ -1,4 +1,4 @@
-"""tools/clear_dir.sh (2026-10-06): empty a scratch directory whatever it holds, and prove it is empty.
+"""tools/drive/clear_dir.sh (2026-10-06): empty a scratch directory whatever it holds, and prove it is empty.
 
 Pinned, and why:
   * it empties a directory whose file list is LONGER than the kernel's argument limit -- the case in which `rm -rf dir/*`
@@ -19,7 +19,7 @@ import tempfile
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TOOL = os.path.join(REPO, "tools", "clear_dir.sh")
+TOOL = os.path.join(REPO, "tools", "drive", "clear_dir.sh")
 NAME = "-home-alisher-RL_KV-models-llama-3-8b-hf@2@1@%016x@bfloat16.pt"          # the shape of an LMCache chunk file's name
 
 
@@ -96,19 +96,19 @@ class ClearDir(unittest.TestCase):
         self.assertEqual(r.returncode, 3); self.assertIn("an engine is alive", r.stderr); self.assertEqual(os.listdir(self.d), ["x"])
 
     def test_the_defaults_are_the_tier_and_the_engine(self):
-        t = read("tools/clear_dir.sh")
+        t = read("tools/drive/clear_dir.sh")
         self.assertIn("ROOT=${RLKV_CLEAR_ROOT:-/mnt/tier}", t); self.assertIn("ENGINE_RE=${RLKV_CLEAR_ENGINE_RE:-'vll[m] serv[e]'}", t)
         self.assertIn('find "$REAL" -mindepth 1 -delete', t); self.assertNotRegex(t.split("set -u", 1)[1], r"rm -rf")
 
 
 class WhoUsesIt(unittest.TestCase):
     def test_the_drive_probe_clears_with_it_and_will_not_probe_on_residue(self):
-        t = read("tools/drive_probe.sh")
-        self.assertIn('bash tools/clear_dir.sh /mnt/tier/ssd_tier /mnt/tier/lmcache_disk 2>&1 | tee -a "$LOG"', t)
-        self.assertLess(t.index("tools/clear_dir.sh"), t.index("refusing to probe on top of residue"))
+        t = read("tools/drive/drive_probe.sh")
+        self.assertIn('bash tools/drive/clear_dir.sh /mnt/tier/ssd_tier /mnt/tier/lmcache_disk 2>&1 | tee -a "$LOG"', t)
+        self.assertLess(t.index("tools/drive/clear_dir.sh"), t.index("refusing to probe on top of residue"))
         self.assertLess(t.index("refusing to probe on top of residue"), t.index("tier before the probe:"))
         self.assertNotIn("lmcache_disk/*", t)
-    # 11-10: T142's launcher / runner checks moved out with T142's files (outdated/scripts, outdated/tests); its history is in git.
+    # 11-10: T142's launcher / runner checks moved out with T142's files (outdated_code/scripts, outdated_code/tests); its history is in git.
 
 
 if __name__ == "__main__":

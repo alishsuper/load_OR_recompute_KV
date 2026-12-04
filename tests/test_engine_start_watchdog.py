@@ -21,7 +21,7 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-WD = REPO / "tools" / "engine_start_watchdog.sh"
+WD = REPO / "tools" / "guards" / "engine_start_watchdog.sh"
 
 
 def free_port():

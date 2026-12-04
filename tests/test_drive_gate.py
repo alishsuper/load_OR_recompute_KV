@@ -1,4 +1,4 @@
-"""tools/drive_gate.py + tools/drive_keeper.sh + the chain gate's drive step (T105, 2026-09-14).
+"""tools/guards/drive_gate.py + tools/guards/drive_keeper.sh + the chain gate's drive step (T105, 2026-09-14).
 
 Both tier drives failed by getting SLOW with clean counters. These tests pin the bars against the two drives' real
 histories (the Crucial's 09-06..13 sar days must launch or probe exactly as they in fact behaved; the Kingston's
@@ -20,12 +20,13 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 import drive_gate as dg  # noqa: E402
 import drain_check as dc  # noqa: E402
 
 SMART_OK = {"critical_warning": 0, "media_errors": 0, "available_spare": 99, "available_spare_threshold": 5, "percentage_used": 55}
 DRAIN_OK = "drain: OK | worst within-arm slope admit_t21 +93 ms/1k (watch 250, suspect 500) | wear 55% spare 99% media_err 0 throttled 0min | free 486G"
-# tools/drive_health.py on 09-14 for the Crucial, after its column fix (day, busy n, slow %, mean MB/s)
+# tools/drive/drive_health.py on 09-14 for the Crucial, after its column fix (day, busy n, slow %, mean MB/s)
 CRUCIAL = [("06", 93, 0, 1292), ("07", 79, 0, 1277), ("08", 84, 0, 1241), ("09", 97, 14, 1127),
            ("10", 48, 10, 1146), ("11", 55, 31, 1070), ("12", 70, 51, 1075), ("13", 84, 21, 1205)]
 # drive_health.KINGSTON, the reference decline (08-25 .. 08-31); busy n / MB/s are not recorded there
@@ -241,7 +242,7 @@ class SarCalibration(unittest.TestCase):
     seven days (HISTORY=7), the 00:07 rotation had just deleted sa13, the last of the healthy days, and "the calibration ran on
     nothing" is a failure by design. A calibration is a historical fact, so it is frozen: 09-13 (84 busy samples, every arm banked
     with a flat slope) was recovered from sysstat's daily text report hours before that rotated out too. 09-06..12 are lost; their
-    result stays on the record in tools/drive_gate.py's docstring (utilised healthy floor >= 1,180 MB/s over the eight days; 09-13
+    result stays on the record in tools/guards/drive_gate.py's docstring (utilised healthy floor >= 1,180 MB/s over the eight days; 09-13
     alone: 1,267). The live glob could not simply be kept as a fallback: it selects files by DAY OF MONTH, so from 10-06 it would
     have calibrated "the healthy days of September" on whatever October does to the drive."""
 
@@ -307,21 +308,21 @@ class ProbeVerdict(unittest.TestCase):
 
 
 class Wiring(unittest.TestCase):
-    GATE = open(os.path.join(REPO, "tools", "chain_gate.sh")).read()
-    KEEPER = open(os.path.join(REPO, "tools", "drive_keeper.sh")).read()
-    PROBE = open(os.path.join(REPO, "tools", "drive_probe.sh")).read()
+    GATE = open(os.path.join(REPO, "tools", "guards", "chain_gate.sh")).read()
+    KEEPER = open(os.path.join(REPO, "tools", "guards", "drive_keeper.sh")).read()
+    PROBE = open(os.path.join(REPO, "tools", "drive", "drive_probe.sh")).read()
     UP = open(os.path.join(REPO, "scripts", "keepers_up.sh")).read()
 
     def test_the_chain_gate_calls_the_drive_gate_and_only_tests_may_skip_it(self):
-        self.assertIn("tools/drive_gate.py --launch", self.GATE)
+        self.assertIn("tools/guards/drive_gate.py --launch", self.GATE)
         self.assertIn("RLKV_GATE_SKIP_DRIVE", self.GATE)
-        self.assertIn("tools/drive_probe.sh", self.GATE)
-        self.assertIn("pgrep -f '^bash tools/drive_keeper\\.sh'", self.GATE, "a keeper that is not running must refuse the launch")
+        self.assertIn("tools/drive/drive_probe.sh", self.GATE)
+        self.assertIn("pgrep -f '^bash tools/guards/drive_keeper\\.sh'", self.GATE, "a keeper that is not running must refuse the launch")
 
     def test_the_probe_always_clears_the_scratch_residue_before_it_measures(self):
         """10-04 22:08: 494 GB free was enough for the 400 GB footprint, so 361 GB of LMCache residue stayed under it; the
         drive was 85 % full during the probe, failed, and the stop rule printed REPLACE. The clearing is unconditional now."""
-        clear = self.PROBE.index("bash tools/clear_dir.sh /mnt/tier/ssd_tier /mnt/tier/lmcache_disk")
+        clear = self.PROBE.index("bash tools/drive/clear_dir.sh /mnt/tier/ssd_tier /mnt/tier/lmcache_disk")
         # 10-06: the glob form failed silently on 23,868 files and the probe started on 373 GB of residue it had "cleared"
         self.assertNotIn("rm -rf /mnt/tier/ssd_tier/*", self.PROBE)
         self.assertIn('[ "${PIPESTATUS[0]}" = 0 ] || { say "the scratch directories could NOT be emptied -- refusing to probe on top of residue"; exit 1; }', self.PROBE)
@@ -334,9 +335,9 @@ class Wiring(unittest.TestCase):
         self.assertNotIn("/mnt/tier/models", self.PROBE.replace("never touches /mnt/tier/models", ""))
 
     def test_the_keeper_is_armed_at_boot_and_listed_in_the_snapshot(self):
-        self.assertIn("start '^bash tools/drive_keeper\\.sh'       bash tools/drive_keeper.sh 30 logs/tier_await.csv", self.UP)
+        self.assertIn("start '^bash tools/guards/drive_keeper\\.sh'       bash tools/guards/drive_keeper.sh 30 logs/tier_await.csv", self.UP)
         self.assertIn("logs/tier_await.csv:120", self.UP)
-        self.assertIn("drive_keeper", open(os.path.join(REPO, "tools", "status_snapshot.sh")).read())
+        self.assertIn("drive_keeper", open(os.path.join(REPO, "tools", "analysis", "status_snapshot.sh")).read())
 
     def test_the_keeper_kills_by_pid_and_carries_no_engine_or_client_literal(self):
         for script in (self.KEEPER, self.PROBE, self.GATE):
@@ -345,7 +346,7 @@ class Wiring(unittest.TestCase):
         self.assertNotIn("pkill", self.KEEPER)
         for marker in ("logs/ARM_ALERT", "logs/DRIVE_HOLD", "logs/.effect_fail_${A}", "logs/.substrate_void_${A}"):
             self.assertIn(marker, self.KEEPER, marker)
-        self.assertIn("tools/tier_ident.sh", self.KEEPER, "the device must come from the serial, not a kernel name")
+        self.assertIn("tools/drive/tier_ident.sh", self.KEEPER, "the device must come from the serial, not a kernel name")
         self.assertIn("$13", self.KEEPER, "io_ticks is the utilisation the stall rule needs")
 
     def test_the_probe_refuses_beside_an_engine_and_holds_the_trim_keeper(self):
@@ -355,7 +356,7 @@ class Wiring(unittest.TestCase):
         self.assertNotIn("/mnt/tier/models", code)
 
     def test_the_shell_parses(self):
-        for s in ("tools/drive_keeper.sh", "tools/drive_probe.sh", "tools/chain_gate.sh", "scripts/keepers_up.sh"):
+        for s in ("tools/guards/drive_keeper.sh", "tools/drive/drive_probe.sh", "tools/guards/chain_gate.sh", "scripts/keepers_up.sh"):
             self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, s)]).returncode, 0, s)
 
 
@@ -363,23 +364,23 @@ def run_gate(drive_rc, probe_rc=1, drive_present=True, gpu_rc=0):
     """The REAL chain gate in a sandbox: host check, disk tools, git and pgrep stubbed; the drive gate stubbed to a
     given exit code; the space step satisfied; the suite skipped. Returns (rc, output, DRIVE_HOLD written?)."""
     d = tempfile.mkdtemp()
-    for sub in ("tools", "logs", "bin"):
+    for sub in ("tools", "tools/analysis", "tools/cotenants", "tools/drive", "tools/figures", "tools/guards", "tools/hooks", "tools/run", "logs", "bin"):
         os.makedirs(os.path.join(d, sub))
-    shutil.copy(os.path.join(REPO, "tools", "chain_gate.sh"), os.path.join(d, "tools", "chain_gate.sh"))
+    shutil.copy(os.path.join(REPO, "tools", "guards", "chain_gate.sh"), os.path.join(d, "tools", "guards", "chain_gate.sh"))
     os.symlink(os.path.join(REPO, ".venv"), os.path.join(d, ".venv"))
-    stubs = {"tools/post_reboot_check.sh": "#!/bin/bash\necho host ok\nexit 0\n",
-             "tools/drive_probe.sh": f"#!/bin/bash\necho probe stub\nexit {probe_rc}\n",
+    stubs = {"tools/run/post_reboot_check.sh": "#!/bin/bash\necho host ok\nexit 0\n",
+             "tools/drive/drive_probe.sh": f"#!/bin/bash\necho probe stub\nexit {probe_rc}\n",
              "bin/df": "#!/bin/bash\necho Avail\necho 500G\n",
              "bin/du": "#!/bin/bash\nprintf '0G\\t%s\\n' \"${!#}\"\n",
              "bin/git": "#!/bin/bash\nexit 0\n",
              "bin/pgrep": "#!/bin/bash\nexit 0\n"}
     if drive_present:
-        stubs["tools/drive_gate.py"] = f"import sys\nprint('drive gate: stub')\nsys.exit({drive_rc})\n"
+        stubs["tools/guards/drive_gate.py"] = f"import sys\nprint('drive gate: stub')\nsys.exit({drive_rc})\n"
     # 09-19: the gate grew a GPU block (2c) after this one. These tests are about the DRIVE half failing closed, so
     # the GPU half is stubbed to LAUNCH here and exercised in tests/test_gpu_gate.py. Without the stub the sandbox
-    # has no tools/gpu_gate.py and the gate refuses -- correctly, since a missing gate is a refusal, but for a
+    # has no tools/guards/gpu_gate.py and the gate refuses -- correctly, since a missing gate is a refusal, but for a
     # reason that has nothing to do with what these tests assert.
-    stubs["tools/gpu_gate.py"] = f"import sys\nprint('gpu gate: stub')\nsys.exit({gpu_rc})\n"
+    stubs["tools/guards/gpu_gate.py"] = f"import sys\nprint('gpu gate: stub')\nsys.exit({gpu_rc})\n"
     for rel, body in stubs.items():
         p = os.path.join(d, rel)
         with open(p, "w") as fh:
@@ -389,7 +390,7 @@ def run_gate(drive_rc, probe_rc=1, drive_present=True, gpu_rc=0):
     with open(runner, "w") as fh:
         fh.write("#!/bin/bash\necho runner\n")
     env = dict(os.environ, PATH=os.path.join(d, "bin") + os.pathsep + os.environ["PATH"], RLKV_GATE_SKIP_SUITE="1")
-    p = subprocess.run(["bash", os.path.join(d, "tools", "chain_gate.sh"), runner], capture_output=True, text=True, env=env, cwd=d)
+    p = subprocess.run(["bash", os.path.join(d, "tools", "guards", "chain_gate.sh"), runner], capture_output=True, text=True, env=env, cwd=d)
     held = os.path.exists(os.path.join(d, "logs", "DRIVE_HOLD"))
     try:
         gate_log = open(os.path.join(d, "logs", "chain_gate.log")).read()   # the probe's own lines go here, not to stdout

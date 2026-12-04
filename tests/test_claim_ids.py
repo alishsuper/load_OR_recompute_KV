@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-W = (REPO / "outdated" / "docs" / "paper" / "WRITEUP.md").read_text()   # 11-01: moved under outdated/
+W = (REPO / "outdated_code" / "docs" / "paper" / "WRITEUP.md").read_text()   # 11-01: moved under outdated_code/
 CTX = json.loads((REPO / "data" / "claims_context.json").read_text())["claims"]
 Q = json.loads((REPO / "data" / "task_queue.json").read_text())
 PAIRS = json.loads((REPO / "data" / "claim_pairs.json").read_text())
@@ -71,6 +71,7 @@ class PaperOrder(unittest.TestCase):
 
     def test_the_renderer_sorts_by_paper_rank_with_withdrawn_last(self):
         sys.path.insert(0, str(REPO / "tools"))
+        import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
         import summary_tables
         text = summary_tables.main()
         table3 = text.split("### 3.")[1].split("### 4.")[0]      # ids appear in table 2's claim column too

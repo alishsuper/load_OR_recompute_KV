@@ -78,7 +78,7 @@ class TestThresholdFollowsTheDrive(unittest.TestCase):
         """The mapping itself must not move: crucial 20, kingston 12.8, read from the identity tool."""
         import subprocess
         for path, want in (("/mnt/tier/ssd_tier", "20"), ("data/ssd_tier", "12.8")):
-            out = subprocess.run(["bash", str(REPO / "tools" / "tier_ident.sh"), path],
+            out = subprocess.run(["bash", str(REPO / "tools" / "drive" / "tier_ident.sh"), path],
                                  cwd=REPO, capture_output=True, text=True, timeout=60).stdout
             got = [l.split("=", 1)[1] for l in out.splitlines() if l.startswith("TIER_ABS_LIMIT=")]
             self.assertEqual(got, [want], f"{path}: expected {want}, got {got}")

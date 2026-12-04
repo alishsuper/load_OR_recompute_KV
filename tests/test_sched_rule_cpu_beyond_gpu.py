@@ -79,7 +79,7 @@ class TheDecisionPathAndTheBanner(unittest.TestCase):
         self.assertNotIn("COUNTED BEYOND THE GPU PREFIX", off.stdout + off.stderr)
 
     def test_the_variable_is_stamped(self):
-        self.assertIn('"RLKV_SCHED_CPU_BEYOND_GPU"', open(os.path.join(REPO, "tools", "provenance.py")).read())
+        self.assertIn('"RLKV_SCHED_CPU_BEYOND_GPU"', open(os.path.join(REPO, "tools", "run", "provenance.py")).read())
 
 
 if __name__ == "__main__":

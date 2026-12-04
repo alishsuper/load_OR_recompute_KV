@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-spec = importlib.util.spec_from_file_location("drive_health", REPO / "tools" / "drive_health.py")
+spec = importlib.util.spec_from_file_location("drive_health", REPO / "tools" / "drive" / "drive_health.py")
 dh = importlib.util.module_from_spec(spec)
 sys.modules["drive_health"] = dh
 spec.loader.exec_module(dh)

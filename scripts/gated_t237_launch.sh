@@ -1,10 +1,10 @@
 #!/bin/bash
 # T237 (H31) LAUNCHER (2026-11-08; P2's nine arms on Llama-3.1-8B at up to 32: the user, "yes to llama-3.1 at 32") -- scripts/t237_llama31_at32.sh.
 # Predecessor: T236's FINISHED marker (Qwen3-14B's second session). No pilot: the estimate keeps Llama-3's constants (L31's rule). Sessions m8
-# (forward) then p8 (reverse); the registered futility check after m8 (tools/t237_analysis.py --futility lm_m8: STOP skips p8).
+# (forward) then p8 (reverse); the registered futility check after m8 (tools/analysis/t237_analysis.py --futility lm_m8: STOP skips p8).
 # logs/T237_HOLD, if present, pauses the start; created between sessions, it stops the chain.
 #
-# NOT NAMED t237_launch.sh: tools/launcher_watchdog.sh matches launchers by their exact script name.
+# NOT NAMED t237_launch.sh: tools/guards/launcher_watchdog.sh matches launchers by their exact script name.
 MAIN=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$MAIN/logs/t237_launch.log
 RUNNER=scripts/t237_llama31_at32.sh
@@ -46,13 +46,13 @@ for W in hiloc4800T3L hiloc4800; do
 done
 for S in stoch_a stoch_a_w16 stoch_a_w32; do [ -f "data/sched/$S.json" ] || stop "data/sched/$S.json is missing"; done
 [ -f scripts/t237_llama31_at32.sh ] || stop "scripts/t237_llama31_at32.sh is not on the tree"
-[ -f tools/t237_analysis.py ] || stop "the reader is not on the tree"
+[ -f tools/analysis/t237_analysis.py ] || stop "the reader is not on the tree"
 [ -d "$HOME/.cache/huggingface/hub/models--unsloth--Llama-3.1-8B-Instruct/snapshots" ] || stop "Llama-3.1-8B is not in the Hugging Face cache"
 grep -q "PREFETCH DRIVE GATE ACTIVE" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "the drive gate (T224) is not on the tree"
-[ -x tools/cotenant_phases.sh ] || stop "the co-tenant driver is not on the tree"
+[ -x tools/cotenants/cotenant_phases.sh ] || stop "the co-tenant driver is not on the tree"
 grep -q "SCHED OFFLINE ESTIMATE ACTIVE" lmcache_hook/rlkv_sched_rule.py 2>/dev/null || stop "the offline-estimate rule (T215) is not on the tree"
 grep -q "PREFETCH CPU ROOM ACTIVE" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "the CPU-room check (T212) is not on the tree"
-# session names must be unused ON THIS DRIVE: tools/arm_banked.sh skips a cell whose file exists (T150's p1/p2 hit T97's, 10-11)
+# session names must be unused ON THIS DRIVE: tools/run/arm_banked.sh skips a cell whose file exists (T150's p1/p2 hit T97's, 10-11)
 for A in lm_m8vn_s32b4 lm_m8va_s32b4 lm_m8ve_s32b4 lm_m8vz_s32b4 lm_m8vp_s32b4 lm_m8vg_s32b4 lm_m8vc_s32b4 lm_m8vd_s32b4 lm_m8vf_s32b4 lm_p8vn_s32b4 lm_p8va_s32b4 lm_p8ve_s32b4 lm_p8vz_s32b4 lm_p8vp_s32b4 lm_p8vg_s32b4 lm_p8vc_s32b4 lm_p8vd_s32b4 lm_p8vf_s32b4; do
   [ -f "results/prefetch_ceiling/$A.json" ] && [ ! -f logs/T237_RESUME ] && stop "results/prefetch_ceiling/$A.json exists -- the session name is taken (logs/T237_RESUME to resume)"
 done
@@ -63,7 +63,7 @@ refused() {
 }
 # THE RESPONDER (the 09-25 lesson): a RED suite is answered once -- each red module re-run ALONE; if every one passes alone, the
 # alert is set aside and the gate runs once more. Any other refusal, a module red alone, or a second refusal stops the chain.
-if ! tools/chain_gate.sh "$RUNNER" >> "$LOG" 2>&1; then
+if ! tools/guards/chain_gate.sh "$RUNNER" >> "$LOG" 2>&1; then
   grep -q "^CHAIN_SUITE_RED" logs/ARM_ALERT 2>/dev/null || refused
   MODS=$(tail -40 logs/chain_gate.log | grep -E '^    (FAIL|ERROR): ' | grep -oE '\((tests\.)?test_[a-z0-9_]+\.' | sed -E 's/^\((tests\.)?//; s/\.$//' | sort -u)
   say "the suite was RED on: ${MODS:-(no module named)} -- re-running each alone"
@@ -74,7 +74,7 @@ if ! tools/chain_gate.sh "$RUNNER" >> "$LOG" 2>&1; then
   [ "$ALONE_OK" = 1 ] || refused
   mv logs/ARM_ALERT "logs/ARM_ALERT.handled_t237_$(date +%m%d_%H%M)"
   say "every red module passes alone (a flaky test) -- the alert is set aside and the gate runs once more"
-  tools/chain_gate.sh "$RUNNER" >> "$LOG" 2>&1 || refused
+  tools/guards/chain_gate.sh "$RUNNER" >> "$LOG" 2>&1 || refused
 fi
 say "gate passed; no pilot (constants from Llama-3, the same architecture; the first arm is the engine smoke); sessions ${RLKV_T237_SESSIONS:-llama31 m8 forward|llama31 p8 reverse}"
 RC_ALL=0
@@ -91,13 +91,13 @@ for SESSION in "${SESSIONS[@]}"; do
   if [ "$SFX" = m8 ]; then
     # the FUTILITY CHECK (registered for H, carried to P2 and T237 before any arm): every goal-1 bar needs both sessions, so if no decision-2
     # variant (g, c, d, f) beat every other arm by 300 ms in m8, p8 cannot make one CONFIRM -- it is not run
-    FUT=$(.venv/bin/python3 tools/t237_analysis.py --futility lm_m8 2>> "$LOG" | tail -1)
-    .venv/bin/python3 tools/t237_analysis.py --futility --verbose lm_m8 >> "$LOG" 2>&1
+    FUT=$(.venv/bin/python3 tools/analysis/t237_analysis.py --futility lm_m8 2>> "$LOG" | tail -1)
+    .venv/bin/python3 tools/analysis/t237_analysis.py --futility --verbose lm_m8 >> "$LOG" 2>&1
     say "the futility check after m8 (registered): $FUT"
     [ "$FUT" = STOP ] && { say "no decision-2 variant beat every other arm in m8 -- p8 is NOT run; the user decides what next"; break; }
   fi
 done
-say "the reading: tools/t237_analysis.py lm_m8 lm_p8"
-.venv/bin/python3 tools/t237_analysis.py lm_m8 lm_p8 >> "$LOG" 2>&1 || say "the analysis did not complete"
+say "the reading: tools/analysis/t237_analysis.py lm_m8 lm_p8"
+.venv/bin/python3 tools/analysis/t237_analysis.py lm_m8 lm_p8 >> "$LOG" 2>&1 || say "the analysis did not complete"
 echo "=== T237 FINISHED (worst runner exit $RC_ALL) ===" >> "$LOG"
 exit $RC_ALL

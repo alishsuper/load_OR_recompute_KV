@@ -74,7 +74,7 @@ class TheGuardsThatAlreadyBitUs(unittest.TestCase):
                     self.assertNotIn("'bench_client.py'", line, f"{name}: {line.strip()[:70]}")
 
     def test_the_idle_detectors_are_bracketed(self):
-        for name in ("scripts/chain_watchdog.sh", "scripts/arm_health.sh", "tools/trim_keeper.sh",
+        for name in ("scripts/chain_watchdog.sh", "scripts/arm_health.sh", "tools/guards/trim_keeper.sh",
                      "tools/host_canary.sh"):
             p = os.path.join(REPO, name)
             if not os.path.exists(p):

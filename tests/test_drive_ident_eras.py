@@ -1,5 +1,5 @@
 """The 09-14 14:35 reboot swapped the kernel names BACK (journalctl -b 0 -k: nvme0 = 21:00.0 Kingston, nvme1 =
-22:00.0 Crucial), so tools/drive_ident.py's two-era map became wrong for any device-name-only record written after
+22:00.0 Crucial), so tools/drive/drive_ident.py's two-era map became wrong for any device-name-only record written after
 it. The eras are a list now; this pins all three and keeps the undated answer at None."""
 import os
 import sys
@@ -7,6 +7,7 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 import drive_ident as di  # noqa: E402
 
 

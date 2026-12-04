@@ -15,7 +15,7 @@ import subprocess
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TOOL = os.path.join(REPO, "tools", "post_reboot_check.sh")
+TOOL = os.path.join(REPO, "tools", "run", "post_reboot_check.sh")
 
 # the real kernel line from 09-08 22:40:51, the second rank 0's cudaHostRegister failed
 REAL_FAILURE = ("echo 'Sep 08 22:40:51 host kernel: Cannot map memory with base addr 0x7148ea000000 "

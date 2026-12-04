@@ -6,7 +6,7 @@ import time
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-S = os.path.join(REPO, "tools", "trim_keeper.sh")
+S = os.path.join(REPO, "tools", "guards", "trim_keeper.sh")
 B = open(S).read()
 
 

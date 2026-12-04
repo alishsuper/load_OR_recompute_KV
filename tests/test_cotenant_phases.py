@@ -1,4 +1,4 @@
-"""tools/cotenant_phases.sh (11-10, T238): the fixed mode decouples the other job from the arm -- the writer starts at the request marks,
+"""tools/cotenants/cotenant_phases.sh (11-10, T238): the fixed mode decouples the other job from the arm -- the writer starts at the request marks,
 runs paced at its rate and stops only at its byte cap, never at the OFF mark; the default mode still stops it at the OFF mark. A fake
 writer (RLKV_COTENANT_WRITER) records its arguments and sleeps, so the test needs no drive and no engine."""
 import os
@@ -10,7 +10,7 @@ import time
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TOOL = os.path.join(REPO, "tools", "cotenant_phases.sh")
+TOOL = os.path.join(REPO, "tools", "cotenants", "cotenant_phases.sh")
 FAKE = """#!/bin/bash
 echo "$@" >> "$(dirname "$0")/args"
 trap 'echo "DONE 1 0 0 killed"; exit 0' TERM

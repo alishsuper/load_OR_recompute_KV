@@ -1,4 +1,4 @@
-"""tools/trace_workload.py (T97, 2026-10-03): a production-shaped workload -- a public trace's prefix-block structure, our text.
+"""tools/run/trace_workload.py (T97, 2026-10-03): a production-shaped workload -- a public trace's prefix-block structure, our text.
 
 Pinned, and why:
   * two requests that share a trace block share the prompt up to that block, character for character, and two requests whose
@@ -19,6 +19,7 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 import trace_workload as T  # noqa: E402
 
 WORDS = ["w%d" % i for i in range(5000)]

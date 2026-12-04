@@ -1,6 +1,6 @@
 """The launch gate must not read a tier's RESIDUE as its OCCUPANCY (2026-09-09).
 
-tools/chain_gate.sh refuses to hand the machine to the next runner unless /mnt/tier has room. It asked df alone,
+tools/guards/chain_gate.sh refuses to hand the machine to the next runner unless /mnt/tier has room. It asked df alone,
 and df at a chain boundary is systematically wrong: every runner clears the previous phase's residue before EVERY
 engine (the ENOSPC guard of 09-03) but none clears after its LAST one, so an LMCache phase always hands over a tier
 that looks full. Tonight T62 finishes with 55G free and 801G of its own reclaimable residue -- 856G of real
@@ -25,9 +25,9 @@ import tempfile
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GATE = os.path.join(REPO, "tools", "chain_gate.sh")
-REAL_RUNNER = os.path.join(REPO, "outdated", "scripts", "t66_write_rl.sh")      # 11-01: moved under outdated/
-REAL_LAUNCHER = os.path.join(REPO, "outdated", "scripts", "t66_launch.sh")
+GATE = os.path.join(REPO, "tools", "guards", "chain_gate.sh")
+REAL_RUNNER = os.path.join(REPO, "outdated_code", "scripts", "t66_write_rl.sh")      # 11-01: moved under outdated_code/
+REAL_LAUNCHER = os.path.join(REPO, "outdated_code", "scripts", "t66_launch.sh")
 
 CLEARS = 'find "${LM_DISK_DIR:?}" -mindepth 1 -delete 2>/dev/null || true\nfind "${TIER_DIR:?}" -mindepth 1 -delete 2>/dev/null || true\n'
 
@@ -39,15 +39,16 @@ def run_gate(free_g, residue_g, runner_body=CLEARS, runner_path=None):
     (`tail -1 | tr -dc 0-9`), and that parsing is half of what can break.
     """
     d = tempfile.mkdtemp()
-    os.makedirs(os.path.join(d, "tools"))
+    for _s in ("tools", "tools/analysis", "tools/cotenants", "tools/drive", "tools/figures", "tools/guards", "tools/hooks", "tools/run"):   # 12-04: tools/ in subfolders
+        os.makedirs(os.path.join(d, _s), exist_ok=True)
     os.makedirs(os.path.join(d, "logs"))
     bin_ = os.path.join(d, "bin")
     os.makedirs(bin_)
-    shutil.copy(GATE, os.path.join(d, "tools", "chain_gate.sh"))
+    shutil.copy(GATE, os.path.join(d, "tools", "guards", "chain_gate.sh"))
 
-    with open(os.path.join(d, "tools", "post_reboot_check.sh"), "w") as fh:
+    with open(os.path.join(d, "tools", "run", "post_reboot_check.sh"), "w") as fh:
         fh.write("#!/bin/bash\necho 'host ok'\nexit 0\n")
-    os.chmod(os.path.join(d, "tools", "post_reboot_check.sh"), 0o755)
+    os.chmod(os.path.join(d, "tools", "run", "post_reboot_check.sh"), 0o755)
 
     with open(os.path.join(bin_, "df"), "w") as fh:
         fh.write("#!/bin/bash\necho Avail\necho %dG\n" % free_g)
@@ -72,7 +73,7 @@ def run_gate(free_g, residue_g, runner_body=CLEARS, runner_path=None):
                # RLKV_GATE_SKIP_GPU (09-19): the GPU gate is exercised by tests/test_gpu_gate.py in its own
                # sandbox; these tests are about the SPACE logic and must not depend on who is on the GPU.
                RLKV_GATE_SKIP_GPU="1")
-    p = subprocess.run(["bash", os.path.join(d, "tools", "chain_gate.sh"), runner_path],
+    p = subprocess.run(["bash", os.path.join(d, "tools", "guards", "chain_gate.sh"), runner_path],
                        capture_output=True, text=True, env=env, cwd=d)
     shutil.rmtree(d, ignore_errors=True)
     return p.returncode, p.stdout + p.stderr

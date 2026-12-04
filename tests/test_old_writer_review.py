@@ -1,4 +1,4 @@
-"""tools/old_writer_review.py (11-11): the pooled comparisons and the per-phase table of the ten old-writer sessions -- the arithmetic on
+"""tools/analysis/old_writer_review.py (11-11): the pooled comparisons and the per-phase table of the ten old-writer sessions -- the arithmetic on
 synthetic arms, and the registered numbers on the tree's own arms when they are there."""
 import json
 import os
@@ -9,6 +9,7 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 import old_writer_review as OW  # noqa: E402
 
 

@@ -1,4 +1,4 @@
-"""tools/smart_archiver.sh (T120, 2026-09-22): keep the drive's own counters, daily, keyed by serial.
+"""tools/drive/smart_archiver.sh (T120, 2026-09-22): keep the drive's own counters, daily, keyed by serial.
 
 WHY THESE TESTS EXIST. The archiver's whole job is to be believed months from now, when the user has to show the advisor that
 the tier drive is finished. Its first real snapshot, on 09-22, wrote sixteen columns of which three were silently EMPTY and one
@@ -19,7 +19,7 @@ import tempfile
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ARCHIVER = os.path.join(REPO, "tools", "smart_archiver.sh")
+ARCHIVER = os.path.join(REPO, "tools", "drive", "smart_archiver.sh")
 
 # Real text from the tier drive, 2026-09-22, tabs and all -- the padding is the point, do not tidy it.
 CRUCIAL = """Smart Log for NVME device:nvme1n1 namespace-id:ffffffff
@@ -52,7 +52,7 @@ def read():
 def run_once(tmp, *, by_id=True, hold=False, swap_device_names=False):
     """One snapshot against canned text, with no drive and no root. Returns {serial: [row dicts]} and the log."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-    for d in ("tools", "logs", "dev", "byid", "smart"):
+    for d in ("tools", "tools/analysis", "tools/cotenants", "tools/drive", "tools/figures", "tools/guards", "tools/hooks", "tools/run", "logs", "dev", "byid", "smart"):
         os.makedirs(os.path.join(tmp, d), exist_ok=True)
     # nvme1n1 is the Crucial today and nvme0n1 tomorrow: that swap is exactly what keying by serial defends against.
     text = {"nvme0n1": KINGSTON, "nvme1n1": CRUCIAL}
@@ -81,11 +81,11 @@ def run_once(tmp, *, by_id=True, hold=False, swap_device_names=False):
         with open(os.path.join(tmp, "logs", "SMART_ARCHIVER_HOLD"), "w"):
             pass
     import shutil
-    shutil.copy(ARCHIVER, os.path.join(tmp, "tools", "smart_archiver.sh"))
+    shutil.copy(ARCHIVER, os.path.join(tmp, "tools", "drive", "smart_archiver.sh"))
     env.update(RLKV_NVME_BIN=fake, RLKV_NVME_DEVGLOB=os.path.join(tmp, "dev", "nvme[0-9]n1"),
                RLKV_NVME_BYID=os.path.join(tmp, "byid"), RLKV_NVME_SUDO="",
                RLKV_SMART_DIR=os.path.join(tmp, "smart"))
-    p = subprocess.Popen(["bash", "tools/smart_archiver.sh", "1", "logs/a.log"], cwd=tmp, env=env,
+    p = subprocess.Popen(["bash", "tools/drive/smart_archiver.sh", "1", "logs/a.log"], cwd=tmp, env=env,
                          stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     try:
         subprocess.run(["sleep", "3"])

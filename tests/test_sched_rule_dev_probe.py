@@ -97,7 +97,7 @@ class TheWiring(unittest.TestCase):
         self.assertIn("if DEVICE:                                               # T206", src); self.assertIn("            else:\n                if PROBE_DUTY > 0:", src)
         for k in ("sched_dev_samples", "sched_dev_busy_samples", "sched_dev_transitions", "sched_dev_util_pct", "sched_probe_dev_held", "sched_probe_dev_trig"):
             self.assertIn(k, S.stats)
-        prov = open(os.path.join(REPO, "tools", "provenance.py")).read()
+        prov = open(os.path.join(REPO, "tools", "run", "provenance.py")).read()
         for k in ("RLKV_SCHED_DEVICE", "RLKV_SCHED_DEV_BUSY", "RLKV_SCHED_DEV_QUIET", "RLKV_SCHED_DEV_PERIOD_S"):
             self.assertIn('"%s"' % k, prov)
 

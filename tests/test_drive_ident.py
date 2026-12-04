@@ -15,6 +15,7 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 import drive_ident as di  # noqa: E402
 
 BEFORE = di.RENAME_EPOCH - 3600     # 09-08 22:50, when arms 2 and 3 of T58 were failing
@@ -87,7 +88,7 @@ if __name__ == "__main__":
 
 
 class TierIdentOutputIsEvalSafe(unittest.TestCase):
-    """tools/tier_ident.sh is EVAL'd by cool_down.sh, so every value it prints must survive eval.
+    """tools/drive/tier_ident.sh is EVAL'd by cool_down.sh, so every value it prints must survive eval.
 
     09-10: the Kingston's model carries a space -- 'KINGSTON SFYRD2000G' -- and the line was printed
     unquoted, so `eval` read it as a prefix assignment and tried to run SFYRD2000G. TIER_MODEL came out
@@ -102,7 +103,7 @@ class TierIdentOutputIsEvalSafe(unittest.TestCase):
 
     import os as _os
     REPO = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
-    SH = _os.path.join(REPO, "tools", "tier_ident.sh")
+    SH = _os.path.join(REPO, "tools", "drive", "tier_ident.sh")
 
     def _emit(self, path):
         import subprocess

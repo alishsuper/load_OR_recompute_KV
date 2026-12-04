@@ -6,7 +6,7 @@
 # unchanged. A session is not started if logs/T262_HOLD or logs/ARM_ALERT appeared. AFTER T262 THIS LAUNCHER STARTS NOTHING.
 # RLKV_T262_SESSIONS="phase suffix order|..." selects sessions; RLKV_T262_OFF_C / RLKV_T262_DEVQ_RS pass another SSD's constants.
 #
-# NOT NAMED t262_launch.sh: tools/launcher_watchdog.sh matches launchers by their exact script name.
+# NOT NAMED t262_launch.sh: tools/guards/launcher_watchdog.sh matches launchers by their exact script name.
 MAIN=$(cd "$(dirname "$0")/../.." && pwd)   # 12-03: the launcher sits in experiments/<what>/
 LOG=$MAIN/logs/t262_launch.log
 RUNNER=experiments/ttft_under_changing_load/run_changing_load_three_models.sh
@@ -43,7 +43,7 @@ say "quiet: no engine, no runner and no probe for two minutes"
 [ -f logs/DRIVE_HOLD ] && stop "logs/DRIVE_HOLD present"
 [ "$(git rev-parse --abbrev-ref HEAD)" = "main" ] || stop "main is not checked out here"
 # THE CRUCIAL: this run's drive, by serial
-[ "$(tools/tier_ident.sh /mnt/tier/ssd_tier 2>/dev/null | sed -n 's/^TIER_DRIVE=//p')" = crucial ] || stop "/mnt/tier is not the Crucial (identity is by serial)"
+[ "$(tools/drive/tier_ident.sh /mnt/tier/ssd_tier 2>/dev/null | sed -n 's/^TIER_DRIVE=//p')" = crucial ] || stop "/mnt/tier is not the Crucial (identity is by serial)"
 LOOSE=$(git status --porcelain results/prefetch_ceiling | grep '^??' | awk '{print $2}' | grep -E '\.json$' | grep -v partial)
 if [ -n "$LOOSE" ]; then
   say "banking the last session's remaining arm file(s) first: $LOOSE"
@@ -57,18 +57,18 @@ for W in hiloc4800T3L hiloc4800 hiloc4800MiL; do
 done
 for S in stoch_a stoch_a_w16 stoch_a_w32; do [ -f "data/sched/$S.json" ] || stop "data/sched/$S.json is missing"; done
 [ -f experiments/ttft_under_changing_load/run_changing_load_three_models.sh ] || stop "experiments/ttft_under_changing_load/run_changing_load_three_models.sh is not on the tree"
-[ -x tools/cotenant_schedule.sh ] || stop "the scheduled driver (T263) is not on the tree"
+[ -x tools/cotenants/cotenant_schedule.sh ] || stop "the scheduled driver (T263) is not on the tree"
 grep -q "PREFETCH RATE RULE QUIET-DRIVE PAY ACTIVE" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "the quiet-drive pay (T261) is not on the tree"
 grep -q "SCHED FAST SPLIT ACTIVE" lmcache_hook/rlkv_sched_rule.py 2>/dev/null || stop "the fast split (T260 A) is not on the tree"
 grep -q "SCHED DEVICE QUIET PRICING ACTIVE" lmcache_hook/rlkv_sched_rule.py 2>/dev/null || stop "the quiet-drive pricing (T260 B) is not on the tree"
-for T in analyze_fixed_writer_pilot analyze_decision1_current_rate analyze_heavy_writer_llama31 analyze_heavy_writer_mistral analyze_heavy_writer_second_ssd analyze_preload_cpu_room analyze_busy_cpu analyze_changing_load_pilot analyze_changing_load cpu_cotenant cotenant_probe; do [ -f "tools/$T.py" ] || stop "the reader tools/$T.py is not on the tree"; done
+for T in analyze_fixed_writer_pilot analyze_decision1_current_rate analyze_heavy_writer_llama31 analyze_heavy_writer_mistral analyze_heavy_writer_second_ssd analyze_preload_cpu_room analyze_busy_cpu analyze_changing_load_pilot analyze_changing_load cpu_cotenant cotenant_probe; do ls tools/*/"$T".py >/dev/null 2>&1 || stop "the tool $T.py is not on the tree (tools/*/, 12-04)"; done
 grep -q "SCHED CURRENT RATE ACTIVE" lmcache_hook/rlkv_sched_rule.py 2>/dev/null || stop "decision 1's current rate (T239) is not on the tree"
-grep -q 'MODE=${7:-phases}' tools/cotenant_phases.sh 2>/dev/null || stop "the co-tenant driver's fixed mode (T239) is not on the tree"
+grep -q 'MODE=${7:-phases}' tools/cotenants/cotenant_phases.sh 2>/dev/null || stop "the co-tenant driver's fixed mode (T239) is not on the tree"
 [ -d "$HOME/.cache/huggingface/hub/models--unsloth--Llama-3.1-8B-Instruct/snapshots" ] || stop "Llama-3.1-8B is not in the Hugging Face cache"
 grep -q "PREFETCH DRIVE GATE ACTIVE" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "the drive gate (T224) is not on the tree"
-[ -x tools/cotenant_phases.sh ] || stop "the co-tenant driver is not on the tree"
+[ -x tools/cotenants/cotenant_phases.sh ] || stop "the co-tenant driver is not on the tree"
 grep -q "SCHED OFFLINE ESTIMATE ACTIVE" lmcache_hook/rlkv_sched_rule.py 2>/dev/null || stop "the offline-estimate rule (T215) is not on the tree"
-grep -q 'WRITER=${RLKV_COTENANT_WRITER:-' tools/cotenant_phases.sh 2>/dev/null || stop "the co-tenant driver no longer takes its writer from RLKV_COTENANT_WRITER"
+grep -q 'WRITER=${RLKV_COTENANT_WRITER:-' tools/cotenants/cotenant_phases.sh 2>/dev/null || stop "the co-tenant driver no longer takes its writer from RLKV_COTENANT_WRITER"
 grep -q "SCHED COIN MODE ACTIVE" lmcache_hook/rlkv_sched_rule.py 2>/dev/null || stop "the load-every-hit mode (T165) is not on the tree"
 [ "$(nproc)" -ge 12 ] || stop "this box has $(nproc) logical CPUs; the registration is 44 workers of 48"
 # session names must be unused, and each session a known model
@@ -89,7 +89,7 @@ refused() {
 }
 # THE RESPONDER (the 09-25 lesson): a RED suite is answered once -- each red module re-run ALONE; if every one passes alone, the
 # alert is set aside and the gate runs once more. Any other refusal, a module red alone, or a second refusal stops the chain.
-if ! tools/chain_gate.sh "$RUNNER" >> "$LOG" 2>&1; then
+if ! tools/guards/chain_gate.sh "$RUNNER" >> "$LOG" 2>&1; then
   grep -q "^CHAIN_SUITE_RED" logs/ARM_ALERT 2>/dev/null || refused
   MODS=$(tail -40 logs/chain_gate.log | grep -E '^    (FAIL|ERROR): ' | grep -oE '\((tests\.)?test_[a-z0-9_]+\.' | sed -E 's/^\((tests\.)?//; s/\.$//' | sort -u)
   say "the suite was RED on: ${MODS:-(no module named)} -- re-running each alone"
@@ -100,7 +100,7 @@ if ! tools/chain_gate.sh "$RUNNER" >> "$LOG" 2>&1; then
   [ "$ALONE_OK" = 1 ] || refused
   mv logs/ARM_ALERT "logs/ARM_ALERT.handled_t262_$(date +%m%d_%H%M)"
   say "every red module passes alone (a flaky test) -- the alert is set aside and the gate runs once more"
-  tools/chain_gate.sh "$RUNNER" >> "$LOG" 2>&1 || refused
+  tools/guards/chain_gate.sh "$RUNNER" >> "$LOG" 2>&1 || refused
 fi
 say "gate passed; sessions $SESSIONS_STR; the registration: docs/notes/changing_load_three_models_2026-11-17.md"
 systemctl --user reset-failed 2>/dev/null   # a stopped arm's leftover scope blocks the same arm's next start (11-11)
@@ -113,7 +113,7 @@ for SESSION in "${SESSIONS[@]}"; do
   bash "$RUNNER" "$S_PHASE" "$SFX" "$S_ORDER"; RC=$?
   say "session $S_PHASE $SFX: runner exit $RC"; [ "$RC" = 0 ] || RC_ALL=$RC
 done
-say "the reading: tools/analyze_changing_load.py"
-.venv/bin/python3 tools/analyze_changing_load.py --model qwen3 >> "$LOG" 2>&1 || say "the analysis did not complete"
+say "the reading: tools/analysis/analyze_changing_load.py"
+.venv/bin/python3 tools/analysis/analyze_changing_load.py --model qwen3 >> "$LOG" 2>&1 || say "the analysis did not complete"
 echo "=== T262 FINISHED (worst runner exit $RC_ALL) ===" >> "$LOG"
 exit $RC_ALL

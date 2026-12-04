@@ -26,34 +26,34 @@ Run logs, go / hold markers (`logs/T275_GO`), systemd units (`rlkv-t262-<arm>`) 
 
 | descriptive name | task | old name |
 |---|---|---|
-| `tools/analyze_rule_on_fixed_copy.py` | T167 | `tools/t167_analysis.py` |
-| `tools/analyze_rule_llama3_busy_overloaded.py` | T177 | `tools/t177_analysis.py` |
-| `tools/analyze_measured_defer_pilot.py` | T181 | `tools/t181_analysis.py` |
-| `tools/analyze_timing_choice_full_rate.py` | T187 | `tools/t187_analysis.py` |
-| `tools/analyze_outcome_gate.py` | T193 | `tools/t193_analysis.py` |
-| `tools/analyze_preload_conversation_trace.py` | T198 | `tools/t198_analysis.py` |
-| `tools/analyze_cpu_tier_room_llama2.py` | T212 | `tools/t212_analysis.py` |
-| `tools/analyze_shared_ssd_three_models.py` | T216 | `tools/t216_analysis.py` |
-| `tools/analyze_both_decisions_shared_host.py` | T220 | `tools/t220_analysis.py` |
-| `tools/analyze_both_decisions_llama31.py` | T235 | `tools/t235_analysis.py` |
-| `tools/analyze_fixed_writer_pilot.py` | T238 | `tools/t238_pilot.py` |
-| `tools/analyze_decision1_current_rate.py` | T239 | `tools/t239_analysis.py` |
-| `tools/analyze_plain_preload_vs_rate_rule.py` | T240 | `tools/t240_analysis.py` |
-| `tools/analyze_heavy_writer_llama31.py` | T241 | `tools/t241_analysis.py` |
-| `tools/analyze_session_stability.py` | T243 | `tools/t243_analysis.py` |
-| `tools/analyze_heavy_writer_qwen3.py` | T244 | `tools/t244_analysis.py` |
-| `tools/analyze_offline_estimate_heavy_writer.py` | T245 | `tools/t245_analysis.py` |
-| `tools/analyze_heavy_writer_mistral.py` | T246 | `tools/t246_analysis.py` |
-| `tools/analyze_heavy_writer_second_ssd.py` | T254 | `tools/t254_analysis.py` |
-| `tools/analyze_preload_cpu_room.py` | T255 | `tools/t255_analysis.py` |
-| `tools/analyze_busy_cpu.py` | T256 | `tools/t256_analysis.py` |
-| `tools/analyze_changing_load.py` | T262 | `tools/t262_analysis.py` |
-| `tools/analyze_changing_load_pilot.py` | T263 | `tools/t263_analysis.py` |
-| `tools/analyze_no_probe_busy_drive.py` | T267 | `tools/t267_analysis.py` |
-| `tools/analyze_changing_load_our_arms_llama31.py` | T269 | `tools/t269_analysis.py` |
-| `tools/analyze_mooncake_traces.py` | T275 | `tools/t275_analysis.py` |
-| `tools/analyze_cpu_tier_rate_live.py` | T276 | `tools/t276_analysis.py` |
-| `tools/analyze_mooncake_traces_fix.py` | T277 | (new, 12-04) |
+| `tools/analysis/analyze_rule_on_fixed_copy.py` | T167 | `tools/t167_analysis.py` |
+| `tools/analysis/analyze_rule_llama3_busy_overloaded.py` | T177 | `tools/t177_analysis.py` |
+| `tools/analysis/analyze_measured_defer_pilot.py` | T181 | `tools/t181_analysis.py` |
+| `tools/analysis/analyze_timing_choice_full_rate.py` | T187 | `tools/t187_analysis.py` |
+| `tools/analysis/analyze_outcome_gate.py` | T193 | `tools/t193_analysis.py` |
+| `tools/analysis/analyze_preload_conversation_trace.py` | T198 | `tools/t198_analysis.py` |
+| `tools/analysis/analyze_cpu_tier_room_llama2.py` | T212 | `tools/t212_analysis.py` |
+| `tools/analysis/analyze_shared_ssd_three_models.py` | T216 | `tools/t216_analysis.py` |
+| `tools/analysis/analyze_both_decisions_shared_host.py` | T220 | `tools/t220_analysis.py` |
+| `tools/analysis/analyze_both_decisions_llama31.py` | T235 | `tools/t235_analysis.py` |
+| `tools/analysis/analyze_fixed_writer_pilot.py` | T238 | `tools/t238_pilot.py` |
+| `tools/analysis/analyze_decision1_current_rate.py` | T239 | `tools/t239_analysis.py` |
+| `tools/analysis/analyze_plain_preload_vs_rate_rule.py` | T240 | `tools/t240_analysis.py` |
+| `tools/analysis/analyze_heavy_writer_llama31.py` | T241 | `tools/t241_analysis.py` |
+| `tools/analysis/analyze_session_stability.py` | T243 | `tools/t243_analysis.py` |
+| `tools/analysis/analyze_heavy_writer_qwen3.py` | T244 | `tools/t244_analysis.py` |
+| `tools/analysis/analyze_offline_estimate_heavy_writer.py` | T245 | `tools/t245_analysis.py` |
+| `tools/analysis/analyze_heavy_writer_mistral.py` | T246 | `tools/t246_analysis.py` |
+| `tools/analysis/analyze_heavy_writer_second_ssd.py` | T254 | `tools/t254_analysis.py` |
+| `tools/analysis/analyze_preload_cpu_room.py` | T255 | `tools/t255_analysis.py` |
+| `tools/analysis/analyze_busy_cpu.py` | T256 | `tools/t256_analysis.py` |
+| `tools/analysis/analyze_changing_load.py` | T262 | `tools/t262_analysis.py` |
+| `tools/analysis/analyze_changing_load_pilot.py` | T263 | `tools/t263_analysis.py` |
+| `tools/analysis/analyze_no_probe_busy_drive.py` | T267 | `tools/t267_analysis.py` |
+| `tools/analysis/analyze_changing_load_our_arms_llama31.py` | T269 | `tools/t269_analysis.py` |
+| `tools/analysis/analyze_mooncake_traces.py` | T275 | `tools/t275_analysis.py` |
+| `tools/analysis/analyze_cpu_tier_rate_live.py` | T276 | `tools/t276_analysis.py` |
+| `tools/analysis/analyze_mooncake_traces_fix.py` | T277 | (new, 12-04) |
 
 ## Tests
 
@@ -121,11 +121,26 @@ Run logs, go / hold markers (`logs/T275_GO`), systemd units (`rlkv-t262-<arm>`) 
 
 | file | why |
 |---|---|
-| `scripts/gated_t237_launch.sh` | running now (pid since 11-27, behind logs/T237_HOLD); started by path by tools/launcher_watchdog.sh and ~/rlkv_ops/reboot/restore.sh |
+| `scripts/gated_t237_launch.sh` | running now (pid since 11-27, behind logs/T237_HOLD); started by path by tools/guards/launcher_watchdog.sh and ~/rlkv_ops/reboot/restore.sh |
 | `scripts/t237_llama31_at32.sh` | the runner gated_t237_launch.sh starts by path |
-| `tools/t237_analysis.py` | the reader gated_t237_launch.sh and its runner call by path |
+| `tools/analysis/t237_analysis.py` | the reader gated_t237_launch.sh and its runner call by path |
 | `docs/notes/t237_llama31_at32_2026-11-08.md` | T237's registration: its test checks the registration was committed before its arms by this path |
 
-## Retired to `outdated/` (same relative path under `outdated/`)
+## Retired to `outdated_code/` (same relative path under `outdated_code/`)
 
 Finished tasks' runners, launchers, readers, tests and notes: T136, T215, T219, T223, T228, T229, T231, T232, T233, T234, T239, T241, T242, T244, T246, T248, T249, T254, T255, T257, T258, T260, T261, T270, T271, T272, T273, T274.
+
+## tools/ in subfolders (12-04)
+
+`tools/<file>` became `tools/<subfolder>/<file>` (the file names are unchanged; tools/README.md describes each subfolder). Notes
+under docs/notes/ and docs/meetings/ keep the paths they were written with.
+
+| subfolder | files that moved there |
+|---|---|
+| `tools/analysis/` | `analyze_both_decisions_llama31.py` `analyze_both_decisions_shared_host.py` `analyze_busy_cpu.py` `analyze_changing_load.py` `analyze_changing_load_our_arms_llama31.py` `analyze_changing_load_pilot.py` `analyze_cpu_tier_rate_live.py` `analyze_cpu_tier_room_llama2.py` `analyze_decision1_current_rate.py` `analyze_fixed_writer_pilot.py` `analyze_heavy_writer_llama31.py` `analyze_heavy_writer_mistral.py` `analyze_heavy_writer_qwen3.py` `analyze_heavy_writer_second_ssd.py` `analyze_measured_defer_pilot.py` `analyze_mooncake_traces.py` `analyze_mooncake_traces_fix.py` `analyze_no_probe_busy_drive.py` `analyze_offline_estimate_heavy_writer.py` `analyze_outcome_gate.py` `analyze_plain_preload_vs_rate_rule.py` `analyze_preload_conversation_trace.py` `analyze_preload_cpu_room.py` `analyze_rule_llama3_busy_overloaded.py` `analyze_rule_on_fixed_copy.py` `analyze_session_stability.py` `analyze_shared_ssd_three_models.py` `analyze_timing_choice_full_rate.py` `arm_verdict.py` `attainment.py` `check_pairing.py` `derive_status.py` `gate_learnability.py` `old_writer_review.py` `preload_pays.py` `status_snapshot.sh` `summary_tables.py` `t237_analysis.py` `writer_slowdown.py` |
+| `tools/cotenants/` | `cotenant_phases.sh` `cotenant_probe.py` `cotenant_probe.sh` `cotenant_schedule.sh` `cpu_cotenant.py` |
+| `tools/drive/` | `clear_dir.sh` `device_reads.sh` `drain_check.py` `drive_case.py` `drive_health.py` `drive_ident.py` `drive_probe.sh` `nvme_temp_sampler.sh` `pagecache_evictor.py` `smart_archiver.sh` `tier_ident.sh` `tier_replay.py` |
+| `tools/figures/` | `deck_pptx.sh` `fig_0831.py` `fig_0903.py` `fig_0930.py` `fig_1009.py` `fig_1019.py` `fig_1109.py` `fig_1109_attainment.py` `fig_1109_papers.py` `fig_1on1.py` `render_deck.sh` `svg2pptx.py` |
+| `tools/guards/` | `arm_file_keeper.sh` `chain_gate.sh` `drive_gate.py` `drive_keeper.sh` `effect_gate.py` `effect_keeper.sh` `engine_start_watchdog.sh` `git_health.sh` `gpu_gate.py` `gpu_keeper.sh` `launcher_watchdog.sh` `profile_keeper.sh` `trim_keeper.sh` `write_budget_keeper.sh` |
+| `tools/hooks/` | `large_file_guard.sh` `mid_run_commit_guard.sh` `precommit_fast.sh` `running_script_guard.sh` |
+| `tools/run/` | `arm_banked.sh` `check_mem_budget.py` `clock_lock_check.py` `cool_down.sh` `gpu_mem_trace.sh` `gpu_preflight.py` `host_state_sampler.sh` `never_ready_check.sh` `orphaned_client_check.sh` `post_reboot_check.sh` `provenance.py` `reap_engine.sh` `reap_shm.sh` `serve_log_archiver.sh` `trace_workload.py` `treatment_preflight.py` |

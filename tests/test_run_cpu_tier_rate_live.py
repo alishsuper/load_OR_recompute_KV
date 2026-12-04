@@ -1,5 +1,5 @@
 """T276 (2026-12-03, step 21): the runner's named changes, the launcher and the reader -- experiments/cpu_tier_rate_live/run_cpu_tier_rate_live.sh,
-experiments/cpu_tier_rate_live/launch_cpu_tier_rate_live.sh, tools/analyze_cpu_tier_rate_live.py, docs/notes/cpu_tier_rate_live_2026-12-03.md.
+experiments/cpu_tier_rate_live/launch_cpu_tier_rate_live.sh, tools/analysis/analyze_cpu_tier_rate_live.py, docs/notes/cpu_tier_rate_live_2026-12-03.md.
 
 Pinned: two arms, s exactly slide 56's (T269's) and u = s + RLKV_SCHED_CPU_LIVE=1; the preflight proves the two new banners on u
 and their absence on s; T276's own names (chain log, HOLD file, reader); the launcher holds on T276_GO, waits for T275's launcher,
@@ -13,6 +13,7 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 sys.path.insert(0, os.path.join(REPO, "lmcache_hook"))
 os.environ.setdefault("RLKV_SCHED_DIR", tempfile.mkdtemp())
 RUN = open(os.path.join(REPO, "experiments", "cpu_tier_rate_live", "run_cpu_tier_rate_live.sh")).read()
@@ -47,7 +48,7 @@ class TheRunner(unittest.TestCase):
         self.assertIn("LOG=logs/t276_cpu_live_${SUFFIX}${PHASE}_chain.log", RUN)
         self.assertIn("[ -f logs/T276_HOLD ]", RUN)
         self.assertNotIn("T269_HOLD", RUN)
-        self.assertIn("tools/analyze_cpu_tier_rate_live.py", RUN)
+        self.assertIn("tools/analysis/analyze_cpu_tier_rate_live.py", RUN)
         self.assertIn("=== T276 COMPLETE", RUN)
         self.assertIn("*vu_s16b4)", RUN)
 

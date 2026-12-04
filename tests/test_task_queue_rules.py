@@ -20,6 +20,7 @@ RISK_PRI = {r["id"]: r["priority"] for r in R["risks"]}
 # and a DESCOPED one (T47llama) stayed in the tests' idea of the queue after the table had dropped them -- and the
 # rules below died on RANK["retired"] instead of checking anything. The table's own definition is imported.
 sys.path.insert(0, str(REPO / "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 import summary_tables  # noqa: E402
 
 LIVE = [t for t in Q["tasks"] if summary_tables.is_live(t)]

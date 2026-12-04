@@ -38,7 +38,7 @@ if [ "$WARN" = auto ]; then
   # places that still believed the old names on 09-09; this was the fifth and it was missed.
   # Resolve by IDENTITY instead: tier_ident.sh keys on the drive's SERIAL and already carries each
   # drive's registered limit (crucial 20, kingston 12.8), so there is one source of truth rather than two.
-  WARN=$(tools/tier_ident.sh "${WAIT_WATCH_TIER_DIR:-${TIER_DIR:-/mnt/tier/ssd_tier}}" 2>/dev/null \
+  WARN=$(tools/drive/tier_ident.sh "${WAIT_WATCH_TIER_DIR:-${TIER_DIR:-/mnt/tier/ssd_tier}}" 2>/dev/null \
          | sed -n 's/^TIER_ABS_LIMIT=//p')
   # An unidentified drive takes the TIGHTER number: an over-alerting watcher is recoverable, a silent one
   # is the failure this file exists to prevent.

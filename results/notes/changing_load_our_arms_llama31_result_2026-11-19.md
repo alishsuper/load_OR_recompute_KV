@@ -4,7 +4,7 @@ Registered 11-18 (docs/notes/changing_load_our_arms_llama31_2026-11-18.md, befor
 sessions, lm_dx1 (forward) and lm_dx2 (reverse), four arms of 2,000 requests on T266's setting (ten phases of 200, q s c b q c s q b q,
 the writer on for the whole busy phase), Llama-3.1-8B, the Crucial. All 8 ARM VERDICT PASS; no writer stopped by itself; the drive
 did not throttle (T1 406 s, T2 0 throughout); no alert, no other user. **No technical trigger: two sessions stand** (s - q differs
-between the sessions by 1.72 s against an allowed 1.90; x - n by 0.04 against 1.07). Read: `tools/analyze_changing_load_our_arms_llama31.py`.
+between the sessions by 1.72 s against an allowed 1.90; x - n by 0.04 against 1.07). Read: `tools/analysis/analyze_changing_load_our_arms_llama31.py`.
 
 ## 1. TTFT per request, s (pooled; the two sessions in brackets) -- h, e, a from T266 (the bridge below)
 | arm | whole run | quiet | CPU busy | SSD busy | both busy |

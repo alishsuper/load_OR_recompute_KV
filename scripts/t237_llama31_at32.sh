@@ -20,7 +20,7 @@ trap 'restore_profile; [ -n "$EV_PID" ] && kill "$EV_PID" 2>/dev/null; [ -n "$CT
 : > $LOG
 export TIER_DIR=/mnt/tier/ssd_tier; LM_DISK_DIR=/mnt/tier/lmcache_disk; TRIM=0; PROFILE=performance
 mountpoint -q /mnt/tier || { say "ABORT: /mnt/tier is not mounted"; exit 1; }
-[ "$(tools/tier_ident.sh /mnt/tier/ssd_tier 2>/dev/null | sed -n 's/^TIER_DRIVE=//p')" = crucial ] || { say "ABORT: /mnt/tier is not the Crucial (identity is by serial, not by nvme name)"; exit 1; }
+[ "$(tools/drive/tier_ident.sh /mnt/tier/ssd_tier 2>/dev/null | sed -n 's/^TIER_DRIVE=//p')" = crucial ] || { say "ABORT: /mnt/tier is not the Crucial (identity is by serial, not by nvme name)"; exit 1; }
 V='vllm '   # split literal: a command line that CONTAINS the engine's two-word name must not read as an engine
 case "$TIER_DIR" in /mnt/tier/*) ;; *) say "ABORT: refusing to clear TIER_DIR='$TIER_DIR'"; exit 1;; esac
 if ! pgrep -f "${V}serve" >/dev/null 2>&1; then
@@ -33,11 +33,11 @@ FREE=$(df -BG --output=avail /mnt/tier | tail -1 | tr -dc 0-9)
 say "substrate PRE-REGISTERED (Crucial): TIER_DIR='$TIER_DIR' LM_DISK_DIR='$LM_DISK_DIR' on $(findmnt -no SOURCE,OPTIONS /mnt/tier), ${FREE}G free"
 LMV=$(.venv_lmcache/bin/pip show lmcache 2>/dev/null | awk '/^Version:/{print $2}')
 [ "$LMV" = "0.5.4" ] || { say "ABORT: LMCache in .venv_lmcache is '$LMV', the registration says 0.5.4"; exit 1; }
-say "lmcache version asserted: $LMV (vllm $(.venv_lmcache/bin/pip show vllm 2>/dev/null | awk '/^Version:/{print $2}') in .venv_lmcache); the tier's files are EVICTED from the page cache per arm (tools/pagecache_evictor.py) -- device_reads records block-layer bytes per arm"
+say "lmcache version asserted: $LMV (vllm $(.venv_lmcache/bin/pip show vllm 2>/dev/null | awk '/^Version:/{print $2}') in .venv_lmcache); the tier's files are EVICTED from the page cache per arm (tools/drive/pagecache_evictor.py) -- device_reads records block-layer bytes per arm"
 # THE TREATMENT (T145): every tier file is kept out of the page cache, so a "disk" load reads the device. Checked here on the
 # tier's own directory before any arm: files of its own, evicted the evictor's way, read back from the device.
 mkdir -p "$LM_DISK_DIR"
-SELF=$(.venv/bin/python3 tools/pagecache_evictor.py "$LM_DISK_DIR" --selftest 2>&1 | tail -1)
+SELF=$(.venv/bin/python3 tools/drive/pagecache_evictor.py "$LM_DISK_DIR" --selftest 2>&1 | tail -1)
 case "$SELF" in "PAGECACHE SELFTEST OK"*) say "$SELF";; *) say "ABORT: the evictor cannot get a file out of the page cache on $LM_DISK_DIR -- every load would be a memory copy: $SELF"; exit 1;; esac
 if [ -n "$PROFILE" ]; then sudo -n powerprofilesctl set "$PROFILE" 2>>$LOG && say "profile set: $(powerprofilesctl get)"; fi
 PORT=8070
@@ -69,14 +69,14 @@ for S in stoch_a stoch_a_w16 stoch_a_w32; do   # T216: up to 16 offered
   [ -f "data/sched/$S.json" ] || { say "ABORT: data/sched/$S.json is missing"; exit 1; }
 done
 [ -s "data/workload/hiloc4800T3L/requests.jsonl" ] || { say "ABORT: data/workload/hiloc4800T3L/requests.jsonl is missing"; exit 1; }   # T231: Llama-3.1's tokenizer gives Llama-3's workload the same ids
-[ -x tools/cotenant_phases.sh ] && grep -q "def writer_main" tools/cotenant_probe.py || { say "ABORT: the co-tenant driver or its writer is missing"; exit 1; }
+[ -x tools/cotenants/cotenant_phases.sh ] && grep -q "def writer_main" tools/cotenants/cotenant_probe.py || { say "ABORT: the co-tenant driver or its writer is missing"; exit 1; }
 # TREATMENT PREFLIGHT (no engine, no writes). The worker env must measure finished loads and must NOT decide (measure mode); the
 # scheduler side must install the rule AND the probe; the rule without the probe variable must print no probe banner; the
 # never-load arm's threshold must be read by LMCache; the as-shipped arm's env must carry neither the rule nor a threshold.
 PRE_OK=1
-.venv/bin/python3 tools/treatment_preflight.py --lmcache --env "$MEASURE_ENV_L $TIMERS_ENV" \
+.venv/bin/python3 tools/run/treatment_preflight.py --lmcache --env "$MEASURE_ENV_L $TIMERS_ENV" \
   --expect wait_fin_samples --name "${LMP} worker (measure mode must sample finished loads)" >> $LOG 2>&1 || PRE_OK=0
-.venv/bin/python3 tools/treatment_preflight.py --lmcache --env "$MEASURE_ENV_L $TIMERS_ENV" \
+.venv/bin/python3 tools/run/treatment_preflight.py --lmcache --env "$MEASURE_ENV_L $TIMERS_ENV" \
   --expect wait_decisions --name "${LMP} worker (measure mode must NOT decide)" >> $LOG 2>&1 && PRE_OK=0
 BANNERS=$(env $RULE_ENV $PROBE_ENV RLKV_SCHED_KEY=preflight LMCACHE_MAX_LOCAL_CPU_SIZE=$LM_CPU_GB PYTHONPATH="$PWD/lmcache_hook" .venv_lmcache/bin/python3 -c "pass" 2>&1)
 SCHED_BANNER=$(echo "$BANNERS" | grep -c "SCHED RULE ACTIVE"); PROBE_BANNER=$(echo "$BANNERS" | grep -c "SCHED PROBE ACTIVE probe_s=15")
@@ -120,7 +120,7 @@ while [ $Q -lt 30 ]; do if pgrep -f "${V}serve" >/dev/null 2>&1; then Q=0; else 
 
 
 temps() { tail -1 logs/nvme_temp.csv 2>/dev/null; }
-TIER_NVME=$(tools/tier_ident.sh "${TIER_DIR:-${RLKV_SSD_DIR:-data/ssd_tier}}" 2>/dev/null | sed -n 's/^TIER_DEVICE=//p')
+TIER_NVME=$(tools/drive/tier_ident.sh "${TIER_DIR:-${RLKV_SSD_DIR:-data/ssd_tier}}" 2>/dev/null | sed -n 's/^TIER_DEVICE=//p')
 TIER_NVME=${TIER_NVME:-/dev/nvme0n1}
 thermal() {
   sudo -n /usr/sbin/nvme smart-log "${TIER_NVME:-/dev/nvme0n1}" 2>/dev/null \
@@ -128,7 +128,7 @@ thermal() {
                END{gsub(/[ \t]/,"",t1); gsub(/[ \t]/,"",t2); printf "t1=%s t2=%s", t1?t1:"?", t2?t2:"?"}'
 }
 hard_teardown() {
-  tools/reap_engine.sh >> $LOG 2>&1 || true
+  tools/run/reap_engine.sh >> $LOG 2>&1 || true
   pkill -9 -f 'from multiprocessing.spawn' 2>/dev/null; sleep 10
   for i in $(seq 1 30); do
     BUSY=$(nvidia-smi --query-compute-apps=pid --format=csv,noheader 2>/dev/null | wc -l)
@@ -140,10 +140,10 @@ cotenant_gb() { awk '/^DONE /{s += $2} END {printf "%d", s / 1e9}' "$1" 2>/dev/n
 lm_arm() { # tag disk_on extra_env
   local ARM=$1 DISK=$2 EXTRA=${3:-} B='bench_cl'
   while pgrep -f "${V}serve" >/dev/null 2>&1; do sleep 10; done; sleep 30
-  tools/reap_shm.sh >> $LOG 2>&1
-  tools/cool_down.sh auto 1200 "$LOG"
+  tools/run/reap_shm.sh >> $LOG 2>&1
+  tools/run/cool_down.sh auto 1200 "$LOG"
   .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED for $ARM"; return 1; }
-  .venv/bin/python3 tools/check_mem_budget.py --cpu-gb "$LM_CPU_GB" --tp "$TP" >> $LOG 2>&1 || { say "MEM BUDGET REFUSED for $ARM"; return 1; }
+  .venv/bin/python3 tools/run/check_mem_budget.py --cpu-gb "$LM_CPU_GB" --tp "$TP" >> $LOG 2>&1 || { say "MEM BUDGET REFUSED for $ARM"; return 1; }
   rm -f "logs/.effect_fail_${ARM}"; find "${LM_DISK_DIR:?}" -mindepth 1 -delete; mkdir -p "$LM_DISK_DIR"
   case "$TIER_DIR" in /mnt/tier/*) find "${TIER_DIR:?}" -mindepth 1 -delete 2>/dev/null || true;; esac
   local FREE_NOW; FREE_NOW=$(df -BG --output=avail /mnt/tier | tail -1 | tr -dc 0-9)
@@ -155,11 +155,11 @@ lm_arm() { # tag disk_on extra_env
   say "free space before $ARM: ${FREE_NOW}G (need ${NEED}G; tier + LMCache residue cleared)"
   rm -f "results/prefetch_ceiling/${ARM}.json.partial.json" "logs/pagecache_evictor_${ARM}.log" "logs/ttft_feed_${ARM}.jsonl" "logs/cotenant_${ARM}.log"
   # T145: the evictor runs for the whole arm -- started after the tier is cleared and before the engine, killed on every way out
-  nice -n 10 .venv/bin/python3 tools/pagecache_evictor.py "$LM_DISK_DIR" --period 1 --settle 1.5 --log "logs/pagecache_evictor_${ARM}.log" > /dev/null 2>&1 &
+  nice -n 10 .venv/bin/python3 tools/drive/pagecache_evictor.py "$LM_DISK_DIR" --period 1 --settle 1.5 --log "logs/pagecache_evictor_${ARM}.log" > /dev/null 2>&1 &
   EV_PID=$!
   local SL=logs/serve_lmcache_${ARM}.log; local TH0; TH0=$(thermal)
   say "=== $ARM START (lmcache $LMV, disk=$DISK, tier=$LM_DISK_DIR nvme=$(temps) thermal_before: $TH0 cached_kB=$(awk '/^Cached:/{print $2}' /proc/meminfo)) ==="
-  tools/device_reads.sh begin "$ARM" "$TIER_NVME" >> $LOG 2>&1
+  tools/drive/device_reads.sh begin "$ARM" "$TIER_NVME" >> $LOG 2>&1
   env PYTHONHASHSEED=0 LMCACHE_LOCAL_CPU=True LMCACHE_MAX_LOCAL_CPU_SIZE=$LM_CPU_GB VLLM_USE_FLASHINFER_SAMPLER=0 \
     PYTHONPATH="$PWD/lmcache_hook" RLKV_SCHED_KEY=$ARM $EXTRA \
     $( [ "$DISK" = "1" ] && echo "LMCACHE_LOCAL_DISK=file://$LM_DISK_DIR/ LMCACHE_MAX_LOCAL_DISK_SIZE=$LM_DISK_GB" ) \
@@ -175,17 +175,17 @@ lm_arm() { # tag disk_on extra_env
     [ "$STUCK" -ge 30 ] && { say "  $ARM: log frozen 5 min -> wedged"; break; }
     sleep 10
   done
-  grep -q "Application startup complete" "$SL" || { tools/device_reads.sh end "$ARM" "$TIER_NVME" >> $LOG 2>&1; kill "$EV_PID" 2>/dev/null; EV_PID=""; return 7; }
+  grep -q "Application startup complete" "$SL" || { tools/drive/device_reads.sh end "$ARM" "$TIER_NVME" >> $LOG 2>&1; kill "$EV_PID" 2>/dev/null; EV_PID=""; return 7; }
   say "$ARM engine up"
   # T155b: the co-tenant driver, started with the engine up and before the client; it reads the arm's own TTFT feed
-  bash tools/cotenant_phases.sh "$PWD/logs/ttft_feed_${ARM}.jsonl" "$PWD/logs/cotenant_${ARM}.log" "$TIER_DIR/cotenant" $COTENANT_PH $COTENANT_MAX_GB &
+  bash tools/cotenants/cotenant_phases.sh "$PWD/logs/ttft_feed_${ARM}.jsonl" "$PWD/logs/cotenant_${ARM}.log" "$TIER_DIR/cotenant" $COTENANT_PH $COTENANT_MAX_GB &
   CT_PID=$!; say "  co-tenant driver pid $CT_PID: off 0-$((COTENANT_PH-1)), on $COTENANT_PH-$((2*COTENANT_PH-1)), off, on (completions)"
   ( LAST=-1; ST=0
     EDONE=0; for i in $(seq 1 300); do sleep 300
       N=$(grep -c "200 OK" "$SL" 2>/dev/null || echo 0)
       NEXT=$(( (N / 300) * 300 ))
       if [ "${N:-0}" -ge 300 ] && [ "$NEXT" -gt "$EDONE" ]; then EDONE=$NEXT
-        .venv/bin/python3 tools/effect_gate.py "$ARM" --at "$EDONE" >> $LOG 2>&1 || { say "  EFFECT GATE FAILED on $ARM at $EDONE requests -- ending the arm (no retry)"; touch "logs/.effect_fail_${ARM}"; pkill -TERM -f "${B}ient.py"; }
+        .venv/bin/python3 tools/guards/effect_gate.py "$ARM" --at "$EDONE" >> $LOG 2>&1 || { say "  EFFECT GATE FAILED on $ARM at $EDONE requests -- ending the arm (no retry)"; touch "logs/.effect_fail_${ARM}"; pkill -TERM -f "${B}ient.py"; }
         # T145, verify by effect: by 300 requests the tier has files and the evictor must have dropped some of them
         grep -qE "total_files=[1-9]" "logs/pagecache_evictor_${ARM}.log" 2>/dev/null || { say "  EVICTOR NOT EVICTING on $ARM at $EDONE requests -- ending the arm (no retry)"; touch "logs/.effect_fail_${ARM}"; pkill -TERM -f "${B}ient.py"; }
         grep -q "RLKV FUSED COPY FIX ACTIVE" "$SL" 2>/dev/null || { say "  FUSED COPY FIX NOT ACTIVE on $ARM at $EDONE requests -- ending the arm (no retry)"; touch "logs/.effect_fail_${ARM}"; pkill -TERM -f "${B}ient.py"; }   # T168
@@ -209,23 +209,23 @@ lm_arm() { # tag disk_on extra_env
   say "  co-tenant: $CT_ON writer phase(s), ${CT_GB} GB written ($(grep -c 'STOPPED BY ITSELF' "logs/cotenant_${ARM}.log" 2>/dev/null) capped)"
   # verify by effect: the arm is the treatment only if the writer ran in both of its phases and wrote
   if [ "${CT_ON:-0}" -lt 2 ] || [ "${CT_GB:-0}" -lt 50 ]; then say "  $ARM: the co-tenant did not run as registered -- not banked"; touch "logs/.effect_fail_${ARM}"; fi
-  tools/device_reads.sh end "$ARM" "$TIER_NVME" >> $LOG 2>&1
-  say "  page cache: $(.venv/bin/python3 tools/pagecache_evictor.py "$LM_DISK_DIR" --verify 2>&1 | tail -1); evictor: $(tail -1 "logs/pagecache_evictor_${ARM}.log" 2>/dev/null)"
+  tools/drive/device_reads.sh end "$ARM" "$TIER_NVME" >> $LOG 2>&1
+  say "  page cache: $(.venv/bin/python3 tools/drive/pagecache_evictor.py "$LM_DISK_DIR" --verify 2>&1 | tail -1); evictor: $(tail -1 "logs/pagecache_evictor_${ARM}.log" 2>/dev/null)"
   kill "$EV_PID" 2>/dev/null; EV_PID=""
   curl -s --max-time 30 "http://localhost:$LM_PORT/metrics" > "logs/metrics_${ARM}.prom" 2>/dev/null; say "  metrics snapshot: $(grep -c "^vllm:" "logs/metrics_${ARM}.prom" 2>/dev/null) vllm series -> logs/metrics_${ARM}.prom"
   kill $WD 2>/dev/null; kill -TERM $SRV 2>/dev/null; sleep 20; hard_teardown
   # T132 (09-30): the last check runs on the FINISHED arm. T131's Qwen rule arm passed at 300, its estimate left the band at request 752, the
   # client ended before the in-run check at 900, and the check that then failed was ignored -- the arm was banked. Now it is not.  # T132
-  N=$(grep -c "200 OK" "$SL" 2>/dev/null || echo 0); [ "${N:-0}" -ge 300 ] && { .venv/bin/python3 tools/effect_gate.py "$ARM" --at "$N" >> $LOG 2>&1 || { say "  EFFECT GATE FAILED on $ARM at the end ($N requests) -- not banked"; touch "logs/.effect_fail_${ARM}"; }; }  # T132
+  N=$(grep -c "200 OK" "$SL" 2>/dev/null || echo 0); [ "${N:-0}" -ge 300 ] && { .venv/bin/python3 tools/guards/effect_gate.py "$ARM" --at "$N" >> $LOG 2>&1 || { say "  EFFECT GATE FAILED on $ARM at the end ($N requests) -- not banked"; touch "logs/.effect_fail_${ARM}"; }; }  # T132
   grep -q "PAGECACHE EVICTOR ACTIVE" "logs/pagecache_evictor_${ARM}.log" 2>/dev/null && grep -qE "total_files=[1-9]" "logs/pagecache_evictor_${ARM}.log" 2>/dev/null \
     || { say "  $ARM: the page-cache evictor did not evict -- its loads may be memory copies; not banked"; touch "logs/.effect_fail_${ARM}"; }
   grep -q "RLKV FUSED COPY FIX ACTIVE" "$SL" 2>/dev/null || { say "  $ARM: the fused-copy fix was not active -- not banked"; touch "logs/.effect_fail_${ARM}"; }  # T168
   [ -s "results/prefetch_ceiling/${ARM}.json" ]
 }
 lm_run() { # tag disk_on extra_env
-  tools/arm_banked.sh "$1" "$LM_DISK_DIR" && { say "$1 already banked ON THIS DRIVE — skipping (resume)"; return 0; }
+  tools/run/arm_banked.sh "$1" "$LM_DISK_DIR" && { say "$1 already banked ON THIS DRIVE — skipping (resume)"; return 0; }
   for ATTEMPT in 1 2 3; do
-    lm_arm "$@" && [ ! -f "logs/.effect_fail_$1" ] && { say "  BANKED $1"; .venv/bin/python3 tools/arm_verdict.py "$1" --lmcache >> $LOG 2>&1 || say "  ARM VERDICT VOID for $1 -- see the lines above; the analysis will refuse the set"; return 0; }
+    lm_arm "$@" && [ ! -f "logs/.effect_fail_$1" ] && { say "  BANKED $1"; .venv/bin/python3 tools/analysis/arm_verdict.py "$1" --lmcache >> $LOG 2>&1 || say "  ARM VERDICT VOID for $1 -- see the lines above; the analysis will refuse the set"; return 0; }
     [ -f "logs/.effect_fail_$1" ] && { say "$1 EFFECT GATE FAILED -- not retried"; rm -f "logs/.effect_fail_$1"; hard_teardown; return 1; }
     say "$1 attempt $ATTEMPT failed; teardown then retry"
     hard_teardown || { say "$1 ABORTING: could not free the GPUs"; return 1; }
@@ -274,5 +274,5 @@ for ARM in $ARMS; do
   esac
 done
 say "analysis (the registration is printed before any number)"
-.venv/bin/python3 tools/t237_analysis.py "$LMP" >> $LOG 2>&1 || say "analysis PENDING -- tools/t237_analysis.py"
+.venv/bin/python3 tools/analysis/t237_analysis.py "$LMP" >> $LOG 2>&1 || say "analysis PENDING -- tools/analysis/t237_analysis.py"
 echo "=== T237 COMPLETE $PHASE $SUFFIX tier=${LM_CPU_GB}GB ($ARMS) ===" >> $LOG

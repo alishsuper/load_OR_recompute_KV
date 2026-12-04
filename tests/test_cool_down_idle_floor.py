@@ -10,7 +10,7 @@ import subprocess, tempfile, time, unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-COOL = REPO / "tools" / "cool_down.sh"
+COOL = REPO / "tools" / "run" / "cool_down.sh"
 HEADER = "t,nvme0_Composite,nvme0_Sensor_2,nvme1_Composite,nvme1_Sensor_1\n"
 
 
@@ -68,7 +68,7 @@ class IdleFloor(unittest.TestCase):
 
 
     def test_floor_is_resolved_even_when_the_caller_sets_the_field_too(self):
-        """The REAL runner invocation: `NVME_TEMP_FIELD=4 tools/cool_down.sh 45 1200 $LOG`.
+        """The REAL runner invocation: `NVME_TEMP_FIELD=4 tools/run/cool_down.sh 45 1200 $LOG`.
         Setting both used to skip the drive resolution entirely and bypass the correction,
         so the Crucial would burn the whole budget against a ceiling it can never reach.
         Found 09-02 while launching T38's re-run, after T32 had already shipped."""
@@ -101,7 +101,7 @@ class TheFloorIsServedInRealTime(unittest.TestCase):
     import time as _t
 
     REPO = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
-    S = _os.path.join(REPO, "tools", "cool_down.sh")
+    S = _os.path.join(REPO, "tools", "run", "cool_down.sh")
 
     def _serve(self, floor_s, poll="0.05"):
         import os, subprocess, tempfile, time

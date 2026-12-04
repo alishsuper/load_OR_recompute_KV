@@ -4,7 +4,7 @@ Registered 11-17 (docs/notes/changing_load_llama31_2026-11-17.md; amended before
 third only on a technical trigger). Run 11-17 17:37 to 11-18 21:41: two sessions, lm_dw1 (forward) and lm_dw2 (reverse), seven arms
 of 2,000 requests each, ten phases of 200 (q s c b q c s q b q). All 14 ARM VERDICT PASS; in every arm the writer wrote to the end of
 every busy phase (none stopped by itself); the drive did not throttle in any arm (T1 406 s, T2 0 throughout); no alert, no other
-user. **TWO SESSIONS STAND (no technical trigger).** Read: `tools/analyze_changing_load.py --model llama31`.
+user. **TWO SESSIONS STAND (no technical trigger).** Read: `tools/analysis/analyze_changing_load.py --model llama31`.
 
 ## 1. TTFT per request, s (pooled; the two sessions in brackets)
 | arm | whole run | quiet | CPU busy | SSD busy | both busy |

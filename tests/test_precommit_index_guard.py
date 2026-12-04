@@ -113,14 +113,14 @@ class TheExpensiveCheckMovedToWhereTheStakesAre(unittest.TestCase):
     its parent had 893), because git exports GIT_DIR to its hooks and a test shelled out to git.
 
     A WRONG ARM COSTS 2-6 GPU-HOURS AND CAN ENTER THE PAPER; A WRONG COMMIT COSTS `git reset`. So the suite moved
-    to tools/chain_gate.sh, which runs immediately before a chain launches an arm -- machine idle, nothing
+    to tools/guards/chain_gate.sh, which runs immediately before a chain launches an arm -- machine idle, nothing
     serving, hours of GPU about to be spent on this code.
 
     These tests exist so the protection cannot be quietly lost: it is not enough that the hook got cheaper, the
     expensive check has to still exist SOMEWHERE, and that somewhere is the gate.
     """
 
-    GATE = os.path.join(REPO, "tools", "chain_gate.sh")
+    GATE = os.path.join(REPO, "tools", "guards", "chain_gate.sh")
     GBODY = open(GATE, errors="ignore").read()
 
     def test_the_chain_gate_runs_the_full_suite_before_a_launch(self):
@@ -141,8 +141,8 @@ class TheExpensiveCheckMovedToWhereTheStakesAre(unittest.TestCase):
         """The chain never sets it; it exists so checking free space by hand does not cost eight minutes."""
         self.assertIn("RLKV_GATE_SKIP_SUITE", self.GBODY)
         cn = os.path.join(REPO, "tools", "chain_next.sh")
-        if not os.path.exists(cn):                                   # 12-03: retired to outdated/tools
-            cn = os.path.join(REPO, "outdated", "tools", "chain_next.sh")
+        if not os.path.exists(cn):                                   # 12-03: retired to outdated_code/tools
+            cn = os.path.join(REPO, "outdated_code", "tools", "chain_next.sh")
         chain_next = open(cn, errors="ignore").read()
         self.assertNotIn("RLKV_GATE_SKIP_SUITE", chain_next, "the chain itself skips the suite it is gated by")
 
@@ -158,7 +158,8 @@ class TheExpensiveCheckMovedToWhereTheStakesAre(unittest.TestCase):
         self.assertIn("no test file covers the staged files", BODY)
 
     def test_the_fast_invariants_still_run_on_every_commit(self):
-        self.assertIn("tools/precommit_fast.sh", BODY)
+        self.assertIn('"$G/precommit_fast.sh"', BODY)   # 12-04: the helpers live in tools/hooks/ (G), the flat layout as a fallback
+        self.assertIn('G=tools/hooks; [ -x "$G/running_script_guard.sh" ] || G=tools', BODY)
         self.assertLess(BODY.index("precommit_fast.sh"), BODY.index("SERVING="))
 
 
@@ -172,7 +173,7 @@ class TheHealthCheckLooksAtCoreBare(unittest.TestCase):
     health check looked at the one value that had changed, so it cost half an hour to find. The index guard above
     would not have caught it either: nothing was staged, the repository simply stopped having a work tree."""
 
-    HEALTH = os.path.join(REPO, "tools", "git_health.sh")
+    HEALTH = os.path.join(REPO, "tools", "guards", "git_health.sh")
     BODY = open(HEALTH, errors="ignore").read()
 
     def test_it_checks_core_bare(self):

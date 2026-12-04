@@ -1,4 +1,4 @@
-"""The attainment view (11-05): tools/attainment.py reads every request's TTFT from the banked arms and the prompt tokens from the workload;
+"""The attainment view (11-05): tools/analysis/attainment.py reads every request's TTFT from the banked arms and the prompt tokens from the workload;
 attainment is monotone in M, the tail is ordered, the reference is the registered constant; the two slides build from a fresh dump and
 sit in the folder's FIGURES."""
 import json
@@ -10,6 +10,7 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 import attainment as A  # noqa: E402
 import fig_1109_attainment as FA  # noqa: E402
 import fig_1109 as F  # noqa: E402

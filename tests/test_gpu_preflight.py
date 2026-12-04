@@ -18,9 +18,10 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 import gpu_preflight as gp  # noqa: E402
 
-TOOL = os.path.join(REPO, "tools", "gpu_preflight.py")
+TOOL = os.path.join(REPO, "tools", "run", "gpu_preflight.py")
 
 # measured on this machine, 09-08, before all three of T58's attempts
 IDLE = "0, 38, 0, 41, Enabled\n1, 38, 0, 39, Enabled\n---PROCS---\n"

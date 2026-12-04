@@ -1,6 +1,7 @@
 # config
 
-How our two decisions are switched on and set (both are environment variables read by `lmcache_hook/`):
+How our two decisions are switched on and set (both are environment variables read by `lmcache_hook/`; how they decide:
+`lmcache_hook/README.md`):
 
 | file | what |
 |---|---|
@@ -12,3 +13,61 @@ How our two decisions are switched on and set (both are environment variables re
 The full system is `decision1.env` + `decision2.env`. The values are exactly what the runners of slide 56 set (they set them
 inline; these files are the record, generated from those runners on 12-03). The baselines' settings are in `baselines/README.md`;
 the serving stack (vLLM, LMCache, the `vllm serve` flags) in `vllm/README.md`.
+
+## Serve with the rule by hand
+
+The runners assemble each arm's environment from named pieces; the full system (arm s) of
+`experiments/ttft_under_changing_load/run_changing_load_three_models.sh` is the reference. On Llama-3.1-8B, from the repository
+root, it amounts to:
+
+```bash
+env PYTHONHASHSEED=0 PYTHONPATH=$PWD/lmcache_hook VLLM_USE_FLASHINFER_SAMPLER=0 \
+    LMCACHE_LOCAL_CPU=True LMCACHE_MAX_LOCAL_CPU_SIZE=4 \
+    LMCACHE_LOCAL_DISK=file:///mnt/tier/lmcache_disk/ LMCACHE_MAX_LOCAL_DISK_SIZE=200 \
+    RLKV_SCHED_KEY=demo RLKV_TERM_TIMERS=1 RLKV_FUSED_COPY_FIX=1 \
+    RLKV_LMCACHE_GATE_BYTES=268435456 RLKV_LMCACHE_GATE_MODE=measure RLKV_LMCACHE_PREFILL_US_PER_TOKEN=300 RLKV_LMCACHE_WAIT_FINISHED=1 \
+    RLKV_SCHED_RULE=1 RLKV_SCHED_TIE_FRAC=0.10 RLKV_SCHED_STALE_S=60 RLKV_SCHED_PROBE_S=15 \
+    RLKV_SCHED_RATE_NOW=1 RLKV_SCHED_PROBE_BUDGET_MS=150 RLKV_SCHED_FAST_SPLIT=1 \
+    RLKV_SCHED_DEVQ=1 RLKV_SCHED_DEVQ_DEV=nvme1n1 RLKV_SCHED_DEVQ_LAT_MS=5 RLKV_SCHED_DEVQ_RS_MBPS=2198 RLKV_SCHED_DEVQ_WS_MS=50 \
+    RLKV_SCHED_DEVQ_NOPROBE=1 \
+    RLKV_PREFETCH_AT_ARRIVAL=1 RLKV_PREFETCH_PIN_FRAC=0.5 RLKV_PREFETCH_TTL_S=120 RLKV_PREFETCH_MIN_AHEAD=1 RLKV_PREFETCH_LEVERS=1 \
+    RLKV_PREFETCH_FIT_FRAC=0.8 RLKV_PREFETCH_PARALLEL=2 RLKV_PREFETCH_RATE_WINDOW_S=60 RLKV_PREFETCH_RATE=full \
+    RLKV_PREFETCH_REAL_MIN=4 RLKV_PREFETCH_REAL_BOOT=0.5 RLKV_PREFETCH_WHOLE=1 \
+    RLKV_PREFETCH_RATE_RULE=1 RLKV_PREFETCH_READ_BATCH=4 RLKV_PREFETCH_RR_DEVQ=1 \
+  .venv_lmcache/bin/vllm serve unsloth/Llama-3.1-8B-Instruct --port 8056 --max-model-len 8192 --gpu-memory-utilization 0.90 \
+    --max-num-seqs 4 --kv-cache-memory-bytes 4294967296 --tensor-parallel-size 2 --scheduling-policy priority \
+    --kv-transfer-config '{"kv_connector":"LMCacheConnectorV1","kv_role":"kv_both"}'
+```
+
+`RLKV_SCHED_DEVQ_DEV` is the tier drive's device name in `/proc/diskstats` (the runners look it up with `findmnt`). The quiet
+drive's rate (`RLKV_SCHED_DEVQ_RS_MBPS`) is measured once per model and drive: 2,198 MB/s for Llama-3.1-8B, 1,376 for Qwen3-8B,
+2,182 for Mistral-7B on this Crucial. The rule's decisions are in the server log, one `RLKV-DEC` line per hit (the choice, the
+measured rates and waits, the two prices); decision 2's preloads are the `RLKV-PF` lines.
+
+## Every switch
+
+| variable | what it turns on |
+|---|---|
+| `RLKV_SCHED_RULE=1` | decision 1: load or recompute each hit at admission, from the measured state |
+| `RLKV_SCHED_RATE_NOW=1` (+ `_PROBE_BUDGET_MS`) | decision 1 at the drive's current rate (the rate of the rule's recent reads) (T239) |
+| `RLKV_SCHED_FAST_SPLIT=1` | the cheaper side channel between the workers and the scheduler (T260 A) |
+| `RLKV_SCHED_DEVQ=1` (+ `_DEV`, `_LAT_MS` 5, `_RS_MBPS`, `_WS_MS` 50) | while the drive's own read latency stays under 5 ms a read, the SSD part is priced as the quiet drive (T260 B) |
+| `RLKV_SCHED_DEVQ_NOPROBE=1` | no test read while the drive reads busy (T267) |
+| `RLKV_SCHED_PROBE_S=15` | a one-chunk test read when the drive's rate is older than 15 s (while it reads quiet) |
+| `RLKV_PREFETCH_AT_ARRIVAL=1` (+ `_PIN_FRAC`, `_TTL_S`, `_MIN_AHEAD`) | the preload at arrival; alone, the plain preload (every hit, no check) |
+| `RLKV_PREFETCH_LEVERS=1 RLKV_PREFETCH_RATE_RULE=1 ...` | decision 2: the pay, fit and headroom tests at the drive's current rate (T239, T240) |
+| `RLKV_PREFETCH_RR_DEVQ=1` | decision 2's pay test at the quiet drive's rate while the drive reads quiet (T261) |
+| `RLKV_SCHED_CPU_LIVE=1` | **under test (T276), not part of the current implementation:** the CPU part priced at the measured rate of loads from CPU memory, not the link's 13.47 GB/s |
+| `RLKV_SCHED_CPU_BEYOND_GPU=1` | **under test (T277), not part of the current implementation:** the chunks vLLM's GPU prefix already holds are not counted as the CPU part (built in T194, unset in every runner since T206; with the next switch in T274, not better on Qwen3) |
+| `RLKV_SCHED_KEEP_DECLINE=1` | **under test (T277), not part of the current implementation:** a request the rule declined stays declined when vLLM asks again and LMCache answers from its lookup cache |
+| `RLKV_SCHED_CPU_EVERY_RANK=1` | **tested in T274: not better on Qwen3 (11-29), not part of the current implementation:** a chunk counts as in CPU memory only if every tensor-parallel rank holds it there |
+| `RLKV_SCHED_DEVQ_ONSET=1` (with `RLKV_SCHED_DEVQ_PERIOD_S=0.2`) | **tested (T273), not part of the current implementation:** while the drive flag reads busy and no SSD rate was measured since it turned busy, the SSD part is priced out |
+| `RLKV_ABANDON=1` (+ `_RSTAR_MBPS`) | **not used:** stop a load from the SSD half-way when it runs below break-even and the drive reads busy (T273's first design; vLLM 0.27.1 cannot recover the stopped load) |
+| `RLKV_FUSED_COPY_FIX=1` | the fix for LMCache 0.5.4's copy into vLLM 0.27.1's fused KV layout (without it loaded hits return wrong KV); in every arm |
+| `RLKV_TERM_TIMERS=1` | accounting only: times every term (lookup, CPU and SSD reads, recompute), in every arm |
+| `LMCACHE_MIN_RETRIEVE_TOKENS=8192` | LMCache's own threshold above every hit: the always-recompute baseline |
+| `RLKV_SCHED_COIN=1.0` | every hit loaded at admission (with the plain preload: the CachedAttention-style baseline) |
+| `RLKV_SCHED_OFFLINE=1` (+ `_P_US`, `_RS_MBPS`, `_WS_MS`, `_T0_MS`, `_RC_MBPS`) | the offline-estimate baseline after Mooncake: decision 1's choices priced from constants |
+
+Older switches (the gated timing choice, the drive gates, the CPU-room check, the outcome gate) stay in the hook, off by default;
+their tasks' notes under `outdated_code/` describe them.

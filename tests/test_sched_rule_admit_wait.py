@@ -10,7 +10,7 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tests"))
-sys.path.append(os.path.join(REPO, "outdated", "tools"))   # 12-03: retired tools the tests still import
+sys.path.append(os.path.join(REPO, "outdated_code", "tools"))   # 12-03: retired tools the tests still import
 import test_sched_rule as TS  # noqa: E402  (the harness: HOOK, HAVE_LM, _run_lm, the real adapter)
 S = TS.S
 
@@ -94,6 +94,7 @@ class TheLineOnTheRealAdapter(unittest.TestCase):
     def test_every_reader_of_the_line_still_parses_it(self):
         """rtt_us/rule_us stay adjacent (t118_analysis, search_time_reading) and T154's pf note still matches."""
         sys.path.insert(0, os.path.join(REPO, "tools"))
+        import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
         import t118_analysis as T118
         line = self.lines["w1"]
         self.assertRegex(line, r"rtt_us=\d+ rule_us=\d+")

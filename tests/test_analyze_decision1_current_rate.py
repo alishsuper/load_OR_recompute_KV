@@ -1,4 +1,4 @@
-"""tools/analyze_decision1_current_rate.py (11-10): the reader of T239 -- RESUME (decisions on disk hits after the writer's stop before loading resumes),
+"""tools/analysis/analyze_decision1_current_rate.py (11-10): the reader of T239 -- RESUME (decisions on disk hits after the writer's stop before loading resumes),
 the three bars and the verdict; RESUME reproduces the numbers the registration quotes from the banked arms."""
 import os
 import sys
@@ -6,6 +6,7 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 import analyze_decision1_current_rate as A  # noqa: E402
 
 LINE = "(EngineCore pid=1) RLKV-DEC req=cmpl-rlkv{i:06d}-0-abc L=6759 gpu=0 hits=3328 hC={hc} hS={hs} p_us=284 rC_mbps=0 rS_mbps=250 waitS_ms=200 cut=0 class={c} tie=0 t_load_ms=0 t_rec_ms=900 rtt_us=1 rule_us=1 admit_ms=9\n"

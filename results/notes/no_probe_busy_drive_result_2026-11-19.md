@@ -3,7 +3,7 @@
 Registered 11-18 (docs/notes/no_probe_busy_drive_2026-11-18.md). Run 11-19 00:15 (gate) to 04:52: one session (lm_np1, forward), three arms
 of 2,000 requests on T266's setting (ten phases of 200, q s c b q c s q b q, the writer on for the whole busy phase), Llama-3.1-8B, the
 Crucial. All three ARM VERDICT PASS; no writer stopped by itself; the drive did not throttle (T1 406 s, T2 0); no alert, no other user.
-Read: `tools/analyze_no_probe_busy_drive.py`.
+Read: `tools/analysis/analyze_no_probe_busy_drive.py`.
 
 ## 1. TTFT per request, s
 | arm | whole run | quiet | CPU busy | SSD busy | both busy | SSD busy or both | busy phases, s |

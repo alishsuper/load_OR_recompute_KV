@@ -18,7 +18,7 @@ import time
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CHECK = os.path.join(REPO, "tools", "orphaned_client_check.sh")
+CHECK = os.path.join(REPO, "tools", "run", "orphaned_client_check.sh")
 
 
 def run():
@@ -74,7 +74,7 @@ class OrphanedClientCheckTest(unittest.TestCase):
         This test does not need a real engine: it asserts the FILTER accepts every comm
         value we have actually observed, which is the thing that broke."""
         import re
-        body = open(os.path.join(REPO, "tools", "orphaned_client_check.sh")).read()
+        body = open(os.path.join(REPO, "tools", "run", "orphaned_client_check.sh")).read()
         m = re.search(r'case "\$comm" in ([^)]*)\)', body)
         self.assertIsNotNone(m, "comm filter not found — was the script restructured?")
         pats = m.group(1)

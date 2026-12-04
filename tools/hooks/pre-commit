@@ -1,12 +1,15 @@
 #!/bin/bash
 # Full suite gates every commit (2026-09-03: a tier fixture had been red since T21 because only touched modules were run).
 cd "$(git rev-parse --show-toplevel)" || exit 1
+# 12-04: tools/ was split into subfolders; the hook's helpers live in tools/hooks/. The installed copy of this hook is shared by
+# every worktree, so it must also work in a tree that still has the old flat layout (G picks whichever exists).
+G=tools/hooks; [ -x "$G/running_script_guard.sh" ] || G=tools
 # 09-07 14:10: a commit rewrote a runner while it was executing; bash reads a script by byte offset, so the runner died
 # mid-arm with no marker and the chain stalled. Refuse to commit a change to a script a live shell is executing.
 staged=$(git diff --cached --name-only --diff-filter=ACM | grep -E "\.sh$" || true)
 if [ -n "$staged" ]; then
   # shellcheck disable=SC2086
-  tools/running_script_guard.sh $staged || { echo "PRE-COMMIT: refused (running script). Override: RLKV_ALLOW_RUNNING_EDIT=1 git commit ..."; exit 1; }
+  "$G/running_script_guard.sh" $staged || { echo "PRE-COMMIT: refused (running script). Override: RLKV_ALLOW_RUNNING_EDIT=1 git commit ..."; exit 1; }
 fi
 # 09-09: and refuse a SERVING-PATH change while an engine is alive. check_pairing FAILs a pair whose arms were
 # banked on commits differing in any serving-path file, so a commit made between two arms voids them -- 3faf4bd did
@@ -14,18 +17,18 @@ fi
 allstaged=$(git diff --cached --name-only --diff-filter=ACM || true)
 if [ -n "$allstaged" ] && [ "${RLKV_ALLOW_MIDRUN_COMMIT:-0}" != 1 ]; then
   # shellcheck disable=SC2086
-  tools/mid_run_commit_guard.sh $allstaged || exit 1
+  "$G/mid_run_commit_guard.sh" $allstaged || exit 1
 fi
 # 09-09 (user): never let a huge file into history. Blocks at 50 MB, warns from 10.
 if [ -n "$allstaged" ]; then
   # shellcheck disable=SC2086
-  tools/large_file_guard.sh $allstaged || exit 1
+  "$G/large_file_guard.sh" $allstaged || exit 1
 fi
 # 09-10: the cheap invariants run FIRST. Three commits in one morning were refused after a full ~400 s
 # suite for things that cost half a second to check -- an unstamped env var, a queue whose order
 # disagreed with its own table, a test that assumed the world had stopped moving. The full suite below
 # still has the final word; this only moves the fast failures to the front of it.
-if [ -x tools/precommit_fast.sh ] && ! tools/precommit_fast.sh; then
+if [ -x "$G/precommit_fast.sh" ] && ! "$G/precommit_fast.sh"; then
   echo "PRE-COMMIT: refused by the fast invariants (above) -- fix these before paying for the full suite"; exit 1
 fi
 # THE SUITE MUST NOT REWRITE THE COMMIT IT IS GATING (09-10). git exports GIT_DIR and GIT_INDEX_FILE to its
@@ -44,7 +47,7 @@ staged_before=$(git diff --cached --name-status | sha256sum)
 # its parent had 893, both because git exports GIT_DIR to its hooks and a test shelled out to git.
 #
 # The asymmetry that settles it: A WRONG ARM COSTS 2-6 GPU-HOURS AND CAN ENTER THE PAPER; A WRONG COMMIT COSTS
-# `git reset`. So the expensive check moved to where the stakes are -- tools/chain_gate.sh runs the full suite
+# `git reset`. So the expensive check moved to where the stakes are -- tools/guards/chain_gate.sh runs the full suite
 # before every chain launch, when the machine is idle and an arm is about to run for hours. Here we run:
 #   * the fast invariants, always (above, 0.56 s);
 #   * the FULL suite when the SERVING PATH changes, because that is code an arm will load;

@@ -10,7 +10,7 @@ cd "$(git rev-parse --show-toplevel)"
 # 09-10: this wrote to the literal `.git/hooks`, which inside a WORKTREE is not a directory -- `.git` is a file
 # pointing at the common dir, and that is where git looks for hooks. Run from a worktree it would have failed, or
 # worse, created a stray file nothing reads. Ask git where the hooks belong (honouring core.hooksPath), the same
-# way tools/git_health.sh now does.
+# way tools/guards/git_health.sh now does.
 HOOKDIR=$(git config --path core.hooksPath 2>/dev/null || true)
 [ -n "${HOOKDIR:-}" ] || HOOKDIR="$(git rev-parse --git-common-dir)/hooks"
 mkdir -p "$HOOKDIR"

@@ -1,4 +1,4 @@
-"""tools/analyze_heavy_writer_llama31.py (11-11): the reader of T241, the heavy decoupled-writer pilot -- the nine predictions written before the run, each
+"""tools/analysis/analyze_heavy_writer_llama31.py (11-11): the reader of T241, the heavy decoupled-writer pilot -- the nine predictions written before the run, each
 HOLDS / FAILS / not readable from one synthetic session, and the registered outcome line for every case."""
 import json
 import os
@@ -9,6 +9,7 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 import analyze_heavy_writer_llama31 as T  # noqa: E402
 
 LOG = """10:00:00 DRIVER START phase_reqs=250 max_gb_per_start=430 rate_mbps=max mode=fixed feed=f dir=d

@@ -17,9 +17,9 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPTS = os.path.join(REPO, "scripts")
 
 
-def _here_or_outdated(*parts):          # 11-01: the work before T108 moved under outdated/, same paths below it
+def _here_or_outdated(*parts):          # 11-01: the work before T108 moved under outdated_code/, same paths below it
     p = os.path.join(REPO, *parts)
-    return p if os.path.exists(p) else os.path.join(REPO, "outdated", *parts)
+    return p if os.path.exists(p) else os.path.join(REPO, "outdated_code", *parts)
 
 
 def runners_with_a_preflight():

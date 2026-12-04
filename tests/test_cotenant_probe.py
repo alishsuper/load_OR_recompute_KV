@@ -1,4 +1,4 @@
-"""tools/cotenant_probe.py + tools/cotenant_probe.sh (T155 step a, registered 2026-10-12): the co-tenant probe.
+"""tools/cotenants/cotenant_probe.py + tools/cotenants/cotenant_probe.sh (T155 step a, registered 2026-10-12): the co-tenant probe.
 
 Pinned, and why:
   * the arithmetic the registration rests on: Qwen2.5-7B's 57,344 B per token, the flip rate 57,344 B / 260 us = 220 MB/s
@@ -11,7 +11,7 @@ Pinned, and why:
   * the cost stays inside the registration's bounds (<= 45 min, <= 1.5 TB written, hard cap 1.4 TB);
   * the writer is paced, bounded in footprint and bytes, and leaves no file behind; the reader reads every byte of a hit;
   * the shell's guards: the engine and GPU refusal, the runner/launcher refusal, the Crucial by serial, the scratch
-    directories emptied only with tools/clear_dir.sh, no reference to the models directory, split pgrep literals, the
+    directories emptied only with tools/drive/clear_dir.sh, no reference to the models directory, split pgrep literals, the
     FINISHED line written by the EXIT trap.
 The tests that write files use a directory on a real filesystem (RLKV_COTENANT_TEST_DIR, else the system temp dir), never
 the tier: they skip if that directory is under /mnt/tier. They write a few tens of MB.
@@ -31,14 +31,15 @@ import time
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-def _here_or_outdated(*parts):          # 11-24: the retired tasks' runners moved under outdated/, same paths below it
+def _here_or_outdated(*parts):          # 11-24: the retired tasks' runners moved under outdated_code/, same paths below it
     p = os.path.join(REPO, *parts)
-    return p if os.path.exists(p) else os.path.join(REPO, "outdated", *parts)
+    return p if os.path.exists(p) else os.path.join(REPO, "outdated_code", *parts)
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 import cotenant_probe as C  # noqa: E402
 
-SH = os.path.join(REPO, "tools", "cotenant_probe.sh")
-PY = os.path.join(REPO, "tools", "cotenant_probe.py")
+SH = os.path.join(REPO, "tools", "cotenants", "cotenant_probe.sh")
+PY = os.path.join(REPO, "tools", "cotenants", "cotenant_probe.py")
 LMC = os.path.join(REPO, ".venv_lmcache", "lib", "python3.12", "site-packages", "lmcache", "v1")
 BASE = os.environ.get("RLKV_COTENANT_TEST_DIR") or tempfile.gettempdir()
 MiB = 1 << 20
@@ -370,7 +371,7 @@ class OnARealFilesystem(unittest.TestCase):
         d = os.path.join(self.d, "probe")
         out = os.path.join(self.d, "res.json")
         ns = self._ns(d, settle_s=60.0, rates="10")                # the first phase has the writer
-        code = (f"import sys, json, argparse; sys.path.insert(0, {os.path.join(REPO, 'tools')!r}); import cotenant_probe as C\n"
+        code = (f"import sys, json, argparse; sys.path.insert(0, {os.path.join(REPO, 'tools', 'cotenants')!r}); import cotenant_probe as C\n"
                 f"ns = argparse.Namespace(**json.loads({json.dumps(json.dumps(vars(ns)))}))\n"
                 f"C.install_stop_handlers()\n"
                 f"res = C.run_probe(ns, C._logger(ns.log), quiet_check=None, gpu_check=None, require_tier=False)\n"
@@ -411,7 +412,7 @@ class TheDetectors(unittest.TestCase):
         self.assertNotRegex("grep vllm serve logs/x", C.ENGINE_RE)
         self.assertRegex("/bin/bash scripts/t152_prefetch_levers.sh llama r2 reverse", C.RUNNER_RE)
         self.assertNotRegex("bash scripts/gated_t154_launch.sh", C.RUNNER_RE)
-        self.assertNotRegex("bash tools/cotenant_probe.sh", C.RUNNER_RE)
+        self.assertNotRegex("bash tools/cotenants/cotenant_probe.sh", C.RUNNER_RE)
         # 12-03: the runners moved to experiments/<what>/run_*.sh; their launchers (launch_*.sh) are not runners
         self.assertRegex("/bin/bash experiments/mooncake_traces_chat_and_agents/run_mooncake_traces.sh conv tc2 reverse 32k", C.RUNNER_RE)
         self.assertNotRegex("bash experiments/mooncake_traces_chat_and_agents/launch_mooncake_traces.sh", C.RUNNER_RE)
@@ -446,7 +447,7 @@ class TheShellScript(unittest.TestCase):
         self.assertRegex("bash scripts/gated_t154_launch.sh", "bash scripts/" + "gated_t[0-9][0-9a-z_]*_launch\\.sh")
 
     def test_the_drive_must_be_the_crucial_by_serial(self):
-        self.assertIn('bash tools/tier_ident.sh "$SCRATCH_TIER"', self.body)
+        self.assertIn('bash tools/drive/tier_ident.sh "$SCRATCH_TIER"', self.body)
         self.assertIn('[ "${TIER_DRIVE:-}" = crucial ] || refuse', self.body)
         self.assertIn("['drives']['crucial']['serial']", self.body)
         self.assertIn('"$(echo "${TIER_SERIAL:-}" | tr', self.body)
@@ -456,10 +457,10 @@ class TheShellScript(unittest.TestCase):
     def test_the_scratch_directories_are_emptied_only_with_clear_dir(self):
         self.assertIn("SCRATCH_TIER=/mnt/tier/ssd_tier", self.body)
         self.assertIn("SCRATCH_LMC=/mnt/tier/lmcache_disk", self.body)
-        self.assertIn('bash tools/clear_dir.sh "$SCRATCH_TIER" "$SCRATCH_LMC" 2>&1 | tee -a "$LOG"', self.body)
+        self.assertIn('bash tools/drive/clear_dir.sh "$SCRATCH_TIER" "$SCRATCH_LMC" 2>&1 | tee -a "$LOG"', self.body)
         self.assertIn('[ "${PIPESTATUS[0]}" = 0 ] || refuse', self.body)
         b = self.body
-        self.assertLess(b.index("tools/clear_dir.sh \"$SCRATCH_TIER\""), b.index("tools/cotenant_probe.py run"))
+        self.assertLess(b.index("tools/drive/clear_dir.sh \"$SCRATCH_TIER\""), b.index("tools/cotenants/cotenant_probe.py run"))
         for ln in self.code:                    # nothing else deletes in the scratch directories
             if re.search(r"\brm\b|-delete\b", ln):
                 self.assertNotIn("$SCRATCH_TIER", ln, ln)
@@ -497,12 +498,12 @@ class TheShellScript(unittest.TestCase):
 
     def test_the_guards_come_before_anything_touches_the_tier(self):
         b = self.body
-        first_touch = b.index('bash tools/clear_dir.sh "$SCRATCH_TIER"')
+        first_touch = b.index('bash tools/drive/clear_dir.sh "$SCRATCH_TIER"')
         for guard in ('pgrep -f "${V}serve"', "nvidia-smi --query-compute-apps", 'pgrep -f "${R}t[0-9]',
                       "logs/DRIVE_HOLD", '[ "${TIER_DRIVE:-}" = crucial ]'):
             self.assertLess(b.index(guard), first_touch, guard)
         self.assertLess(b.index("touch logs/TRIM_HOLD"), b.index("TOUCHED=1"))
-        self.assertLess(b.index("TOUCHED=1"), b.index("tools/cotenant_probe.py run"))
+        self.assertLess(b.index("TOUCHED=1"), b.index("tools/cotenants/cotenant_probe.py run"))
         self.assertIn('[ "${FREE:-0}" -ge "${NEED_FREE_GB:-999999}" ] || refuse', b)
 
 
@@ -514,16 +515,16 @@ class TheShellRunsItsRefusalsInASandbox(unittest.TestCase):
     def setUp(self):
         self.root = tempfile.mkdtemp(prefix="t155sh_")
         self.addCleanup(shutil.rmtree, self.root, True)
-        for sub in ("tools", "data", "logs", ".venv/bin", "stub"):
+        for sub in ("tools", "tools/analysis", "tools/cotenants", "tools/drive", "tools/figures", "tools/guards", "tools/hooks", "tools/run", "data", "logs", ".venv/bin", "stub"):
             os.makedirs(os.path.join(self.root, sub))
-        shutil.copy(SH, os.path.join(self.root, "tools", "cotenant_probe.sh"))
+        shutil.copy(SH, os.path.join(self.root, "tools", "cotenants", "cotenant_probe.sh"))
         os.symlink(sys.executable, os.path.join(self.root, ".venv", "bin", "python3"))
         with open(os.path.join(self.root, "data", "arm_substrate.json"), "w") as fh:
             json.dump({"drives": {"crucial": {"serial": "CRUCIAL123"}, "kingston": {"serial": "KING456"}}}, fh)
-        self.stub("tools/clear_dir.sh", 'touch "$(dirname "$0")/../CLEAR_CALLED"; exit 0')
-        with open(os.path.join(self.root, "tools", "cotenant_probe.py"), "w") as fh:     # run by .venv/bin/python3
+        self.stub("tools/drive/clear_dir.sh", 'touch "$(dirname "$0")/../CLEAR_CALLED"; exit 0')
+        with open(os.path.join(self.root, "tools", "cotenants", "cotenant_probe.py"), "w") as fh:     # run by .venv/bin/python3
             fh.write("import os\nopen(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'PROBE_CALLED'), 'w')\n")
-        self.stub("tools/tier_ident.sh", 'echo "TIER_DEVICE=/dev/stub"; echo "TIER_SERIAL=${STUB_SERIAL}"; '
+        self.stub("tools/drive/tier_ident.sh", 'echo "TIER_DEVICE=/dev/stub"; echo "TIER_SERIAL=${STUB_SERIAL}"; '
                                          "echo \"TIER_DRIVE=${STUB_DRIVE}\"; echo \"TIER_MODEL='STUB'\"")
         self.stub("stub/pgrep", 'case "$*" in *serve*) exit "${STUB_ENGINE:-1}";; *) exit "${STUB_RUNNER:-1}";; esac')
         self.stub("stub/nvidia-smi", 'printf "%s" "${STUB_GPU:-}"')
@@ -540,7 +541,7 @@ class TheShellRunsItsRefusalsInASandbox(unittest.TestCase):
         e = dict(os.environ, PATH=os.path.join(self.root, "stub") + os.pathsep + os.environ["PATH"],
                  STUB_DRIVE="crucial", STUB_SERIAL="CRUCIAL123")
         e.update(env)
-        r = subprocess.run(["bash", os.path.join(self.root, "tools", "cotenant_probe.sh")], capture_output=True,
+        r = subprocess.run(["bash", os.path.join(self.root, "tools", "cotenants", "cotenant_probe.sh")], capture_output=True,
                            text=True, env=e, timeout=60)
         log = read(os.path.join(self.root, "logs", "t155a_cotenant_probe.log")).strip().splitlines()
         return r.returncode, log

@@ -4,7 +4,7 @@ Registered 11-17 with T262 (docs/notes/changing_load_three_models_2026-11-17.md;
 a model). Run 11-21 03:10 (gate) to 11-22 05:58: two sessions, lm_dn7m (forward) and lm_dn8m (reverse), seven arms of 2,000 requests on
 step 16d's setting (ten phases of 200, q s c b q c s q b q, the writer on for the whole busy phase), Mistral-7B-v0.3 (TP=2, 128 KiB a token),
 the Crucial. All 14 ARM VERDICT PASS; the drive did not throttle (T1 406 s, T2 0 throughout); no alert, no other user. **No technical
-trigger: two sessions stand.** Read: `tools/analyze_changing_load.py --model mistral`; per-cell parts: `~/rlkv_ops/dive1120/explain_cells.py lm_dn7m lm_dn8m`.
+trigger: two sessions stand.** Read: `tools/analysis/analyze_changing_load.py --model mistral`; per-cell parts: `~/rlkv_ops/dive1120/explain_cells.py lm_dn7m lm_dn8m`.
 
 ## 1. TTFT per request, s (pooled; the two sessions in brackets)
 | arm | whole run | quiet | SSD busy | CPU busy | both busy |

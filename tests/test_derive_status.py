@@ -2,7 +2,7 @@
 
 In one afternoon the register said T56 was "running, arm 2 of 4" an hour after it failed, T58 was "built, awaiting
 merge" while it was running, and T37c was "queued, hand-started" after it had run and refused. Every one was found by
-the user reading the table. tools/derive_status.py reads the logs and reports what the evidence supports.
+the user reading the table. tools/analysis/derive_status.py reads the logs and reports what the evidence supports.
 
 It REPORTS by default and only writes with --apply, and that is the important property: a tool that silently rewrote the
 register would replace stale text with confident text, and nobody would learn which notes had rotted.
@@ -16,6 +16,7 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 import derive_status as ds  # noqa: E402
 
 
@@ -173,7 +174,7 @@ class AStartTimeIsNotInTheFuture(unittest.TestCase):
 class ReportsRatherThanRewrites(unittest.TestCase):
     def test_the_default_run_writes_nothing(self):
         before = open(os.path.join(REPO, "data", "task_queue.json")).read()
-        r = subprocess.run([sys.executable, os.path.join(REPO, "tools", "derive_status.py")],
+        r = subprocess.run([sys.executable, os.path.join(REPO, "tools", "analysis", "derive_status.py")],
                            cwd=REPO, capture_output=True, text=True, timeout=300)
         self.assertEqual(r.returncode, 0, r.stderr[-500:])
         self.assertEqual(before, open(os.path.join(REPO, "data", "task_queue.json")).read(),
@@ -181,7 +182,7 @@ class ReportsRatherThanRewrites(unittest.TestCase):
 
     def test_it_names_drift_explicitly(self):
         """Every run must end in a stated conclusion: drift found, no drift, or nothing to check."""
-        r = subprocess.run([sys.executable, os.path.join(REPO, "tools", "derive_status.py"), "--quiet"],
+        r = subprocess.run([sys.executable, os.path.join(REPO, "tools", "analysis", "derive_status.py"), "--quiet"],
                            cwd=REPO, capture_output=True, text=True, timeout=300)
         self.assertTrue(any(k in r.stdout for k in ("DRIFT", "no drift", "nothing to check", "EXAMINED NOTHING")),
                         r.stdout[:400])
@@ -213,7 +214,7 @@ class ReportsRatherThanRewrites(unittest.TestCase):
                 t["id"] = f"T9{i:02d}"
                 t.pop("runner", None)
         json.dump(q, open(os.path.join(d, "data", "task_queue.json"), "w"), indent=1)
-        r = subprocess.run([sys.executable, os.path.join(d, "tools", "derive_status.py")],
+        r = subprocess.run([sys.executable, os.path.join(d, "tools", "analysis", "derive_status.py")],
                            cwd=d, capture_output=True, text=True, timeout=300)
         shutil.rmtree(d, ignore_errors=True)
         self.assertEqual(r.returncode, 0, "a quiet queue must not be reported as a defect:\n" + r.stdout[:500])
@@ -222,14 +223,14 @@ class ReportsRatherThanRewrites(unittest.TestCase):
 
     def test_a_drifted_mapping_is_still_a_defect(self):
         """The 09-09 guard must survive: if nothing resolves for the COMPLETED tasks either, exit 1."""
-        src = open(os.path.join(REPO, "tools", "derive_status.py")).read()
+        src = open(os.path.join(REPO, "tools", "analysis", "derive_status.py")).read()
         self.assertIn("stem_for() has drifted", src)
         self.assertIn("return 1", src.split("if checked == 0:", 1)[1][:2000],
                       "the drifted-mapping branch must still fail")
 
     def test_notes_are_never_derived(self):
         """The history carries reasoning no log contains; only the short state is evidence-backed."""
-        src = open(os.path.join(REPO, "tools", "derive_status.py")).read()
+        src = open(os.path.join(REPO, "tools", "analysis", "derive_status.py")).read()
         self.assertIn("DELIBERATELY NOT DERIVED", src)
         self.assertNotIn('t["notes"] =', src)
 
@@ -309,7 +310,7 @@ class ExaminingNothingIsNotSuccess(unittest.TestCase):
         with open(os.path.join(d, "data", "task_queue.json"), "w") as fh:
             json.dump({"tasks": [{"id": "T99", "status": "queued", "order": 1}]}, fh)
         env = dict(os.environ)
-        p = subprocess.run([sys.executable, os.path.join(REPO, "tools", "derive_status.py")],
+        p = subprocess.run([sys.executable, os.path.join(REPO, "tools", "analysis", "derive_status.py")],
                            capture_output=True, text=True, cwd=d, env=env)
         # run against a repo with no runners at all: it must complain rather than claim no drift
         if "EXAMINED NOTHING" not in p.stdout:
@@ -317,7 +318,7 @@ class ExaminingNothingIsNotSuccess(unittest.TestCase):
         self.assertNotEqual(p.returncode, 0)
 
     def test_the_source_refuses_to_call_zero_checked_a_success(self):
-        with open(os.path.join(REPO, "tools", "derive_status.py")) as fh:
+        with open(os.path.join(REPO, "tools", "analysis", "derive_status.py")) as fh:
             src = fh.read()
         self.assertIn("EXAMINED NOTHING", src)
         i, j = src.index("if checked == 0:"), src.index('if not drift:')

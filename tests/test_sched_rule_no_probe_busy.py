@@ -78,7 +78,7 @@ class TheCaller(unittest.TestCase):
 
     def test_the_banner_and_the_provenance(self):
         self.assertIn("SCHED NO PROBE ON A BUSY DRIVE ACTIVE dev=%s", SRC); self.assertIn("SCHED NO PROBE ON A BUSY DRIVE NOT ACTIVE", SRC)
-        self.assertIn('"RLKV_SCHED_DEVQ_NOPROBE"', open(os.path.join(REPO, "tools", "provenance.py")).read())
+        self.assertIn('"RLKV_SCHED_DEVQ_NOPROBE"', open(os.path.join(REPO, "tools", "run", "provenance.py")).read())
 
 
 if __name__ == "__main__":

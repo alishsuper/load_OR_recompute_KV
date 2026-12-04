@@ -11,6 +11,7 @@ import xml.etree.ElementTree as ET
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 import svg2pptx as c  # noqa: E402
 from pptx import Presentation  # noqa: E402
 from pptx.util import Emu  # noqa: E402
@@ -116,7 +117,7 @@ class ConvertTest(unittest.TestCase):
 
     def test_cli_writes_the_file(self):
         out = os.path.join(self.tmp, "one.pptx")
-        r = subprocess.run([sys.executable, os.path.join(REPO, "tools", "svg2pptx.py"), out, SVGS[0]],
+        r = subprocess.run([sys.executable, os.path.join(REPO, "tools", "figures", "svg2pptx.py"), out, SVGS[0]],
                            capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr[-800:])
         self.assertTrue(os.path.exists(out))

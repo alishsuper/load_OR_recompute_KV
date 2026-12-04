@@ -10,10 +10,11 @@ import sys
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-def _here_or_outdated(*parts):          # 11-24: the notes and runners of finished tasks moved under outdated/, same paths below it
+def _here_or_outdated(*parts):          # 11-24: the notes and runners of finished tasks moved under outdated_code/, same paths below it
     p = os.path.join(REPO, *parts)
-    return p if os.path.exists(p) else os.path.join(REPO, "outdated", *parts)
+    return p if os.path.exists(p) else os.path.join(REPO, "outdated_code", *parts)
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 sys.path.insert(0, os.path.join(REPO, "tests"))
 sys.path.insert(0, os.path.join(REPO, "lmcache_hook"))
 import rlkv_sched_rule as S  # noqa: E402

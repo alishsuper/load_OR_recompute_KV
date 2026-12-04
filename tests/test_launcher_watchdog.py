@@ -1,4 +1,4 @@
-"""tools/launcher_watchdog.sh (2026-09-22 23:45): keep an armed launcher armed.
+"""tools/guards/launcher_watchdog.sh (2026-09-22 23:45): keep an armed launcher armed.
 
 WHY IT EXISTS. Tonight's chain is pilot -> merge the term timers -> the GPU-load sweep, each stage waiting on the previous
 stage's marker. At 23:39 a routine check found scripts/gated_t113_merge.sh simply gone, with logs/t113_merge.log not existing at
@@ -23,7 +23,7 @@ import time
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-WD = os.path.join(REPO, "tools", "launcher_watchdog.sh")
+WD = os.path.join(REPO, "tools", "guards", "launcher_watchdog.sh")
 
 FAKE_A = "scripts/wdfake_alpha.sh"
 FAKE_B = "scripts/wdfake_beta.sh"
@@ -39,10 +39,10 @@ class Harness:
 
     def __init__(self, tmp):
         self.tmp = tmp
-        for d in ("tools", "logs", "scripts"):
+        for d in ("tools", "tools/analysis", "tools/cotenants", "tools/drive", "tools/figures", "tools/guards", "tools/hooks", "tools/run", "logs", "scripts"):
             os.makedirs(os.path.join(tmp, d), exist_ok=True)
         import shutil
-        shutil.copy(WD, os.path.join(tmp, "tools", "launcher_watchdog.sh"))
+        shutil.copy(WD, os.path.join(tmp, "tools", "guards", "launcher_watchdog.sh"))
         for rel, mark in ((FAKE_A, "alpha"), (FAKE_B, "beta")):
             p = os.path.join(tmp, rel)
             with open(p, "w") as fh:
@@ -54,7 +54,7 @@ class Harness:
     def start(self, watchlist, period="2"):
         env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
         env["RLKV_WATCHDOG_LIST"] = watchlist
-        self.wd = subprocess.Popen(["bash", "tools/launcher_watchdog.sh", period], cwd=self.tmp, env=env,
+        self.wd = subprocess.Popen(["bash", "tools/guards/launcher_watchdog.sh", period], cwd=self.tmp, env=env,
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         return self.wd
 

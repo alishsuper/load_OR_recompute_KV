@@ -1,4 +1,4 @@
-"""Contract tests for tools/write_budget_keeper.sh.
+"""Contract tests for tools/guards/write_budget_keeper.sh.
 
 The keeper exists because nothing counted our writes while we put 172.5 TB through a consumer
 drive in 4.9 days (09-01 ledger). These tests pin the parts that decide whether it speaks up:
@@ -14,7 +14,7 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-KEEPER = REPO / "tools" / "write_budget_keeper.sh"
+KEEPER = REPO / "tools" / "guards" / "write_budget_keeper.sh"
 SECTORS_PER_TB = 1e12 / 512
 
 

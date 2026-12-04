@@ -16,7 +16,7 @@ import tempfile
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CHECK = os.path.join(REPO, "tools", "never_ready_check.sh")
+CHECK = os.path.join(REPO, "tools", "run", "never_ready_check.sh")
 SPIN = ("(EngineCore pid=124507) INFO 08-26 10:19:50 [shm_broadcast.py:705] "
         "No available shared memory broadcast block found in 60 seconds.\n")
 

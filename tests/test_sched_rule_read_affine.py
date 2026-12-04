@@ -127,7 +127,7 @@ class TheWiring(unittest.TestCase):
         self.assertIn('bg += " t0S_ms=%d" % (t0_s * 1e3)', src)
         for k in ("sched_read_fits", "sched_read_fit_rejects", "sched_read_t0_us"):
             self.assertIn(k, S.stats)
-        prov = open(os.path.join(REPO, "tools", "provenance.py")).read()
+        prov = open(os.path.join(REPO, "tools", "run", "provenance.py")).read()
         self.assertIn('"RLKV_SCHED_READ_AFFINE"', prov); self.assertIn('"RLKV_SCHED_READ_T0_MAX"', prov)
 
     def test_the_variable_is_read_and_a_bare_import_is_quiet(self):

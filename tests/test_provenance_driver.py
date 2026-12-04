@@ -1,4 +1,4 @@
-"""tools/provenance.py stamps the loaded NVIDIA driver next to the kernel (11-10: the reboot changed both -- kernel 7.0.0-31 ->
+"""tools/run/provenance.py stamps the loaded NVIDIA driver next to the kernel (11-10: the reboot changed both -- kernel 7.0.0-31 ->
 7.0.0-42 and driver 595.84 -> 595.99.02 -- and only the kernel was in the arm files)."""
 import os
 import sys
@@ -7,6 +7,7 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 import provenance as P  # noqa: E402
 
 

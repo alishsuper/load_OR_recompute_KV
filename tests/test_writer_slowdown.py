@@ -1,4 +1,4 @@
-"""tools/writer_slowdown.py (11-09): the hook's per-process running totals are split at the co-tenant's phase marks -- each process's deltas
+"""tools/analysis/writer_slowdown.py (11-09): the hook's per-process running totals are split at the co-tenant's phase marks -- each process's deltas
 summed, never one process's total minus another's; the drive wait only from the gate arms; banked arms only."""
 import json
 import os
@@ -9,6 +9,7 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 import writer_slowdown as WS  # noqa: E402
 
 T0 = 1794200000            # 2026-11-09, the arm's start (epoch)

@@ -5,7 +5,7 @@
 # The setting, the arms' envs and every check are T262's (experiments/ttft_under_changing_load/run_changing_load_three_models.sh; its header gives their history);
 # only the changes marked T275-n differ:
 #   (T275-1) the first argument is the TRACE (conv | tool), the fourth the WINDOW (32k | 16k); the model is Llama-3.1-8B only;
-#   (T275-2) the workload is the trace's, served in the SPREAD order (tools/trace_workload.py: >= 131,072 tokens and >= 65,536 new
+#   (T275-2) the workload is the trace's, served in the SPREAD order (tools/run/trace_workload.py: >= 131,072 tokens and >= 65,536 new
 #            tokens between a request and its session source, hot prefixes exempt): mcconv2000sp32t / mctool2000sp32t (or ...16t);
 #   (T275-3) --max-model-len and the never-load threshold K_TOKENS = the window (32,768 or 16,384);
 #   (T275-4) four arms: s (the full system exactly as slide 56's), e (the offline estimate after Mooncake, the Llama-3.1 RAG
@@ -13,12 +13,12 @@
 #   (T275-5) names: chain log, lock, systemd unit, HOLD file logs/T275_HOLD;
 #   (T275-6) a PILOT (never a result): RLKV_T275_PILOT_REQS limits the requests of every arm and RLKV_T275_PILOT_PH shortens the
 #            co-tenant phases; only with a session suffix containing 'p';
-#   (T275-7) the reader: tools/analyze_mooncake_traces.py.
+#   (T275-7) the reader: tools/analysis/analyze_mooncake_traces.py.
 # T277 (12-04, the user: "yes", then "Fix + recompute"): THE FIX TEST, selected by RLKV_TRACE_FIX=1 (set by
 #   experiments/mooncake_traces_chat_and_agents/launch_mooncake_traces_fix.sh). The conversation trace only; three arms in this order:
 #   s (as above), b = s + RLKV_SCHED_CPU_BEYOND_GPU=1 (T194: the GPU's own prefix is no CPU part) + RLKV_SCHED_KEEP_DECLINE=1 (T277: a
 #   declined request asked again stays declined), n (always recompute); its own chain log / lock / HOLD (logs/T277_HOLD) and reader
-#   (tools/analyze_mooncake_traces_fix.py). REGISTERED in docs/notes/mooncake_traces_fix_test_2026-12-04.md. Unset: T275 unchanged.
+#   (tools/analysis/analyze_mooncake_traces_fix.py). REGISTERED in docs/notes/mooncake_traces_fix_test_2026-12-04.md. Unset: T275 unchanged.
 #
 #   usage: experiments/mooncake_traces_chat_and_agents/run_mooncake_traces.sh conv|tool <suffix> [forward|reverse] [32k|16k]
 TRACE=${1:?conv|tool}; SUFFIX=${2:?suffix, e.g. tc1}; ORDER=${3:-forward}; WINDOW=${4:-32k}   # T275-1
@@ -44,7 +44,7 @@ trap 'restore_profile; [ -n "$EV_PID" ] && kill "$EV_PID" 2>/dev/null; [ -n "$CT
 : > $LOG
 export TIER_DIR=/mnt/tier/ssd_tier; LM_DISK_DIR=/mnt/tier/lmcache_disk; TRIM=0; PROFILE=performance
 mountpoint -q /mnt/tier || { say "ABORT: /mnt/tier is not mounted"; exit 1; }
-[ "$(tools/tier_ident.sh /mnt/tier/ssd_tier 2>/dev/null | sed -n 's/^TIER_DRIVE=//p')" = crucial ] || { say "ABORT: /mnt/tier is not the Crucial (identity is by serial, not by nvme name)"; exit 1; }
+[ "$(tools/drive/tier_ident.sh /mnt/tier/ssd_tier 2>/dev/null | sed -n 's/^TIER_DRIVE=//p')" = crucial ] || { say "ABORT: /mnt/tier is not the Crucial (identity is by serial, not by nvme name)"; exit 1; }
 V='vllm '   # split literal: a command line that CONTAINS the engine's two-word name must not read as an engine
 case "$TIER_DIR" in /mnt/tier/*) ;; *) say "ABORT: refusing to clear TIER_DIR='$TIER_DIR'"; exit 1;; esac
 if ! pgrep -f "${V}serve" >/dev/null 2>&1; then
@@ -57,11 +57,11 @@ FREE=$(df -BG --output=avail /mnt/tier | tail -1 | tr -dc 0-9)
 say "substrate PRE-REGISTERED (Crucial): TIER_DIR='$TIER_DIR' LM_DISK_DIR='$LM_DISK_DIR' on $(findmnt -no SOURCE,OPTIONS /mnt/tier), ${FREE}G free"
 LMV=$(.venv_lmcache/bin/pip show lmcache 2>/dev/null | awk '/^Version:/{print $2}')
 [ "$LMV" = "0.5.4" ] || { say "ABORT: LMCache in .venv_lmcache is '$LMV', the registration says 0.5.4"; exit 1; }
-say "lmcache version asserted: $LMV (vllm $(.venv_lmcache/bin/pip show vllm 2>/dev/null | awk '/^Version:/{print $2}') in .venv_lmcache); the tier's files are EVICTED from the page cache per arm (tools/pagecache_evictor.py) -- device_reads records block-layer bytes per arm"
+say "lmcache version asserted: $LMV (vllm $(.venv_lmcache/bin/pip show vllm 2>/dev/null | awk '/^Version:/{print $2}') in .venv_lmcache); the tier's files are EVICTED from the page cache per arm (tools/drive/pagecache_evictor.py) -- device_reads records block-layer bytes per arm"
 # THE TREATMENT (T145): every tier file is kept out of the page cache, so a "disk" load reads the device. Checked here on the
 # tier's own directory before any arm: files of its own, evicted the evictor's way, read back from the device.
 mkdir -p "$LM_DISK_DIR"
-SELF=$(.venv/bin/python3 tools/pagecache_evictor.py "$LM_DISK_DIR" --selftest 2>&1 | tail -1)
+SELF=$(.venv/bin/python3 tools/drive/pagecache_evictor.py "$LM_DISK_DIR" --selftest 2>&1 | tail -1)
 case "$SELF" in "PAGECACHE SELFTEST OK"*) say "$SELF";; *) say "ABORT: the evictor cannot get a file out of the page cache on $LM_DISK_DIR -- every load would be a memory copy: $SELF"; exit 1;; esac
 if [ -n "$PROFILE" ]; then sudo -n powerprofilesctl set "$PROFILE" 2>>$LOG && say "profile set: $(powerprofilesctl get)"; fi
 PORT=8070
@@ -102,14 +102,14 @@ WL_CHECK=$WL_T275   # T275-2: the trace's workload, in the spread order, cut to 
 python3 -c "import json,sys; m=json.load(open('data/workload/$WL_CHECK/manifest.json')); sys.exit(0 if m.get('order')=='spread' and int(m.get('max_tokens',0))<=$MAXLEN-512 and m.get('n_requests')==2000 else 1)" 2>/dev/null \
   || { say "ABORT: data/workload/$WL_CHECK/manifest.json is not a spread-order, 2,000-request workload inside the $MAXLEN window (T275-2)"; exit 1; }
 [ -s "data/workload/$WL_CHECK/requests.jsonl" ] || { say "ABORT: data/workload/$WL_CHECK/requests.jsonl is missing"; exit 1; }   # T262-1: the model's own workload
-[ -x tools/cotenant_phases.sh ] && grep -q 'WRITER=${RLKV_COTENANT_WRITER:-' tools/cotenant_phases.sh && [ -f tools/cpu_cotenant.py ] && [ -f tools/analyze_busy_cpu.py ] || { say "ABORT: the co-tenant driver (with its writer variable), the CPU job or the reader is missing"; exit 1; }
+[ -x tools/cotenants/cotenant_phases.sh ] && grep -q 'WRITER=${RLKV_COTENANT_WRITER:-' tools/cotenants/cotenant_phases.sh && [ -f tools/cotenants/cpu_cotenant.py ] && [ -f tools/analysis/analyze_busy_cpu.py ] || { say "ABORT: the co-tenant driver (with its writer variable), the CPU job or the reader is missing"; exit 1; }
 # TREATMENT PREFLIGHT (no engine, no writes). The worker env must measure finished loads and must NOT decide (measure mode); the
 # scheduler side must install the rule AND the probe; the rule without the probe variable must print no probe banner; the
 # never-load arm's threshold must be read by LMCache; the as-shipped arm's env must carry neither the rule nor a threshold.
 PRE_OK=1
-.venv/bin/python3 tools/treatment_preflight.py --lmcache --env "$MEASURE_ENV_L $TIMERS_ENV" \
+.venv/bin/python3 tools/run/treatment_preflight.py --lmcache --env "$MEASURE_ENV_L $TIMERS_ENV" \
   --expect wait_fin_samples --name "${LMP} worker (measure mode must sample finished loads)" >> $LOG 2>&1 || PRE_OK=0
-.venv/bin/python3 tools/treatment_preflight.py --lmcache --env "$MEASURE_ENV_L $TIMERS_ENV" \
+.venv/bin/python3 tools/run/treatment_preflight.py --lmcache --env "$MEASURE_ENV_L $TIMERS_ENV" \
   --expect wait_decisions --name "${LMP} worker (measure mode must NOT decide)" >> $LOG 2>&1 && PRE_OK=0
 BANNERS=$(env $RULE_ENV $PROBE_ENV RLKV_SCHED_KEY=preflight LMCACHE_MAX_LOCAL_CPU_SIZE=$LM_CPU_GB PYTHONPATH="$PWD/lmcache_hook" .venv_lmcache/bin/python3 -c "pass" 2>&1)
 SCHED_BANNER=$(echo "$BANNERS" | grep -c "SCHED RULE ACTIVE"); PROBE_BANNER=$(echo "$BANNERS" | grep -c "SCHED PROBE ACTIVE probe_s=15")
@@ -179,8 +179,8 @@ H_COIN=$(echo "$H_OUT" | grep -c "SCHED COIN MODE ACTIVE p_load=1.00"); H_PF=$(e
 H_BAD=$(echo "$H_OUT" | grep -cE "SCHED PROBE ACTIVE|SCHED CURRENT RATE ACTIVE|SCHED OFFLINE ESTIMATE ACTIVE|PREFETCH LEVERS ACTIVE|PREFETCH RATE RULE ACTIVE|DRIVE GATE ACTIVE|OUTCOME GATE ACTIVE|PREFETCH WHOLE HIT ACTIVE")
 say "  T256: arm h (always load + preload) -- load-every-hit banner ${H_COIN:-0} (want >= 1), preload banner ${H_PF:-0} (want >= 1), 'pinned at most 2.0 GB of the 4 GB tier' ${H_PIN:-0} (want >= 1); a probe, the current rate, the estimate, a lever, a rule or a gate beside it ${H_BAD:-0} (want 0)"
 [ "${H_COIN:-0}" -ge 1 ] && [ "${H_PF:-0}" -ge 1 ] && [ "${H_PIN:-0}" -ge 1 ] && [ "${H_BAD:-0}" = 0 ] || { say "ABORT: the treatment preflight FAILED -- arm h did not announce itself as always load + preload"; exit 1; }
-[ "$COTENANT_PH" = 200 ] && [ "$COTENANT_MAX_GB" = 10000 ] && [ "$COTENANT_SCHEDULE" = "q,s,c,b,q,c,s,q,b,q" ] && [ "$CPU_WORKERS" -ge 8 ] && [ -x tools/cotenant_schedule.sh ] && [ -f tools/analyze_changing_load_pilot.py ] || { say "ABORT: the treatment preflight FAILED -- the other jobs are not T263's (ten phases of 200, 430 GB a writer start, at least 8 CPU workers; the driver and the reader on the tree)"; exit 1; }
-CPU_SELF=$(.venv/bin/python3 tools/cpu_cotenant.py --workers 1 --buf-mb 16 --secs 2 --dir /tmp --rate-mbps max --max-gb 1 2>&1)   # T256: the job runs, copies, takes the writer's arguments and ends by itself -- one worker, 16 MB, 2 s
+[ "$COTENANT_PH" = 200 ] && [ "$COTENANT_MAX_GB" = 10000 ] && [ "$COTENANT_SCHEDULE" = "q,s,c,b,q,c,s,q,b,q" ] && [ "$CPU_WORKERS" -ge 8 ] && [ -x tools/cotenants/cotenant_schedule.sh ] && [ -f tools/analysis/analyze_changing_load_pilot.py ] || { say "ABORT: the treatment preflight FAILED -- the other jobs are not T263's (ten phases of 200, 430 GB a writer start, at least 8 CPU workers; the driver and the reader on the tree)"; exit 1; }
+CPU_SELF=$(.venv/bin/python3 tools/cotenants/cpu_cotenant.py --workers 1 --buf-mb 16 --secs 2 --dir /tmp --rate-mbps max --max-gb 1 2>&1)   # T256: the job runs, copies, takes the writer's arguments and ends by itself -- one worker, 16 MB, 2 s
 echo "$CPU_SELF" | grep -q "^CPUJOB START t=[0-9]* workers=1 buf_mb=16" && echo "$CPU_SELF" | grep -qE "^CPUJOB t=[0-9]+ workers=1 gb_s=[1-9]" && echo "$CPU_SELF" | grep -q "^CPUJOB END" \
   || { say "ABORT: the treatment preflight FAILED -- the CPU job's selftest did not copy: $(echo "$CPU_SELF" | tail -1)"; exit 1; }
 say "  T256: the CPU job's selftest: $(echo "$CPU_SELF" | grep -E '^CPUJOB t=' | tail -1); for the arms: $CPU_WORKERS workers x $CPU_BUF_MB MB (nproc $(nproc))"
@@ -196,7 +196,7 @@ while [ $Q -lt 30 ]; do if pgrep -f "${V}serve" >/dev/null 2>&1; then Q=0; else 
 
 
 temps() { tail -1 logs/nvme_temp.csv 2>/dev/null; }
-TIER_NVME=$(tools/tier_ident.sh "${TIER_DIR:-${RLKV_SSD_DIR:-data/ssd_tier}}" 2>/dev/null | sed -n 's/^TIER_DEVICE=//p')
+TIER_NVME=$(tools/drive/tier_ident.sh "${TIER_DIR:-${RLKV_SSD_DIR:-data/ssd_tier}}" 2>/dev/null | sed -n 's/^TIER_DEVICE=//p')
 TIER_NVME=${TIER_NVME:-/dev/nvme0n1}
 thermal() {
   sudo -n /usr/sbin/nvme smart-log "${TIER_NVME:-/dev/nvme0n1}" 2>/dev/null \
@@ -204,7 +204,7 @@ thermal() {
                END{gsub(/[ \t]/,"",t1); gsub(/[ \t]/,"",t2); printf "t1=%s t2=%s", t1?t1:"?", t2?t2:"?"}'
 }
 hard_teardown() {
-  tools/reap_engine.sh >> $LOG 2>&1 || true
+  tools/run/reap_engine.sh >> $LOG 2>&1 || true
   pkill -9 -f 'from multiprocessing.spawn' 2>/dev/null; sleep 10
   for i in $(seq 1 30); do
     BUSY=$(nvidia-smi --query-compute-apps=pid --format=csv,noheader 2>/dev/null | wc -l)
@@ -216,17 +216,17 @@ cotenant_gb() { awk '/^DONE /{s += $2} END {printf "%d", s / 1e9}' "$1" 2>/dev/n
 lm_arm() { # tag disk_on extra_env
   local ARM=$1 DISK=$2 EXTRA=${3:-} B='bench_cl'
   while pgrep -f "${V}serve" >/dev/null 2>&1; do sleep 10; done; sleep 30
-  tools/reap_shm.sh >> $LOG 2>&1
-  tools/cool_down.sh auto 1200 "$LOG"
+  tools/run/reap_shm.sh >> $LOG 2>&1
+  tools/run/cool_down.sh auto 1200 "$LOG"
   rm -f "logs/.effect_fail_${ARM}"
   .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED for $ARM"; return 1; }
   # T256 (4): the CPU job would slow another user's work -- look for 60 s; anyone above 50 % of a CPU stops the session
-  if ! .venv/bin/python3 tools/cpu_cotenant.py foreign --secs 60 --pct 50 >> $LOG 2>&1; then
+  if ! .venv/bin/python3 tools/cotenants/cpu_cotenant.py foreign --secs 60 --pct 50 >> $LOG 2>&1; then
     say "OTHER USER'S WORK on the CPU before $ARM -- the arm is not started; logs/T275_HOLD set (the user decides)"   # T275-5
     touch logs/T275_HOLD "logs/.effect_fail_${ARM}"; echo "T275_OTHER_USER $ARM $(date '+%m-%d %H:%M') another user's process is using the CPU; the CPU job was not started (see $LOG)" > logs/ARM_ALERT
     return 1
   fi
-  .venv/bin/python3 tools/check_mem_budget.py --cpu-gb "$LM_CPU_GB" --tp "$TP" >> $LOG 2>&1 || { say "MEM BUDGET REFUSED for $ARM"; return 1; }
+  .venv/bin/python3 tools/run/check_mem_budget.py --cpu-gb "$LM_CPU_GB" --tp "$TP" >> $LOG 2>&1 || { say "MEM BUDGET REFUSED for $ARM"; return 1; }
   find "${LM_DISK_DIR:?}" -mindepth 1 -delete; mkdir -p "$LM_DISK_DIR"
   case "$TIER_DIR" in /mnt/tier/*) find "${TIER_DIR:?}" -mindepth 1 -delete 2>/dev/null || true;; esac
   local FREE_NOW; FREE_NOW=$(df -BG --output=avail /mnt/tier | tail -1 | tr -dc 0-9)
@@ -243,11 +243,11 @@ lm_arm() { # tag disk_on extra_env
       [ "$T" -gt "$PT" ] && echo "$(date +%s),$(( 100 - 100 * (ID - PI) / (T - PT) ))" >> "logs/cpu_busy_${ARM}.csv"; PT=$T; PI=$ID; done ) &
   CS_PID=$!
   # T145: the evictor runs for the whole arm -- started after the tier is cleared and before the engine, killed on every way out
-  nice -n 10 .venv/bin/python3 tools/pagecache_evictor.py "$LM_DISK_DIR" --period 1 --settle 1.5 --log "logs/pagecache_evictor_${ARM}.log" > /dev/null 2>&1 &
+  nice -n 10 .venv/bin/python3 tools/drive/pagecache_evictor.py "$LM_DISK_DIR" --period 1 --settle 1.5 --log "logs/pagecache_evictor_${ARM}.log" > /dev/null 2>&1 &
   EV_PID=$!
   local SL=logs/serve_lmcache_${ARM}.log; local TH0; TH0=$(thermal)
   say "=== $ARM START (lmcache $LMV, disk=$DISK, tier=$LM_DISK_DIR nvme=$(temps) thermal_before: $TH0 cached_kB=$(awk '/^Cached:/{print $2}' /proc/meminfo)) ==="
-  tools/device_reads.sh begin "$ARM" "$TIER_NVME" >> $LOG 2>&1
+  tools/drive/device_reads.sh begin "$ARM" "$TIER_NVME" >> $LOG 2>&1
   env PYTHONHASHSEED=0 LMCACHE_LOCAL_CPU=True LMCACHE_MAX_LOCAL_CPU_SIZE=$LM_CPU_GB VLLM_USE_FLASHINFER_SAMPLER=0 \
     PYTHONPATH="$PWD/lmcache_hook" RLKV_SCHED_KEY=$ARM $EXTRA \
     $( [ "$DISK" = "1" ] && echo "LMCACHE_LOCAL_DISK=file://$LM_DISK_DIR/ LMCACHE_MAX_LOCAL_DISK_SIZE=$LM_DISK_GB" ) \
@@ -263,21 +263,21 @@ lm_arm() { # tag disk_on extra_env
     [ "$STUCK" -ge 30 ] && { say "  $ARM: log frozen 5 min -> wedged"; break; }
     sleep 10
   done
-  grep -q "Application startup complete" "$SL" || { tools/device_reads.sh end "$ARM" "$TIER_NVME" >> $LOG 2>&1; kill "$EV_PID" "$CS_PID" 2>/dev/null; EV_PID=""; CS_PID=""; return 7; }
+  grep -q "Application startup complete" "$SL" || { tools/drive/device_reads.sh end "$ARM" "$TIER_NVME" >> $LOG 2>&1; kill "$EV_PID" "$CS_PID" 2>/dev/null; EV_PID=""; CS_PID=""; return 7; }
   say "$ARM engine up"
   # T155b: the co-tenant driver, started with the engine up and before the client; it reads the arm's own TTFT feed
-  bash tools/cotenant_schedule.sh "$PWD/logs/ttft_feed_${ARM}.jsonl" "$PWD/logs/cotenant_${ARM}.log" "$TIER_DIR/cotenant" "$COTENANT_SCHEDULE" $COTENANT_PH $COTENANT_MAX_GB $CPU_WORKERS &
+  bash tools/cotenants/cotenant_schedule.sh "$PWD/logs/ttft_feed_${ARM}.jsonl" "$PWD/logs/cotenant_${ARM}.log" "$TIER_DIR/cotenant" "$COTENANT_SCHEDULE" $COTENANT_PH $COTENANT_MAX_GB $CPU_WORKERS &
   CT_PID=$!; say "  other-job driver pid $CT_PID: schedule $COTENANT_SCHEDULE, phases of $COTENANT_PH completions (writer up to $COTENANT_MAX_GB GB a start; CPU job $CPU_WORKERS workers)"
   ( LAST=-1; ST=0
     EDONE=0; for i in $(seq 1 300); do sleep 300
       N=$(grep -c "200 OK" "$SL" 2>/dev/null || echo 0)
       NEXT=$(( (N / 300) * 300 ))
       if [ "${N:-0}" -ge 300 ] && [ "$NEXT" -gt "$EDONE" ]; then EDONE=$NEXT
-        .venv/bin/python3 tools/effect_gate.py "$ARM" --at "$EDONE" >> $LOG 2>&1 || { say "  EFFECT GATE FAILED on $ARM at $EDONE requests -- ending the arm (no retry)"; touch "logs/.effect_fail_${ARM}"; pkill -TERM -f "${B}ient.py"; }
+        .venv/bin/python3 tools/guards/effect_gate.py "$ARM" --at "$EDONE" >> $LOG 2>&1 || { say "  EFFECT GATE FAILED on $ARM at $EDONE requests -- ending the arm (no retry)"; touch "logs/.effect_fail_${ARM}"; pkill -TERM -f "${B}ient.py"; }
         # T145, verify by effect: by 300 requests the tier has files and the evictor must have dropped some of them
         grep -qE "total_files=[1-9]" "logs/pagecache_evictor_${ARM}.log" 2>/dev/null || { say "  EVICTOR NOT EVICTING on $ARM at $EDONE requests -- ending the arm (no retry)"; touch "logs/.effect_fail_${ARM}"; pkill -TERM -f "${B}ient.py"; }
         grep -q "RLKV FUSED COPY FIX ACTIVE" "$SL" 2>/dev/null || { say "  FUSED COPY FIX NOT ACTIVE on $ARM at $EDONE requests -- ending the arm (no retry)"; touch "logs/.effect_fail_${ARM}"; pkill -TERM -f "${B}ient.py"; }   # T168
-        .venv/bin/python3 tools/analyze_changing_load_pilot.py --effect-live "$ARM" >> $LOG 2>&1 || { say "  THE OTHER JOBS DO NOT FOLLOW THE SCHEDULE on $ARM at $EDONE requests -- ending the arm (no retry)"; touch "logs/.effect_fail_${ARM}"; pkill -TERM -f "${B}ient.py"; }   # T256 (3)
+        .venv/bin/python3 tools/analysis/analyze_changing_load_pilot.py --effect-live "$ARM" >> $LOG 2>&1 || { say "  THE OTHER JOBS DO NOT FOLLOW THE SCHEDULE on $ARM at $EDONE requests -- ending the arm (no retry)"; touch "logs/.effect_fail_${ARM}"; pkill -TERM -f "${B}ient.py"; }   # T256 (3)
       fi
       if pgrep -f "${B}ient.py" >/dev/null 2>&1 && [ "$N" -gt 0 ] && [ "$N" = "$LAST" ]; then
         ST=$((ST+1)); [ "$ST" -ge 3 ] && { say "  $ARM WEDGED"; pkill -TERM -f "${B}ient.py"; ST=0; }
@@ -296,24 +296,24 @@ lm_arm() { # tag disk_on extra_env
   kill -TERM "$CT_PID" 2>/dev/null; wait "$CT_PID" 2>/dev/null; CT_PID=""
   kill "$CS_PID" 2>/dev/null; CS_PID=""
   # T256 (3), verify by effect: the arm is the treatment only if the CPU job ran as registered (T238's writer check does not apply: no writer)
-  .venv/bin/python3 tools/analyze_changing_load_pilot.py --effect "$ARM" >> $LOG 2>&1 || { say "  $ARM: the other jobs did not follow the schedule -- not banked"; touch "logs/.effect_fail_${ARM}"; }
-  tools/device_reads.sh end "$ARM" "$TIER_NVME" >> $LOG 2>&1
-  say "  page cache: $(.venv/bin/python3 tools/pagecache_evictor.py "$LM_DISK_DIR" --verify 2>&1 | tail -1); evictor: $(tail -1 "logs/pagecache_evictor_${ARM}.log" 2>/dev/null)"
+  .venv/bin/python3 tools/analysis/analyze_changing_load_pilot.py --effect "$ARM" >> $LOG 2>&1 || { say "  $ARM: the other jobs did not follow the schedule -- not banked"; touch "logs/.effect_fail_${ARM}"; }
+  tools/drive/device_reads.sh end "$ARM" "$TIER_NVME" >> $LOG 2>&1
+  say "  page cache: $(.venv/bin/python3 tools/drive/pagecache_evictor.py "$LM_DISK_DIR" --verify 2>&1 | tail -1); evictor: $(tail -1 "logs/pagecache_evictor_${ARM}.log" 2>/dev/null)"
   kill "$EV_PID" 2>/dev/null; EV_PID=""
   curl -s --max-time 30 "http://localhost:$LM_PORT/metrics" > "logs/metrics_${ARM}.prom" 2>/dev/null; say "  metrics snapshot: $(grep -c "^vllm:" "logs/metrics_${ARM}.prom" 2>/dev/null) vllm series -> logs/metrics_${ARM}.prom"
   kill $WD 2>/dev/null; kill -TERM $SRV 2>/dev/null; sleep 20; hard_teardown
   # T132 (09-30): the last check runs on the FINISHED arm. T131's Qwen rule arm passed at 300, its estimate left the band at request 752, the
   # client ended before the in-run check at 900, and the check that then failed was ignored -- the arm was banked. Now it is not.  # T132
-  N=$(grep -c "200 OK" "$SL" 2>/dev/null || echo 0); [ "${N:-0}" -ge 300 ] && { .venv/bin/python3 tools/effect_gate.py "$ARM" --at "$N" >> $LOG 2>&1 || { say "  EFFECT GATE FAILED on $ARM at the end ($N requests) -- not banked"; touch "logs/.effect_fail_${ARM}"; }; }  # T132
+  N=$(grep -c "200 OK" "$SL" 2>/dev/null || echo 0); [ "${N:-0}" -ge 300 ] && { .venv/bin/python3 tools/guards/effect_gate.py "$ARM" --at "$N" >> $LOG 2>&1 || { say "  EFFECT GATE FAILED on $ARM at the end ($N requests) -- not banked"; touch "logs/.effect_fail_${ARM}"; }; }  # T132
   grep -q "PAGECACHE EVICTOR ACTIVE" "logs/pagecache_evictor_${ARM}.log" 2>/dev/null && grep -qE "total_files=[1-9]" "logs/pagecache_evictor_${ARM}.log" 2>/dev/null \
     || { say "  $ARM: the page-cache evictor did not evict -- its loads may be memory copies; not banked"; touch "logs/.effect_fail_${ARM}"; }
   grep -q "RLKV FUSED COPY FIX ACTIVE" "$SL" 2>/dev/null || { say "  $ARM: the fused-copy fix was not active -- not banked"; touch "logs/.effect_fail_${ARM}"; }  # T168
   [ -s "results/prefetch_ceiling/${ARM}.json" ]
 }
 lm_run() { # tag disk_on extra_env
-  tools/arm_banked.sh "$1" "$LM_DISK_DIR" && { say "$1 already banked ON THIS DRIVE — skipping (resume)"; return 0; }
+  tools/run/arm_banked.sh "$1" "$LM_DISK_DIR" && { say "$1 already banked ON THIS DRIVE — skipping (resume)"; return 0; }
   for ATTEMPT in 1 2 3; do
-    lm_arm "$@" && [ ! -f "logs/.effect_fail_$1" ] && { say "  BANKED $1"; .venv/bin/python3 tools/arm_verdict.py "$1" --lmcache >> $LOG 2>&1 || say "  ARM VERDICT VOID for $1 -- see the lines above; the analysis will refuse the set"; return 0; }
+    lm_arm "$@" && [ ! -f "logs/.effect_fail_$1" ] && { say "  BANKED $1"; .venv/bin/python3 tools/analysis/arm_verdict.py "$1" --lmcache >> $LOG 2>&1 || say "  ARM VERDICT VOID for $1 -- see the lines above; the analysis will refuse the set"; return 0; }
     [ -f "logs/.effect_fail_$1" ] && { say "$1 EFFECT GATE FAILED -- not retried"; rm -f "logs/.effect_fail_$1"; hard_teardown; return 1; }
     say "$1 attempt $ATTEMPT failed; teardown then retry"
     hard_teardown || { say "$1 ABORTING: could not free the GPUs"; return 1; }
@@ -364,7 +364,7 @@ for K in $KS; do   # T277
   say "  T260: arm $K -- fast-split banner ${FS:-0}, quiet-drive-pricing banner ${DQ:-0} (dev $TIER_DEV), not-active warning ${DQX:-0}; want '$WANT' (fast, quiet), got '$GOT'"
   [ "$GOT" = "$WANT" ] && [ "${DQX:-0}" = 0 ] || T260_BAD="$T260_BAD $K"
 done
-[ -z "$T260_BAD" ] && [ -f tools/analyze_changing_load_pilot.py ] || { say "ABORT: the T260 preflight FAILED -- the fix's switches did not announce themselves as registered on:${T260_BAD:- (the reader is missing)}"; exit 1; }
+[ -z "$T260_BAD" ] && [ -f tools/analysis/analyze_changing_load_pilot.py ] || { say "ABORT: the T260 preflight FAILED -- the fix's switches did not announce themselves as registered on:${T260_BAD:- (the reader is missing)}"; exit 1; }
 say "T260/T261/T267 preflight PASSED: fast split on h e x q s, quiet-drive pricing on x q s (dev $TIER_DEV), neither on n a; quiet-drive pay on s only; no probe on a busy drive on x q s"
 P=v; WL=$WL_T275   # T275-2: Llama-3.1-8B's arm letter (T231); the trace's workload   # T216: the model's arm letter and workload; T231: v = Llama-3.1-8B
 LIST="${LMP}${P}s_s16b4|4|stoch_a_w16|${WL}|${NREQ_T275}|S ${LMP}${P}e_s16b4|4|stoch_a_w16|${WL}|${NREQ_T275}|E ${LMP}${P}a_s16b4|4|stoch_a_w16|${WL}|${NREQ_T275}|A ${LMP}${P}n_s16b4|4|stoch_a_w16|${WL}|${NREQ_T275}|N"   # T275-4: four arms (s e a n), 2,000 requests each
@@ -405,9 +405,9 @@ done
 for ARM in $ARMS; do SL=logs/serve_lmcache_${ARM}.log; say "  T260 $ARM: fast-split banner=$(grep -c 'SCHED FAST SPLIT ACTIVE' "$SL" 2>/dev/null) quiet-pricing banner=$(grep -c 'SCHED DEVICE QUIET PRICING ACTIVE' "$SL" 2>/dev/null) relists=$(wstat sched_split_relist "$SL") devq quiet/busy decisions=$(wstat sched_devq_quiet "$SL")/$(wstat sched_devq_busy "$SL") repriced=$(wstat sched_devq_repriced "$SL") rule_us=$(wstat sched_rule_us "$SL") decisions=$(wstat sched_decisions "$SL")"; done
 say "analysis (the registration is printed before any number)"
 if [ "$FIX" = 1 ]; then   # T277
-  .venv/bin/python3 tools/analyze_mooncake_traces_fix.py --session "$LMP" >> $LOG 2>&1 || say "analysis PENDING -- tools/analyze_mooncake_traces_fix.py"   # T277
+  .venv/bin/python3 tools/analysis/analyze_mooncake_traces_fix.py --session "$LMP" >> $LOG 2>&1 || say "analysis PENDING -- tools/analysis/analyze_mooncake_traces_fix.py"   # T277
 else   # T277
-.venv/bin/python3 tools/analyze_mooncake_traces.py --session "$TRACE" "$LMP" >> $LOG 2>&1 || say "analysis PENDING -- tools/analyze_mooncake_traces.py"   # T275-7
+.venv/bin/python3 tools/analysis/analyze_mooncake_traces.py --session "$TRACE" "$LMP" >> $LOG 2>&1 || say "analysis PENDING -- tools/analysis/analyze_mooncake_traces.py"   # T275-7
 fi
 if [ "$FIX" = 1 ]; then echo "=== T277 COMPLETE $TRACE $SUFFIX $WINDOW tier=${LM_CPU_GB}GB ($ARMS) ===" >> $LOG; else
 echo "=== T275 COMPLETE $TRACE $SUFFIX $WINDOW tier=${LM_CPU_GB}GB ($ARMS) ===" >> $LOG

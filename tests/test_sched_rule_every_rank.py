@@ -26,6 +26,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOOK = os.path.join(REPO, "lmcache_hook")
 sys.path.insert(0, HOOK)
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 os.environ.setdefault("RLKV_SCHED_DIR", tempfile.mkdtemp())
 import rlkv_sched_rule as S  # noqa: E402
 import effect_gate as E  # noqa: E402
@@ -238,7 +239,7 @@ class TheWiring(unittest.TestCase):
     def test_the_banner_the_stamp_and_the_stats(self):
         with open(os.path.join(HOOK, "rlkv_sched_rule.py")) as fh:
             src = fh.read()
-        with open(os.path.join(REPO, "tools", "provenance.py")) as fh:
+        with open(os.path.join(REPO, "tools", "run", "provenance.py")) as fh:
             prov = fh.read()
         self.assertIn('CPU_EVERY_RANK = os.environ.get("RLKV_SCHED_CPU_EVERY_RANK", "0") == "1"', src)
         self.assertIn("RLKV: SCHED CPU PART COUNTED ON EVERY RANK", src); self.assertIn("if wrapped and CPU_EVERY_RANK:", src)

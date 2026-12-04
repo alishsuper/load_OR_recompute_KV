@@ -9,6 +9,7 @@ import xml.etree.ElementTree as ET
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 import fig_1on1 as f  # noqa: E402
 
 
@@ -21,7 +22,7 @@ class FigTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.out = tempfile.mkdtemp()
-        p = subprocess.run([sys.executable, os.path.join(REPO, "tools", "fig_1on1.py"), cls.out],
+        p = subprocess.run([sys.executable, os.path.join(REPO, "tools", "figures", "fig_1on1.py"), cls.out],
                            capture_output=True, text=True)
         assert p.returncode == 0, p.stderr[-800:]
 

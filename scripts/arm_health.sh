@@ -100,14 +100,14 @@ while true; do
   # .partial.json, and none exists before the first request -- so when an arm never
   # starts at all, the entire block is skipped. Fourth guard defect this week with
   # the same shape: key on the CONDITION (an engine that should be ready and is
-  # not), never on a proxy. Decision logic lives in tools/never_ready_check.sh so
+  # not), never on a proxy. Decision logic lives in tools/run/never_ready_check.sh so
   # it can be unit-tested (tests/test_never_ready_check.py).
   if [ "$ENGINE" -gt 0 ] && [ -z "$P" ]; then
     EPID=$(pgrep -f 'vll[m] serv[e]' 2>/dev/null | head -1)
     EUP=$(ps -o etimes= -p "${EPID:-0}" 2>/dev/null | tr -dc '0-9')
     SLOG=$(ls -t logs/serve_*.log 2>/dev/null | head -1)
     if [ -n "${EUP:-}" ] && [ -n "${SLOG:-}" ]; then
-      VERDICT=$(tools/never_ready_check.sh "$SLOG" "$EUP" "$READY_MIN" 2>/dev/null)
+      VERDICT=$(tools/run/never_ready_check.sh "$SLOG" "$EUP" "$READY_MIN" 2>/dev/null)
       case "$VERDICT" in
         ALERT*)
           say "=== NEVER READY: $(basename $SLOG) -- ${VERDICT#ALERT } ==="
@@ -125,7 +125,7 @@ while true; do
   # engines that never started. Neither names the condition itself, which is cheap to
   # test directly: a client with nothing to talk to.
   if [ -f "$HOLD" ] && [ -n "$(find "$HOLD" -mmin -10 2>/dev/null)" ]; then VERDICT="OK held: $HOLD present (a test's fake client is expected)"
-  else VERDICT=$(tools/orphaned_client_check.sh 2>/dev/null); fi
+  else VERDICT=$(tools/run/orphaned_client_check.sh 2>/dev/null); fi
   case "$VERDICT" in
     ALERT*)
       say "=== ORPHANED CLIENT: ${VERDICT#ALERT } ==="

@@ -1,4 +1,4 @@
-"""tools/arm_verdict.py: an arm is VOID on its own logs -- ENOSPC, store failures, an unfilled tier, a rule that
+"""tools/analysis/arm_verdict.py: an arm is VOID on its own logs -- ENOSPC, store failures, an unfilled tier, a rule that
 never ran, a fetch arm that never read the device. Born 2026-09-03 from a night in which every existing check passed.
 (scripts/arm_health.sh + tests/test_arm_health.py are the older disk-floor/stall guard; different tool.)"""
 import os
@@ -9,6 +9,7 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 import arm_verdict  # noqa: E402
 
 HITLINES = "".join("(EngineCore pid=1) LMCache INFO: Reqid: cmpl-%d, Total tokens 6770, Inference Engine computed tokens: 0, LMCache hit tokens: 6000, need to load: 6000\n" % i for i in range(5))   # 09-04: an LMCache arm must have served hits
@@ -87,7 +88,7 @@ class Verdicts(unittest.TestCase):
     def test_cli_exit_codes(self):
         with tempfile.TemporaryDirectory() as d:
             p = os.path.join(d, "serve.log"); open(p, "w").write(FIXED_BANNER + tier_line(fetch_gate_deferred=3))
-            tool = os.path.join(REPO, "tools", "arm_verdict.py")
+            tool = os.path.join(REPO, "tools", "analysis", "arm_verdict.py")
             rc = subprocess.run([sys.executable, tool, "gated_x", "--serve", p], capture_output=True, text=True)
             self.assertEqual(rc.returncode, 0, rc.stdout); self.assertIn("ARM VERDICT gated_x: PASS", rc.stdout)
             open(p, "w").write(FIXED_BANNER + tier_line(store_failed=9, fetch_gate_deferred=3))

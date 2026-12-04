@@ -96,6 +96,7 @@ class OnTheRealAdapter(unittest.TestCase):
 class TheGate(unittest.TestCase):
     def _lines(self, waits, banner=True):
         sys.path.insert(0, os.path.join(REPO, "tools"))
+        import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
         import effect_gate as G
         text = ("RLKV: ADMIT LOG ACTIVE -- accounting only\n" if banner else "") + "".join(
             f"(EngineCore pid=1) RLKV-ADMIT req=cmpl-rlkv{i:06d}-0-x admit_ms={w}\n" for i, w in enumerate(waits))

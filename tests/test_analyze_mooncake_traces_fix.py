@@ -1,4 +1,4 @@
-"""T277 (12-04): the fix test's reader, tools/analyze_mooncake_traces_fix.py -- the registered bars and the mechanism counts the bars
+"""T277 (12-04): the fix test's reader, tools/analysis/analyze_mooncake_traces_fix.py -- the registered bars and the mechanism counts the bars
 rest on, on synthetic lines; on step 23's real chat session (when its logs are here) the counts the 12-04 dive found."""
 import os
 import sys
@@ -6,6 +6,7 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 import analyze_mooncake_traces_fix as F  # noqa: E402
 
 W0 = "(Worker_TP0 pid=1) [2026-12-01 12:42:20,668] LMCache INFO: [req_id=cmpl-rlkv%06d-0-x] Retrieved %d out of %d required tokens (from 1 total tokens). size: 1 gb, cost 1.0 ms"

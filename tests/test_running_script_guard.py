@@ -3,7 +3,7 @@
 A commit rewrote scripts/t36_admission_attest.sh while it was running its first arm. bash reads a script incrementally
 by byte offset, so the running shell lost its footing: the runner banked the control arm at 13:30, then died with no
 marker and no second arm, and the chain waiter sat on a marker that would never come. The rule was already written down;
-this test covers the mechanism that now enforces it -- tools/running_script_guard.sh, called from .git/hooks/pre-commit
+this test covers the mechanism that now enforces it -- tools/hooks/running_script_guard.sh, called from .git/hooks/pre-commit
 on every staged .sh file.
 """
 import os
@@ -14,7 +14,7 @@ import time
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GUARD = os.path.join(REPO, "tools", "running_script_guard.sh")
+GUARD = os.path.join(REPO, "tools", "hooks", "running_script_guard.sh")
 
 
 def run(args, env=None):
@@ -113,7 +113,7 @@ class HookWiring(unittest.TestCase):
         if not os.path.exists(path):
             self.skipTest("no pre-commit hook in this checkout")
         body = open(path).read()
-        self.assertIn("tools/running_script_guard.sh $staged", body)
+        self.assertIn("tools/hooks/running_script_guard.sh $staged", body)
         self.assertIn('git diff --cached --name-only --diff-filter=ACM | grep -E "\\.sh$"', body)
         self.assertIn("RLKV_ALLOW_RUNNING_EDIT=1", body)
         self.assertLess(body.index("running_script_guard.sh"), body.index("-m unittest $SEL"),

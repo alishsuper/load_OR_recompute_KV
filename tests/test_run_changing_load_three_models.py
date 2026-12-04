@@ -11,21 +11,28 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 sys.path.insert(0, os.path.join(REPO, "tests"))
 import names_map as NM  # noqa: E402  12-03: the register keeps task-era names
 import analyze_changing_load as R  # noqa: E402
 
 
+_FLAT = __import__("re").compile(r"tools/(?:analysis|cotenants|drive|figures|guards|hooks|run)/")   # 12-04: tools/ in subfolders; archived runners keep the flat paths
+
+
+def _flat(s):
+    return _FLAT.sub("tools/", s)
+
 def read(p):
     q = os.path.join(REPO, p)
-    if not os.path.exists(q):                 # 12-03: retired runners moved under outdated/, same paths below it
-        q = os.path.join(REPO, "outdated", p)
+    if not os.path.exists(q):                 # 12-03: retired runners moved under outdated_code/, same paths below it
+        q = os.path.join(REPO, "outdated_code", p)
     with open(q) as fh:
         return fh.read()
 
 
 def code(p):
-    return "\n".join(l for l in read(p).splitlines() if not l.lstrip().startswith("#"))
+    return _flat("\n".join(l for l in read(p).splitlines() if not l.lstrip().startswith("#")))   # 12-04: flat tools/ paths
 
 
 class TheRunner(unittest.TestCase):
@@ -51,7 +58,7 @@ class TheRunner(unittest.TestCase):
         self.assertIn('case $K in X|Q|S) [ "${NP:-0}" -ge 1 ] && [ "${NPX:-0}" = 0 ]', self.c)
         for k in ("N", "A", "H", "E"):
             self.assertNotIn(f'ENV_{k}="$ENV_{k} $NP_ENV"', self.c)
-        src = read("tools/analyze_changing_load.py")
+        src = read("tools/analysis/analyze_changing_load.py")
         self.assertIn('if np_on != (v["arm"].split("_")[1][-1] in "xqs"):', src); self.assertIn('if phase != "llama31":', src)
 
     def test_per_model_constants_and_the_override(self):

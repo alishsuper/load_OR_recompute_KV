@@ -14,6 +14,7 @@ import xml.etree.ElementTree as ET
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DECK = os.path.join(REPO, "slides", "08312026")
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 import fig_0831 as f  # noqa: E402
 
 NS = "{http://www.w3.org/2000/svg}"
@@ -30,7 +31,7 @@ class FigTest(unittest.TestCase):
         if not os.path.exists(os.path.join(REPO, "slides", "08282026", "svg", "04a_architecture.svg")):
             raise unittest.SkipTest("the 08-28 deck's svg (an input of fig_0831.py) is not on this tree: slides/ is gitignored, svg folders removed 11-23")
         cls.out = tempfile.mkdtemp()
-        p = subprocess.run([sys.executable, os.path.join(REPO, "tools", "fig_0831.py"), cls.out],
+        p = subprocess.run([sys.executable, os.path.join(REPO, "tools", "figures", "fig_0831.py"), cls.out],
                            capture_output=True, text=True)
         assert p.returncode == 0, p.stderr[-1200:]
         cls.path = {n: os.path.join(cls.out, "svg", n) for n, _ in f.FIGURES}

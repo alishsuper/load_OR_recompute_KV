@@ -59,13 +59,14 @@ def _run(cmd: list[str]) -> str:
 
 
 def _gpu_preflight():
-    """tools/gpu_preflight.py, imported lazily and by path so this module stays stdlib-only and cwd-independent.
+    """tools/run/gpu_preflight.py, imported lazily and by path so this module stays stdlib-only and cwd-independent.
     It owns the MEASURED memory/utilisation bars (09-08: idle is 38 MiB, a held engine 23.7 GB). Re-deriving them
     here would mean two definitions of "the GPU is free" that drift apart, and the one that drifts is always the one
     nobody is looking at."""
     tools = str(Path(__file__).parent / "tools")
     if tools not in sys.path:
         sys.path.insert(0, tools)
+    import _paths  # noqa: F401 -- tools/* subfolders (12-04)
     import gpu_preflight
     return gpu_preflight
 
@@ -81,8 +82,8 @@ def check_gpu(gpu_index: int = GPU_INDEX, scope: str = "all") -> CheckResult:
 
     OUR OWN compute processes still pass, unchanged. This answers "is someone else on the box", and
     EtiquetteMonitor calls it DURING our own runs, when our engine is supposed to be holding 23.7 GB. "Is the GPU
-    free enough to START an engine" is a different question; tools/gpu_gate.py --launch is what asks that, and
-    tools/chain_gate.sh is where it is asked.
+    free enough to START an engine" is a different question; tools/guards/gpu_gate.py --launch is what asks that, and
+    tools/guards/chain_gate.sh is where it is asked.
     """
     cmd = ["nvidia-smi", "--query-compute-apps=pid,used_memory", "--format=csv,noheader,nounits"]
     if scope != "all":

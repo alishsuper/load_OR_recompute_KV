@@ -7,10 +7,11 @@ import sys
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-def _here_or_outdated(*parts):          # 11-24: the retired tasks' runners moved under outdated/, same paths below it
+def _here_or_outdated(*parts):          # 11-24: the retired tasks' runners moved under outdated_code/, same paths below it
     p = os.path.join(REPO, *parts)
-    return p if os.path.exists(p) else os.path.join(REPO, "outdated", *parts)
+    return p if os.path.exists(p) else os.path.join(REPO, "outdated_code", *parts)
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 sys.path.insert(0, os.path.join(REPO, "tests"))
 import t237_analysis as T  # noqa: E402
 import registration_order as RO  # noqa: E402
@@ -23,9 +24,15 @@ NAMED = ('case "$PHASE" in llama|qwen|llama3|llama31) ;; *) echo "phase must be 
 NEW_LINES = 2   # ENV_F and the f check line
 
 
+_FLAT = __import__("re").compile(r"tools/(?:analysis|cotenants|drive|figures|guards|hooks|run)/")   # 12-04: tools/ in subfolders; archived runners keep the flat paths
+
+
+def _flat(s):
+    return _FLAT.sub("tools/", s)
+
 def _read(p):
     with open(_here_or_outdated(p)) as fh:
-        return fh.read()
+        return _flat(fh.read())   # 12-04: compare without the tools/ subfolders
 
 
 def _body(text):
@@ -73,7 +80,7 @@ class T237(unittest.TestCase):
         for a in ARMS:
             self.assertIn(os.path.basename(a)[:-5], t)
         self.assertEqual(subprocess.run(["bash", "-n", os.path.join(REPO, L)]).returncode, 0)
-        self.assertIn('"scripts/gated_t237_launch.sh|logs/t237_launch.log|=== T237 FINISHED"', _read("tools/launcher_watchdog.sh"))
+        self.assertIn('"scripts/gated_t237_launch.sh|logs/t237_launch.log|=== T237 FINISHED"', _read("tools/guards/launcher_watchdog.sh"))
         n = _read(NOTE)
         for s in ("m8 (forward)", "p8 (reverse)", "8 GB", "up to 32", "futility", "over-refused", "Fails if", "E2"):
             self.assertIn(s, n, s)

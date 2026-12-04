@@ -10,6 +10,6 @@ in every load phase; TTFT level with `s` (the price is now right, not a gain).
 **Runner** `run_cpu_tier_rate_live.sh`; **launcher** `launch_cpu_tier_rate_live.sh` (go marker `logs/T276_GO`; waits for
 T275 to finish). **Sessions** lm_cl1 (forward), lm_cl2 (reverse). **Code** `lmcache_hook/rlkv_fused_copy.py` (the timer),
 `lmcache_hook/rlkv_sched_rule.py` (`note_h2d_load`, the SSD part's CPU-to-GPU stage), tests `tests/test_cpu_tier_rate_live.py`,
-`tests/test_run_cpu_tier_rate_live.py`. **Registration** `docs/notes/cpu_tier_rate_live_2026-12-03.md`. **Reader** `tools/analyze_cpu_tier_rate_live.py`.
+`tests/test_run_cpu_tier_rate_live.py`. **Registration** `docs/notes/cpu_tier_rate_live_2026-12-03.md`. **Reader** `tools/analysis/analyze_cpu_tier_rate_live.py`.
 
 Status 12-03: built and tested, not run; it lands after T275.

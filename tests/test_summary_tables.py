@@ -1,4 +1,4 @@
-"""The 'summary' magic word (tools/summary_tables.py). 09-04: table 1 carries a 'passes if / fails if' column and the
+"""The 'summary' magic word (tools/analysis/summary_tables.py). 09-04: table 1 carries a 'passes if / fails if' column and the
 summary never says 'falsifier' (the user's word choice)."""
 import os
 import re
@@ -7,6 +7,7 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 os.chdir(REPO)
 import summary_tables  # noqa: E402
 import json  # noqa: E402

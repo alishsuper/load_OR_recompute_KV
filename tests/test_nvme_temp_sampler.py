@@ -3,7 +3,7 @@ disk temperature when the tier drive turned out to be running at its throttle th
 import csv, os, subprocess, tempfile, time, unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-S = os.path.join(REPO, "tools", "nvme_temp_sampler.sh")
+S = os.path.join(REPO, "tools", "drive", "nvme_temp_sampler.sh")
 
 
 class NvmeTempSamplerTest(unittest.TestCase):

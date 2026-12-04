@@ -1,5 +1,5 @@
 {
- "_what": "Drive probes that are kept on record but NOT counted by the stop rule (tools/drive_case.py), each with its reason. A probe is voided only when it did not measure the registered condition -- never because it failed. The csv stays in logs/drive_probe/; the page shows the row as VOID.",
+ "_what": "Drive probes that are kept on record but NOT counted by the stop rule (tools/drive/drive_case.py), each with its reason. A probe is voided only when it did not measure the registered condition -- never because it failed. The csv stays in logs/drive_probe/; the page shows the row as VOID.",
  "probes": {
   "22333AE0D6F7_1791122930.csv": {
    "when": "2026-10-04 22:08",

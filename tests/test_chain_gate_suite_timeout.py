@@ -1,7 +1,7 @@
 """The chain gate's full-suite limit (10-25 09:54: T193's gate cut its suite off at exactly 1,200 s, the green suite having grown
 to 1,163 s; with no FAIL / ERROR line the refusal read as RED with "no module named").
 
-The contract, run on the gate's own block (extracted from tools/chain_gate.sh, executed against a fake interpreter):
+The contract, run on the gate's own block (extracted from tools/guards/chain_gate.sh, executed against a fake interpreter):
   * a suite that runs past the limit refuses as TIMED OUT (alert CHAIN_SUITE_TIMEOUT), never as RED;
   * a red suite still refuses as RED (alert CHAIN_SUITE_RED, the line the launchers' responders key on);
   * a green suite passes through; every outcome keeps the suite's output in logs/chain_gate_suite.out;
@@ -14,7 +14,7 @@ import tempfile
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GATE = os.path.join(REPO, "tools", "chain_gate.sh")
+GATE = os.path.join(REPO, "tools", "guards", "chain_gate.sh")
 
 
 def _suite_block():

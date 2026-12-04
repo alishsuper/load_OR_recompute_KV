@@ -1,63 +1,66 @@
 # tools/
 
-The active tools, by role. **Every file in this folder is listed here** (tests/test_tools_index.py checks it). A tool that nothing current
-uses any more -- its task is done and no current runner, reader, test, keeper, hook, deck builder or ops job reaches it -- moves to
-`outdated/tools/` with `git mv`, together with its tests, and leaves this index in the same commit (see the README's *outdated/* section).
-The 11-10 clean-up moved 61 tools, 137 scripts and 94 tests of finished tasks (T99-T218 era) there; the 11-24 revision moved the
-finished or retired tasks that nothing current reaches (T92-T264 era): 25 tools, 94 scripts and 33 tests, with 248 registration and result notes.
+The active tools, in subfolders by role (12-04). **Every file under this folder is listed here** (tests/test_tools_index.py checks it, and that
+no two tools share a name). Run any of them from the repository root, e.g. `.venv/bin/python3 tools/analysis/analyze_changing_load.py`.
+A tool imports another by name: `_paths.py` (imported right after `tools/` is put on `sys.path`) puts every subfolder on `sys.path`.
 
-## The deck helpers
+A tool that nothing current uses any more -- its task is done and no current runner, reader, test, keeper, hook, deck builder or ops job
+reaches it -- moves to `outdated_code/tools/` with `git mv`, together with its tests, and leaves this index in the same commit. The 11-10
+clean-up moved 61 tools, 137 scripts and 94 tests of finished tasks there; the 11-24 revision 25 tools, 94 scripts and 33 tests.
 
-the drawing library (`fig_1109.py`: `Svg`, `head`, `fit`, `card`, `footer`, ...) and the renderers. The current deck
-(slides/11232026) is drawn by slide scripts kept outside the repository (~/rlkv_ops/slides_1123) that import `fig_1109.py`;
-`render_deck.sh` turns each svg into png + an editable pptx. The 11-02 to 11-16 decks' own builders stay here (`fig_1019.py`, ...).
+| folder | what it holds | files |
+|---|---|---|
+| `analysis/` | Readers and verdicts | 39 |
+| `figures/` | The drawing library `fig_1109 | 12 |
+| `guards/` | What watches a live run, from outside the runners | 14 |
+| `hooks/` | The tracked pre-commit hook (`pre-commit`; `install | 6 |
+| `drive/` | The SSD tier | 12 |
+| `cotenants/` | The other jobs | 5 |
+| `run/` | What a runner calls around an arm | 16 |
 
-`fig_1109.py`  `fig_1109_attainment.py`  `fig_1109_papers.py`  `fig_1019.py`  `fig_1009.py`  `fig_0930.py`  `fig_0903.py`  `fig_0831.py`  `fig_1on1.py`  `render_deck.sh`  `deck_pptx.sh`  `svg2pptx.py`
+## `analysis/`
 
-## The deck's data
+Readers and verdicts: one reader per task (`analyze_*`: its registered bars, the checks that void an arm, `--json` for a slide), older readers the current ones import as libraries, the per-arm verdict, and the slide data (attainment, the writer's slowdown, the five summary tables, the task status). Readers of finished tasks live on under `outdated_code/tools/`.
 
-tools that compute slide data from the banked arms (attainment, breakdowns, the task table).
+`analyze_both_decisions_llama31.py`  `analyze_both_decisions_shared_host.py`  `analyze_busy_cpu.py`  `analyze_changing_load.py`  `analyze_changing_load_our_arms_llama31.py`  `analyze_changing_load_pilot.py`  `analyze_cpu_tier_rate_live.py`  `analyze_cpu_tier_room_llama2.py`  `analyze_decision1_current_rate.py`  `analyze_fixed_writer_pilot.py`  `analyze_heavy_writer_llama31.py`  `analyze_heavy_writer_mistral.py`  `analyze_heavy_writer_qwen3.py`  `analyze_heavy_writer_second_ssd.py`  `analyze_measured_defer_pilot.py`  `analyze_mooncake_traces.py`  `analyze_mooncake_traces_fix.py`  `analyze_no_probe_busy_drive.py`  `analyze_offline_estimate_heavy_writer.py`  `analyze_outcome_gate.py`  `analyze_plain_preload_vs_rate_rule.py`  `analyze_preload_conversation_trace.py`  `analyze_preload_cpu_room.py`  `analyze_rule_llama3_busy_overloaded.py`  `analyze_rule_on_fixed_copy.py`  `analyze_session_stability.py`  `analyze_shared_ssd_three_models.py`  `analyze_timing_choice_full_rate.py`  `arm_verdict.py`  `attainment.py`  `check_pairing.py`  `derive_status.py`  `gate_learnability.py`  `old_writer_review.py`  `preload_pays.py`  `status_snapshot.sh`  `summary_tables.py`  `t237_analysis.py`  `writer_slowdown.py`
 
-`attainment.py`  `writer_slowdown.py`  `summary_tables.py`
+## `figures/`
 
-## Task readers -- the current tasks
+The drawing library `fig_1109.py` (`Svg`, `head`, `fit`, `card`, `footer`, ...) and the earlier decks' builders it imports, and the renderers: `render_deck.sh` turns a deck folder's svg/ into png/ and editable pptx/; `deck_pptx.sh` and `svg2pptx.py` build the pptx. The current decks are drawn by slide scripts kept outside the repository that import `fig_1109.py`.
 
-one per task: its registered bars, the checks that void an arm, the slide's data (`--json`). The main slides read T262/T265
-(the dynamic run, `analyze_changing_load.py`), T269 (Llama-3.1-8B), T270 and T271 (the rate sweeps); the appendix the others.
+`deck_pptx.sh`  `fig_0831.py`  `fig_0903.py`  `fig_0930.py`  `fig_1009.py`  `fig_1019.py`  `fig_1109.py`  `fig_1109_attainment.py`  `fig_1109_papers.py`  `fig_1on1.py`  `render_deck.sh`  `svg2pptx.py`
 
-`t237_analysis.py`  `analyze_decision1_current_rate.py`  `analyze_heavy_writer_llama31.py`  `analyze_heavy_writer_qwen3.py`  `analyze_heavy_writer_mistral.py`  `analyze_heavy_writer_second_ssd.py`  `analyze_preload_cpu_room.py`  `analyze_busy_cpu.py`  `analyze_changing_load.py`  `analyze_changing_load_pilot.py`  `analyze_no_probe_busy_drive.py`  `analyze_changing_load_our_arms_llama31.py`  `analyze_mooncake_traces.py`  `analyze_mooncake_traces_fix.py`  `analyze_cpu_tier_rate_live.py`  `old_writer_review.py`  `preload_pays.py`  `cpu_cotenant.py`
+## `guards/`
 
-## Task readers -- older, kept as libraries
+What watches a live run, from outside the runners: the keepers (`scripts/keepers_up.sh` and `scripts/guards_up.sh` start them at boot), the gates a launcher passes before an arm (`chain_gate.sh` runs the full suite) and the in-arm gates (effect, drive, GPU), the launcher and engine-start watchdogs, and the git health check.
 
-finished tasks whose readers the current readers still import (arm parsing, waits, pairing, phase splits).
+`arm_file_keeper.sh`  `chain_gate.sh`  `drive_gate.py`  `drive_keeper.sh`  `effect_gate.py`  `effect_keeper.sh`  `engine_start_watchdog.sh`  `git_health.sh`  `gpu_gate.py`  `gpu_keeper.sh`  `launcher_watchdog.sh`  `profile_keeper.sh`  `trim_keeper.sh`  `write_budget_keeper.sh`
 
-`analyze_rule_on_fixed_copy.py`  `analyze_rule_llama3_busy_overloaded.py`  `analyze_measured_defer_pilot.py`  `analyze_timing_choice_full_rate.py`  `analyze_outcome_gate.py`  `analyze_preload_conversation_trace.py`  `analyze_cpu_tier_room_llama2.py`  `analyze_shared_ssd_three_models.py`  `analyze_both_decisions_shared_host.py`  `analyze_both_decisions_llama31.py`  `analyze_fixed_writer_pilot.py`  `analyze_plain_preload_vs_rate_rule.py`  `analyze_session_stability.py`  `analyze_offline_estimate_heavy_writer.py`
+## `hooks/`
 
-## Keepers, guards and samplers
+The tracked pre-commit hook (`pre-commit`; `install.sh` copies it into git's hooks folder) and the guards it runs: a script that is executing is not rewritten, the serving path does not change mid-run, no huge files, and the fast invariants before the suite.
 
-long-running; scripts/guards_up.sh and scripts/keepers_up.sh start them at boot (crontab @reboot).
+`install.sh`  `large_file_guard.sh`  `mid_run_commit_guard.sh`  `pre-commit`  `precommit_fast.sh`  `running_script_guard.sh`
 
-`arm_file_keeper.sh`  `launcher_watchdog.sh`  `engine_start_watchdog.sh`  `drive_keeper.sh`  `effect_keeper.sh`  `gpu_keeper.sh`  `profile_keeper.sh`  `trim_keeper.sh`  `write_budget_keeper.sh`  `nvme_temp_sampler.sh`  `host_state_sampler.sh`  `serve_log_archiver.sh`  `smart_archiver.sh`
+## `drive/`
 
-## The run pipeline
+The SSD tier: which drive the tier is on (`tier_ident.sh`, `drive_ident.py`), its health and trend (`drive_health.py`, `drain_check.py`, `drive_case.py`, `drive_probe.sh`, `tier_replay.py`), its samplers and archivers, clearing a scratch folder, and the page-cache evictor that makes a read a disk read.
 
-what runners and launchers call: the chain gate, preflights, arm bookkeeping, the co-tenant, workloads.
+`clear_dir.sh`  `device_reads.sh`  `drain_check.py`  `drive_case.py`  `drive_health.py`  `drive_ident.py`  `drive_probe.sh`  `nvme_temp_sampler.sh`  `pagecache_evictor.py`  `smart_archiver.sh`  `tier_ident.sh`  `tier_replay.py`
 
-`chain_gate.sh`  `arm_banked.sh`  `arm_verdict.py`  `cool_down.sh`  `clear_dir.sh`  `reap_engine.sh`  `reap_shm.sh`  `treatment_preflight.py`  `effect_gate.py`  `gpu_gate.py`  `clock_lock_check.py`  `gpu_preflight.py`  `drive_gate.py`  `drive_probe.sh`  `check_pairing.py`  `check_mem_budget.py`  `provenance.py`  `cotenant_phases.sh`  `cotenant_schedule.sh`  `cotenant_probe.py`  `cotenant_probe.sh`  `pagecache_evictor.py`  `device_reads.sh`  `trace_workload.py`  `never_ready_check.sh`  `orphaned_client_check.sh`  `tier_replay.py`  `gate_learnability.py`  `gpu_mem_trace.sh`
+## `cotenants/`
 
-## The drive and status
+The other jobs: the writer on the tier's drive and its probe (`cotenant_probe.py`), the phase drivers that switch the writer and the CPU job on and off during a run (`cotenant_phases.sh`, `cotenant_schedule.sh`), and the CPU job (`cpu_cotenant.py`).
 
-the tier drive's identity and health, and the hourly status.
+`cotenant_phases.sh`  `cotenant_probe.py`  `cotenant_probe.sh`  `cotenant_schedule.sh`  `cpu_cotenant.py`
 
-`tier_ident.sh`  `drive_ident.py`  `drive_health.py`  `drive_case.py`  `drain_check.py`  `status_snapshot.sh`  `derive_status.py`  `post_reboot_check.sh`
+## `run/`
 
-## Git hygiene
+What a runner calls around an arm: is it banked already, the cool-down, engine teardown, preflights (memory, GPU, clock lock, the treatment), the provenance stamp, detectors for a wedged engine or an orphaned client, samplers, the failed-attempt archiver, and the trace workload builder.
 
-the pre-commit hook (tools/hooks/) and the guards it runs.
+`arm_banked.sh`  `check_mem_budget.py`  `clock_lock_check.py`  `cool_down.sh`  `gpu_mem_trace.sh`  `gpu_preflight.py`  `host_state_sampler.sh`  `never_ready_check.sh`  `orphaned_client_check.sh`  `post_reboot_check.sh`  `provenance.py`  `reap_engine.sh`  `reap_shm.sh`  `serve_log_archiver.sh`  `trace_workload.py`  `treatment_preflight.py`
 
-`precommit_fast.sh`  `git_health.sh`  `large_file_guard.sh`  `mid_run_commit_guard.sh`  `running_script_guard.sh`
+`_paths.py` (this folder): every subfolder on `sys.path`.
 
-`hooks/` holds the tracked pre-commit hook and `hooks/install.sh`, which links it into .git/hooks.
-
-Retired 12-03 (the repo reorganization; history kept with git mv): t222_analysis.py t257_analysis.py t258_analysis.py t261_analysis.py chain_next.sh ctx_workloads.py decision_breakdown.py load_time_profile.py prefill_under_load.py shared_breakdown.py slide4_pooled_cells.py t114_analysis.py t115_analysis.py t118_analysis.py t123_analysis.py t136_analysis.py t143_analysis.py t146_analysis.py t148_analysis.py t149_analysis.py t156_analysis.py t158_analysis.py wait_arm_trace.py wait_breakdown.py -> outdated/tools/.
-Retired 12-03 (second pass: finished tasks' readers; the current ones renamed by what they read, docs/NAMES.md): t215_analysis.py t219_analysis.py t223_analysis.py t228_analysis.py t229_analysis.py t231_analysis.py t232_analysis.py t233_analysis.py t234_analysis.py t242_analysis.py t248_analysis.py t249_analysis.py t260_analysis.py t261_analysis.py t270_analysis.py t271_analysis.py t272_analysis.py t273_analysis.py t274_analysis.py -> outdated/tools/.
+Retired 12-03 (the repo reorganization; history kept with git mv): t222_analysis.py t257_analysis.py t258_analysis.py t261_analysis.py chain_next.sh ctx_workloads.py decision_breakdown.py load_time_profile.py prefill_under_load.py shared_breakdown.py slide4_pooled_cells.py t114_analysis.py t115_analysis.py t118_analysis.py t123_analysis.py t136_analysis.py t143_analysis.py t146_analysis.py t148_analysis.py t149_analysis.py t156_analysis.py t158_analysis.py wait_arm_trace.py wait_breakdown.py -> outdated_code/tools/.
+Retired 12-03 (second pass: finished tasks' readers; the current ones renamed by what they read, docs/NAMES.md): t215_analysis.py t219_analysis.py t223_analysis.py t228_analysis.py t229_analysis.py t231_analysis.py t232_analysis.py t233_analysis.py t234_analysis.py t242_analysis.py t248_analysis.py t249_analysis.py t260_analysis.py t261_analysis.py t270_analysis.py t271_analysis.py t272_analysis.py t273_analysis.py t274_analysis.py -> outdated_code/tools/.

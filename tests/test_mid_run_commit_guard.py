@@ -13,8 +13,9 @@ import sys
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GUARD = os.path.join(REPO, "tools", "mid_run_commit_guard.sh")
+GUARD = os.path.join(REPO, "tools", "hooks", "mid_run_commit_guard.sh")
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 import check_pairing  # noqa: E402
 
 
@@ -56,7 +57,7 @@ class WhileAnEngineIsRunning(unittest.TestCase):
         self.assertEqual(rc, 1)
 
     def test_a_non_serving_commit_is_allowed_but_noted(self):
-        rc, out = run(["tools/summary_tables.py", "data/task_queue.json"], engine_alive=True)
+        rc, out = run(["tools/analysis/summary_tables.py", "data/task_queue.json"], engine_alive=True)
         self.assertEqual(rc, 0, out)
         self.assertIn("NOTE", out.upper())
 

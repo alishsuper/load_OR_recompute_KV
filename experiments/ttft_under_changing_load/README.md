@@ -23,8 +23,8 @@ of 9-35 s). vLLM 0.27.1 + LMCache 0.5.4, TP 2, at most 4 running, CPU tier 4 GB 
 
 Llama's two halves are joined through always recompute (`n`), run in both: 24.15 s in T269 against 24.22 s in T266 (the bridge
 in `results/notes/changing_load_our_arms_llama31_result_2026-11-19.md`). Registrations (written before any arm): `docs/notes/changing_load_three_models_2026-11-17.md`,
-`docs/notes/changing_load_llama31_2026-11-17.md`, `docs/notes/changing_load_our_arms_llama31_2026-11-18.md`. Readers: `tools/analyze_changing_load.py`,
-`tools/analyze_changing_load_our_arms_llama31.py`.
+`docs/notes/changing_load_llama31_2026-11-17.md`, `docs/notes/changing_load_our_arms_llama31_2026-11-18.md`. Readers: `tools/analysis/analyze_changing_load.py`,
+`tools/analysis/analyze_changing_load_our_arms_llama31.py`.
 
 **Checking the result:** `validation/ttft_under_changing_load/` rebuilds slide 56's table from the banked result files and holds
 the run logs and every per-request decision.

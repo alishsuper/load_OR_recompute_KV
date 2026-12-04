@@ -27,7 +27,7 @@ import unittest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOOK = os.path.join(REPO, "lmcache_hook")
 sys.path.insert(0, HOOK)
-sys.path.append(os.path.join(REPO, "outdated", "tools"))   # 12-03: retired tools the tests still import
+sys.path.append(os.path.join(REPO, "outdated_code", "tools"))   # 12-03: retired tools the tests still import
 LM = os.path.join(REPO, ".venv_lmcache", "bin", "python3")
 HAVE_LM = os.path.exists(LM)
 
@@ -454,7 +454,7 @@ class TheSafetyProperty(unittest.TestCase):
     def test_every_variable_it_reads_is_stamped(self):
         with open(os.path.join(HOOK, "rlkv_sched_rule.py")) as fh:
             src = fh.read()
-        with open(os.path.join(REPO, "tools", "provenance.py")) as fh:
+        with open(os.path.join(REPO, "tools", "run", "provenance.py")) as fh:
             prov = fh.read()
         for var in sorted(set(re.findall(r'os\.environ\.get\("(RLKV_[A-Z_]+)"', src))):
             self.assertIn(var, prov, f"{var} is read by the hook and not stamped (T59)")
@@ -465,12 +465,13 @@ if __name__ == "__main__":
 
 
 class TheEffectGate(unittest.TestCase):
-    """tools/effect_gate.py judges a rule arm at 300 requests on its own counters, exactly as it judges the timers: present
+    """tools/guards/effect_gate.py judges a rule arm at 300 requests on its own counters, exactly as it judges the timers: present
     but not acting fails; a control that acts fails; the worker's measure mode must be there or the load is priced as bytes/rate
     only (T108's form)."""
 
     def setUp(self):
         sys.path.insert(0, os.path.join(REPO, "tools"))
+        import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
         import effect_gate
         self.eg = effect_gate
 
@@ -641,6 +642,7 @@ class TheCoinOnTheRealAdapter(unittest.TestCase):
     def test_the_sweeps_reader_parses_every_line_the_rule_writes(self):
         """The contract between the writer and tools/t136_analysis.py: a format drift here would silently empty the join."""
         sys.path.insert(0, os.path.join(REPO, "tools"))
+        import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
         import t136_analysis as A
         lines = [l for l in self.r.stdout.splitlines() if "RLKV-DEC " in l]
         dec = A.decisions("\n".join("(EngineCore pid=7) " + l for l in lines))

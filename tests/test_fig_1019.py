@@ -1,4 +1,4 @@
-"""tools/fig_1019.py -- the slides to ADD to the user's deck for the next meeting (target Mon 2026-10-19; user 10-09: "just create
+"""tools/figures/fig_1019.py -- the slides to ADD to the user's deck for the next meeting (target Mon 2026-10-19; user 10-09: "just create
 those ones that needs to be added (or updated) to existing one").
 
 WHAT IS PINNED, and why:
@@ -20,11 +20,12 @@ import unittest
 import xml.etree.ElementTree as ET
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-def _here_or_outdated(*parts):          # 11-24: the notes and runners of finished tasks moved under outdated/, same paths below it
+def _here_or_outdated(*parts):          # 11-24: the notes and runners of finished tasks moved under outdated_code/, same paths below it
     p = os.path.join(REPO, *parts)
-    return p if os.path.exists(p) else os.path.join(REPO, "outdated", *parts)
+    return p if os.path.exists(p) else os.path.join(REPO, "outdated_code", *parts)
 sys.path.insert(0, os.path.join(REPO, "tools"))
-sys.path.append(os.path.join(REPO, "outdated", "tools"))   # 12-03: retired tools the tests still import
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
+sys.path.append(os.path.join(REPO, "outdated_code", "tools"))   # 12-03: retired tools the tests still import
 import fig_1019 as f  # noqa: E402
 
 NS = "{http://www.w3.org/2000/svg}"

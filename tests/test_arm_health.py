@@ -44,11 +44,11 @@ class StallSignalTest(unittest.TestCase):
         # 09-06 18:44: the orphan test's fake client tripped the live guard (ORPHANED_CLIENT in logs/ARM_ALERT mid-commit).
         self.assertIn("HOLD=logs/.arm_health_orphan_hold", BODY)
         self.assertIn('if [ -f "$HOLD" ] && [ -n "$(find "$HOLD" -mmin -10 2>/dev/null)" ]; then VERDICT="OK held', BODY)
-        self.assertIn("else VERDICT=$(tools/orphaned_client_check.sh 2>/dev/null); fi", BODY)
+        self.assertIn("else VERDICT=$(tools/run/orphaned_client_check.sh 2>/dev/null); fi", BODY)
         T = open(os.path.join(REPO, "tests", "test_orphaned_client_check.py")).read()
         self.assertIn('HOLD = os.path.join(REPO, "logs", ".arm_health_orphan_hold")', T)
         self.assertIn("def setUp(self):", T); self.assertIn("def tearDown(self):", T); self.assertIn("os.unlink(HOLD)", T)
         # the hold is a live-guard concern only: the detector under test must not read it
-        D = open(os.path.join(REPO, "tools", "orphaned_client_check.sh")).read()
+        D = open(os.path.join(REPO, "tools", "run", "orphaned_client_check.sh")).read()
         self.assertNotIn("arm_health_orphan_hold", D)
 

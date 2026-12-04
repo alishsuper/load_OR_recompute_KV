@@ -8,7 +8,7 @@ import subprocess, tempfile, unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-COOL = REPO / "tools" / "cool_down.sh"
+COOL = REPO / "tools" / "run" / "cool_down.sh"
 HEADER = "t,nvme0_Composite,nvme0_Sensor_2,nvme1_Composite,nvme1_Sensor_1\n"
 
 

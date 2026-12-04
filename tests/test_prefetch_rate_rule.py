@@ -41,7 +41,7 @@ class Defaults(unittest.TestCase):
             self.assertIn(k, P.stats)
 
     def test_every_variable_is_stamped(self):
-        prov = open(os.path.join(REPO, "tools", "provenance.py")).read()
+        prov = open(os.path.join(REPO, "tools", "run", "provenance.py")).read()
         for v in ("RLKV_PREFETCH_RATE_RULE", "RLKV_PREFETCH_RR_WINDOW_S", "RLKV_PREFETCH_RR_STALE_S", "RLKV_PREFETCH_RR_MIN", "RLKV_PREFETCH_READ_BATCH"):
             self.assertIn(v, prov, v)
 

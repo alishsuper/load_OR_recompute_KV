@@ -138,7 +138,7 @@ class TheWiring(unittest.TestCase):
         self.assertIn('"r_s_bps": held_rate("S")', src)
         for k in ("sched_read_slope_held", "sched_read_slope_mbps", "sched_read_slope_drops"):
             self.assertIn(k, S.stats)
-        prov = open(os.path.join(REPO, "tools", "provenance.py")).read()
+        prov = open(os.path.join(REPO, "tools", "run", "provenance.py")).read()
         self.assertIn('"RLKV_SCHED_READ_SLOPE"', prov); self.assertIn('"RLKV_SCHED_READ_AFFINE_N"', prov)
 
     def test_the_variables_are_read_and_the_banner_needs_both(self):

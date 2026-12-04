@@ -54,7 +54,7 @@ class Runner(unittest.TestCase):
         self.assertIn("logs/T275_HOLD", self.t)
         self.assertNotIn("T262_HOLD", self.t)
         self.assertIn("--unit=rlkv-t275-${ARM}", self.t)
-        self.assertIn("tools/analyze_mooncake_traces.py --session", self.t)
+        self.assertIn("tools/analysis/analyze_mooncake_traces.py --session", self.t)
 
     def test_setting_lines_unchanged_from_t262(self):
         for key in ("ENV_Q=", "NP_ENV=", "DEVQ_ENV=", "FAST_ENV=", "OFF_ENV=", "COTENANT_SCHEDULE=", "COTENANT_PH=200;", "CPU_WORKERS=",
@@ -103,7 +103,7 @@ class FixTest(unittest.TestCase):
     def test_its_own_hold_log_reader_and_the_drive_hold(self):
         self.assertIn('HOLDF=logs/T277_HOLD', self.t)
         self.assertIn('LOG=logs/t277_tracefix_${SUFFIX}${TRACE}_chain.log', self.t)
-        self.assertIn("tools/analyze_mooncake_traces_fix.py --session", self.t)
+        self.assertIn("tools/analysis/analyze_mooncake_traces_fix.py --session", self.t)
         self.assertIn('[ -f $HOLDF ] && {', self.t)
         self.assertIn("[ -f logs/DRIVE_HOLD ] && {", self.t)
         self.assertIn('the fix test runs the conversation trace only (T277)', self.t)
@@ -136,7 +136,7 @@ class FixLauncher(unittest.TestCase):
 
     def test_the_fixes_must_be_on_the_tree_and_the_runner_runs_in_fix_mode(self):
         t = text(self.F)
-        for s in ("SCHED CPU PART COUNTED BEYOND THE GPU PREFIX", "SCHED KEEP DECLINE ACTIVE", "tools/analyze_mooncake_traces_fix.py",
+        for s in ("SCHED CPU PART COUNTED BEYOND THE GPU PREFIX", "SCHED KEEP DECLINE ACTIVE", "tools/analysis/analyze_mooncake_traces_fix.py",
                   'RLKV_TRACE_FIX=1 bash "$RUNNER" conv "$SFX" "$S_ORDER" "$S_WIN"'):
             self.assertIn(s, t)
         self.assertIn("for K in s b n; do echo lm_${SFX}${P}${K}_s16b4; done", t)
@@ -180,6 +180,7 @@ class Workloads(unittest.TestCase):
 class Reader(unittest.TestCase):
     def test_reader(self):
         sys.path.insert(0, os.path.join(REPO, "tools"))
+        import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
         import analyze_mooncake_traces as T
         self.assertEqual(T.KINDS, ("s", "e", "a", "n"))
         self.assertEqual(T.LETTER, "v")

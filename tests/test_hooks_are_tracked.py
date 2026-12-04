@@ -46,7 +46,7 @@ class TheHookIsInTheRepo(unittest.TestCase):
         "tests red" -- a serving-path commit could no longer pass at all. The hook allows at least what the chain gate allows."""
         import re
         hook = open(TRACKED).read()
-        gate = open(os.path.join(REPO, "tools", "chain_gate.sh")).read()
+        gate = open(os.path.join(REPO, "tools", "guards", "chain_gate.sh")).read()
         h = int(re.search(r"out=\$\(timeout (\d+) \.venv/bin/python3 -m unittest \$SEL", hook).group(1))
         # 10-25: the gate's limit is RLKV_GATE_SUITE_TIMEOUT (default 2400 s) since its 1200 cut T193's suite off (test_chain_gate_suite_timeout)
         g = int(re.search(r"SUITE_TIMEOUT=\$\{RLKV_GATE_SUITE_TIMEOUT:-(\d+)\}", gate).group(1))

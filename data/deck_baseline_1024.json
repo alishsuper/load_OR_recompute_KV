@@ -1,5 +1,5 @@
 {
- "_what": "Every slide's <text> contents (as written, escaped) in the deck rendered from tools/fig_1019.py at 876efae (10-23 23:46), the last version before Saturday 10-24, keyed by the file name without its number. fig_1019.write() bands in yellow every text not in its slide's list (the user, 10-28: 'if you change anything from Saturday, please highlight yellow').",
+ "_what": "Every slide's <text> contents (as written, escaped) in the deck rendered from tools/figures/fig_1019.py at 876efae (10-23 23:46), the last version before Saturday 10-24, keyed by the file name without its number. fig_1019.write() bands in yellow every text not in its slide's list (the user, 10-28: 'if you change anything from Saturday, please highlight yellow').",
  "slides": {
   "the_words_request": [
    "+",

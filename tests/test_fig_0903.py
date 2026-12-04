@@ -15,6 +15,7 @@ import xml.etree.ElementTree as ET
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DECK = os.path.join(REPO, "slides", "09032026")
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 import fig_0903 as f  # noqa: E402
 
 NS = "{http://www.w3.org/2000/svg}"
@@ -35,7 +36,7 @@ class FigTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.out = tempfile.mkdtemp()
-        p = subprocess.run([sys.executable, os.path.join(REPO, "tools", "fig_0903.py"), cls.out],
+        p = subprocess.run([sys.executable, os.path.join(REPO, "tools", "figures", "fig_0903.py"), cls.out],
                            capture_output=True, text=True)
         assert p.returncode == 0, p.stderr[-1500:]
         cls.path = {n: os.path.join(cls.out, "svg", n) for n, _ in f.FIGURES}

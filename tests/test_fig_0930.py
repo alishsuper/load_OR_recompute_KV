@@ -1,4 +1,4 @@
-"""tools/fig_0930.py -- the figures for the Wed 2026-09-30 meeting (moved from 10-02 on 09-24): the proposal deck, T119.
+"""tools/figures/fig_0930.py -- the figures for the Wed 2026-09-30 meeting (moved from 10-02 on 09-24): the proposal deck, T119.
 
 A figure is numbered by its place in the eight-slide deck (the question, the model, proposition 1, proposition 2, where and when,
 where it sits, how we will test it, the open problem and the ask -- reordered 09-29: "go ahead, reorder the slides"), so a file name, its header counter and the plan
@@ -44,6 +44,7 @@ import xml.etree.ElementTree as ET
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 import fig_0930 as f  # noqa: E402
 
 NS = "{http://www.w3.org/2000/svg}"

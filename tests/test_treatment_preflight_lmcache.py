@@ -1,9 +1,9 @@
 """The treatment preflight, extended to the LMCache hook (T53, 2026-09-10).
 
-Until today tools/treatment_preflight.py knew only our own bounded_fs_tier. An LMCache arm's treatment was
+Until today tools/run/treatment_preflight.py knew only our own bounded_fs_tier. An LMCache arm's treatment was
 therefore verified for the FIRST time by the effect gate -- ten minutes of engine time and hundreds of GB of
 writes into a 3.3-hour run -- and that is the same blind spot that let the hook run on the wrong code path twice
-(tools/effect_gate.py's own header records both).
+(tools/guards/effect_gate.py's own header records both).
 
 The hook cannot be probed in-process: rlkv_lmcache_gate.py reads MODE, CAP_BYTES, CHUNK_TOKENS and
 PREFILL_US_PER_TOKEN into module constants at import. So --lmcache runs it in a child carrying the arm's env.
@@ -23,7 +23,7 @@ import sys
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TOOL = os.path.join(REPO, "tools", "treatment_preflight.py")
+TOOL = os.path.join(REPO, "tools", "run", "treatment_preflight.py")
 VENV = os.path.join(REPO, ".venv", "bin", "python3")
 PYBIN = VENV if os.path.exists(VENV) else sys.executable
 

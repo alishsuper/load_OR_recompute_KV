@@ -1,4 +1,4 @@
-"""tools/fig_1009.py -- the RESULTS deck for the Fri 2026-10-09 meeting.
+"""tools/figures/fig_1009.py -- the RESULTS deck for the Fri 2026-10-09 meeting.
 
 WHAT IS PINNED, and why:
   * every number on a NEW slide appears in one of the banked notes that slide cites (SOURCES) -- a measurement cannot reach a
@@ -22,10 +22,11 @@ import unittest
 import xml.etree.ElementTree as ET
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-def _here_or_outdated(*parts):          # 11-24: the notes and runners of finished tasks moved under outdated/, same paths below it
+def _here_or_outdated(*parts):          # 11-24: the notes and runners of finished tasks moved under outdated_code/, same paths below it
     p = os.path.join(REPO, *parts)
-    return p if os.path.exists(p) else os.path.join(REPO, "outdated", *parts)
+    return p if os.path.exists(p) else os.path.join(REPO, "outdated_code", *parts)
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 import fig_1009 as f  # noqa: E402
 
 NS = "{http://www.w3.org/2000/svg}"

@@ -9,9 +9,9 @@ with the same four policies: `s` the full system, `e` offline estimate, `a` alwa
 **Runner** `run_mooncake_traces.sh <conv|tool> <suffix> <forward|reverse> [32k|16k]`; **launcher**
 `launch_mooncake_traces.sh` (go marker `logs/T275_GO`; `logs/T275_RESUME` lets a session re-run only its unbanked arms).
 **Sessions** conv lm_tc1 (forward) / lm_tc2 (reverse), tool lm_tt1 (forward) / lm_tt2 (reverse).
-**Workloads** `data/workload/mcconv2000sp32t`, `data/workload/mctool2000sp32t` (built by `tools/trace_workload.py`).
+**Workloads** `data/workload/mcconv2000sp32t`, `data/workload/mctool2000sp32t` (built by `tools/run/trace_workload.py`).
 **Registration** `docs/notes/mooncake_traces_chat_and_agents_2026-11-30.md` (section 6: the 12-03 amendment before the re-runs). **Reader**
-`tools/analyze_mooncake_traces.py`.
+`tools/analysis/analyze_mooncake_traces.py`.
 
 Status 12-04: done -- 16 arms, two sessions a trace; the result is section 7 of the registration (the full system FOLLOWS always
 recompute on both traces, behind it while the SSD is busy).
@@ -25,4 +25,4 @@ arms in this order: `s` (as above), `b` = s + both switches, `n` always recomput
 
 **Runner** `run_mooncake_traces.sh conv <suffix>` with `RLKV_TRACE_FIX=1`; **launcher** `launch_mooncake_traces_fix.sh` (go marker
 `logs/T277_GO`; waits for step 21 and step 28's heavy pilot). **Session** lm_tf1 (forward). **Registration**
-`docs/notes/mooncake_traces_fix_test_2026-12-04.md`. **Reader** `tools/analyze_mooncake_traces_fix.py`.
+`docs/notes/mooncake_traces_fix_test_2026-12-04.md`. **Reader** `tools/analysis/analyze_mooncake_traces_fix.py`.

@@ -47,8 +47,8 @@ def _clean_env():
 def read_source(rel):
     """The source's text from the tree, else from the newest commit on any ref that carries it; None if neither."""
     path = os.path.join(REPO, rel)
-    if not os.path.exists(path) and os.path.exists(os.path.join(REPO, "outdated", rel)):   # 11-01: the work before T108 moved under outdated/
-        path = os.path.join(REPO, "outdated", rel)
+    if not os.path.exists(path) and os.path.exists(os.path.join(REPO, "outdated_code", rel)):   # 11-01: the work before T108 moved under outdated_code/
+        path = os.path.join(REPO, "outdated_code", rel)
     if rel.endswith(".pdf"):                 # a paper: its existence is checked here, its quotation by the PDF test below
         return "" if os.path.exists(path) else None
     if os.path.exists(path):
@@ -149,7 +149,7 @@ class TheTextFile(unittest.TestCase):
             tests = re.findall(r"`(tests/test_[\w]+\.py)`", row)
             self.assertTrue(tests, f"a C9 row names no test file: {row[:80]}")
             for t in tests:
-                self.assertTrue(os.path.exists(os.path.join(REPO, t)) or os.path.exists(os.path.join(REPO, "outdated", t)), t)   # 11-01
+                self.assertTrue(os.path.exists(os.path.join(REPO, t)) or os.path.exists(os.path.join(REPO, "outdated_code", t)), t)   # 11-01
 
     def test_the_words_the_user_ruled_out_and_the_dashes(self):
         low = self.text.lower()

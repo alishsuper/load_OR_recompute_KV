@@ -16,7 +16,7 @@ import tempfile
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REAP = os.path.join(REPO, "tools", "reap_shm.sh")
+REAP = os.path.join(REPO, "tools", "run", "reap_shm.sh")
 
 
 class ReapShmTest(unittest.TestCase):

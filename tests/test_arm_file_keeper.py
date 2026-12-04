@@ -1,4 +1,4 @@
-"""tools/arm_file_keeper.sh (2026-09-22): commit a banked arm file inside the cool-down, so the next arm stamps a clean tree.
+"""tools/guards/arm_file_keeper.sh (2026-09-22): commit a banked arm file inside the cool-down, so the next arm stamps a clean tree.
 
 Provenance is stamped at ARM START. On 09-22 two arms of T124 were stamped `git_dirty: True` -- arm 2 because two analysis
 subagents had files loose in the repo, arm 4 because arm 3's own result file sat untracked through the cool-down. Neither touched
@@ -17,7 +17,7 @@ import tempfile
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-KEEPER = os.path.join(REPO, "tools", "arm_file_keeper.sh")
+KEEPER = os.path.join(REPO, "tools", "guards", "arm_file_keeper.sh")
 
 
 def read():
@@ -33,7 +33,8 @@ def run_once(tmp, files, chain_lines, extra_dirty=None, hold=False):
     sh("git", "config", "user.email", "t@t"); sh("git", "config", "user.name", "t")
     os.makedirs(os.path.join(tmp, "results", "prefetch_ceiling"), exist_ok=True)
     os.makedirs(os.path.join(tmp, "logs"), exist_ok=True)
-    os.makedirs(os.path.join(tmp, "tools"), exist_ok=True)
+    for _s in ("tools", "tools/analysis", "tools/cotenants", "tools/drive", "tools/figures", "tools/guards", "tools/hooks", "tools/run"):   # 12-04: tools/ in subfolders
+        os.makedirs(os.path.join(tmp, _s), exist_ok=True)
     open(os.path.join(tmp, "seed"), "w").write("x")
     open(os.path.join(tmp, ".gitignore"), "w").write("logs/\n")               # as in the real repo: logs/ is gitignored
     open(os.path.join(tmp, "results", "prefetch_ceiling", ".gitkeep"), "w").write("")
@@ -48,9 +49,9 @@ def run_once(tmp, files, chain_lines, extra_dirty=None, hold=False):
         open(os.path.join(tmp, "logs", "ARM_FILE_KEEPER_HOLD"), "w").write("")
     # run the loop body once: period 1, then kill after a couple of passes
     import shutil
-    shutil.copy(KEEPER, os.path.join(tmp, "tools", "arm_file_keeper.sh"))
-    sh("git", "add", "tools/arm_file_keeper.sh"); sh("git", "commit", "-qm", "the keeper itself")
-    p = subprocess.Popen(["bash", "tools/arm_file_keeper.sh", "1"], cwd=tmp, env=env,
+    shutil.copy(KEEPER, os.path.join(tmp, "tools", "guards", "arm_file_keeper.sh"))
+    sh("git", "add", "tools/guards/arm_file_keeper.sh"); sh("git", "commit", "-qm", "the keeper itself")
+    p = subprocess.Popen(["bash", "tools/guards/arm_file_keeper.sh", "1"], cwd=tmp, env=env,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         subprocess.run(["sleep", "3"])
@@ -106,12 +107,12 @@ class ItNeverSweepsUpSomeoneElsesStagedFile(unittest.TestCase):
             sh = lambda *a: subprocess.run(a, cwd=tmp, env=env, capture_output=True, text=True)
             sh("git", "init", "-q", "-b", "main")
             sh("git", "config", "user.email", "t@t"); sh("git", "config", "user.name", "t")
-            for d in ("results/prefetch_ceiling", "logs", "tools", "bin"):
+            for d in ("results/prefetch_ceiling", "logs", "tools", "tools/analysis", "tools/cotenants", "tools/drive", "tools/figures", "tools/guards", "tools/hooks", "tools/run", "bin"):
                 os.makedirs(os.path.join(tmp, d), exist_ok=True)
             open(os.path.join(tmp, "queue.json"), "w").write("old")
             open(os.path.join(tmp, ".gitignore"), "w").write("logs/\nbin/\n.raced\n")
             import shutil
-            shutil.copy(KEEPER, os.path.join(tmp, "tools", "arm_file_keeper.sh"))
+            shutil.copy(KEEPER, os.path.join(tmp, "tools", "guards", "arm_file_keeper.sh"))
             sh("git", "add", "-A"); sh("git", "commit", "-qm", "seed")
             # the racing session: at the keeper's first `git add`, another file is edited and staged
             wrapper = os.path.join(tmp, "bin", "git")
@@ -120,7 +121,7 @@ class ItNeverSweepsUpSomeoneElsesStagedFile(unittest.TestCase):
             os.chmod(wrapper, 0o755)
             open(os.path.join(tmp, "results", "prefetch_ceiling", "lm_x1.json"), "w").write("{}")
             open(os.path.join(tmp, "logs", "t999_chain.log"), "w").write("12:00:00   BANKED lm_x1\n")
-            p = subprocess.Popen(["bash", "tools/arm_file_keeper.sh", "1"], cwd=tmp, stdout=subprocess.DEVNULL,
+            p = subprocess.Popen(["bash", "tools/guards/arm_file_keeper.sh", "1"], cwd=tmp, stdout=subprocess.DEVNULL,
                                  stderr=subprocess.DEVNULL, env=dict(env, PATH=os.path.join(tmp, "bin") + ":" + env["PATH"]))
             try:
                 subprocess.run(["sleep", "3"])

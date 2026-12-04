@@ -1,7 +1,7 @@
 """The LMCache arms' in-run effect gate must REPEAT (09-07 09:20).
 
 T49 c9: the engine died at request 892 and the client fired 108 requests into a dead server for 40 minutes, because the
-arm's watcher ran tools/effect_gate.py exactly once, at 300 requests, and LMCache arms are 1,000 requests long (the
+arm's watcher ran tools/guards/effect_gate.py exactly once, at 300 requests, and LMCache arms are 1,000 requests long (the
 1,500 milestone the vLLM-tier runners use never arrives). The gate greps the fatal engine line, so re-running it at every
 300-request boundary bounds the loss at one poll interval (5 minutes).
 
@@ -15,15 +15,21 @@ import unittest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def _here_or_outdated(*parts):          # 11-01: the work before T108 moved under outdated/, same paths below it
+def _here_or_outdated(*parts):          # 11-01: the work before T108 moved under outdated_code/, same paths below it
     p = os.path.join(REPO, *parts)
-    return p if os.path.exists(p) else os.path.join(REPO, "outdated", *parts)
+    return p if os.path.exists(p) else os.path.join(REPO, "outdated_code", *parts)
 RUNNERS = ("t44_lmcache_rule.sh", "t46_lmcache_wait.sh", "t49_capacity_matched.sh", "t34a_crucial_rerun.sh")
 
 
+_FLAT = __import__("re").compile(r"tools/(?:analysis|cotenants|drive|figures|guards|hooks|run)/")   # 12-04: tools/ in subfolders; archived runners keep the flat paths
+
+
+def _flat(s):
+    return _FLAT.sub("tools/", s)
+
 def body(name):
     with open(_here_or_outdated("scripts", name)) as fh:
-        return fh.read()
+        return _flat(fh.read())   # 12-04: archived runners keep flat tools/ paths
 
 
 class Wiring(unittest.TestCase):

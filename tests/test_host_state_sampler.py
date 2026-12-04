@@ -7,7 +7,7 @@ import time
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-S = os.path.join(REPO, "tools", "host_state_sampler.sh")
+S = os.path.join(REPO, "tools", "run", "host_state_sampler.sh")
 
 
 class HostStateSamplerTest(unittest.TestCase):

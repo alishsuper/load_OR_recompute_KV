@@ -4,7 +4,7 @@ Registered 11-17, amended 11-19 before any arm (docs/notes/changing_load_three_m
 Run 11-19 20:34 (gate) to 11-21 02:25: two sessions, lm_dn4w (forward) and lm_dn5w (reverse), seven arms of 2,000 requests on step 16d's
 setting (ten phases of 200, q s c b q c s q b q, the writer on for the whole busy phase), Qwen3-8B (TP=2, 144 KiB a token), the Crucial.
 All 14 ARM VERDICT PASS; the drive did not throttle (T1 406 s, T2 0 throughout); no alert, no other user. **No technical trigger: two
-sessions stand.** Read: `tools/analyze_changing_load.py --model qwen3`; per-cell parts: `~/rlkv_ops/dive1120/explain_cells.py lm_dn4w lm_dn5w`.
+sessions stand.** Read: `tools/analysis/analyze_changing_load.py --model qwen3`; per-cell parts: `~/rlkv_ops/dive1120/explain_cells.py lm_dn4w lm_dn5w`.
 
 ## 1. TTFT per request, s (pooled; the two sessions in brackets)
 | arm | whole run | quiet | SSD busy | CPU busy | both busy |

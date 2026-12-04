@@ -2,10 +2,10 @@
 
 Registered 11-15 (docs/notes/busy_cpu_2026-11-15.md; amendment before the start: an eighth arm s, decision 2's rate variant,
 run last). Run 11-15 23:47 to 11-16 07:18: one session b1 (forward: n a h e x q j s), 1,000 requests an arm, 8 arms banked, every
-ARM VERDICT PASS, no alert, no other user logged in, no other process on the GPUs. The other job (tools/cpu_cotenant.py, 44 workers
+ARM VERDICT PASS, no alert, no other user logged in, no other process on the GPUs. The other job (tools/cotenants/cpu_cotenant.py, 44 workers
 of 256 MB memory copies on 48 logical CPUs) ran from request 250 to 500 and from 750 to 1,000 in every arm: CPU 100 % while it ran
 (8-9 % otherwise), 21-22 GB/s copied, nothing written; the SSD quiet throughout (Crucial, no throttling: T1 406 s, T2 0 before and
-after). Read: `tools/analyze_busy_cpu.py`; the deep dive: `~/rlkv_ops/dive1116/` (hook_time.py).
+after). Read: `tools/analysis/analyze_busy_cpu.py`; the deep dive: `~/rlkv_ops/dive1116/` (hook_time.py).
 
 ## 1. TTFT per request, s (mean; busy = requests 250-499 and 750-999 by index)
 | policy | whole run | CPU busy | CPU quiet |

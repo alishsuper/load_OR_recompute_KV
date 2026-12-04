@@ -11,7 +11,8 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
-sys.path.append(os.path.join(REPO, "outdated", "tools"))   # 12-03: retired tools the tests still import
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
+sys.path.append(os.path.join(REPO, "outdated_code", "tools"))   # 12-03: retired tools the tests still import
 import decision_breakdown as DB  # noqa: E402
 import wait_breakdown as WB  # noqa: E402
 import fig_1109 as F  # noqa: E402
@@ -525,7 +526,7 @@ class TheFolderBuildsFromAFreshBreakdown(unittest.TestCase):
 
     def test_the_writer_slide_carries_each_models_rates(self):
         """11-09 (the user): the writer slowdown on a slide -- each model's quiet and writing rates, the slowdown and the gates' waits from
-        tools/writer_slowdown.py, placed right after the every-arm slide."""
+        tools/analysis/writer_slowdown.py, placed right after the every-arm slide."""
         d = json.load(open(os.path.join(self.tmp, "data", "writer_slowdown.json")))["rows"]
         path = os.path.join(self.tmp, "svg", "decision_2_P_4_the_drive_under_the_writer.svg")
         if not d:

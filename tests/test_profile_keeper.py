@@ -5,7 +5,7 @@ import subprocess
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-K = os.path.join(REPO, "tools", "profile_keeper.sh")
+K = os.path.join(REPO, "tools", "guards", "profile_keeper.sh")
 BODY = open(K).read()
 
 
@@ -34,7 +34,7 @@ class ProfileKeeperTest(unittest.TestCase):
 
 class HoldTest(unittest.TestCase):
     def test_hold_marker_stops_repinning(self):
-        b = open(os.path.join(REPO, "tools", "profile_keeper.sh")).read()
+        b = open(os.path.join(REPO, "tools", "guards", "profile_keeper.sh")).read()
         self.assertIn("if [ -f logs/PROFILE_HOLD ]; then", b)
         self.assertLess(b.index("if [ -f logs/PROFILE_HOLD ]"), b.index('sudo -n powerprofilesctl set "$WANT"'), "the hold check precedes the set")
 

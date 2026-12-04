@@ -1,4 +1,4 @@
-"""tools/drive_case.py (T120, 2026-09-22): the one page that answers "can we still use this drive?".
+"""tools/drive/drive_case.py (T120, 2026-09-22): the one page that answers "can we still use this drive?".
 
 WHY THESE TESTS EXIST. This page is meant to be put in front of the advisor to justify buying a drive, so the way it can fail is
 not a crash -- it is being WRONG in a direction that costs money or costs weeks. Two directions, both pinned here:
@@ -21,6 +21,7 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 
 import drive_case as dc  # noqa: E402
 
@@ -233,7 +234,7 @@ class ItReadsTheRealRepo(unittest.TestCase):
 
     def test_it_does_not_reimplement_the_gate_s_device_resolution(self):
         """sar names are not identity; drive_gate.tier_days already reads the tier as whichever name was busy that day."""
-        with open(os.path.join(REPO, "tools", "drive_case.py")) as fh:
+        with open(os.path.join(REPO, "tools", "drive", "drive_case.py")) as fh:
             src = fh.read()
         self.assertIn("dg.tier_days", src)
         self.assertNotIn("slow_fraction(", src.split("def slow_fractions")[1].split("def ")[0])

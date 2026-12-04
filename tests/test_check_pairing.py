@@ -1,5 +1,6 @@
 import json, os, sys, tempfile, unittest
 sys.path.insert(0, "tools")
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 from check_pairing import check_pair  # noqa: E402
 
 

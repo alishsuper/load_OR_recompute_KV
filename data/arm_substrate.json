@@ -1,5 +1,5 @@
 {
-  "_what": "Which physical drive each BANKED arm's tier sat on. Arms banked before 2026-09-01 19:30 carry no substrate in their provenance (tools/provenance.py did not stamp RLKV_SSD_DIR until then), so this file is the record for them. Arms banked after that stamp themselves under summary.provenance.tier and this file is not needed for them. Never infer a substrate from a tag name: '_cr' is a convention, not a guarantee.",
+  "_what": "Which physical drive each BANKED arm's tier sat on. Arms banked before 2026-09-01 19:30 carry no substrate in their provenance (tools/run/provenance.py did not stamp RLKV_SSD_DIR until then), so this file is the record for them. Arms banked after that stamp themselves under summary.provenance.tier and this file is not needed for them. Never infer a substrate from a tag name: '_cr' is a convention, not a guarantee.",
   "drives": {
     "kingston": {
       "device": "/dev/nvme1n1p2",
@@ -35,6 +35,6 @@
     "gated_cr"
   ],
   "boundary": "2026-09-01T14:15+08:00 (T31's first arm). Arms on opposite sides are NOT pairable; only within-pair deltas cross this line. Recorded in data/system_events.json as kind=tier_substrate_change.",
-  "_limits": "Per-drive operational constants live HERE, keyed by drive, so no runner carries another drive's number. tools/tier_ident.sh resolves TIER_DIR -> drive -> {temp_field, abs_limit, cool_c}. Added 2026-09-02 after 20 runners were found reading the Kingston's SMART, 17 defaulting TIER_DIR to its directory and 9 hardcoding its 12.8 guard while the tier was the Crucial.",
-  "_device_names_are_not_stable": "Kernel nvme names follow PCIe probe order and CHANGE ACROSS REBOOTS: the 09-08 reboot moved the Crucial from nvme1n1 to nvme0n1 and gave nvme1n1 to the Kingston. The `device` fields below are the names as of 2026-09-09 and are a LAST-RESORT fallback only; tools/tier_ident.sh matches on `serial` first, then `model`. Historical provenance recording a device name must be read against the boot it was written on, never compared across 2026-09-08 23:50."
+  "_limits": "Per-drive operational constants live HERE, keyed by drive, so no runner carries another drive's number. tools/drive/tier_ident.sh resolves TIER_DIR -> drive -> {temp_field, abs_limit, cool_c}. Added 2026-09-02 after 20 runners were found reading the Kingston's SMART, 17 defaulting TIER_DIR to its directory and 9 hardcoding its 12.8 guard while the tier was the Crucial.",
+  "_device_names_are_not_stable": "Kernel nvme names follow PCIe probe order and CHANGE ACROSS REBOOTS: the 09-08 reboot moved the Crucial from nvme1n1 to nvme0n1 and gave nvme1n1 to the Kingston. The `device` fields below are the names as of 2026-09-09 and are a LAST-RESORT fallback only; tools/drive/tier_ident.sh matches on `serial` first, then `model`. Historical provenance recording a device name must be read against the boot it was written on, never compared across 2026-09-08 23:50."
 }

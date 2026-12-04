@@ -1,4 +1,4 @@
-"""tools/pagecache_evictor.py (T141, 2026-10-05): keep the tier's files out of the page cache, so a "disk" load reads the disk.
+"""tools/drive/pagecache_evictor.py (T141, 2026-10-05): keep the tier's files out of the page cache, so a "disk" load reads the disk.
 
 Pinned, and why:
   * a settled file ends with NO pages in the cache, and a file that a load read back in is evicted AGAIN -- on the lab every
@@ -25,10 +25,11 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
+import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 import pagecache_evictor as E  # noqa: E402
 
 MB = 2 ** 20
-TOOL = os.path.join(REPO, "tools", "pagecache_evictor.py")
+TOOL = os.path.join(REPO, "tools", "drive", "pagecache_evictor.py")
 
 
 BASE = os.environ.get("RLKV_EVICTOR_TEST_DIR") or REPO        # the pod's launcher points this at the tier's own filesystem

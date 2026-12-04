@@ -33,7 +33,7 @@ class Defaults(unittest.TestCase):
             self.assertIn(k, P.stats)
 
     def test_the_switch_is_stamped(self):
-        self.assertIn("RLKV_PREFETCH_RR_DEVQ", open(os.path.join(REPO, "tools", "provenance.py")).read())
+        self.assertIn("RLKV_PREFETCH_RR_DEVQ", open(os.path.join(REPO, "tools", "run", "provenance.py")).read())
 
     def test_the_banner_is_written_only_under_the_switch(self):
         src = open(os.path.join(REPO, "lmcache_hook", "rlkv_prefetch.py")).read()

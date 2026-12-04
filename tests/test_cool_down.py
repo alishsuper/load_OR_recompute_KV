@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-S = os.path.join(REPO, "tools", "cool_down.sh")
+S = os.path.join(REPO, "tools", "run", "cool_down.sh")
 
 
 class CoolDownTest(unittest.TestCase):
@@ -34,7 +34,7 @@ class CoolDownTest(unittest.TestCase):
             # T99 (10-11): the cap is that runner's TREATMENT (1200 s standard, 3600 s long), written as a variable whose default is the
             # standard cap -- the floor every other runner hard-codes. The property guarded here (a cool-down before the preflight,
             # standard by default) holds; only the spelling differs. Its launcher rolled main back on this regex, 18:26.
-            call = r"tools/cool_down\.sh (45|auto) (1200|\"\$\{COOLCAP:-1200\}\")"
+            call = r"tools/run/cool_down\.sh (45|auto) (1200|\"\$\{COOLCAP:-1200\}\")"
             self.assertRegex(b, call, os.path.basename(p))
             self.assertLess(re.search(call, b).start(), b.index("hw_etiquette.py"), os.path.basename(p))
 

@@ -1,4 +1,4 @@
-"""tools/git_health.sh and tools/precommit_fast.sh (2026-09-10, at the user's request).
+"""tools/guards/git_health.sh and tools/hooks/precommit_fast.sh (2026-09-10, at the user's request).
 
 "Can we create some guard for git issues, so in the future we resolve them earlier?"
 
@@ -19,8 +19,8 @@ import tempfile
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-H = os.path.join(REPO, "tools", "git_health.sh")
-F = os.path.join(REPO, "tools", "precommit_fast.sh")
+H = os.path.join(REPO, "tools", "guards", "git_health.sh")
+F = os.path.join(REPO, "tools", "hooks", "precommit_fast.sh")
 HOOK = os.path.join(REPO, "tools", "hooks", "pre-commit")
 
 
@@ -73,7 +73,8 @@ class ItCatchesWhatActuallyWentWrong(unittest.TestCase):
         env = _clean_git_env()
         subprocess.run(["git", "init", "-q", "-b", "main", d], check=True, env=env)
         os.makedirs(os.path.join(d, "tools", "hooks"))
-        shutil.copy(H, os.path.join(d, "tools", "git_health.sh"))
+        os.makedirs(os.path.join(d, "tools", "guards"))   # 12-04: tools/ in subfolders
+        shutil.copy(H, os.path.join(d, "tools", "guards", "git_health.sh"))
         shutil.copy(HOOK, os.path.join(d, "tools", "hooks", "pre-commit"))
         open(os.path.join(d, "seed"), "w").write("x")
         subprocess.run(["git", "-C", d, "add", "-A"], check=True, env=env)
@@ -85,7 +86,7 @@ class ItCatchesWhatActuallyWentWrong(unittest.TestCase):
         """It was untracked for months: a fresh clone had no guard at all and nothing said so."""
         d = self._sandbox()
         try:
-            rc, out = run(os.path.join(d, "tools", "git_health.sh"), cwd=d)
+            rc, out = run(os.path.join(d, "tools", "guards", "git_health.sh"), cwd=d)
             self.assertEqual(rc, 1, out)
             self.assertIn("pre-commit hook is NOT installed", out)
         finally:
@@ -96,7 +97,7 @@ class ItCatchesWhatActuallyWentWrong(unittest.TestCase):
         d = self._sandbox()
         try:
             open(os.path.join(d, ".git", "index.lock"), "w").close()
-            rc, out = run(os.path.join(d, "tools", "git_health.sh"), cwd=d)
+            rc, out = run(os.path.join(d, "tools", "guards", "git_health.sh"), cwd=d)
             self.assertEqual(rc, 1, out)
             self.assertIn("stale lock", out)
         finally:
@@ -109,7 +110,7 @@ class ItCatchesWhatActuallyWentWrong(unittest.TestCase):
             sha = subprocess.run(["git", "-C", d, "rev-parse", "HEAD"],
                                  capture_output=True, text=True, env=_clean_git_env()).stdout.strip()
             subprocess.run(["git", "-C", d, "checkout", "-q", "--detach", sha], check=True, env=_clean_git_env())
-            rc, out = run(os.path.join(d, "tools", "git_health.sh"), cwd=d)
+            rc, out = run(os.path.join(d, "tools", "guards", "git_health.sh"), cwd=d)
             self.assertEqual(rc, 1, out)
             self.assertIn("DETACHED HEAD", out)
         finally:
@@ -170,7 +171,7 @@ class TheHookCheckWorksInAWorktree(unittest.TestCase):
     where serving-path changes are developed here, so this was the one place the check had to be right.
     """
 
-    BODY = open(os.path.join(REPO, "tools", "git_health.sh"), errors="ignore").read()
+    BODY = open(os.path.join(REPO, "tools", "guards", "git_health.sh"), errors="ignore").read()
 
     def test_it_asks_git_for_the_hook_directory_rather_than_assuming(self):
         self.assertNotIn("[ ! -x .git/hooks/pre-commit ]", self.BODY,

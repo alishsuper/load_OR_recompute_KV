@@ -15,7 +15,7 @@ import tempfile
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GUARD = os.path.join(REPO, "tools", "large_file_guard.sh")
+GUARD = os.path.join(REPO, "tools", "hooks", "large_file_guard.sh")
 
 
 def make(mb):

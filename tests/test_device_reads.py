@@ -1,4 +1,4 @@
-"""tools/device_reads.sh: block-layer read/write bytes around an arm (T34a; the page-cache confound)."""
+"""tools/drive/device_reads.sh: block-layer read/write bytes around an arm (T34a; the page-cache confound)."""
 import json
 import os
 import subprocess
@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-TOOL = REPO / "tools" / "device_reads.sh"
+TOOL = REPO / "tools" / "drive" / "device_reads.sh"
 
 
 def stat_line(r_sect, w_sect, r_ios=10, w_ios=20):

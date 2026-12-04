@@ -651,7 +651,7 @@ def plan_arrivals(reqs, args, rng) -> list[float]:
     Pair this with a --max-num-seqs cap on the server.
 
     trace (T182, 10-20): each request's own `arrival_s` from the workload file
-    (a production trace's timestamps, tools/trace_workload.py), relative to the
+    (a production trace's timestamps, tools/run/trace_workload.py), relative to the
     first request and multiplied by --time-scale. Open-loop only: the point is
     the trace's arrival pattern, which a closed loop would discard.
     """
