@@ -16,6 +16,7 @@ def _here_or_outdated(*parts):          # 11-24: the notes and runners of finish
 sys.path.insert(0, os.path.join(REPO, "tools"))
 import _paths  # noqa: E402,F401 -- every tools/* subfolder on sys.path (12-04)
 sys.path.insert(0, os.path.join(REPO, "tests"))
+sys.path.append(os.path.join(REPO, "outdated_code", "tools"))   # 12-04: t215_analysis is retired there; this test ran alone only after another test had added the path
 sys.path.insert(0, os.path.join(REPO, "lmcache_hook"))
 import rlkv_sched_rule as S  # noqa: E402
 import t215_analysis as T  # noqa: E402

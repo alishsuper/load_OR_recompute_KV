@@ -1,11 +1,22 @@
 # Baselines
 
-The four policies our rule is compared against, as they ran in the TTFT-under-changing-load runs (slide 56 of the 11-23 deck;
-`validation/ttft_under_changing_load/`). Every baseline runs on the SAME engine, model, workload, load schedule and SSD as our
-arms, in the same session; only the environment below differs. The settings are copied from the runners' composed environments
-(every arm's full environment: `config/arms_ttft_under_changing_load.md`). Each is a configuration of LMCache 0.5.4 and of our
-hook (`lmcache_hook/`), not a separate code base. In every arm: `RLKV_FUSED_COPY_FIX=1` (our correct CPU<->GPU copy for vLLM's
-fused KV layout -- LMCache 0.5.4's own is broken, T163) and `RLKV_TERM_TIMERS=1` (accounting only).
+The four policies our rule is compared against. Each is a **configuration** of the same engine (vLLM 0.27.1 + LMCache 0.5.4) and
+of our hook (`lmcache_hook/`), not a separate code base: every baseline runs on the same engine, model, workload, load schedule
+and SSD as our system, in the same session, and only the settings below differ -- so a difference in TTFT comes from the policy,
+not from a different implementation. The settings are exactly what the runners set (every arm's full environment:
+`config/arms_ttft_under_changing_load.md`; `tests/test_baseline_settings_match_the_runs.py` checks each file against it).
+
+| baseline | settings file | where its behaviour comes from |
+|---|---|---|
+| always load (LMCache as shipped) | [`always_load.env`](always_load.env) | LMCache's default: every hit is loaded |
+| always recompute | [`always_recompute.env`](always_recompute.env) | LMCache's own `min_retrieve_tokens` set above every hit |
+| offline estimate (after Mooncake) | [`offline_estimate.env`](offline_estimate.env) | `lmcache_hook/rlkv_sched_rule.py`, the `OFFLINE` switch: our rule priced from constants fitted before the run |
+| load + preload (after CachedAttention) | [`load_and_preload.env`](load_and_preload.env) | `lmcache_hook/rlkv_sched_rule.py` (`COIN = 1.0`: load every hit) and `lmcache_hook/rlkv_prefetch.py` (preload at arrival, no checks) |
+
+To run one by hand, start the engine with the file's settings in its environment (`config/README.md` has the serve command), e.g.
+`set -a; . baselines/always_recompute.env; set +a`. The offline estimate's file sets Llama-3.1-8B's two constants and lists the
+other models'. In every file: `RLKV_FUSED_COPY_FIX=1` (our correct CPU<->GPU copy for vLLM's fused KV layout -- LMCache 0.5.4's
+own is broken) and `RLKV_TERM_TIMERS=1` (accounting only).
 
 ## Always load -- LMCache as shipped (arm `a`)
 LMCache's default: every cache hit is loaded from wherever it is (GPU, CPU memory, SSD), never recomputed. Nothing of ours decides.
