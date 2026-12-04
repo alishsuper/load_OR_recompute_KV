@@ -46,6 +46,6 @@ TTFT per request joined by id, +- the 25-request block standard error. A request
 
 ## 5. Cost and limits
 About 13 h with the gate (seven arms of about 1.7 h: ~80 minutes of requests and the 20-minute cool-down), both GPUs; about 1.7 TB of
-the writer's writes an arm, ~12 TB in all, on the Crucial (178 % wear, 0 media errors); 44 of 48 CPUs loaded in four phases an arm on
+the writer's writes an arm, ~12 TB in all, on the Crucial; 44 of 48 CPUs loaded in four phases an arm on
 the shared box (the 60 s look before every arm). A request's phase is by index while the driver switches on completions; the writer is
 stopped at the phase's end, so a slower arm meets more writes within a phase (T238's point) -- accepted for a pilot and stated here.

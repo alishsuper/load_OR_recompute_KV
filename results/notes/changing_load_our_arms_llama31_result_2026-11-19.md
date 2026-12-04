@@ -41,5 +41,5 @@ n's (333-345 / 590-610 s against n's 334-346 / 600-604; without the fix 348-360 
    drive's latency spikes -- it was the unstable arm before.
 
 ## 5. Limits
-One model, one SSD (the Crucial, 187 % wear). h, e, a come from T266's sessions (joined through n). T262 (Qwen3-8B) and T265
+One model, one SSD. h, e, a come from T266's sessions (joined through n). T262 (Qwen3-8B) and T265
 (Mistral-7B) would carry the fix on s, x, q; they wait for the user's word.

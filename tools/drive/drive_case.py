@@ -22,7 +22,7 @@ WHAT IT READS (all of it already on disk, nothing new is measured here):
   logs/.substrate_void_*          arms the in-arm drive keeper voided BY SUBSTRATE: the consequence for the research
   data/arm_substrate.json         model, serial and rating, by drive; identity is model+serial, never the kernel device name
 
-Usage:  tools/drive/drive_case.py [--drive crucial] [--out docs/notes/drive_case_<date>.md] [--quiet]
+Usage:  tools/drive/drive_case.py [--drive crucial] [--out logs/drive_case_<date>.md] [--quiet]
 Exit 0 whatever the verdict -- this reports, it never gates. tools/guards/drive_gate.py is what refuses a launch.
 """
 from __future__ import annotations

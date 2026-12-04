@@ -1,8 +1,8 @@
 #!/bin/bash
 # DRIVE PROBE (T105, 2026-09-14): the tier's own I/O pattern at the tier's own footprint, no engine.
 #
-# The purchase case (docs/notes/ssd_purchase_case.md) found the Kingston's collapse only at the 400 GB working
-# footprint -- every 20-100 GB probe measured the SLC cache and said the drive was fine. This runs tools/drive/tier_replay.py
+# A drive's slowdown under load can show only at the tier's real working footprint (400 GB): a 20-100 GB probe measures the
+# drive's fast write cache and says the drive is fine. This runs tools/drive/tier_replay.py
 # (32-thread 8 MB O_DIRECT create/read/unlink, the pattern of bounded_fs_tier.py) to a FOOTPRINT of 400 GB and then
 # DURATION seconds of mixed steady state, and asks tools/guards/drive_gate.py to judge the csv against this SERIAL's baseline.
 # The first probe on a drive becomes its baseline. ~20 minutes and ~0.7 TB of writes; refuses while any engine or GPU

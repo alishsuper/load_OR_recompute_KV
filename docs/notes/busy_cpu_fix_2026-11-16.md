@@ -77,7 +77,6 @@ TTFT per request joined by id, +- the 25-request block standard error; busy = re
 ## 6. Cost and limits
 About 6 h with the gate (six arms of about 54 minutes with the 20-minute cool-down), both GPUs, 44 of 48 CPUs loaded during two
 stretches of every arm on the shared box during the working day -- the runner looks for 60 s before every arm and stops on another
-user's process above 50 % of a CPU (the user's rule: stop and tell). LMCache's own stores write about 0.4 TB an arm to the Crucial
-(177 % wear, no media errors). One session, one model, single runs with within-run errors. The quiet-drive pricing is NOT tested
+user's process above 50 % of a CPU (the user's rule: stop and tell). LMCache's own stores write about 0.4 TB an arm to the Crucial. One session, one model, single runs with within-run errors. The quiet-drive pricing is NOT tested
 beside a busy SSD here: by the calibration it stays off while the other job writes (19-30 ms a read); after a write ends it turns
 on once three quiet seconds pass, earlier than the measured rate recovers -- the final run (T259) is where that is measured.

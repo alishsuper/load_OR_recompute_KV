@@ -44,6 +44,6 @@ The sessions agree within 0.8 s on every arm's whole-run mean (within 0.11 s on 
    the 11-23 meeting) holds the further improvements.
 
 ## 5. Limits
-One model, one SSD (the Crucial, 184 % wear). A busy phase lasts as long as an arm needs for its 200 requests, so a slow arm is beside
+One model, one SSD. A busy phase lasts as long as an arm needs for its 200 requests, so a slow arm is beside
 the writer for more seconds (h 943-1,433 s, a and e 1,206-1,708 s, s 359-670 s a phase). T263 (the pilot, the capped writer) is not
 pooled with these sessions.

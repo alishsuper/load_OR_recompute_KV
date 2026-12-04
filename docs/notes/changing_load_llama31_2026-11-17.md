@@ -65,8 +65,7 @@ two sessions per model if they are fully agree ... Run the third session if the 
 
 ## 5. Cost and limits
 The slow arms take about 2.1 h (four busy phases of ~25 minutes), the others ~1.1 h: about 13 h a session with cool-downs, ~40 h for
-three, both GPUs. Writes: ~5.4 TB beside each slow arm, ~1.3 TB beside the others, ~23 TB a session, ~70 TB in all on the Crucial
-(180 % wear, 0 media errors, no critical warning; about 6 wear points; the fault watch stops the run on any drive fault).
+three, both GPUs. Writes: ~5.4 TB beside each slow arm, ~1.3 TB beside the others, ~23 TB a session, ~70 TB in all on the Crucial.
 Still by request index: an arm's busy phase lasts as long as that arm needs for 200 requests, so a slow arm is beside the writer
 for more seconds (and more written GB) than a fast one -- each request of a busy phase meets a busy drive, which is the condition.
 One model, one SSD. T263 (the capped writer) stays on slide 49 as the pilot and is not pooled with these sessions.

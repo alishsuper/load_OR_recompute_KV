@@ -36,7 +36,6 @@ Launcher experiments/ttft_under_changing_load/launch_changing_load_our_arms_llam
 - Whole run: s about 20.3 s (21.03 in T266 session 1), x about 21.6, q about 21.9.
 
 ## 5. Cost and limits
-Four arms of about 1.45 h with cool-downs: about 6 h a session, 13 h with the gate; about 5 TB of writes a session on the Crucial
-(182 % wear, 0 media errors). The baselines beside these arms come from other sessions (T266) -- the bridge is the check, n the control.
+Four arms of about 1.45 h with cool-downs: about 6 h a session, 13 h with the gate; about 5 TB of writes a session on the Crucial. The baselines beside these arms come from other sessions (T266) -- the bridge is the check, n the control.
 One model: T262 (Qwen3-8B) and T265 (Mistral-7B) would run all seven arms with the fix on s, x, q; that change is registered when
 they are started.

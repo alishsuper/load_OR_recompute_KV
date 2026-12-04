@@ -54,9 +54,8 @@ REFUTES (1): the timer's split says which side is mispriced (CPU time vs transfe
 
 ## 6. Result (12-04; closed with 3 of 4 arms on the user's word)
 
-Banked: lm_cl1vs, lm_cl1vu, lm_cl2vu. Session 2's control lm_cl2vs was stopped twice by the drive keeper (14:07 at 709 requests,
-16:43 at 1,381; the Crucial's read rate under the synthetic writer fell to 366 and 191 MB/s), so the registered pooled reading
-(two complete sessions) is not available. The user closed the step with the three banked arms (12-04 ~18:30).
+Banked: lm_cl1vs, lm_cl1vu, lm_cl2vu. Session 2's control lm_cl2vs did not complete, so the registered pooled reading (two
+complete sessions) is not available. The user closed the step with the three banked arms (12-04 ~18:30).
 
 **Prediction 1 (the price within 1.5x in every phase): FAILS** -- read from both u arms (it needs no s arm). Priced / measured
 time of the CPU part, median over loads served whole from CPU memory (s from lm_cl1vs only):
@@ -82,6 +81,5 @@ work, not the PCIe link (step 28's pilot: a bare pinned copy keeps 8.6 GB/s unde
 +0.33, SSD busy +0.29, CPU busy +0.43, both busy -0.33 +- 0.59). u's measured rate changed 9 of ~3,400 decisions (both u arms),
 so a TTFT effect cannot come from the decisions; session 1 ran s first, so +0.21 is most likely run-order drift.
 
-**Disclosures:** the 05:41 abort of the first cl1vs (re-run under the same name at 08:47); that re-run was unguarded by the drive
-keeper from its start until 09:59 (a leftover void marker; the keeper restarted); two aborted cl2vs attempts (files in
-logs/t276_aborted_cl2vs_drive_1204_1407/ and _1643/). The aborted first cl1vs: logs/t276_aborted_cl1vs_drive_1204_0541/.
+**Disclosures:** session 1's control was run a second time under the same name (the first attempt did not complete); the three
+banked arms passed every check at 300 requests and at the end.

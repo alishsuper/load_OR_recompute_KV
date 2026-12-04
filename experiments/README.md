@@ -85,12 +85,10 @@ arms, the bars) -> runner and launcher here -> result files `results/prefetch_ce
 except the lines its test names (`tests/test_run_<what>.py` diffs the two), so a design's lineage can be followed back, into
 `outdated_code/` where it began.
 
-## The tier drive
+## The SSD guard
 
-The SSD tier is a consumer drive spent on purpose (over 200 % of its rated writes by 12-04, no media errors). During every arm
-`tools/guards/drive_keeper.sh` samples it every 30 s and stops the arm (writing `logs/DRIVE_HOLD`) if the drive stalls -- reads under a
-floor set from the drive's own probe (`tools/guards/drive_gate.py`) for half the samples; every runner stops at that marker until a
-person has looked at the drive (`tools/drive/drain_check.py`, `tools/drive/drive_health.py`). `tools/drive/drive_case.py` writes a one-page case
-from the logs -- the drive's own counters (archived every 6 h in `logs/nvme_smart/`), the working-footprint read test and the stop
-rule agreed in advance -- for the decision to replace it (latest: `docs/notes/drive_case_2026-11-03.md`). The kernel's read-time
-counter (`rd_ticks` in /proc/diskstats) is not monotonic on this drive and is not used; the busy flag reads the per-read latency.
+During every arm `tools/guards/drive_keeper.sh` samples the tier drive every 30 s and stops the arm (writing `logs/DRIVE_HOLD`)
+if its reads stay under a floor set from the drive's own probe (`tools/guards/drive_gate.py`) for half the samples: numbers
+measured on a drive that is not keeping up would not measure the policy. Every runner stops at that marker until a person has
+checked the drive (`tools/drive/drain_check.py`, `tools/drive/drive_health.py`). The kernel's read-time counter (`rd_ticks` in
+/proc/diskstats) is not monotonic on this drive and is not used; the busy flag reads the per-read latency.

@@ -57,7 +57,6 @@ CPU part while the CPU tier is quiet and fast).
 
 ## 5. Limitations, stated now
 - One session: the bars rest on the paired within-session SE; the between-session spread (0.20 s for s in step 23) is not in it.
-- Run order is fixed (s, b, n): the drive is at 207 % of its rated wear; a slow drift across the ~7 h would bias b against s by its
-  position. The drive's read rate is logged per arm (device_reads) and reported beside the result.
+- Run order is fixed (s, b, n): a slow drift across the ~7 h would bias b against s by its position. The drive's read rate is logged per arm (device_reads) and reported beside the result.
 - b changes two things at once; the logs attribute them per request (the under-prefix 'cpu' decisions and the declined-then-loaded
   request), so the two effects are told apart in the description, not by separate arms.

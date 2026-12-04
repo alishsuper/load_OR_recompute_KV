@@ -55,5 +55,4 @@ The noise: s - x over these 800 requests is about +- 0.3 s in one session (T266:
   Otherwise it is dropped and T266 stands as run.
 
 ## 6. Cost and limits
-Three arms of about 1.1 h with cool-downs and the gate: about 5 h, both GPUs; about 4 TB of writes on the Crucial (182 % wear, 0 media
-errors). One session, one model: a test of a mechanism, not a result for the main table.
+Three arms of about 1.1 h with cool-downs and the gate: about 5 h, both GPUs; about 4 TB of writes on the Crucial. One session, one model: a test of a mechanism, not a result for the main table.

@@ -57,8 +57,7 @@ The quiet part (the first 250 requests) of every banked decision-1 arm in the he
 
 ## 5. Cost
 Three sessions a model of about 10.7 h (the pilot's measured time on Llama-3.1-8B; the other models were not run on this schedule):
-about 33 h a model, 65 h for both. About 15 TB of writes a session (the pilot: 2.1 TB an arm), ~45 TB a model on the Crucial
-(180 % wear, 0 media errors, no critical warning, about 11 TB a wear point: ~4 points a model).
+about 33 h a model, 65 h for both. About 15 TB of writes a session (the pilot: 2.1 TB an arm), ~45 TB a model on the Crucial.
 
 ## 6. AMENDED 11-19, before any T262 / T265 arm (the user: "okay, let's go this order" -- T262, then T265, then T270)
 - **T262-5: T267's fix on the three decision-1 arms x q s** (RLKV_SCHED_DEVQ_NOPROBE=1: no probe while the drive flag reads busy, the

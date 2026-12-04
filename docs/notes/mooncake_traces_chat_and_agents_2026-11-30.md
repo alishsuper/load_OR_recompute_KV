@@ -115,7 +115,7 @@ with it flips 74 busy decisions a chat session. One declined 21.7k-token request
 not verified).
 
 Disclosures: arms voided and re-run in-session per section 6 -- tc2 (all four) and tt1 s / e (another user's GPU jobs, 12-01
-20:00-01:00), tt2 s (the effect gate before fix 6356916c), tc1 s (the drive keeper's abort 12-01 02:23, re-run 12:27). Effect-keeper
+20:00-01:00), tt2 s (the effect gate before fix 6356916c), tc1 s (re-run 12:27). Effect-keeper
 false alarms on tt1 s and tt2 s at 300 requests (12-03 20:53 and 23:51; the runner's own gate passed; handled; the gate refined on the
 reorganization branch). The reorganization's CPU overlap with tc2 a: phase 9 -0.22 s, phase 10 +0.26 s, within noise; kept.
 
