@@ -100,6 +100,10 @@ SKIP_EXISTING_PUT = os.environ.get("RLKV_LMCACHE_SKIP_EXISTING_PUT", "0") == "1"
 # disk bytes read inside it (bytes / the per-read service rate) and keeps an EMA of the rest: the wait. A hit is then priced with
 # that wait + own bytes / rate wherever that is the larger price. Off by default: every banked arm stays reproducible.
 WAIT_FINISHED = os.environ.get("RLKV_LMCACHE_WAIT_FINISHED", "0") == "1"
+# T279 (12-05) THE NETWORK TIER: with RLKV_SCHED_NET_TIER = 1 the remote backend's reads (LMCache's lm:// RemoteBackend) are timed
+# like the disk's -- into the per-read service rate and into the bytes of the load being timed -- so the finished-load wait above
+# also measures a load served over the link (without it a remote load counts as "no disk" and yields no wait sample).
+NET_TIER = os.environ.get("RLKV_SCHED_NET_TIER", "0") == "1"
 _fin_wait_s = None                                # EMA of (a finished load's wall time - its disk bytes / service rate), seconds
 _fin_wait_recent = collections.deque(maxlen=32)   # E2 (T233): the last finished-load waits, newest last -- a gate that re-opens at once
 _fin_wait_timed = collections.deque(maxlen=256)   # T239: (wall time, wait) of the same samples, for the current-rate rule's window
@@ -449,6 +453,64 @@ def _note_service(nbytes: int, dt: float) -> None:
     stats["wait_svc_mbps"] = int(_svc_bps / 1e6)
     if _fin["depth"] > 0:
         _fin["bytes"] += nbytes                        # T110: this read belongs to the load being timed
+
+
+def _objs_bytes(objs) -> int:
+    """T279: the bytes of the memory objects a remote read returned. Never raises."""
+    n = 0
+    try:
+        for m in objs or []:
+            if m is None:
+                continue
+            n += int((m.get_size() if hasattr(m, "get_size") else getattr(m, "size", 0)) or 0)
+    except Exception:  # noqa: BLE001 -- accounting must never break a read
+        return 0
+    return n
+
+
+def _install_remote_reads() -> list:
+    """T279: wrap RemoteBackend's two read entry points (batched_get_blocking: storage_manager.batched_get, the retrieve path;
+    batched_get_non_blocking: the async prefetch path) for the service rate and the finished-load bytes. Returns what it wrapped."""
+    done = []
+    try:
+        from lmcache.v1.storage_backend.remote_backend import RemoteBackend
+    except Exception as exc:  # noqa: BLE001
+        print(f"RLKV: NET TIER remote read timing install FAILED ({exc!r})", flush=True)
+        return done
+    if RemoteBackend.__dict__.get("_rlkv_gate_net", False):
+        return ["RemoteBackend (already)"]
+    stats.setdefault("net_reads", 0); stats.setdefault("net_read_bytes", 0)
+
+    def _done(keys, res, dt):
+        n = _objs_bytes(res)
+        with _lock:
+            stats["net_reads"] += len(keys); stats["net_read_bytes"] += n
+            _note_service(n, dt)
+
+    real_b = getattr(RemoteBackend, "batched_get_blocking", None)
+    if real_b is not None:
+        def batched_get_blocking(self, keys, *a, **kw):
+            t0 = time.monotonic(); res = None
+            try:
+                res = real_b(self, keys, *a, **kw)
+                return res
+            finally:
+                _done(keys, res, time.monotonic() - t0)
+        RemoteBackend.batched_get_blocking = batched_get_blocking
+        done.append("RemoteBackend.batched_get_blocking")
+    real_nb = getattr(RemoteBackend, "batched_get_non_blocking", None)
+    if real_nb is not None:
+        async def batched_get_non_blocking(self, lookup_id, keys, *a, **kw):
+            t0 = time.monotonic(); res = None
+            try:
+                res = await real_nb(self, lookup_id, keys, *a, **kw)
+                return res
+            finally:
+                _done(keys, res, time.monotonic() - t0)
+        RemoteBackend.batched_get_non_blocking = batched_get_non_blocking
+        done.append("RemoteBackend.batched_get_non_blocking")
+    RemoteBackend._rlkv_gate_net = True
+    return done
 
 
 def _fin_begin() -> None:
@@ -956,6 +1018,12 @@ def install() -> bool:
                     _rate.add(time.monotonic(), n)
                     _note_service(n, time.monotonic() - t0)
         LocalDiskBackend.batched_get_non_blocking = batched_get_non_blocking
+
+    if NET_TIER:                                                     # T279: the remote tier's reads feed the service rate and the wait
+        _net = _install_remote_reads()
+        if _net:
+            print("RLKV: LMCACHE GATE NET TIER ACTIVE -- the remote backend's reads are timed into the service rate and the finished-"
+                  "load wait (%s) (T279)" % ", ".join(_net), flush=True)
 
     global _fin_installed
     if WAIT_FINISHED and MODE in ("wait", "measure"):

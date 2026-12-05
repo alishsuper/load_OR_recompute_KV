@@ -212,7 +212,9 @@ def _judge(arm, text, n, lmcache=False):
     # 10-09 03:10 (T148 x1, both arms refused at their END for wait_fin_samples=0): an arm with NO disk tier configured
     # ('local_disk': None) can never sample a finished disk load -- every hit is CPU-resident by design, not by accident (T140's
     # q6 cells had a disk tier and never reached it; these have none). Keyed on the property, at any point of the arm.
-    no_disk_tier = "'local_disk': None" in text
+    # 12-05 (T279, the network tier): a network arm has no local disk on purpose -- its "disk slot" is the remote backend -- so it is
+    # NOT a no-disk-tier arm: its loads over the link must be sampled like disk loads (keyed on the banner).
+    no_disk_tier = "'local_disk': None" in text and "SCHED NET TIER ACTIVE" not in text
     pending = f" -- no load has read the SSD yet ({cpu_loads} load(s), all from the CPU tier): nothing to sample; judged at the end of the arm"
     if "STOCK VLLM ARM" in text:
         # T81 (09-11): native vLLM, GPU prefix cache only. Its treatment is the ABSENCE of every tier -- no kv-transfer
@@ -526,6 +528,28 @@ def _judge(arm, text, n, lmcache=False):
                         f"CPU chunk(s) taken off the CPU count")
                 else:
                     note(f"CPU part beyond the GPU prefix: {len(dl)} decision line(s) so far -- judged from 20")
+            if "SCHED NET TIER ACTIVE" in text:
+                # T279 (12-05): the network tier -- the KV cache on another machine behind a shared link (LMCache's lm:// remote backend).
+                # Keyed on the banner: LMCache has a remote backend; its chunks reach the rule's split; its reads are timed into the rule's
+                # rate and the gate's finished-load wait; the link's sampler is alive when the busy flag is on. Before any remote load a
+                # zero is a NOTE (the 10-04 rule: judged at the end); at the end it FAILS.
+                rc = _max_counter(text, "sched_net_remote_chunks") or 0; nr = _max_counter(text, "sched_net_reads") or 0
+                gr = _max_counter(text, "net_reads") or 0
+                (ok if re.search(r"remote_url'?\s*[:=]\s*'lm://", text) else fail)(
+                    "LMCache has the remote backend the arm is named for (remote_url lm://...)")
+                if n >= 300 or ended:
+                    (ok if rc > 0 else (fail if ended else note))(f"the remote tier's chunks reach the rule's split: {rc} counted"
+                                                                  + ("" if rc > 0 else " -- none yet"))
+                    (ok if nr > 0 else (fail if ended else note))(f"the remote tier's reads are timed into the rule's rate: {nr} read(s), "
+                                                                  f"{(_max_counter(text, 'sched_net_bytes') or 0) / 1e9:.1f} GB")
+                    if "RLKV-LMCACHE gate stats" in text:
+                        (ok if "LMCACHE GATE NET TIER ACTIVE" in text else fail)(
+                            "the gate times the remote reads into the finished-load wait" + ("" if "LMCACHE GATE NET TIER ACTIVE" in text
+                                                                                            else " -- remote loads would yield no wait sample"))
+                        note(f"the gate's remote reads: {gr}")
+                if "busy flag /sys/class/net/" in text:
+                    (ok if "RLKV-DEVQ dev=net:" in text else (fail if (n >= 300 or ended) else note))(
+                        "the link's busy flag is sampled (RLKV-DEVQ dev=net:...)")
             if "SCHED KEEP DECLINE ACTIVE" in text:
                 # T277 (12-04): a declined request stays declined when vLLM asks again (LMCache's lookup cache answered the repeat and the
                 # hit loaded in full -- step 23's request 318, 39.9 s). The property, keyed on the banner: no request whose LAST decision was

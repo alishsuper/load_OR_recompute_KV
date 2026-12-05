@@ -236,6 +236,20 @@ DEVQ_ONSET = os.environ.get("RLKV_SCHED_DEVQ_ONSET", "0") == "1"
 DEVQ_ONSET_RS_BPS = 1.0
 KEEP_LOOKUPS = FAST_KEEP if FAST_SPLIT else 512
 CPU_NAME, DISK_NAME = "LocalCPUBackend", "LocalDiskBackend"
+# T279 (12-05) THE NETWORK TIER (step 29): the KV cache on another machine, reached over a shared link through LMCache's remote
+# backend (remote_url lm://..., experiments/network_tier/). With NET_TIER = 1 the remote backend's chunks are counted in the disk
+# slot of the per-tier split and its reads are timed into the disk tier's rate, so the rule prices "load over the link" exactly as
+# it prices "load from the SSD" (rate, held rate, wait, the three cuts). The busy flag: with NET_DEV set (and DEVQ on) the deciding
+# process samples /sys/class/net/<NET_DEV>/statistics (rx and tx bytes) instead of /proc/diskstats: a window whose larger direction
+# carries at least NET_UTIL of NET_CAP_GBIT makes the link busy at once; DEVQ_N windows below make it quiet (the DEVQ hysteresis).
+# The probe is the existing one (the CPU prefix plus one chunk of the slot, here a remote chunk). Off (default): unchanged.
+NET_TIER = os.environ.get("RLKV_SCHED_NET_TIER", "0") == "1"
+NET_DEV = os.environ.get("RLKV_SCHED_NET_DEV", "")
+NET_CAP_GBIT = float(os.environ.get("RLKV_SCHED_NET_CAP_GBIT", "10") or 10)
+NET_UTIL = float(os.environ.get("RLKV_SCHED_NET_UTIL", "0.5") or 0.5)
+REMOTE_NAME = "RemoteBackend"            # str(RemoteBackend) in LMCache 0.5.4: its key in the storage manager and in lookup_pins
+if NET_TIER and NET_DEV:
+    DEVQ_DEV = "net:" + NET_DEV          # the quiet/busy machinery of DEVQ, fed by the link's counters (_devq_sample_once)
 
 _lock = threading.Lock()
 stats = {"sched_rule_on": int(ON), "sched_h2d_samples": 0, "sched_decisions": 0, "sched_recompute": 0, "sched_cut_cpu": 0, "sched_load_all": 0,
@@ -251,6 +265,7 @@ stats = {"sched_rule_on": int(ON), "sched_h2d_samples": 0, "sched_decisions": 0,
          "sched_probe_held": 0, "sched_probe_iv_s": 0,           # T191: probes the pricing withheld; the last priced interval, s
          "sched_probe_last": 0, "sched_probe_last_mbps": 0,      # T192: pricings from the last disk sample; that sample's rate, MB/s
          "sched_beyond_gpu": 0, "sched_beyond_gpu_cpu_chunks": 0,
+         "sched_net_remote_chunks": 0, "sched_net_reads": 0, "sched_net_bytes": 0,   # T279: the network tier's split and reads
          "sched_decline_kept": 0, "sched_decline_relooked": 0,   # T277: repeat asks of a declined request served from the cache / looked up afresh  # T194: decisions whose counts the GPU prefix moved; CPU chunks it removed
          "sched_every_rank": 0, "sched_every_rank_cpu_chunks": 0,  # T274: decisions whose CPU count another rank lowered; CPU chunks moved to disk
          "sched_read_fits": 0, "sched_read_fit_rejects": 0, "sched_read_t0_us": 0,   # T195: accepted / rejected fits; the held fixed cost
@@ -690,6 +705,55 @@ def devq_step(state, sample, now, lat_ms=None, util_at=None, min_reads=None, n_q
             state["quiet"] = True
     state["lat_ms"] = lat; state["util"] = util
     return lat, util
+
+
+def _objs_bytes(objs):
+    """T279: the bytes of the memory objects a read returned (a remote backend keeps no dict of sizes). Never raises."""
+    n = 0
+    try:
+        for m in objs or []:
+            if m is None:
+                continue
+            sz = getattr(m, "size", None) if not hasattr(m, "get_size") else m.get_size()
+            n += int(sz or 0)
+    except Exception:  # noqa: BLE001 -- accounting must never break a read
+        return 0
+    return n
+
+
+def net_bytes(iface, root="/sys/class/net"):
+    """T279: (rx_bytes, tx_bytes) of iface from sysfs; None when the interface or a counter is missing."""
+    try:
+        with open(os.path.join(root, iface, "statistics", "rx_bytes")) as fh:
+            rx = int(fh.read().strip())
+        with open(os.path.join(root, iface, "statistics", "tx_bytes")) as fh:
+            tx = int(fh.read().strip())
+    except (OSError, ValueError):
+        return None
+    return rx, tx
+
+
+def net_step(state, sample, now, util_at=None, cap_gbit=None, n_quiet=None):
+    """T279: one (rx_bytes, tx_bytes) sample into the quiet flag, with DEVQ's hysteresis: busy at once on a window whose larger
+    direction carried at least util_at of the link (cap_gbit), quiet after n_quiet windows in a row below it. Starts busy until then.
+    Returns (None, util) -- no latency on a link -- or None on the first sample or a counter that went backwards."""
+    util_at = NET_UTIL if util_at is None else util_at; cap = (NET_CAP_GBIT if cap_gbit is None else cap_gbit) * 1e9 / 8
+    n_quiet = DEVQ_N if n_quiet is None else n_quiet
+    prev = state["prev"]; state["prev"] = (tuple(sample), now)
+    if prev is None or now <= prev[1] or any(b < a for a, b in zip(prev[0], sample)):
+        return None
+    d = max(b - a for a, b in zip(prev[0], sample))
+    util = min(1.0, d / ((now - prev[1]) * cap)) if cap > 0 else 0.0
+    if util >= util_at:
+        if state["quiet"]:
+            state["busy_since"] = now
+        state["quiet"] = False; state["run"] = 0
+    else:
+        state["run"] += 1
+        if state["run"] >= n_quiet:
+            state["quiet"] = True
+    state["lat_ms"] = None; state["util"] = util
+    return None, util
 
 
 def devq_rates(rates, rs_mbps=None, ws_ms=None):
@@ -1185,16 +1249,20 @@ def _dev_start():
 def _devq_sample_once(now=None):
     """T260 (B): one sample of DEVQ_DEV into the quiet flag; a line on every change and every DEV_LOG_S."""
     now = time.time() if now is None else now
+    net = DEVQ_DEV.startswith("net:")                               # T279: the link's counters instead of the drive's
     try:
-        with open("/proc/diskstats") as fh:
-            s = diskstats_reads(fh.read(), DEVQ_DEV)
+        if net:
+            s = net_bytes(DEVQ_DEV[4:])
+        else:
+            with open("/proc/diskstats") as fh:
+                s = diskstats_reads(fh.read(), DEVQ_DEV)
     except OSError:
         return
     if s is None:
         return
     with _lock:
         was = _devq["quiet"]
-        r = devq_step(_devq, s, now)
+        r = net_step(_devq, s, now) if net else devq_step(_devq, s, now)
         if r is None:
             return
         stats["sched_devq_samples"] += 1
@@ -1254,6 +1322,11 @@ def install_sched_rule() -> bool:
                 try:
                     mapping = getattr(self, "lookup_pins", {}).get(lid) or {}
                     h_c = len(mapping.get(CPU_NAME, []) or []); h_s = len(mapping.get(DISK_NAME, []) or [])
+                    if NET_TIER:                                     # T279: the remote chunks ride in the disk slot
+                        h_r = len(mapping.get(REMOTE_NAME, []) or []); h_s += h_r
+                        if h_r:
+                            with _lock:
+                                stats["sched_net_remote_chunks"] += h_r
                     with _lock:
                         if FAST_SPLIT:                               # T260 (A): a request looked up again becomes the newest entry,
                             _lookups.pop(lid, None)                  # so the trim never drops the one the scheduler is about to read
@@ -1279,8 +1352,11 @@ def install_sched_rule() -> bool:
             _emit("RLKV: SCHED CPU LIVE could not set the H2D listener (%r) -- the CPU part stays at the link's rate" % (exc,))
 
     # ---- worker: each tier's service rate on the read path 0.5.4 actually uses
-    for name, tier, mod in ((CPU_NAME, "C", "lmcache.v1.storage_backend.local_cpu_backend"),
-                            (DISK_NAME, "S", "lmcache.v1.storage_backend.local_disk_backend")):
+    _tiers = [(CPU_NAME, "C", "lmcache.v1.storage_backend.local_cpu_backend"),
+              (DISK_NAME, "S", "lmcache.v1.storage_backend.local_disk_backend")]
+    if NET_TIER:                                                     # T279: the remote backend's reads price the disk slot
+        _tiers.append((REMOTE_NAME, "S", "lmcache.v1.storage_backend.remote_backend"))
+    for name, tier, mod in _tiers:
         try:
             cls = getattr(__import__(mod, fromlist=[name]), name)
             if cls.__dict__.get("_rlkv_sched_rate", False):
@@ -1305,8 +1381,11 @@ def install_sched_rule() -> bool:
                     n = 0
                 return n
 
-            def _record(self, keys, dt, tier=tier):
-                n = _bytes(self, keys)
+            def _record(self, keys, dt, tier=tier, result=None, remote=(name == REMOTE_NAME)):
+                n = _objs_bytes(result) if remote else _bytes(self, keys)   # T279: a remote backend has no dict; its objects say
+                if remote:
+                    with _lock:
+                        stats["sched_net_reads"] += len(keys); stats["sched_net_bytes"] += n
                 if tier == "S":
                     note_drive_read(n, dt, sample=False)            # T239: the current rate (the sample's clock is _note_rate's)
                 if tier == "S" and _read_listener is not None:      # T239: decision 2's throughput rule hears every drive read
@@ -1324,11 +1403,12 @@ def install_sched_rule() -> bool:
             if real_get is not None:
                 def _mk(real, rec=_record):          # bound per iteration: a free variable would see the LAST tier's recorder
                     async def batched_get_non_blocking(self, lookup_id, keys, *a, **kw):
-                        t0 = time.monotonic()
+                        t0 = time.monotonic(); res = None
                         try:
-                            return await real(self, lookup_id, keys, *a, **kw)
+                            res = await real(self, lookup_id, keys, *a, **kw)
+                            return res
                         finally:
-                            rec(self, keys, time.monotonic() - t0)
+                            rec(self, keys, time.monotonic() - t0, result=res)
                     return batched_get_non_blocking
                 setattr(cls, "batched_get_non_blocking", _mk(real_get))
                 wrapped.append("%s.batched_get_non_blocking" % name)
@@ -1336,11 +1416,12 @@ def install_sched_rule() -> bool:
             if real_get_b is not None:
                 def _mkb(real, rec=_record):
                     def batched_get_blocking(self, keys, *a, **kw):
-                        t0 = time.monotonic()
+                        t0 = time.monotonic(); res = None
                         try:
-                            return real(self, keys, *a, **kw)
+                            res = real(self, keys, *a, **kw)
+                            return res
                         finally:
-                            rec(self, keys, time.monotonic() - t0)
+                            rec(self, keys, time.monotonic() - t0, result=res)
                     return batched_get_blocking
                 setattr(cls, "batched_get_blocking", _mkb(real_get_b))
                 wrapped.append("%s.batched_get_blocking" % name)
@@ -1481,6 +1562,11 @@ def install_sched_rule() -> bool:
     if wrapped and CPU_BEYOND_GPU:
         _emit("RLKV: SCHED CPU PART COUNTED BEYOND THE GPU PREFIX -- the chunks vLLM's GPU prefix cache already holds come off the "
               "CPU count, then the disk count, before the cuts are priced: a CPU part the GPU covers is no CPU part (T194)")
+    if wrapped and NET_TIER:                                                  # T279
+        _emit("RLKV: SCHED NET TIER ACTIVE -- the remote backend (%s) is priced in the disk slot: its chunks counted there, its reads "
+              "timed into the disk rate; busy flag %s; the probe reads one remote chunk (T279)"
+              % (REMOTE_NAME, ("/sys/class/net/%s (util >= %.2f of %.0f Gbit/s busy at once, %d quiet windows to clear)"
+                               % (NET_DEV, NET_UTIL, NET_CAP_GBIT, DEVQ_N)) if (NET_DEV and DEVQ) else "off (RLKV_SCHED_NET_DEV / RLKV_SCHED_DEVQ unset)"))
     if wrapped and KEEP_DECLINE:                                              # T277
         _emit("RLKV: SCHED KEEP DECLINE ACTIVE -- a request the rule declined stays declined when vLLM asks again and LMCache answers "
               "from its lookup cache: min_retrieve_tokens is raised for that call and restored after it (T277)")
