@@ -52,9 +52,9 @@ W_STARTS, C_STARTS, W_MIN_GB, CPU_MIN = 4, 3, 50.0, 85.0
 _DEC = re.compile(r"RLKV-DEC req=cmpl-rlkv(\d+)-\S+ L=\d+ gpu=(\d+) hits=(\d+) .*?class=(\w+)([^\n]*)")
 
 
-def cond_of(i):
+def cond_of(i, schedule=SCHEDULE):
     k = i // PH
-    return SCHEDULE[k] if 0 <= k < len(SCHEDULE) else "q"
+    return schedule[k] if 0 <= k < len(schedule) else "q"
 
 
 def paired(a, b, sel=lambda i: True, blk=25, n=400, seed=263):
@@ -68,8 +68,19 @@ def paired(a, b, sel=lambda i: True, blk=25, n=400, seed=263):
     return statistics.mean(d.values()), statistics.stdev(bs)
 
 
-def other_jobs(cot, cpu_csv, live=False):
-    """The driver's log against the schedule. Returns {'w_starts', 'c_starts', 'w_gb' [per finished start], 'util', 'bad' [...]}."""
+def starts(schedule=SCHEDULE):
+    """(writer start phases, CPU-job start phases) the driver makes for a schedule: a job starts in a phase that wants it when the
+    phase before did not (it runs on across a boundary, as tools/cotenants/cotenant_schedule.sh does). Slide 56's schedule gives
+    [1, 3, 6, 8] / [2, 5, 8]; T278's q,c,q,c,... gives [] / [1, 3, 5, 7, 9] (12-05)."""
+    want_w = [x in ("s", "b") for x in schedule]; want_c = [x in ("c", "b") for x in schedule]
+    first = lambda w: [k for k, on in enumerate(w) if on and (k == 0 or not w[k - 1])]  # noqa: E731
+    return first(want_w), first(want_c)
+
+
+def other_jobs(cot, cpu_csv, live=False, schedule=SCHEDULE):
+    """The driver's log against the schedule. Returns {'w_starts', 'c_starts', 'w_gb' [per finished start], 'util', 'bad' [...]}.
+    12-05 (T278): the expected starts come from the schedule (default: slide 56's, unchanged); a schedule with no writer phase
+    expects no writer start and no writer GB."""
     cot = cot or ""
     w_on = re.findall(r"SSD ON at feed (\d+) phase (\d+)", cot); c_on = re.findall(r"CPU ON at feed (\d+) phase (\d+)", cot)
     gbs = [int(x) / 1e9 for x in re.findall(r"^DONE (\d+)", cot, re.M)]
@@ -85,15 +96,16 @@ def other_jobs(cot, cpu_csv, live=False):
     bad = []
     if "CPU JOB DIED" in cot:
         bad.append("the CPU job died inside a phase")
+    ws, cs = starts(schedule)
     if not live:
-        if len(w_on) != W_STARTS:
-            bad.append(f"{len(w_on)} writer starts, registered {W_STARTS}")
-        if len(c_on) != C_STARTS:
-            bad.append(f"{len(c_on)} CPU-job starts, registered {C_STARTS}")
-        if [int(k) for _, k in w_on] != [1, 3, 6, 8][:len(w_on)] or [int(k) for _, k in c_on] != [2, 5, 8][:len(c_on)]:
-            bad.append(f"starts in phases {[int(k) for _, k in w_on]} / {[int(k) for _, k in c_on]}, registered [1, 3, 6, 8] / [2, 5, 8]")
-        if len(gbs) < W_STARTS or min(gbs or [0]) < W_MIN_GB:
-            bad.append(f"writer GB a start {[round(g) for g in gbs]}, registered {W_STARTS} of at least {W_MIN_GB:.0f}")
+        if len(w_on) != len(ws):
+            bad.append(f"{len(w_on)} writer starts, registered {len(ws)}")
+        if len(c_on) != len(cs):
+            bad.append(f"{len(c_on)} CPU-job starts, registered {len(cs)}")
+        if [int(k) for _, k in w_on] != ws[:len(w_on)] or [int(k) for _, k in c_on] != cs[:len(c_on)]:
+            bad.append(f"starts in phases {[int(k) for _, k in w_on]} / {[int(k) for _, k in c_on]}, registered {ws} / {cs}")
+        if ws and (len(gbs) < len(ws) or min(gbs or [0]) < W_MIN_GB):
+            bad.append(f"writer GB a start {[round(g) for g in gbs]}, registered {len(ws)} of at least {W_MIN_GB:.0f}")
         if "DRIVER END" not in cot:
             bad.append("the driver did not end")
     if spans and (util is None or util < CPU_MIN):
@@ -124,7 +136,8 @@ def preloads(serve):
     return {c: (sum(1 for i in pf if cond_of(i) == c), sum(1 for i, (dk, pr) in pf.items() if cond_of(i) == c and pr >= dk)) for c in "qscb"}
 
 
-def session(prefix=SESSION, root=REPO):
+def session(prefix=SESSION, root=REPO, schedule=SCHEDULE):
+    """12-05 (T278): `schedule` -- another run's phases (the conditions, the phase means and the other jobs' check); default slide 56's."""
     out = {}
     for k in KINDS:
         arm = A.arm_name(prefix, k)
@@ -137,12 +150,13 @@ def session(prefix=SESSION, root=REPO):
         got = (int(FAST in serve), int(DEVQ in serve), int(QPAY in serve))
         if got != WANT[k]:
             bad.append(f"switches (fast split, quiet-drive pricing, quiet-drive pay) {got}, registered {WANT[k]}")
-        oj = other_jobs(A._text(os.path.join(root, "logs", f"cotenant_{arm}.log")), A._text(os.path.join(root, "logs", f"cpu_busy_{arm}.csv")))
+        oj = other_jobs(A._text(os.path.join(root, "logs", f"cotenant_{arm}.log")), A._text(os.path.join(root, "logs", f"cpu_busy_{arm}.csv")),
+                        schedule=schedule)
         bad += oj["bad"]
         m = lambda sel: (lambda v: statistics.mean(v) if v else None)([t for i, t in by.items() if sel(i)])  # noqa: E731
         out[k] = {"arm": arm, "by": by, "n": len(by), "whole": statistics.mean(by.values()),
-                  "cond": {c: m(lambda i, c=c: cond_of(i) == c) for c in "qscb"},
-                  "phase": [m(lambda i, p=p: i // PH == p) for p in range(len(SCHEDULE))],
+                  "cond": {c: m(lambda i, c=c: cond_of(i, schedule) == c) for c in "qscb"},
+                  "phase": [m(lambda i, p=p: i // PH == p) for p in range(len(schedule))],
                   "after_change": m(lambda i: i >= PH and i % PH < 25), "settled": m(lambda i: i >= PH and i % PH >= 25),
                   "bad": bad, "jobs": oj, "dec": decisions(serve) if k in "sxqe" else None, "pre": preloads(serve) if k in "shq" else None}
     return out
@@ -200,8 +214,9 @@ def report(prefix=SESSION, root=REPO, out=print):
     return s, r
 
 
-def effect(arm, live=False, root=REPO, out=print):
-    oj = other_jobs(A._text(os.path.join(root, "logs", f"cotenant_{arm}.log")), A._text(os.path.join(root, "logs", f"cpu_busy_{arm}.csv")), live)
+def effect(arm, live=False, root=REPO, out=print, schedule=SCHEDULE):
+    oj = other_jobs(A._text(os.path.join(root, "logs", f"cotenant_{arm}.log")), A._text(os.path.join(root, "logs", f"cpu_busy_{arm}.csv")), live,
+                    schedule)
     out(f"  T263 OTHER JOBS {arm}{' (live)' if live else ''}: writer starts {oj['w_starts']}, GB a start {oj['w_gb']}, CPU-job starts {oj['c_starts']}, "
         f"CPU {'--' if oj['util'] is None else '%.0f' % oj['util']} % while its job ran" + (" -- FAIL: " + "; ".join(oj["bad"]) if oj["bad"] else " -- ok"))
     return 1 if oj["bad"] else 0
@@ -209,9 +224,12 @@ def effect(arm, live=False, root=REPO, out=print):
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    sch = SCHEDULE
+    if "--schedule" in argv:                                   # 12-05 (T278): another schedule, e.g. q,c,q,c,q,c,q,c,q,c
+        sch = tuple(argv[argv.index("--schedule") + 1].split(","))
     for flag, live in (("--effect", False), ("--effect-live", True)):
         if flag in argv:
-            return effect(argv[argv.index(flag) + 1], live)
+            return effect(argv[argv.index(flag) + 1], live, schedule=sch)
     jf = None
     if "--json" in argv:
         i = argv.index("--json"); jf = argv[i + 1]; del argv[i:i + 2]
