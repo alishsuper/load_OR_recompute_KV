@@ -23,6 +23,9 @@ Run logs, go / hold markers (`logs/T275_GO`), systemd units (`rlkv-t262-<arm>`) 
 | `experiments/real_data_loader/run_real_data_loader.sh` | T278 | (new, 12-05) |
 | `experiments/cpu_tier_rate_live/launch_cpu_tier_rate_live.sh` | T276 | `scripts/gated_t276_launch.sh` |
 | `experiments/cpu_tier_rate_live/run_cpu_tier_rate_live.sh` | T276 | `scripts/t276_cpu_live_llama31.sh` |
+| `experiments/network_tier/setup_netns.sh` | T279 | (new, 12-05) |
+| `experiments/network_tier/kv_server.py` | T279 | (new, 12-05) |
+| `experiments/network_tier/kv_server_ctl.py` | T279 | (new, 12-05) |
 
 ## Tools (readers)
 

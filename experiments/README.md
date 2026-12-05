@@ -14,6 +14,7 @@ not in this repository.
 | `mooncake_traces_chat_and_agents/` (`launch_mooncake_traces_fix.sh`) | T277 | step 23's two fixes (the GPU's own prefix is not counted as CPU memory; a declined request stays declined) on the chat trace: arms s, b, n | registered 12-04 |
 | `cpu_tier_rate_live/` | T276 (step 21) | the CPU tier's load rate measured live and fed to decision 1 | deck of 11-30, slides 25 (from the logs) and 30 (the runs) |
 | `real_data_loader/` | T278 | the full system against always recompute, always load and the offline estimate while a real data loader (a tokenizer on 44 cores) loads the CPU; no SSD-busy phase | registered 12-05; not run yet |
+| `network_tier/` | T279 | the KV cache on another machine over a shared 10 Gbit/s link (emulated): load or recompute priced from the link's live state -- being built | -- |
 
 ## Re-run an experiment on our server
 
