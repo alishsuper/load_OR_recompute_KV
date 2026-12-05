@@ -61,7 +61,8 @@ for S in stoch_a stoch_a_w16 stoch_a_w32; do [ -f "data/sched/$S.json" ] || stop
 [ -f tools/analysis/analyze_real_data_loader.py ] || stop "the reader (T278) is not on the tree"
 grep -q "^def starts(" tools/analysis/analyze_changing_load_pilot.py 2>/dev/null || stop "the effect check does not take a schedule (T278)"
 [ -s data/workload/_corpus_cache/minchars20000.jsonl ] || stop "the data loader's corpus is missing"
-! grep -q "^COTENANT_SCHEDULE=.*[sb]" "$RUNNER" || stop "the runner's schedule has an SSD phase (T278-1: none)"
+# 12-05 19:13: read only the quoted VALUE -- the line's comment ("busy", "phases") made the first check refuse a clean schedule
+! grep -qE '^COTENANT_SCHEDULE="[^"]*[sb][^"]*"' "$RUNNER" || stop "the runner's schedule has an SSD phase (T278-1: none)"
 grep -q "SCHED NO PROBE ON A BUSY DRIVE ACTIVE" lmcache_hook/rlkv_sched_rule.py 2>/dev/null || stop "the no-probe fix (T267) is not on the tree"
 [ -x tools/cotenants/cotenant_schedule.sh ] || stop "the scheduled driver (T263) is not on the tree"
 grep -q "PREFETCH RATE RULE QUIET-DRIVE PAY ACTIVE" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "the quiet-drive pay (T261) is not on the tree"

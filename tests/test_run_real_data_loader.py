@@ -25,6 +25,7 @@ import data_loader_cotenant as DL  # noqa: E402
 D = os.path.join(REPO, "experiments", "real_data_loader")
 RUN = open(os.path.join(D, "run_real_data_loader.sh")).read()
 LAUNCH = open(os.path.join(D, "launch_real_data_loader.sh")).read()
+RUNNER_PATH = os.path.join(D, "run_real_data_loader.sh")
 DONOR = open(os.path.join(REPO, "experiments", "ttft_under_changing_load", "run_changing_load_three_models.sh")).read()
 NOTE = os.path.join(REPO, "docs", "notes", "real_data_loader_2026-12-05.md")
 
@@ -86,7 +87,23 @@ class TheLauncher(unittest.TestCase):
         self.assertIn('[ -f logs/ARM_ALERT ]  && stop', LAUNCH)
         self.assertIn('[ -f logs/DRIVE_HOLD ] && stop', LAUNCH)
         self.assertIn('if [ -f logs/DRIVE_HOLD ]; then say "DRIVE_HOLD appeared before $SFX', LAUNCH)
-        self.assertIn('! grep -q "^COTENANT_SCHEDULE=.*[sb]" "$RUNNER"', LAUNCH)
+        self.assertIn('! grep -qE \'^COTENANT_SCHEDULE="[^"]*[sb][^"]*"\' "$RUNNER"', LAUNCH)
+
+    def test_the_schedule_check_reads_the_value_not_the_comment(self):
+        """12-05 19:13: the first check grepped the whole line; its comment ("busy", "phases") refused the clean schedule. Run the
+        launcher's own check against the real runner (must pass) and against a schedule with an SSD phase (must refuse)."""
+        import re, subprocess, tempfile
+        line = next(l for l in LAUNCH.splitlines() if "COTENANT_SCHEDULE=" in l and l.lstrip().startswith("!"))
+        check = line.split("||")[0].strip()
+        def refused(runner_text):
+            with tempfile.NamedTemporaryFile("w", suffix=".sh", delete=False) as fh:
+                fh.write(runner_text); path = fh.name
+            ok = subprocess.run(["bash", "-c", check.replace('"$RUNNER"', '"%s"' % path)]).returncode == 0
+            os.unlink(path)
+            return not ok
+        self.assertFalse(refused(open(RUNNER_PATH).read()), "the real runner's clean schedule is refused")
+        self.assertTrue(refused('COTENANT_SCHEDULE="q,s,c,b"   # quiet\n'), "a schedule with SSD phases passes the check")
+        self.assertFalse(refused('COTENANT_SCHEDULE="q,c,q,c"   # no SSD-busy phase\n'))
 
     def test_no_step21_leftovers(self):
         for s in ("T276_GO", "T276_HOLD", "CPU LIVE ACTIVE", "H2D TIMER ACTIVE", "analyze_cpu_tier_rate_live"):
