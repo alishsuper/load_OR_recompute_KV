@@ -51,3 +51,26 @@ Per condition the pooled means of every arm; the same pairs over the settled req
 ## 7. Disclosures fixed before any data
 - The SSD-busy phases are left out of this run; it answers the CPU question only and is not a replacement for slide 56's table.
 - The data loader is one realistic CPU job, not every one; its share of the cores (44 of 48) matches the synthetic job's.
+
+## 8. Result (12-06 05:37; `tools/analysis/analyze_real_data_loader.py`, pooled over lm_dl1 and lm_dl2; +- the 25-request block SE)
+
+| arm | whole | quiet | data loader |
+|---|---|---|---|
+| s (the full system) | 11.44 | 9.62 | 13.25 |
+| a (always load) | 13.14 | 11.12 | 15.17 |
+| e (offline estimate) | 13.15 | 11.17 | 15.13 |
+| n (always recompute) | 21.15 | 17.58 | 24.73 |
+| s - best | -1.71 +- 0.12 (a) | -1.49 +- 0.19 (a) | -1.88 +- 0.15 (e) |
+
+**THE WHOLE RUN: LEADS. THE QUIET PHASES: LEADS. THE DATA-LOADER PHASES: LEADS.** The question is answered YES. Every arm
+passed its checks (five data-loader starts and no writer start an arm; nothing NOT READ); the two sessions agree to 0.01 s on s
+over the whole run (11.44 / 11.44) and to 0.08 s by phase.
+
+Mechanism (from the logs, ~/rlkv_ops/dive1206): with no SSD-busy phase the rule never recomputes (s: 513-520 "cpu" and 302-381
+"all" decisions a phase type, 0 recompute); the lead over always load is decision 2's preload -- s's loads at admission come from
+CPU memory (median 44 ms a load quiet, 78-85 ms beside the data loader) where a's come from the SSD (286-296 ms quiet, 419-422 ms
+beside it). The data loader slows a load from CPU memory 2.3x (8.4 -> 3.5-3.6 GB/s a GPU), far less than slide 56's memory-copy job
+(9.5 -> 0.8 GB/s): a compute-bound co-tenant leaves the copy path more room than a memory-bound one. Always recompute is the
+slowest by ~10 s: these hits are worth loading whenever the SSD is not busy.
+
+Limits: one model, no SSD-busy phase (left out of this run), one kind of real CPU job.
