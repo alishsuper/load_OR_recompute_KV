@@ -4,6 +4,8 @@ On 12-04 05:41 the drive keeper aborted lm_cl1vs_s16b4 (the SSD read under 433 M
 runner checked only its own logs/T276_HOLD at the top of each cell, so it went on to lm_cl1vu_s16b4 at 05:42 and would have started
 its engine after the cool-down -- a restart after a drive abort without the user's word, and a treatment arm without its control.
 Pinned: in each experiments/*/run_*.sh the per-cell loop checks logs/DRIVE_HOLD before it runs the cell, and stops (break).
+12-05 (T279): a runner that writes nothing to the tier drive (declared "# NO SSD WRITER:", no s / b phase, no local disk tier) is
+exempt -- the drive keeper's stop concerns SSD-writer runs -- and its loop must still stop on logs/ARM_ALERT.
 """
 import glob
 import os
@@ -17,6 +19,18 @@ def runners():
     return sorted(glob.glob(os.path.join(REPO, "experiments", "*", "run_*.sh")))
 
 
+NO_WRITER = "# NO SSD WRITER:"
+
+
+def writes_nothing_to_the_drive(text):
+    """12-05 (T279, the network tier): a runner that DECLARES it has no SSD writer is exempt from the drive hold -- keyed on the
+    property, not the name: the declaration, no SSD-busy letter (s, b) in any of its schedules, and no local disk tier."""
+    if NO_WRITER not in text:
+        return False
+    schedules = re.findall(r'SCHEDULE="([^"]*)"', text)
+    return bool(schedules) and all(not re.search(r"\b[sb]\b", s) for s in schedules) and "LMCACHE_LOCAL_DISK" not in text
+
+
 class EachRunnerHonoursTheDriveHold(unittest.TestCase):
     def test_there_are_runners(self):
         self.assertGreaterEqual(len(runners()), 3)
@@ -28,6 +42,10 @@ class EachRunnerHonoursTheDriveHold(unittest.TestCase):
             loop = re.search(r"^for C in \$LIST; do\n(.*?)^done", text, re.S | re.M)
             self.assertIsNotNone(loop, p)
             body = loop.group(1)
+            if writes_nothing_to_the_drive(text):                    # T279: no SSD writer -- but ARM_ALERT must still stop the loop
+                self.assertIn("[ -f logs/ARM_ALERT ] && {", body, p)
+                continue
+            self.assertNotIn(NO_WRITER, text, f"{p} declares no SSD writer but schedules one or keeps a disk tier")
             hold = body.find("[ -f logs/DRIVE_HOLD ] && {")
             cell = body.find('run_cell "$ARM"')
             self.assertGreaterEqual(hold, 0, f"{p}: no DRIVE_HOLD check in the cell loop")

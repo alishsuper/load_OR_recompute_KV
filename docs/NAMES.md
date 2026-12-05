@@ -27,6 +27,11 @@ Run logs, go / hold markers (`logs/T275_GO`), systemd units (`rlkv-t262-<arm>`) 
 | `experiments/network_tier/kv_server.py` | T279 | (new, 12-05) |
 | `experiments/network_tier/kv_server_ctl.py` | T279 | (new, 12-05) |
 | `tests/test_network_tier_rule.py` | T279 | (new, 12-05) |
+| `experiments/network_tier/run_network_tier.sh` | T279 | (new, 12-05) |
+| `experiments/network_tier/launch_network_tier.sh` | T279 | (new, 12-05) |
+| `tools/analysis/analyze_network_tier.py` | T279 | (new, 12-05) |
+| `docs/notes/network_tier_2026-12-05.md` | T279 | (new, 12-05) |
+| `tests/test_network_tier_runner.py` | T279 | (new, 12-05) |
 
 ## Tools (readers)
 
