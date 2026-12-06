@@ -69,3 +69,27 @@ link rate measured, the gate's remote-read timing); the link job followed the sc
 An emulated link on one host (veth + tc), not a real NIC and switch; our KV server speaks LMCache's lm:// protocol (deprecated in
 LMCache 0.5.4) instead of a production KV store; one lookup round trip a chunk on the scheduler's path (LMCache's lm:// has no
 batched lookup); stores to the server cross the same link as loads.
+
+## 9. Result (12-07 00:46; `tools/analysis/analyze_network_tier.py --session lm_nt1 lm_nt2`; pooled, +- the 25-request block SE)
+
+| arm | link quiet | link busy | whole run |
+|---|---|---|---|
+| x (decision 1 + the network tier) | 17.30 | 20.05 | 18.68 |
+| n (always recompute) | 18.15 | 20.06 | 19.11 |
+| a (always load) | 17.51 | 26.64 | 22.07 |
+| e (offline estimate) | 17.41 | 24.61 | 21.01 |
+| x - best | -0.12 +- 0.06 (e) | -0.01 +- 0.04 (n) | -0.43 +- 0.06 (n) |
+
+**LINK QUIET: LEADS (at the edge of two SE). LINK BUSY: FOLLOWS. WHOLE RUN: LEADS.** The claim holds: x is BEHIND nowhere. All
+eight arms passed their checks. By session the whole-run lead is -0.39 +- 0.08 (lm_nt1) and -0.47 +- 0.07 (lm_nt2); the quiet
+cell is FOLLOWS in each session alone (-0.10, -0.11) and LEADS pooled.
+
+Mechanism (from the logs): x loads when the link is quiet (270-274 of ~280 hits loaded whole; the priced rate 527-528 MB/s a GPU,
+LMCache's own 524-526) and recomputes when it is busy (229 of 243 hits; priced rate 110-129 MB/s against a break-even of ~230),
+so it pays always-load's 387 ms a load only where a load is cheap and never its ~2.2 s loads at 90-106 MB/s under the 8 flows.
+No fixed policy is best in both conditions: always load loses 6.6 s where the link is busy, always recompute 0.85 s where it is
+quiet. The estimate prices every load at the quiet rate and so loads into the busy link (24.6 s).
+
+Limits: one model; an emulated link on one host; ~14 % of requests carry a remote hit per phase type here (the 45 GB server cap
+against ~420 GB stored an arm), so the per-request effect is diluted in the means; the quiet-link gain of loading is small
+(0.85 s) because TTFT is mostly queue wait; decision 2's preload is not part of this run (it is disk-only).
