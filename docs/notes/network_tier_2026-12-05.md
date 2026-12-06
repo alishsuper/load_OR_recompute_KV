@@ -90,6 +90,6 @@ so it pays always-load's 387 ms a load only where a load is cheap and never its 
 No fixed policy is best in both conditions: always load loses 6.6 s where the link is busy, always recompute 0.85 s where it is
 quiet. The estimate prices every load at the quiet rate and so loads into the busy link (24.6 s).
 
-Limits: one model; an emulated link on one host; ~14 % of requests carry a remote hit per phase type here (the 45 GB server cap
+Limits: one model; an emulated link on one host; about a quarter of the requests carry a remote hit here (~280 of 1,000 quiet, ~243 of 1,000 busy) (the 45 GB server cap
 against ~420 GB stored an arm), so the per-request effect is diluted in the means; the quiet-link gain of loading is small
 (0.85 s) because TTFT is mostly queue wait; decision 2's preload is not part of this run (it is disk-only).
