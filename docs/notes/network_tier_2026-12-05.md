@@ -1,7 +1,6 @@
-# The network tier: load or recompute when the KV cache sits across a shared link (T279) -- REGISTRATION, DRAFT
+# The network tier: load or recompute when the KV cache sits across a shared link (T279) -- REGISTRATION
 
-**Status: DRAFT until the pilot (section 5). The arms, phases and sessions are fixed; the server cap, the request set, the flow
-count and the quiet link's rate are fixed by the pilot, and the bars become binding only then, before any registered session.**
+**Status: BINDING since 2026-12-06 12:10, after the pilot (section 5a) and before any registered session. Settings fixed: server cap 45 GB, slide 56's request set unchanged, 8 competing flows in the busy phases, the quiet link's rate 525 MB/s a GPU (`RLKV_T279_QUIET_MBPS=525`).**
 
 ## 1. The question
 With the KV cache on another machine, reached over a shared 10 Gbit/s link, does decision 1 -- pricing "load over the network"
@@ -43,7 +42,17 @@ It must show, or the setting changes and the pilot runs again:
 - decision 1's priced link rate in the quiet phases: its median becomes `RLKV_T279_QUIET_MBPS` (x's quiet-link pricing and e's
   constant). Reader: `tools/analysis/analyze_network_tier.py --pilot lm_ntp1`.
 
-## 6. Bars (binding after the pilot; `tools/analysis/analyze_network_tier.py --session lm_nt1 lm_nt2`)
+## 5a. The pilot's outcome (12-06 10:55-11:56; lm_ntp1; 600 requests an arm, q n q; NOT a result)
+- The link crosses the break-even: LMCache's own load rate on GPU 0, median -- quiet 525 MB/s a GPU (p10 337-344), busy with 8
+  flows 67 MB/s (a; p10 38); the break-even is ~230 MB/s a GPU.
+- Hits are found remotely: 81 % of lookups at the 45 GB cap (the server took ~424 GB an arm and evicted all but 45 GB: heavy
+  turnover, but the request set's reuse distance fits the cap); 99 % of x's hits had a remote part.
+- Decision 1 reacted: 107 of 108 quiet hits loaded whole; in the busy phase 49 of 52 recomputed (priced rate 170 MB/s median).
+- Mean TTFT (one run each, 200 requests a phase): a 18.0 / 34.6 / 14.9 s, x 17.8 / 23.2 / 14.4 s (quiet / busy / quiet).
+- Fixed from it: cap 45 GB, the request set unchanged, N = 8 flows, the quiet link's rate 525 MB/s a GPU -- the measured load
+  rate; x's pilot priced the quiet link at the provisional 600. Both arms passed their checks.
+
+## 6. Bars (binding since 12-06 12:10; `tools/analysis/analyze_network_tier.py --session lm_nt1 lm_nt2`)
 Per request by index, pooled over the two sessions, the 25-request block bootstrap SE; per phase type (quiet, link busy) and the
 whole run, x against the best of n / a / e in that cell:
 - **LEADS** if x - best < -2 SE; **FOLLOWS** if |x - best| <= 2 SE; **BEHIND** if x - best > 2 SE.
