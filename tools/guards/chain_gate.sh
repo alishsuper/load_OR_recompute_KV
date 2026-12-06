@@ -65,6 +65,9 @@ for f in $CLEARERS; do
   fi
 done
 ROOM=$(( ${FREE:-0} + RECLAIM ))
+# 12-06 (T279): a runner that declares "# NO SSD WRITER:" keeps no disk tier and writes nothing to /mnt/tier (its test pins that:
+# no s/b phase, no local disk) -- the per-rank room does not apply to it. Keyed on the declared property, not on a name.
+if grep -q '^# NO SSD WRITER:' "$NEXT" 2>/dev/null; then say "room: $NEXT declares NO SSD WRITER -- the tier's room is not needed (${FREE}G free)"; ROOM=450; fi
 [ "$ROOM" -ge 450 ] || { say "REFUSE: /mnt/tier has ${FREE}G free + ${RECLAIM}G reclaimable by $NEXT = ${ROOM}G, need >= 450G (risk 15: LMCache's budget is PER RANK)"; exit 1; }
 
 # 2b. THE DRIVE (T105, 09-14). Both tier drives failed by getting SLOW under the working footprint with clean

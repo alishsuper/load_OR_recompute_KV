@@ -150,5 +150,23 @@ class ChainGateCountsReclaimable(unittest.TestCase):
         self.assertNotIn("rm ", seg, "chain_gate.sh deletes tier data itself; the runner must do the clearing")
 
 
+
+class ARunnerWithNoSsdWriterNeedsNoTierRoom(unittest.TestCase):
+    """12-06 (T279): the network-tier pilot was refused for 438G free on /mnt/tier, though its runner keeps no disk tier and writes
+    nothing there. The gate skips the room requirement for a runner that DECLARES it ("# NO SSD WRITER:"), and for no other."""
+    GATE = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools", "guards", "chain_gate.sh")).read()
+
+    def test_the_exemption_is_keyed_on_the_declaration_and_sits_before_the_refusal(self):
+        i = self.GATE.index("grep -q '^# NO SSD WRITER:' \"$NEXT\"")
+        j = self.GATE.index('[ "$ROOM" -ge 450 ] ||')
+        self.assertLess(i, j)
+
+    def test_the_network_runner_declares_it_and_the_writer_runners_do_not(self):
+        import glob
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        decl = {os.path.basename(p) for p in glob.glob(os.path.join(root, "experiments", "*", "run_*.sh"))
+                if any(l.startswith("# NO SSD WRITER:") for l in open(p))}
+        self.assertEqual(decl, {"run_network_tier.sh"})
+
 if __name__ == "__main__":
     unittest.main()
