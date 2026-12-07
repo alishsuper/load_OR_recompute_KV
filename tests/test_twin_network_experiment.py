@@ -715,7 +715,8 @@ class TheReader(unittest.TestCase):
 class TheDocuments(unittest.TestCase):
     def test_the_registration_is_a_draft_with_its_readings_and_disclosures(self):
         t = read(NOTE)
-        self.assertIn("DRAFT", t.split("\n", 4)[2] + t.split("\n", 4)[0])
+        head = t.split("\n", 4)[2] + t.split("\n", 4)[0]   # 12-07: DRAFT before the pilot, BINDING after it -- the test must survive the task's own run
+        self.assertTrue("DRAFT" in head or "BINDING" in head, head[:120])
         for needle in ("R1", "R2", "R3", "HELPS", "LEVEL", "HURTS", "LEADS", "FOLLOWS", "BEHIND", "fails if", "2 SE",
                        "q t q o q t q o q o", "RLKV_SCHED_NET_TWIN", "ndgpu0", "snds2-eth2", "nothing for the twin to add",
                        "emulated", "sampled", "1 %", "0.4 s", "root", "deprecated", "one model", "oracle"):
