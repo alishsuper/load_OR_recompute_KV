@@ -1,6 +1,6 @@
 # The network tier with a twin: load or recompute when the busy link is one the GPU host cannot see (T280) -- REGISTRATION
 
-**Status: DRAFT until the pilot (section 5). Nothing below binds before the pilot has been read and its settings written in here: the quiet path's rate, the flow count, the on-off period, and whether the blind rule leaves anything for the twin to add.**
+**Status: BINDING since 2026-12-07 17:00, after the pilot (section 5a) and before any registered session. Settings fixed: 8 competing flows, on-off halves of 20 s, the quiet path's rate 540 MB/s a worker (`RLKV_T280_QUIET_MBPS=540`), the KV server cap 45 GB, the twin in flag mode; the rate mode is not an arm of the registered sessions (the pilot: no difference).**
 
 ## 1. The question
 Stage 1 (`docs/notes/network_tier_2026-12-05.md`): the KV cache sits across ONE shared link whose both ends are ours, and
@@ -66,7 +66,18 @@ Reader: `tools/analysis/analyze_twin_network.py --pilot lm_twp1`. It must show, 
   period (`RLKV_T280_ONOFF`, 20 s on / 20 s off) is then lengthened and fixed here before any registered session;
 - whether rate mode (r) differs from flag mode (t) by enough to be worth an arm.
 
-## 6. Readings (they bind once the pilot's settings are written above; `tools/analysis/analyze_twin_network.py --session lm_tw1 lm_tw2`)
+## 5a. The pilot's outcome (12-07 13:41-16:48; lm_twp1; 600 requests an arm, q t o q of 150; NOT a result)
+- The blind rule is blind: the host's own port read 0 MB/s while the middle link carried 1,197 MB/s; w decided against the link's
+  state on 38 of 44 hits in the steady-busy phase (19 of 23 in the on halves) and followed 4 of 8 switches to busy.
+- The twin's figure for the path: 1,224-1,250 MB/s busy, 0-1 quiet; its records valid 100 % of the time.
+- Mean TTFT (quiet / steady busy / on-off, s): a 15.89 / 42.07 / 24.98; w 15.72 / 33.80 / 23.11; t 15.69 / 23.70 / 21.21;
+  o 15.72 / 23.81 / 20.93; r 15.67 / 23.80 / 21.02. With the twin 1 of 38 steady-busy decisions went against the state, as the
+  oracle's; the rate mode equals the flag mode.
+- After a switch even the oracle needs a median 8.5-9 s to act (the first hit with a remote part arrives 2-7 s later; the flag's
+  hysteresis): the on-off phases bound what any monitor can add at 20 s halves. Kept as registered -- it is part of the question.
+- Fixed from it: the settings in the status line. All five arms passed their checks.
+
+## 6. Readings (binding since 12-07 17:00; `tools/analysis/analyze_twin_network.py --session lm_tw1 lm_tw2`)
 Per request by index, pooled over the two sessions, the 25-request block bootstrap SE; per phase type (quiet, steady busy,
 on-off) and the whole run.
 - **R1 -- does the twin help the blind rule? t - w in the on-off and the steady-busy phases:** **HELPS** if t - w < -2 SE;
