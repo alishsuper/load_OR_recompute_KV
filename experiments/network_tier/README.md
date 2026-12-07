@@ -1,4 +1,4 @@
-# network_tier -- the KV cache on another machine, reached over a shared 10 Gbit/s link (built; the pilot needs the sudo setup)
+# network_tier -- the KV cache on another machine, reached over a shared 10 Gbit/s link (one link: result 12-07; with NDTwin: built, its pilot needs the sudo setup)
 
 The question: with the KV cache held remotely, does decision 1 -- pricing "load over the network" from the link's live state, as it
 prices the SSD -- follow the best of always-load and always-recompute while the link's load changes? A first test on an emulated
@@ -49,7 +49,7 @@ It refuses to touch a namespace, interface or subnet it did not create (marker `
 root: `python3 experiments/network_tier/kv_server_ctl.py clear --host 10.77.0.2 --port 65433` empties the cache before a run, and
 competing traffic is `iperf3 -c 10.77.0.2 -R -P N` from the main namespace.
 
-## With NDTwin (T280; the first piece -- the runner and the multi-switch topology come next)
+## With NDTwin (T280): the cache three switches away, the busy link in the middle
 
 When the path to the cache crosses several switches and the congestion sits on a link in the middle, the GPU host's own interface
 counters carry only its own bytes: the busy flag of `RLKV_SCHED_NET_DEV` reads quiet for ever. NDTwin (a network digital twin)
@@ -75,8 +75,50 @@ reports every link's load over REST; on 12-07 its figure for the middle link mat
   part at no more than `path_left_bps` / 8 / the GPU workers while the twin reads busy and the rule has no fresh sample of its own.
   `usage` is all traffic on the hop, ours included, and "left" is not the rate a new load would get: a flag and a ceiling, not a price.
 
+### The topology, the traffic and the run
+
+```
+this host (main namespace)     ndx1 10.78.0.3                    ndx2 10.78.0.4     ndcache 10.78.0.2
+ndgpu0 10.78.0.1               (iperf3 server)                   (traffic agent)    (kv_server.py)
+        |                        |                                  |                  |
+       nds1 ------------------- nds2 ========= 10 Gbit/s ========= nds3
+              (unlimited)             tc tbf, both directions
+```
+
+| file | what it is |
+|---|---|
+| `setup_twin_topology.sh` | the ONE root step: Ryu with NDTwin's app (as you), three Open vSwitch bridges with sFlow, the namespaces, the engine host's port `ndgpu0` in the main namespace, the 10 Gbit/s token bucket on the middle link only, then NDTwin's kernel (as root), then -- as you -- the cache in `ndcache`, an iperf3 server in `ndx1` and the traffic agent in `ndx2`. `status`, `teardown`. NDTwin and Ryu come from `NDTWIN_HOME` (default `~/rlkv_ops/step29/stage2`), not from this repository; it refuses if they are missing |
+| `traffic_agent.py` | standard library only; runs inside `ndx2` and starts / stops the competing flows (ndx2 -> ndx1: the middle link only, in the direction of a load) as its control file says: `off`, `on <flows>`, `onoff <flows> <on_s> <off_s>`. It writes its state every second and the time of every switch; a command nobody has touched for 30 s is switched off |
+| `run_twin_network.sh` | one session: arms w (the rule with its own port's view), t (+ the twin), o (the oracle: the middle link's true counters), n, a, e -- 2,000 requests, phases quiet / steady busy / on-off; or the PILOT (a w t o r, 600 requests). Beside every arm: the poller, the middle link's counters every second, the agent's switches, the decision lines with their times |
+| `launch_twin_network.sh` | held until `logs/T280_GO`; refuses without the topology, the cache, NDTwin's API, the agent, with `logs/ARM_ALERT`, or (full mode) without the pilot's quiet path rate; `logs/DRIVE_HOLD` does not stop it |
+
+The competing traffic is the co-tenant driver's letters `t` (steady) and `o` (on / off every 20 s); the reader is
+`tools/analysis/analyze_twin_network.py`; the registration (a DRAFT until the pilot) is `docs/notes/twin_network_2026-12-07.md`.
+
+```bash
+sudo bash experiments/network_tier/setup_twin_topology.sh               # 1. once after each reboot (~2 min: Ryu waits 60 s before it installs its routes)
+sudo bash experiments/network_tier/setup_twin_topology.sh status        #    bridges, the token bucket, NDTwin (7 nodes / 12 edges), the cache, the agent
+touch logs/T280_GO
+RLKV_T280_MODE=pilot setsid nohup bash experiments/network_tier/launch_twin_network.sh > /dev/null 2>&1 &   # 2. the pilot (~2.5 h, five arms)
+.venv/bin/python3 tools/analysis/analyze_twin_network.py --pilot lm_twp1    # 3. read it: is the host blind? does w react late? the twin's figure; the quiet rate
+# 4. write the pilot's settings into the registration (or its finding, if w leaves nothing for the twin to add), then:
+RLKV_T280_MODE=full RLKV_T280_QUIET_MBPS=<from the pilot> setsid nohup bash experiments/network_tier/launch_twin_network.sh > /dev/null 2>&1 &
+.venv/bin/python3 tools/analysis/analyze_twin_network.py --session lm_tw1 lm_tw2    # 5. the registered readings R1, R2, R3
+sudo bash experiments/network_tier/setup_twin_topology.sh teardown      # 6. when done: removes everything the setup made and stops NDTwin and Ryu
+```
+
+What the sudo step changes on the server, all removed by `teardown`: the bridges `nds1`-`nds3` (tagged `external-ids:rlkv-owner`)
+with one sFlow record each, the namespaces `ndcache` `ndx1` `ndx2`, six veth pairs (`snds*-eth*`, `ndgpu0` ...), `10.78.0.1/24` on
+`ndgpu0`, `192.168.123.1/32` on `lo` and `192.168.123.11-13/32` on the bridges, the token bucket on `snds2-eth2` and `snds3-eth1`,
+the marker `/run/rlkv-ndtwin.owner`, two files in `/dev/shm`, and the processes: Ryu (yours; 127.0.0.1:6633 and :8080), NDTwin's
+kernel (root; 127.0.0.1:8000 and UDP 6343), the cache, the iperf3 server and the agent (yours). It refuses to touch a name or
+subnet it did not create, and never the one-link setup above (`setup_netns.sh`), which can stay up -- but its cache holds up to
+45 GB of host memory, so tear it down before a run here. Never `sudo mn -c`: it deletes every bridge on the machine.
+
 Tests: `tests/test_network_twin_rule.py` (the poller against a fake API, the flag's hysteresis from a fake state file, the
-fallback, the rate mode, the switch off changing nothing, the effect gate's checks).
+fallback, the rate mode, the switch off changing nothing, the effect gate's checks) and `tests/test_twin_network_experiment.py`
+(the root step's text and its refusal as a non-root user, a real traffic agent with a fake client, the driver's letters t and o,
+the runner's environment per arm, the reader on synthetic logs).
 
 Tests: `tests/test_network_tier_kv_server.py` (a real server on localhost: LMCache's raw protocol, LMCache's own `lm://` client
 storing and reading through it, the LRU cap, CLEAR and STATS) and `tests/test_network_tier_setup_netns.py` (the setup's text and
