@@ -130,7 +130,9 @@ ours() { [ -f "$MARK" ] && [ "$(cat "$MARK")" = "$SUDO_USER" ]; }
 exists_ns() { ip netns list 2>/dev/null | awk '{print $1}' | grep -qx "$1"; }
 exists_link() { ip link show "$1" >/dev/null 2>&1; }
 exists_br() { ovs-vsctl br-exists "$1" 2>/dev/null; }
-br_ours() { [ "$(ovs-vsctl --if-exists br-get-external-id "$1" rlkv-owner 2>/dev/null)" = "$SUDO_USER" ]; }
+# 12-07: no --if-exists here -- br-get-external-id does not take it; with it the command failed, every bridge read "not ours",
+# and the smoke test's teardown left its three bridges behind while reporting "torn down". Callers check exists_br first.
+br_ours() { [ "$(ovs-vsctl br-get-external-id "$1" rlkv-owner 2>/dev/null)" = "$SUDO_USER" ]; }
 addr_in() { ip -4 -o addr show to "$1" 2>/dev/null | awk '{print $2, $4}' | tr '\n' ' '; }
 inhost() { local h=$1; shift; if in_root "$h"; then "$@"; else ip netns exec "$h" "$@"; fi; }
 as_user() { sudo -u "$SUDO_USER" "$@"; }
@@ -164,6 +166,11 @@ stop_twin() {   # the NDTwin kernel (root), then nothing else: Ryu is stopped af
   for _ in 1 2 3 4 5; do pgrep -f "$KERNEL_DIR/bin/ndtwin_kerne[l]" >/dev/null || return 0; sleep 1; done
   pkill -TERM -f "$KERNEL_DIR/bin/ndtwin_kerne[l]" 2>/dev/null; sleep 2
   pkill -KILL -f "$KERNEL_DIR/bin/ndtwin_kerne[l]" 2>/dev/null
+  # 12-07: a kernel started as "bin/ndtwin_kernel" from its build folder (the smoke test's start script) has no absolute path in
+  # its command line and survived the patterns above for 12 h; find ours by the working directory instead.
+  for p in $(pgrep -x ndtwin_kernel 2>/dev/null); do
+    case "$(readlink "/proc/$p/cwd" 2>/dev/null)" in "$NDTWIN_HOME"/*) kill -INT "$p" 2>/dev/null; sleep 2; kill -KILL "$p" 2>/dev/null;; esac
+  done
 }
 stop_ryu() {
   pkill -TERM -u "$SUDO_USER" -f "$NDTWIN_HOME/ryu/intelligent_route[r]" 2>/dev/null
@@ -195,6 +202,11 @@ teardown() {
   stop_ryu
   rm -f "$TRAFFIC_CMD" "$TRAFFIC_STATUS" "$TRAFFIC_STATUS.events"
   rm -f "$MARK"
+  # 12-07: say what is left instead of "torn down" (by the kernel's own interface list: needs no OVS access)
+  local left=""
+  for n in $BRIDGES; do ip link show "$n" >/dev/null 2>&1 && left="$left $n"; done
+  pgrep -x ndtwin_kernel >/dev/null 2>&1 && left="$left ndtwin_kernel(pid $(pgrep -x ndtwin_kernel | tr '\n' ' '))"
+  if [ -n "$left" ]; then say "TEARDOWN INCOMPLETE -- still present:$left"; return 1; fi
   say "torn down"
 }
 
