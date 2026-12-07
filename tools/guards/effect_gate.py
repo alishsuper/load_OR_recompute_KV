@@ -550,6 +550,25 @@ def _judge(arm, text, n, lmcache=False):
                 if "busy flag /sys/class/net/" in text:
                     (ok if "RLKV-DEVQ dev=net:" in text else (fail if (n >= 300 or ended) else note))(
                         "the link's busy flag is sampled (RLKV-DEVQ dev=net:...)")
+            if "SCHED NET TWIN ACTIVE" in text:
+                # T280 (12-07): the busy flag's source is a network twin's state file (experiments/network_tier/twin_poller.py). Keyed
+                # on the banner: the twin was read (a fresh record stepped the flag at least once) and the windows that fell back to the
+                # interface's counters (file missing, not ok or stale) are a minority. No record read is a NOTE while the arm runs (the
+                # sampler starts at the first decision) and a FAIL at the end: the arm was the stage-1 arm under the twin's name.
+                tr = _max_counter(text, "sched_net_twin_reads") or 0; ts = _max_counter(text, "sched_net_twin_stale") or 0
+                tb = _max_counter(text, "sched_net_twin_busy") or 0; te = _max_counter(text, "sched_net_twin_errors") or 0
+                (ok if tr > 0 else (fail if ended else note))(
+                    f"the twin's state file is read into the link's busy flag: {tr} record(s), {tb} busy"
+                    + ("" if tr > 0 else " -- none yet (is the poller running and RLKV_SCHED_NET_TWIN its --out file?)"))
+                if tr > 0 or ts > 0:
+                    minority = ts < tr
+                    (ok if minority else (fail if ended else note))(
+                        f"the twin's fallbacks to the interface's counters are a minority: {ts} window(s) against {tr} record(s) read"
+                        + ("" if minority else " -- the flag came mostly from the counters, not the twin"))
+                if te:
+                    note(f"the twin's reader caught {te} error(s) (each one read as an absent record)")
+                if "SCHED NET TWIN ACTIVE mode=rate" in text:
+                    note(f"twin mode rate: {_max_counter(text, 'sched_net_twin_priced') or 0} decision(s) priced at the path's left bandwidth")
             if "SCHED KEEP DECLINE ACTIVE" in text:
                 # T277 (12-04): a declined request stays declined when vLLM asks again (LMCache's lookup cache answered the repeat and the
                 # hit loaded in full -- step 23's request 318, 39.9 s). The property, keyed on the banner: no request whose LAST decision was

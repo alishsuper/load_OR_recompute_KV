@@ -49,6 +49,35 @@ It refuses to touch a namespace, interface or subnet it did not create (marker `
 root: `python3 experiments/network_tier/kv_server_ctl.py clear --host 10.77.0.2 --port 65433` empties the cache before a run, and
 competing traffic is `iperf3 -c 10.77.0.2 -R -P N` from the main namespace.
 
+## With NDTwin (T280; the first piece -- the runner and the multi-switch topology come next)
+
+When the path to the cache crosses several switches and the congestion sits on a link in the middle, the GPU host's own interface
+counters carry only its own bytes: the busy flag of `RLKV_SCHED_NET_DEV` reads quiet for ever. NDTwin (a network digital twin)
+reports every link's load over REST; on 12-07 its figure for the middle link matched the link's byte counters within 1 %, about
+0.4 s late. Two pieces bring it to the rule:
+
+- `twin_poller.py` (standard library only) reads `GET http://127.0.0.1:8000/ndt/get_graph_data` every second, takes our path as
+  directed switch hops, and writes one small state file atomically: the hops, the smallest left bandwidth (`path_left_bps`), the
+  largest utilisation (`path_util`), whether every hop is up. Any API failure writes `"ok": false`; on SIGTERM it writes
+  `"ok": false` and exits.
+
+  ```bash
+  python3 experiments/network_tier/twin_poller.py --path 3-2,2-1 --out /dev/shm/rlkv_twin_<arm>.json [--log <file>] &
+  python3 experiments/network_tier/twin_poller.py --selftest      # a fake API on localhost; touches nothing
+  ```
+
+- the hook's switch `RLKV_SCHED_NET_TWIN=/dev/shm/rlkv_twin_<arm>.json` (with `RLKV_SCHED_NET_TIER=1`, `RLKV_SCHED_DEVQ=1` and
+  `RLKV_SCHED_NET_DEV`): the busy flag is stepped from the file's records -- busy at once when `path_util` >=
+  `RLKV_SCHED_NET_TWIN_UTIL` (0.5) or the path is down, quiet after `RLKV_SCHED_DEVQ_N` quiet records. Everything after the flag
+  is stage 1's (the calibrated quiet rate while quiet, the rule's own recent loads while busy, no test read while busy). A file
+  that is missing, not ok or older than `RLKV_SCHED_NET_TWIN_STALE_S` (3 s) is absent: the flag then comes from the interface's
+  counters as before, and the window is counted (`sched_net_twin_stale`). `RLKV_SCHED_NET_TWIN_MODE=rate` also prices the remote
+  part at no more than `path_left_bps` / 8 / the GPU workers while the twin reads busy and the rule has no fresh sample of its own.
+  `usage` is all traffic on the hop, ours included, and "left" is not the rate a new load would get: a flag and a ceiling, not a price.
+
+Tests: `tests/test_network_twin_rule.py` (the poller against a fake API, the flag's hysteresis from a fake state file, the
+fallback, the rate mode, the switch off changing nothing, the effect gate's checks).
+
 Tests: `tests/test_network_tier_kv_server.py` (a real server on localhost: LMCache's raw protocol, LMCache's own `lm://` client
 storing and reading through it, the LRU cap, CLEAR and STATS) and `tests/test_network_tier_setup_netns.py` (the setup's text and
 syntax; as a non-root user it refuses before touching anything).

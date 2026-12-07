@@ -250,6 +250,23 @@ NET_UTIL = float(os.environ.get("RLKV_SCHED_NET_UTIL", "0.5") or 0.5)
 REMOTE_NAME = "RemoteBackend"            # str(RemoteBackend) in LMCache 0.5.4: its key in the storage manager and in lookup_pins
 if NET_TIER and NET_DEV:
     DEVQ_DEV = "net:" + NET_DEV          # the quiet/busy machinery of DEVQ, fed by the link's counters (_devq_sample_once)
+# T280 (12-07) THE PATH'S STATE FROM A NETWORK TWIN (step 29, stage 2): when the congestion sits on a link in the MIDDLE of the path,
+# NET_DEV's counters carry only our own bytes and the busy flag reads quiet for ever. NET_TWIN = <a state file> (written every second
+# by experiments/network_tier/twin_poller.py from NDTwin's REST API: {"t", "ok", "path_util", "path_left_bps", "path_up", ...})
+# replaces the SOURCE of that flag, nothing else: a record is busy when path_util >= NET_TWIN_UTIL (or the path is down); busy at
+# once, quiet after DEVQ_N quiet records in a row (the same hysteresis, one step per NEW record). A file that is missing, says
+# ok = false or is older than NET_TWIN_STALE_S is absent: the flag is then stepped from NET_DEV's counters exactly as without the
+# switch, and the window is counted (sched_net_twin_stale) -- a dead twin never freezes the flag. Needs NET_TIER, DEVQ and NET_DEV
+# (the fallback source). NET_TWIN_MODE = "flag" (default): only the flag. "rate": also, while the fresh record reads busy and the rule
+# has no fresh sample of its own (s_ts older than NOW_STALE_S), the remote part is priced at no more than path_left_bps / 8 / the
+# number of GPU workers (each worker fetches its own half; the rates here are per worker). The file is read with one os.stat a
+# decision and parsed only when it changed; nothing here can raise into the scheduler. Unset (default): unchanged.
+NET_TWIN = os.environ.get("RLKV_SCHED_NET_TWIN", "")
+NET_TWIN_STALE_S = float(os.environ.get("RLKV_SCHED_NET_TWIN_STALE_S", "3") or 3)
+NET_TWIN_UTIL = float(os.environ.get("RLKV_SCHED_NET_TWIN_UTIL", "0.5") or 0.5)
+NET_TWIN_MODE = (os.environ.get("RLKV_SCHED_NET_TWIN_MODE", "flag") or "flag").strip().lower()
+NET_TWIN_ON = bool(NET_TWIN) and NET_TIER and DEVQ and bool(NET_DEV) and NET_TWIN_MODE in ("flag", "rate")
+NET_TWIN_WORKERS_DEFAULT = 2             # the GPU workers sharing the path when no rank file says how many (this box: TP = 2)
 
 _lock = threading.Lock()
 stats = {"sched_rule_on": int(ON), "sched_h2d_samples": 0, "sched_decisions": 0, "sched_recompute": 0, "sched_cut_cpu": 0, "sched_load_all": 0,
@@ -279,6 +296,9 @@ stats = {"sched_rule_on": int(ON), "sched_h2d_samples": 0, "sched_decisions": 0,
          "sched_devq_onset": 0,                                  # T273: decisions with the SSD priced out at a busy spell's onset
          "sched_coin_h_load": 0, "sched_coin_h_rec": 0, "sched_coin_l_load": 0, "sched_coin_l_rec": 0,   # T92: per block
          "sched_offline_on": int(ON and OFFLINE), "sched_offline_decisions": 0}   # T215: decisions priced from the offline constants
+if NET_TWIN:                             # T280: only with the switch set, so the stats line is unchanged without it
+    stats.update({"sched_net_twin_reads": 0, "sched_net_twin_busy": 0, "sched_net_twin_stale": 0, "sched_net_twin_priced": 0,
+                  "sched_net_twin_errors": 0})
 _stash = {"adapter": None, "num_computed": 0, "min_retrieve_saved": None, "arrival": None, "keep_orig": None}
 _p = {"last_t": None, "ema_us": None, "ema_step_us": None, "reqs": {}, "n": 0, "step_wall_ema": None, "loaded": {}, "skipped": 0,
       "small": 0, "sample_last_us": None, "sample_max_us": None}
@@ -756,6 +776,127 @@ def net_step(state, sample, now, util_at=None, cap_gbit=None, n_quiet=None):
     return None, util
 
 
+_twin = {"key": None, "rec": None, "t": None}                    # T280: the state file's identity, its parsed record, the last record stepped
+_twin_lock = threading.Lock()
+
+
+def twin_busy(rec, util_at=None):
+    """T280: does this record read busy? The worst hop at or above util_at of its capacity, or the path not up."""
+    util_at = NET_TWIN_UTIL if util_at is None else util_at
+    return (rec.get("path_up") is False) or float(rec["path_util"]) >= util_at
+
+
+def twin_read(path, cache, now, stale_s=None):
+    """T280: the twin's record when the state file is there, parses, says ok, carries a number for path_util and is at most stale_s
+    old by its own t (or ahead by no more than that); otherwise None. One os.stat a call; the file is parsed only when its identity
+    (inode, mtime, size) changed since the last call (`cache`). Raises nothing but what a broken `cache` would."""
+    stale_s = NET_TWIN_STALE_S if stale_s is None else stale_s
+    try:
+        st = os.stat(path)
+    except OSError:
+        cache["key"] = None; cache["rec"] = None
+        return None
+    key = (st.st_ino, st.st_mtime_ns, st.st_size)
+    if cache.get("key") != key:
+        rec = None
+        try:
+            with open(path) as fh:
+                rec = json.load(fh)
+            if not (isinstance(rec, dict) and rec.get("ok") is True):
+                rec = None
+            else:
+                rec["t"] = float(rec["t"]); rec["path_util"] = float(rec["path_util"])
+                if rec["t"] != rec["t"] or rec["path_util"] != rec["path_util"]:      # NaN
+                    rec = None
+        except (OSError, ValueError, KeyError, TypeError):
+            rec = None
+        cache["key"] = key; cache["rec"] = rec
+    rec = cache.get("rec")
+    if rec is None or abs(now - rec["t"]) > stale_s:
+        return None
+    return rec
+
+
+def twin_step(state, rec, util_at=None, n_quiet=None):
+    """T280: one NEW record of the twin into the quiet flag, with DEVQ's hysteresis (net_step's): busy at once, quiet after n_quiet
+    quiet records in a row. Returns (None, path_util) like net_step."""
+    n_quiet = DEVQ_N if n_quiet is None else n_quiet
+    if twin_busy(rec, util_at):
+        if state["quiet"]:
+            state["busy_since"] = rec["t"]
+        state["quiet"] = False; state["run"] = 0
+    else:
+        state["run"] += 1
+        if state["run"] >= n_quiet:
+            state["quiet"] = True
+    state["lat_ms"] = None; state["util"] = float(rec["path_util"])
+    return None, state["util"]
+
+
+def twin_rate(rates, left_bps, n_workers, now, stale_s):
+    """T280 (mode "rate"): the remote part priced at no more than the path's left bandwidth shared by the GPU workers
+    (left_bps / 8 / n_workers bytes a second a worker, never below 1) -- unless the rule holds a fresh sample of its own (s_ts within
+    stale_s with a rate) or the record carries no left bandwidth. Returns (rates, moved?)."""
+    s_ts = rates.get("s_ts"); r_s = rates.get("r_s_bps")
+    if left_bps is None or (s_ts is not None and r_s and now - float(s_ts) <= stale_s):
+        return rates, False
+    cap = max(1.0, float(left_bps) / 8.0 / max(1, int(n_workers or 1)))
+    new_r = min(float(r_s), cap) if r_s else cap
+    return dict(rates, r_s_bps=new_r), new_r != r_s
+
+
+def twin_workers(now):
+    """T280: the GPU workers that share the path = the worker ranks publishing on the side channel for this run's key (each rank
+    reads its own half of a chunk, and r_s_bps is one rank's rate); NET_TWIN_WORKERS_DEFAULT when none is listed."""
+    try:
+        n = len(_rank_names(now, fresh=False) or [])
+    except Exception:  # noqa: BLE001
+        n = 0
+    return n if n >= 1 else NET_TWIN_WORKERS_DEFAULT
+
+
+def _twin_count(key, n=1):
+    with _lock:
+        stats[key] = stats.get(key, 0) + n
+
+
+def _twin_apply(now=None):
+    """T280: the twin's fresh record or None; a record not yet seen is stepped into the quiet flag (once, whoever reads it first:
+    the sampler thread or a decision). Never raises."""
+    try:
+        now = time.time() if now is None else now
+        with _twin_lock:
+            rec = twin_read(NET_TWIN, _twin, now)
+            if rec is None:
+                return None
+            new = rec["t"] != _twin["t"]
+            if new:
+                _twin["t"] = rec["t"]
+        if new:
+            with _lock:
+                was = _devq["quiet"]
+                r = twin_step(_devq, rec)
+                stats["sched_net_twin_reads"] = stats.get("sched_net_twin_reads", 0) + 1
+                if twin_busy(rec):
+                    stats["sched_net_twin_busy"] = stats.get("sched_net_twin_busy", 0) + 1
+                stats["sched_devq_samples"] += 1
+                if not _devq["quiet"]:
+                    stats["sched_devq_busy_samples"] += 1
+                changed = was != _devq["quiet"]
+                if changed:
+                    stats["sched_devq_transitions"] += 1
+            if changed or now - _devq["last_log"] >= DEV_LOG_S:
+                _devq["last_log"] = now
+                _emit("RLKV-DEVQ dev=%s lat_ms=- util=%.2f quiet=%d src=twin" % (DEVQ_DEV, r[1], int(_devq["quiet"])))
+        return rec
+    except Exception:  # noqa: BLE001 -- the twin must never break a decision or the sampler
+        try:
+            _twin_count("sched_net_twin_errors")
+        except Exception:  # noqa: BLE001
+            pass
+        return None
+
+
 def devq_rates(rates, rs_mbps=None, ws_ms=None):
     """T260 (B): the published terms with the SSD part priced no worse than the quiet drive -- the read rate at least rs_mbps, the
     wait at most ws_ms (a missing rate becomes rs_mbps; a missing wait stays missing). Returns (new rates, whether anything moved)."""
@@ -1030,6 +1171,7 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
         devq_note = ""
         if DEVQ and DEVQ_DEV:                                      # T260 (B): a quiet drive's SSD part is priced as a quiet drive's
             _devq_start()
+            twin_rec = _twin_apply() if NET_TWIN_ON else None      # T280: a new record of the twin steps the flag before it is read
             quiet = _devq["quiet"]
             moved = False
             if quiet:
@@ -1041,6 +1183,17 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
             if DEVQ_ONSET:                                         # T273: the busy spell's onset, before any rate measured inside it
                 rates, onset = devq_onset(rates, _devq.get("busy_since"), quiet)
             devq_note = " devq=%d" % int(quiet) + (" hold=1" if held else "") + (" onset=1" if onset else "")
+            if NET_TWIN_ON:                                        # T280: 1 / 0 = the fresh record reads busy / quiet, - = absent
+                try:
+                    tb = None if twin_rec is None else twin_busy(twin_rec)
+                    if NET_TWIN_MODE == "rate" and tb:             # busy, and no fresh sample of our own: no more than the path's left
+                        now_t = time.time()
+                        rates, priced = twin_rate(rates, twin_rec.get("path_left_bps"), twin_workers(now_t), now_t, NOW_STALE_S)
+                        if priced:
+                            _twin_count("sched_net_twin_priced")
+                    devq_note += " twin=%s" % ("-" if tb is None else int(tb))
+                except Exception:  # noqa: BLE001 -- the twin must never break a decision
+                    _twin_count("sched_net_twin_errors"); devq_note += " twin=-"
             with _lock:
                 if onset:
                     stats["sched_devq_onset"] += 1
@@ -1258,6 +1411,13 @@ def _devq_sample_once(now=None):
                 s = diskstats_reads(fh.read(), DEVQ_DEV)
     except OSError:
         return
+    if net and NET_TWIN_ON:                                         # T280: the twin is the flag's source while its record is fresh
+        if _twin_apply(now) is not None:
+            if s is not None:
+                with _lock:
+                    _devq["prev"] = (tuple(s), now)                 # the counters' window stays current for a fallback
+            return
+        _twin_count("sched_net_twin_stale")                         # absent / not ok / stale: this window comes from the counters
     if s is None:
         return
     with _lock:
@@ -1567,6 +1727,17 @@ def install_sched_rule() -> bool:
               "timed into the disk rate; busy flag %s; the probe reads one remote chunk (T279)"
               % (REMOTE_NAME, ("/sys/class/net/%s (util >= %.2f of %.0f Gbit/s busy at once, %d quiet windows to clear)"
                                % (NET_DEV, NET_UTIL, NET_CAP_GBIT, DEVQ_N)) if (NET_DEV and DEVQ) else "off (RLKV_SCHED_NET_DEV / RLKV_SCHED_DEVQ unset)"))
+    if wrapped and NET_TWIN:                                                  # T280
+        if NET_TWIN_ON:
+            _emit("RLKV: SCHED NET TWIN ACTIVE mode=%s file=%s -- the link's busy flag is read from the twin's state file: busy at once "
+                  "when path_util >= %.2f or the path is down, quiet after %d quiet records; a missing, not-ok or older-than-%g-s file "
+                  "falls back to /sys/class/net/%s%s (T280)"
+                  % (NET_TWIN_MODE, NET_TWIN, NET_TWIN_UTIL, DEVQ_N, NET_TWIN_STALE_S, NET_DEV,
+                     "; while busy with no fresh sample of our own the remote part is priced at no more than path_left_bps / 8 / the GPU workers"
+                     if NET_TWIN_MODE == "rate" else ""))
+        else:
+            _emit("RLKV: SCHED NET TWIN NOT ACTIVE -- RLKV_SCHED_NET_TWIN needs RLKV_SCHED_NET_TIER=1, RLKV_SCHED_DEVQ=1, "
+                  "RLKV_SCHED_NET_DEV (the fallback source) and RLKV_SCHED_NET_TWIN_MODE flag or rate (got %r) (T280)" % NET_TWIN_MODE)
     if wrapped and KEEP_DECLINE:                                              # T277
         _emit("RLKV: SCHED KEEP DECLINE ACTIVE -- a request the rule declined stays declined when vLLM asks again and LMCache answers "
               "from its lookup cache: min_retrieve_tokens is raised for that call and restored after it (T277)")

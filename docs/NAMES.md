@@ -32,6 +32,8 @@ Run logs, go / hold markers (`logs/T275_GO`), systemd units (`rlkv-t262-<arm>`) 
 | `tools/analysis/analyze_network_tier.py` | T279 | (new, 12-05) |
 | `docs/notes/network_tier_2026-12-05.md` | T279 | (new, 12-05) |
 | `tests/test_network_tier_runner.py` | T279 | (new, 12-05) |
+| `experiments/network_tier/twin_poller.py` | T280 | (new, 12-07) |
+| `tests/test_network_twin_rule.py` | T280 | (new, 12-07) |
 
 ## Tools (readers)
 
