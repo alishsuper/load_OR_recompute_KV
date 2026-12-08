@@ -115,3 +115,26 @@ ok); the poller's record fresh and ok before the engine starts; the fused-copy f
 - A single setting: one model (Llama-3.1-8B), one request set; about a quarter of the requests carry a remote hit at the 45 GB cap (stage 1),
   so per-request effects are diluted in the means and a switch is answered only when such a hit arrives.
 - Decision 2's preload is not part of this experiment (it promotes disk-tier chunks only).
+
+## 9. Result (12-08 11:05; sessions lm_tw1 forward, lm_tw2 reverse; 12 of 12 runs banked, every check passed)
+Mean TTFT, s, both sessions pooled (`tools/analysis/analyze_twin_network.py --session lm_tw1 lm_tw2`):
+
+| phase | w own view | t + the twin | o oracle | n recompute | a load | e estimate |
+|---|---|---|---|---|---|---|
+| quiet | 17.78 | 17.30 | 17.29 | 18.19 | 17.65 | 17.99 |
+| steady busy | 36.29 | 22.12 | 21.85 | 21.74 | 35.15 | 39.98 |
+| on-off (20 s halves) | 20.92 | 19.51 | 19.66 | 18.87 | 20.65 | 20.15 |
+| whole run | 22.38 | 18.92 | 18.92 | 19.10 | 22.03 | 22.93 |
+
+- **R1 (does the twin help the blind rule?) HELPS in both registered phases:** steady busy t - w = -14.18 +- 1.22 s, on-off
+  -1.40 +- 0.27 s. Described: quiet -0.49 +- 0.24, whole run -3.47 +- 0.50.
+- **R2 (t against the best fixed policy of the phase):** quiet LEADS (t - a = -0.36 +- 0.15); steady busy FOLLOWS (t - n =
+  +0.38 +- 0.27); on-off BEHIND (t - n = +0.65 +- 0.18); whole run FOLLOWS (t - n = -0.18 +- 0.10).
+- **R3 (the twin against the oracle):** level everywhere (whole run +0.01 +- 0.07; steady busy +0.27 +- 0.19; on-off -0.15 +- 0.19).
+- Why the blind rule loses: after the link turned busy w reacted to 6 of 34 / 6 of 33 switches before the next one (81-85
+  decisions against the link's state a session); its own port carries none of the middle link's traffic. It is no better than
+  always load over the whole run (22.38 vs 22.03).
+- Why on-off is BEHIND: with the true counters (o) the rule still needs a median 9-13 s to act on a switch to busy (the flag
+  follows in 5-7 s, then the first hit with a remote part must arrive), against halves of 20 s; t and o reacted to 18-21 of
+  31-32 switches. The limit is the rule's reaction, not the monitor: the twin equals the oracle.
+- Limits: one model, an emulated three-switch network on one machine, one traffic pattern, two sessions.
