@@ -1,6 +1,6 @@
 # Both decisions on the network tier: does the preload while a request waits help when the KV is remote, and does the twin's view of the path make it better? (T281) -- REGISTRATION
 
-**Status: DRAFT (2026-12-08). It becomes binding after the pilot (section 5) and before any registered session; the bars in section 6 are fixed then, from the pilot's noise. The launcher refuses a full session while this line does not read BINDING.**
+**Status: BINDING since 2026-12-08 18:35, after the pilot (section 5a) and before any registered session. Settings as drafted: 8 competing flows, on-off halves of 20 s, the quiet path's rate 540 MB/s a worker, the KV server cap 45 GB, arm v's gate in deadline mode, the every-rank count off, arm b with K = 2 and F = 0.5. One reading added from the pilot before any session: R1u.**
 
 ## 1. The question
 Stages 1 and 2 (`docs/notes/network_tier_2026-12-05.md`, `docs/notes/twin_network_2026-12-07.md`) ran decision 1 only: load or
@@ -105,12 +105,31 @@ If u and v preload the same requests in the busy phases (the gate refuses next t
 wait), R2 below can only read LEVEL; that is then said here before the sessions run, and it is the pilot's finding about the
 gate, not a failure of the run.
 
-## 6. Readings (DRAFT; `tools/analysis/analyze_network_preload.py --session lm_tx1 lm_tx2`)
+## 5a. The pilot's outcome (12-08 16:01-18:19; lm_txp1; 600 requests an arm, q t o q of 150; NOT a result)
+- All four arms passed their checks. The preload ran in the engine: u had 78 % of its hits in CPU memory at admission (70 % in the
+  steady-busy phase), 138 of 145 preloads finished before admission, 5 in part (a worker's half unfinished: rare, so the
+  every-rank count stays off); 68 GB preloaded.
+- Mean TTFT (quiet / steady busy / on-off / whole, s): t 15.73 / 23.87 / 20.66 / 19.00; u 14.47 / 22.33 / 18.35 / 17.40;
+  v 14.50 / 26.09 / 18.65 / 18.43; b 15.74 / 24.77 / 22.66 / 19.73. u - t whole run -1.59 +- 0.20.
+- The deadline gate refused 17 of 566 arrivals (with ~17.6 s of predicted wait almost every preload fits, as section 8 foresaw);
+  v - u: quiet +0.04 +- 0.03, on-off +0.30 +- 0.41, steady busy +3.74 +- 1.07. The steady-busy difference sits in one stretch
+  (requests 200-224: v 30.6 s against u 21.3 s) with nearly the same decisions (recomputed 13 against 12) -- one episode in one
+  short phase; the registered sessions decide whether the gate costs anything. v is kept as registered.
+- The cost on the scheduler's path: the arrival lookup (one EXIST a remote chunk) took a mean 104 ms (u) / 136 ms (v), longest
+  0.8 s / 3.4 s. The guard: the promoter waited 591 / 629 times, longest 0.56 s / 2.0 s (gave up once in v).
+- Arm b works as designed: 115 samples of its own reads, 13 flips of its flag, 20 probes, all while the flag read busy (the flag
+  clears on a quiet path, so F = 0.5 stands). It followed 5 of 8 switches to busy (median 17 s) against t's 6 of 7 (15 s).
+- The wait predictor: 17.63 s predicted, 17.35 s actual, mean absolute error 1.99 s.
+
+## 6. Readings (BINDING since 12-08 18:35; `tools/analysis/analyze_network_preload.py --session lm_tx1 lm_tx2`)
 Per request by index, pooled over the two sessions, the 25-request block bootstrap SE (stage 2's method); per phase type (quiet,
 steady busy, on-off) and the whole run.
 - **R1 -- do both decisions beat decision 1 alone? v - t:** **HELPS** if v - t < -2 SE; **LEVEL** if |v - t| <= 2 SE; **HURTS** if
   v - t > +2 SE. The claim "the preload from the remote cache lowers TTFT on the network tier" **fails if** R1 reads HELPS in no
   phase type, or reads HURTS in any phase type or over the whole run.
+- **R1u (added 12-08 after the pilot, before any registered session, because the pilot put u ahead of v) -- does the preload help
+  without the twin's gate? u - t,** the same three words. Read beside R1: "the preload lowers TTFT" is supported by R1 or R1u; if
+  only R1u reads HELPS, the preload helps and the gate adds nothing.
 - **R2 -- does the twin's gate matter? v - u,** the same three words. The claim "the twin's view makes the preload better"
   **fails if** R2 reads HELPS in neither the steady-busy nor the on-off phases, or reads HURTS anywhere. u - t is read beside it
   (described): if u - t is HURTS in a busy phase type and v - t is not, the gate is what protects the run.
