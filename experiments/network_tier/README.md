@@ -1,4 +1,4 @@
-# network_tier -- the KV cache on another machine, reached over a shared 10 Gbit/s link (one link: result 12-07; with NDTwin: built, its pilot needs the sudo setup)
+# network_tier -- the KV cache on another machine, reached over a shared 10 Gbit/s link (one link: result 12-07; with NDTwin: built, its pilot needs the sudo setup; both decisions: built 12-08, its pilot next)
 
 The question: with the KV cache held remotely, does decision 1 -- pricing "load over the network" from the link's live state, as it
 prices the SSD -- follow the best of always-load and always-recompute while the link's load changes? A first test on an emulated
@@ -119,6 +119,41 @@ Tests: `tests/test_network_twin_rule.py` (the poller against a fake API, the fla
 fallback, the rate mode, the switch off changing nothing, the effect gate's checks) and `tests/test_twin_network_experiment.py`
 (the root step's text and its refusal as a non-root user, a real traffic agent with a fake client, the driver's letters t and o,
 the runner's environment per arm, the reader on synthetic logs).
+
+## Both decisions on the network tier (T281, stage 3) -- the preload while a request waits, from the remote cache
+
+Stages 1 and 2 ran decision 1 only. In stage 2 a request waited ~20 s before admission, and on the busy middle link the rule
+recomputed nearly every remote hit. Stage 3 adds decision 2 on the same network: while a request waits, its KV is fetched from
+the remote cache into CPU memory, so the hit loads from CPU memory at admission -- and the twin's view of the middle link gates
+the start of each fetch. Nothing new needs root: the topology of stage 2 is used as it stands.
+
+| file | what it is |
+|---|---|
+| `run_network_preload.sh` | one session on stage 2's network: arms t (decision 1 + the twin: the control), u (t + the preload from the remote cache, not gated), v (u + the twin's deadline gate), b (the smarter blind rule: decision 1 with its busy flag from its own remote loads, no twin), n, a -- 2,000 requests, phases quiet / steady busy / on-off; or the PILOT (t u v b, 600 requests). Stage 2's samplers run beside every arm. `RLKV_T281_QUIET_MBPS` (registered: 540, from stage 2's pilot); arm k (the skip gate) only with `RLKV_T281_SKIP_ARM=1`; `RLKV_T281_EVERY_RANK=1` adds `RLKV_SCHED_CPU_EVERY_RANK=1` to the preload arms (off unless the registration names it) |
+| `launch_network_preload.sh` | held until `logs/T281_GO`; refuses without the topology, the cache, NDTwin's API, the agent, with `logs/ARM_ALERT`, and -- full mode -- while the registration does not read BINDING; `logs/DRIVE_HOLD` does not stop it |
+
+The engine side: `RLKV_PREFETCH_NET=1` (the preload fetches a waiting request's chunks from LMCache's remote backend, one chunk at
+a time on the worker's one connection, yielding to lookups and admission-time loads) and `RLKV_PREFETCH_NET_TWIN_GATE=deadline|skip`
+(the start of a preload gated on the path's state from the twin) in `lmcache_hook/rlkv_prefetch.py` (`lmcache_hook/README.md`,
+`config/README.md`), and `RLKV_SCHED_NET_SELF_FLAG=1` in `lmcache_hook/rlkv_sched_rule.py` (arm b: the busy flag from the rule's own
+remote reads). The reader is `tools/analysis/analyze_network_preload.py`; the registration (a DRAFT until the pilot) is
+`docs/notes/network_preload_2026-12-08.md`.
+
+```bash
+sudo bash experiments/network_tier/setup_twin_topology.sh status        # 1. stage 2's topology must be up (set it up as above if not)
+touch logs/T281_GO
+RLKV_T281_MODE=pilot setsid nohup bash experiments/network_tier/launch_network_preload.sh > /dev/null 2>&1 &   # 2. the pilot (~2.5 h, arms t u v b)
+.venv/bin/python3 tools/analysis/analyze_network_preload.py --pilot lm_txp1   # 3. read it: does the preload run? does the guard hold? what does the gate refuse? the noise
+# 4. write the pilot's findings and the bars into the registration and set its status to BINDING, then:
+RLKV_T281_MODE=full setsid nohup bash experiments/network_tier/launch_network_preload.sh > /dev/null 2>&1 &    # 5. lm_tx1 (forward), lm_tx2 (reverse): six arms each, ~18 h
+.venv/bin/python3 tools/analysis/analyze_network_preload.py --session lm_tx1 lm_tx2   # 6. the registered readings R1 (v - t), R2 (v - u), R3 (v against the best fixed policy), R4 (t - b, v - b)
+```
+
+Tests: `tests/test_network_preload_hook.py` (the fetch path, the guard, the gate on fake twin records, the switches unset
+changing nothing, LMCache 0.5.4's real storage manager against a real `lm://` server on localhost: a preloaded hit is a CPU hit
+at admission, the effect gate's checks), `tests/test_network_self_flag.py` (arm b's flag: the streak, the probe that clears it,
+the switch unset changing nothing, refused beside the twin) and `tests/test_network_preload_experiment.py` (the runner's environment per arm and its
+preflight, the launcher's refusals, the reader on synthetic logs, the documents).
 
 Tests: `tests/test_network_tier_kv_server.py` (a real server on localhost: LMCache's raw protocol, LMCache's own `lm://` client
 storing and reading through it, the LRU cap, CLEAR and STATS) and `tests/test_network_tier_setup_netns.py` (the setup's text and

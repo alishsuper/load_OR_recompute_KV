@@ -1,0 +1,255 @@
+#!/bin/bash
+# T281 -- BOTH DECISIONS ON THE NETWORK TIER (step 29, stage 3): one session of load-or-recompute PLUS the preload while a request
+# waits, with the KV cache three switches away and the congestion on the middle link. The network, the cache, NDTwin, the traffic
+# agent, the engine, the request set, the schedule and every sampler are stage 2's (experiments/network_tier/run_twin_network.sh,
+# T280; its blocks are kept line for line below -- that runner is not touched, its sessions stay reproducible). New here: the arms.
+# The topology is the user's one sudo step (experiments/network_tier/setup_twin_topology.sh, once after each reboot).
+# Registration (DRAFT until the pilot): docs/notes/network_preload_2026-12-08.md.
+#
+# ARMS (2,000 requests each; ten phases of 200: q,t,q,o,q,t,q,o,q,o):
+#   t  decision 1 + the twin (flag mode): stage 2's arm t, the CONTROL -- no preload
+#   u  t + the preload from the remote tier (RLKV_PREFETCH_NET=1), NOT gated by the twin: every waiting request's remote chunks are
+#      fetched into CPU memory, one chunk at a time on the worker's connection, yielding to lookups and admission-time loads
+#   v  u + the twin's DEADLINE gate (RLKV_PREFETCH_NET_TWIN_GATE=deadline): a preload starts only when the hit's transfer, at the
+#      rate one worker can expect on the path as the twin reads it, fits 0.8 of the request's predicted wait
+#   b  the SMARTER BLIND rule: decision 1 only, no twin, no preload, no port counter -- its busy flag from its OWN remote loads
+#      (RLKV_SCHED_NET_SELF_FLAG=1: busy after 2 reads in a row below half the quiet rate, quiet again on one probe or read at or
+#      above it): the hardest fair baseline against the twin; it pays for each detection with slow loads
+#   n  always recompute        a  always load
+#   k  u + the twin's SKIP gate (no preload starts while the path reads busy): only with RLKV_T281_SKIP_ARM=1, once the
+#      registration names it
+# PILOT (RLKV_T281_MODE=pilot): arms t, u, v, b once, 600 requests, phases q,t,o,q of 150.
+#
+# NO SSD WRITER: this experiment writes nothing to the tier drive, so logs/DRIVE_HOLD (the drive keeper's stop for SSD-writer runs)
+# does NOT stop it; logs/ARM_ALERT and logs/T281_HOLD do.
+#
+#   usage: experiments/network_tier/run_network_preload.sh <suffix> [forward|reverse]      (RLKV_T281_MODE=pilot|full, default full)
+SUFFIX=${1:?suffix, e.g. tx1}; ORDER=${2:-forward}; MODE=${RLKV_T281_MODE:-full}
+case "$ORDER" in forward|reverse) ;; *) echo "order must be forward or reverse"; exit 2;; esac
+case "$MODE" in pilot|full) ;; *) echo "RLKV_T281_MODE must be pilot or full"; exit 2;; esac
+cd "$(dirname "$0")/../.." || exit 1
+LMP=lm_$SUFFIX
+LOG=logs/t281_network_preload_${SUFFIX}_chain.log; LOCK=logs/.t281_network_preload_${SUFFIX}.lock
+mkdir "$LOCK" 2>/dev/null || { echo "another t281 session holds $LOCK"; exit 1; }
+say() { echo "$(date +%H:%M:%S) $*" >> "$LOG"; }
+TRAFFIC_CMD=/dev/shm/rlkv_twin_traffic.cmd; TRAFFIC_STATUS=/dev/shm/rlkv_twin_traffic.status
+traffic_off() { [ -e "$TRAFFIC_CMD" ] && echo off > "$TRAFFIC_CMD.$$.tmp" 2>/dev/null && mv "$TRAFFIC_CMD.$$.tmp" "$TRAFFIC_CMD" 2>/dev/null; }
+CT_PID=""; CS_PID=""; MS_PID=""; PL_PID=""; ST_PID=""; TA_PID=""
+stop_samplers() { for P in $CS_PID $MS_PID $PL_PID $ST_PID $TA_PID; do kill "$P" 2>/dev/null; done; CS_PID=""; MS_PID=""; PL_PID=""; ST_PID=""; TA_PID=""; }
+trap '[ -n "$CT_PID" ] && kill -TERM "$CT_PID" 2>/dev/null; stop_samplers; traffic_off; rmdir "$LOCK" 2>/dev/null' EXIT
+: > "$LOG"
+V='vllm '   # split literal: a command line that CONTAINS the engine's two-word name must not read as an engine
+B='bench_cl'
+KV_HOST=10.78.0.2; KV_PORT=65432; KV_CTL=65433
+GPU_IF=ndgpu0          # the engine host's own port: the fallback source of the busy flag when the twin's record is absent
+MID_IF=snds2-eth2      # the middle link's switch port in the main namespace: its true counters (every arm's sampler)
+TWIN_API=http://127.0.0.1:8000; TWIN_PATH=3-2,2-1     # the direction of a load: switch 3 -> 2 -> 1 (cache -> engine)
+FLOWS=${RLKV_T281_FLOWS:-8}
+ONOFF=${RLKV_T281_ONOFF:-20 20}
+WL=${RLKV_T281_WORKLOAD:-hiloc4800T3L}
+ctl() { python3 experiments/network_tier/kv_server_ctl.py "$1" --host $KV_HOST --port $KV_CTL; }
+twin_file() { echo "/dev/shm/rlkv_twin_$1.json"; }
+fresh_json() { python3 -c "import json,sys,time; d=json.load(open(sys.argv[1])); sys.exit(0 if (sys.argv[2] == 'any' or d.get('ok') is True) and abs(time.time() - float(d['t'])) < float(sys.argv[3]) else 1)" "$1" "$2" "$3" 2>/dev/null; }
+
+# ---- the topology, the cache, the twin and the traffic agent must be up (the user's sudo setup)
+SETUP="run: sudo bash experiments/network_tier/setup_twin_topology.sh"
+ip link show "$GPU_IF" >/dev/null 2>&1 || { say "ABORT: $GPU_IF does not exist -- $SETUP"; exit 1; }
+ip link show "$MID_IF" >/dev/null 2>&1 || { say "ABORT: $MID_IF (the middle link's port) does not exist -- $SETUP"; exit 1; }
+STATS0=$(ctl stats 2>/dev/null) || { say "ABORT: the KV server at $KV_HOST:$KV_CTL does not answer -- $SETUP"; exit 1; }
+python3 experiments/network_tier/twin_poller.py --api "$TWIN_API" --path "$TWIN_PATH" --out "$(twin_file check_$SUFFIX)" --once >/dev/null 2>&1 \
+  || { say "ABORT: NDTwin's API at $TWIN_API gives no state for the path $TWIN_PATH: $(head -c 200 "$(twin_file check_$SUFFIX)" 2>/dev/null) -- $SETUP"; rm -f "$(twin_file check_$SUFFIX)"; exit 1; }
+rm -f "$(twin_file check_$SUFFIX)"
+fresh_json "$TRAFFIC_STATUS" any 10 || { say "ABORT: the traffic agent's status $TRAFFIC_STATUS is missing or older than 10 s -- $SETUP"; exit 1; }
+[ -w "$TRAFFIC_CMD" ] || { say "ABORT: the traffic agent's control file $TRAFFIC_CMD is not writable by $(id -un) -- $SETUP"; exit 1; }
+traffic_off
+say "twin topology up: $GPU_IF and $MID_IF exist; NDTwin answers for $TWIN_PATH; the traffic agent is alive; server stats $STATS0"
+LMV=$(.venv_lmcache/bin/pip show lmcache 2>/dev/null | awk '/^Version:/{print $2}')
+[ "$LMV" = "0.5.4" ] || { say "ABORT: LMCache in .venv_lmcache is '$LMV', the registration says 0.5.4"; exit 1; }
+[ -s "data/workload/$WL/requests.jsonl" ] || { say "ABORT: data/workload/$WL/requests.jsonl is missing"; exit 1; }
+[ -f data/sched/stoch_a_w16.json ] || { say "ABORT: data/sched/stoch_a_w16.json is missing"; exit 1; }
+case "$FLOWS" in *[!0-9]*|""|0) say "ABORT: RLKV_T281_FLOWS must be a positive number, not '$FLOWS'"; exit 1;; esac
+
+# ---- the setting (stage 1's Llama-3.1-8B engine; the remote tier three switches away)
+MODEL=unsloth/Llama-3.1-8B-Instruct; TP=2; KV_BYTES=4294967296; MNS=4; SCHED=stoch_a_w16; CONC_CAP=64
+LM_CPU_GB=4; LM_MEM_MAX=120G; LM_PORT=8056; PREFILL_US_L=300; K_TOKENS=8192
+QUIET_MBPS=${RLKV_T281_QUIET_MBPS:-540}     # the quiet path's read rate a worker: fixed by stage 2's pilot (12-07), registered here
+case "$QUIET_MBPS" in *[!0-9]*|""|0) say "ABORT: RLKV_T281_QUIET_MBPS must be a positive number, not '$QUIET_MBPS'"; exit 1;; esac
+[ "$QUIET_MBPS" = 540 ] || say "NOTE: the quiet path's rate is $QUIET_MBPS MB/s a worker, not the registered 540"
+REMOTE_ENV="LMCACHE_REMOTE_URL=lm://$KV_HOST:$KV_PORT LMCACHE_REMOTE_SERDE=naive"
+TIMERS_ENV="RLKV_TERM_TIMERS=1"; FIX_ENV="RLKV_FUSED_COPY_FIX=1"
+MEASURE_ENV="RLKV_LMCACHE_GATE_BYTES=268435456 RLKV_LMCACHE_GATE_MODE=measure RLKV_LMCACHE_PREFILL_US_PER_TOKEN=$PREFILL_US_L RLKV_LMCACHE_WAIT_FINISHED=1"
+RULE_ENV="RLKV_SCHED_RULE=1 RLKV_SCHED_TIE_FRAC=0.10 RLKV_SCHED_STALE_S=60"
+PROBE_ENV="RLKV_SCHED_PROBE_S=15"; NOW_ENV="RLKV_SCHED_RATE_NOW=1 RLKV_SCHED_PROBE_BUDGET_MS=150"; FAST_ENV="RLKV_SCHED_FAST_SPLIT=1"
+NP_ENV="RLKV_SCHED_DEVQ_NOPROBE=1"; MINRET_ENV="LMCACHE_MIN_RETRIEVE_TOKENS=$K_TOKENS"
+NET_ENV="RLKV_SCHED_NET_TIER=1 RLKV_SCHED_DEVQ=1 RLKV_SCHED_DEVQ_RS_MBPS=$QUIET_MBPS RLKV_SCHED_DEVQ_WS_MS=50"
+ENV_RULE="$TIMERS_ENV $MEASURE_ENV $RULE_ENV $PROBE_ENV $FIX_ENV $NOW_ENV $FAST_ENV $NP_ENV $NET_ENV"     # stage 2's rule env, word for word
+ENV_T="$ENV_RULE RLKV_SCHED_NET_DEV=$GPU_IF RLKV_SCHED_NET_TWIN_MODE=flag"                               # + the twin's file per arm: stage 2's arm t
+# decision 2 from the remote tier: the plain preload at arrival (T150's settings as every later runner carries them), the CPU tier's
+# room check (T212 / T221: the CPU tier is the store path's buffer too), and the remote source
+PF_ENV="RLKV_PREFETCH_AT_ARRIVAL=1 RLKV_PREFETCH_PIN_FRAC=0.5 RLKV_PREFETCH_TTL_S=120 RLKV_PREFETCH_MIN_AHEAD=1 RLKV_PREFETCH_CPU_ROOM=1 RLKV_PREFETCH_CPU_ROOM_HOLD_S=30 RLKV_PREFETCH_NET=1 RLKV_PREFETCH_NET_YIELD_S=2 RLKV_PREFETCH_NET_LINGER_MS=50"
+# Each GPU worker preloads its own half of a hit, and decision 1 reads ONE rank's split: a half still on the wire at admission can be
+# priced as in CPU memory. RLKV_T281_EVERY_RANK=1 adds T274's switch to the preload arms (a chunk counts as in CPU memory only if every
+# rank holds it there) -- off unless the registration names it (the pilot counts the cases: the reader's "a worker's half unfinished").
+EVERY_RANK=${RLKV_T281_EVERY_RANK:-0}
+case "$EVERY_RANK" in 0|1) ;; *) say "ABORT: RLKV_T281_EVERY_RANK must be 0 or 1, not '$EVERY_RANK'"; exit 1;; esac
+ER_ENV=${EVERY_RANK/#0/}; ER_ENV=${ER_ENV/#1/ RLKV_SCHED_CPU_EVERY_RANK=1}
+PF_ENV="$PF_ENV$ER_ENV"
+GATE_ENV="RLKV_PREFETCH_FIT_FRAC=0.8 RLKV_PREFETCH_RATE_WINDOW_S=60"                                      # the deadline gate's share of the wait and its admission-rate window
+ENV_N="$TIMERS_ENV $MINRET_ENV $FIX_ENV $REMOTE_ENV"
+ENV_A="$TIMERS_ENV $FIX_ENV $REMOTE_ENV"
+arm_env() { case "$1" in T) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $REMOTE_ENV";; U) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV $REMOTE_ENV";; V) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV RLKV_PREFETCH_NET_TWIN_GATE=deadline $GATE_ENV $REMOTE_ENV";; K) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV RLKV_PREFETCH_NET_TWIN_GATE=skip $REMOTE_ENV";; B) echo "$ENV_RULE RLKV_SCHED_NET_SELF_FLAG=1 $REMOTE_ENV";; N) echo "$ENV_N";; A) echo "$ENV_A";; esac; }
+
+# ---- treatment preflight (no engine): every arm announces what its name says
+banners() { env $1 RLKV_SCHED_KEY=preflight LMCACHE_LOCAL_CPU=True LMCACHE_MAX_LOCAL_CPU_SIZE=$LM_CPU_GB PYTHONPATH="$PWD/lmcache_hook" CUDA_VISIBLE_DEVICES="" .venv_lmcache/bin/python3 -c "pass" 2>&1; }
+remote_of() { env $1 LMCACHE_LOCAL_CPU=True CUDA_VISIBLE_DEVICES="" .venv_lmcache/bin/python -c "import logging; logging.disable(logging.CRITICAL); from lmcache.v1.config import LMCacheEngineConfig as C; c=C.from_env(); print(c.remote_url, c.local_disk, c.min_retrieve_tokens)" 2>/dev/null | tail -1; }
+has() { [ "$(echo "$OUT" | grep -c -- "$1")" -ge 1 ] && echo 1 || echo 0; }
+PRE_OK=1
+for K in T U V B K N A; do
+  E=$(arm_env $K preflight); OUT=$(banners "$E"); RC=$(remote_of "$E")
+  # net tier | own-port fallback | twin flag | rule | preload at arrival, 2 GB pinned | remote preload | deadline gate | skip gate | the CPU tier's room | the self flag
+  case $K in T) WANT="1 1 1 1 0 0 0 0 0 0";; U) WANT="1 1 1 1 1 1 0 0 1 0";; V) WANT="1 1 1 1 1 1 1 0 1 0";; K) WANT="1 1 1 1 1 1 0 1 1 0";; B) WANT="1 0 0 1 0 0 0 0 0 1";; N|A) WANT="0 0 0 0 0 0 0 0 0 0";; esac
+  GOT="$(has "SCHED NET TIER ACTIVE") $(has "busy flag /sys/class/net/$GPU_IF") $(has "SCHED NET TWIN ACTIVE mode=flag") $(has "SCHED RULE ACTIVE") $(has "PREFETCH AT ARRIVAL ACTIVE.*pinned at most 2.0 GB of the 4 GB tier") $(has "PREFETCH NET ACTIVE") $(has "PREFETCH NET TWIN GATE ACTIVE mode=deadline") $(has "PREFETCH NET TWIN GATE ACTIVE mode=skip") $(has "PREFETCH CPU ROOM ACTIVE hold_s=30") $(has "SCHED NET SELF FLAG ACTIVE k=2 frac=0.50 quiet_mbps=$QUIET_MBPS probe_s=15 ")"
+  BAD=$(echo "$OUT" | grep -cE "PREFETCH NET (TWIN GATE )?NOT ACTIVE|PREFETCH AT ARRIVAL INERT|SCHED NET TWIN NOT ACTIVE|SCHED NET SELF FLAG NOT ACTIVE|PREFETCH (LEVERS|RATE RULE|OUTCOME GATE|DRIVE GATE|WHOLE HIT|DEFER) [A-Zv0-9 ]*ACTIVE|SCHED OFFLINE ESTIMATE ACTIVE|SCHED COIN MODE ACTIVE")
+  say "  preflight $K: net-tier, own-port fallback, twin flag, rule, preload (2 GB pinned), remote preload, deadline gate, skip gate, CPU room, self flag banners want '$WANT' got '$GOT'; banners that must be absent: $BAD; LMCache config (remote_url local_disk min_retrieve) = $RC"
+  [ "$GOT" = "$WANT" ] || PRE_OK=0
+  [ "$BAD" = 0 ] || PRE_OK=0
+  case $K in U|V|K) ER=$EVERY_RANK;; *) ER=0;; esac      # the every-rank count: in the preload arms only, and only when asked for
+  [ "$(has "SCHED CPU PART COUNTED ON EVERY RANK")" = "$ER" ] || { say "  preflight $K: the every-rank banner is not $ER"; PRE_OK=0; }
+  case "$RC" in "lm://$KV_HOST:$KV_PORT None "*) ;; *) say "  preflight $K: the remote tier is not the only tier below CPU memory"; PRE_OK=0;; esac
+  case $K in N) case "$RC" in *" $K_TOKENS") ;; *) PRE_OK=0;; esac;; *) case "$RC" in *" $K_TOKENS") PRE_OK=0;; esac;; esac
+done
+# u and v must differ in the gate's switch only (and its two settings); t must carry nothing of the preload
+DIFF_UV=$(comm -3 <(arm_env U x | tr ' ' '\n' | sort) <(arm_env V x | tr ' ' '\n' | sort) | tr -d '\t' | tr '\n' ' ')
+[ "$DIFF_UV" = "RLKV_PREFETCH_FIT_FRAC=0.8 RLKV_PREFETCH_NET_TWIN_GATE=deadline RLKV_PREFETCH_RATE_WINDOW_S=60 " ] || { say "  preflight: u and v differ in '$DIFF_UV'"; PRE_OK=0; }
+case "$(arm_env T x)" in *PREFETCH*) say "  preflight: the control arm t carries a preload variable"; PRE_OK=0;; esac
+case "$(arm_env B x)" in *PREFETCH*|*NET_TWIN*|*NET_DEV*) say "  preflight: the blind arm b carries a preload, a twin or a port variable"; PRE_OK=0;; esac
+[ "$PRE_OK" = 1 ] || { say "ABORT: the treatment preflight FAILED -- an arm would not run as its name says"; exit 1; }
+say "treatment preflight PASSED (t: decision 1 + the twin; u: + the remote preload; v: + the deadline gate; b: decision 1 with the flag from its own loads; k: u + the skip gate; n / a: no hook decision; all: remote lm://$KV_HOST:$KV_PORT, no local disk)"
+
+hard_teardown() {
+  tools/run/reap_engine.sh >> "$LOG" 2>&1 || true
+  pkill -9 -f 'from multiprocessing.spawn' 2>/dev/null; sleep 10
+  for i in $(seq 1 30); do [ "$(nvidia-smi --query-compute-apps=pid --format=csv,noheader 2>/dev/null | wc -l)" = 0 ] && return 0; sleep 10; done
+  say "  WARNING: GPUs still busy after teardown -- refusing to start another engine"; return 1
+}
+lm_arm() { # ARM KIND NREQ SCHEDULE PHASE_REQS
+  local ARM=$1 KIND=$2 NREQ=$3 SCHEDULE=$4 PH=$5 EXTRA TWF; EXTRA=$(arm_env "$2" "$1"); TWF=$(twin_file "$1")
+  while pgrep -f "${V}serve" >/dev/null 2>&1; do sleep 10; done; sleep 30
+  tools/run/reap_shm.sh >> "$LOG" 2>&1
+  tools/run/cool_down.sh auto 1200 "$LOG"
+  rm -f "logs/.effect_fail_${ARM}"
+  .venv/bin/python hw_etiquette.py >> "$LOG" 2>&1 || { say "PREFLIGHT FAILED for $ARM"; return 1; }
+  .venv/bin/python3 tools/run/check_mem_budget.py --cpu-gb "$LM_CPU_GB" --tp "$TP" >> "$LOG" 2>&1 || { say "MEM BUDGET REFUSED for $ARM"; return 1; }
+  # an empty remote store before every arm: the server is CLEARED and must then report nothing stored
+  ctl clear >> "$LOG" 2>&1 || { say "ABORT $ARM: the KV server did not clear"; return 1; }
+  local S0; S0=$(ctl stats) || { say "ABORT $ARM: the KV server does not answer after the clear"; return 1; }
+  echo "$S0" | python3 -c "import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get('keys') == 0 and d.get('bytes') == 0 else 1)" \
+    || { say "ABORT $ARM: the KV server is not empty after the clear: $S0"; return 1; }
+  echo "{\"when\": \"before\", \"stats\": $S0}" > "logs/kv_server_${ARM}.jsonl"
+  traffic_off
+  rm -f "results/prefetch_ceiling/${ARM}.json.partial.json" "logs/ttft_feed_${ARM}.jsonl" "logs/cotenant_${ARM}.log" "logs/cpu_busy_${ARM}.csv" \
+        "logs/twin_mid_bytes_${ARM}.csv" "logs/twin_poller_${ARM}.jsonl" "logs/twin_traffic_${ARM}.jsonl" "logs/twin_decisions_${ARM}.log" "$TWF"
+  # the twin's poller BEFORE the engine, in every arm (t, u, v and k read its file): its record must be fresh and ok
+  python3 experiments/network_tier/twin_poller.py --api "$TWIN_API" --path "$TWIN_PATH" --out "$TWF" --log "logs/twin_poller_${ARM}.jsonl" > /dev/null 2>&1 &
+  PL_PID=$!; sleep 4
+  fresh_json "$TWF" ok 3 || { say "ABORT $ARM: the twin's state file $TWF is not fresh and ok ($(head -c 160 "$TWF" 2>/dev/null)) -- NDTwin is down? not retried"; touch "logs/.effect_fail_${ARM}"; stop_samplers; return 1; }
+  ( echo "t,busy_pct" > "logs/cpu_busy_${ARM}.csv"; read -r _ U N S I W Q SQ ST _ < /proc/stat; PT=$((U+N+S+I+W+Q+SQ+ST)); PI=$((I+W))
+    while sleep 5; do read -r _ U N S I W Q SQ ST _ < /proc/stat; T=$((U+N+S+I+W+Q+SQ+ST)); ID=$((I+W))
+      [ "$T" -gt "$PT" ] && echo "$(date +%s),$(( 100 - 100 * (ID - PI) / (T - PT) ))" >> "logs/cpu_busy_${ARM}.csv"; PT=$T; PI=$ID; done ) &
+  CS_PID=$!
+  # the TRUE counters every 1 s: the middle link's port (rx = bytes from switch 3, the direction of a load) and the host's own port
+  ( echo "t,mid_rx_bytes,mid_tx_bytes,own_rx_bytes,own_tx_bytes" > "logs/twin_mid_bytes_${ARM}.csv"
+    while sleep 1; do echo "$(date +%s.%N | cut -c1-14),$(cat /sys/class/net/$MID_IF/statistics/rx_bytes),$(cat /sys/class/net/$MID_IF/statistics/tx_bytes),$(cat /sys/class/net/$GPU_IF/statistics/rx_bytes),$(cat /sys/class/net/$GPU_IF/statistics/tx_bytes)" >> "logs/twin_mid_bytes_${ARM}.csv"; done ) &
+  MS_PID=$!
+  # the traffic agent's switches during this arm, and the rule's decision lines with the time each one appeared
+  tail -n 0 -F "$TRAFFIC_STATUS.events" > "logs/twin_traffic_${ARM}.jsonl" 2>/dev/null &
+  TA_PID=$!
+  local SL=logs/serve_lmcache_${ARM}.log
+  : > "$SL"
+  .venv/bin/python3 tools/analysis/analyze_twin_network.py --stamp "$SL" "logs/twin_decisions_${ARM}.log" > /dev/null 2>&1 &
+  ST_PID=$!
+  say "=== $ARM START (lmcache $LMV, remote lm://$KV_HOST:$KV_PORT, no disk tier, kind $KIND, $NREQ requests, schedule $SCHEDULE of $PH, $FLOWS flows, on/off $ONOFF s) ==="
+  env PYTHONHASHSEED=0 LMCACHE_LOCAL_CPU=True LMCACHE_MAX_LOCAL_CPU_SIZE=$LM_CPU_GB VLLM_USE_FLASHINFER_SAMPLER=0 \
+    PYTHONPATH="$PWD/lmcache_hook" RLKV_SCHED_KEY=$ARM $EXTRA \
+    nohup systemd-run --user --scope --quiet --unit=rlkv-t281-${ARM} -p MemoryMax=${LM_MEM_MAX} -p MemorySwapMax=0 \
+      .venv_lmcache/bin/vllm serve "$MODEL" --port $LM_PORT --max-model-len 8192 --gpu-memory-utilization 0.90 \
+      --max-num-seqs $MNS --kv-cache-memory-bytes $KV_BYTES --tensor-parallel-size $TP --scheduling-policy priority \
+      --kv-transfer-config '{"kv_connector":"LMCacheConnectorV1","kv_role":"kv_both"}' >> "$SL" 2>&1 &
+  local SRV=$! LAST_SZ=0 STUCK=0
+  for i in $(seq 1 150); do
+    grep -q "Application startup complete" "$SL" 2>/dev/null && break
+    local SZ; SZ=$(stat -c%s "$SL" 2>/dev/null || echo 0)
+    if [ "$SZ" = "$LAST_SZ" ]; then STUCK=$((STUCK+1)); else STUCK=0; fi; LAST_SZ=$SZ
+    [ "$STUCK" -ge 30 ] && { say "  $ARM: log frozen 5 min -> wedged"; break; }
+    sleep 10
+  done
+  grep -q "Application startup complete" "$SL" || { stop_samplers; return 7; }
+  say "$ARM engine up"
+  RLKV_COTENANT_TWIN_FLOWS=$FLOWS RLKV_COTENANT_TWIN_ONOFF="$ONOFF" RLKV_COTENANT_TWIN_CMD=$TRAFFIC_CMD RLKV_COTENANT_TWIN_STATUS=$TRAFFIC_STATUS \
+    bash tools/cotenants/cotenant_schedule.sh "$PWD/logs/ttft_feed_${ARM}.jsonl" "$PWD/logs/cotenant_${ARM}.log" /tmp/rlkv_t281_cotenant "$SCHEDULE" "$PH" 0 $(( $(nproc) - 4 )) &
+  CT_PID=$!; say "  other-job driver pid $CT_PID: schedule $SCHEDULE, phases of $PH completions, $FLOWS flows on the middle link in the t and o phases"
+  ( LAST=-1; ST=0; EDONE=0
+    for i in $(seq 1 300); do sleep 300
+      N=$(grep -c "200 OK" "$SL" 2>/dev/null || echo 0); NEXT=$(( (N / 300) * 300 ))
+      if [ "${N:-0}" -ge 300 ] && [ "$NEXT" -gt "$EDONE" ]; then EDONE=$NEXT
+        .venv/bin/python3 tools/guards/effect_gate.py "$ARM" --at "$EDONE" >> "$LOG" 2>&1 || { say "  EFFECT GATE FAILED on $ARM at $EDONE requests -- ending the arm (no retry)"; touch "logs/.effect_fail_${ARM}"; pkill -TERM -f "${B}ient.py"; }
+        grep -q "RLKV FUSED COPY FIX ACTIVE" "$SL" 2>/dev/null || { say "  FUSED COPY FIX NOT ACTIVE on $ARM at $EDONE requests -- ending the arm (no retry)"; touch "logs/.effect_fail_${ARM}"; pkill -TERM -f "${B}ient.py"; }
+        .venv/bin/python3 tools/analysis/analyze_network_preload.py --effect-live "$ARM" >> "$LOG" 2>&1 || { say "  THE MIDDLE LINK DOES NOT FOLLOW THE SCHEDULE on $ARM at $EDONE requests -- ending the arm (no retry)"; touch "logs/.effect_fail_${ARM}"; pkill -TERM -f "${B}ient.py"; }
+      fi
+      if pgrep -f "${B}ient.py" >/dev/null 2>&1 && [ "$N" -gt 0 ] && [ "$N" = "$LAST" ]; then
+        ST=$((ST+1)); [ "$ST" -ge 3 ] && { say "  $ARM WEDGED"; pkill -TERM -f "${B}ient.py"; ST=0; }
+      else ST=0; fi; LAST=$N
+    done ) & local WD=$!
+  env RLKV_SCHED_FILE=$PWD/data/sched/${SCHED}.json RLKV_CHECKPOINT_EVERY=200 RLKV_TTFT_FEED=$PWD/logs/ttft_feed_${ARM}.jsonl \
+    MAX_NUM_SEQS=$MNS TENSOR_PARALLEL=$TP CONCURRENCY=$CONC_CAP RLKV_SCHED_KEY=$ARM $EXTRA \
+    .venv/bin/python3 "${B}ient.py" --requests "$PWD/data/workload/$WL/requests.jsonl" \
+      --base http://localhost:$LM_PORT --model "$MODEL" --rate 0.10 --burst 1 --concurrency $CONC_CAP --label lmcache --limit "$NREQ" \
+      --out "$PWD/results/prefetch_ceiling/${ARM}.json" >> "logs/${ARM}.out" 2>&1
+  say "$ARM client exit $?"
+  kill -TERM "$CT_PID" 2>/dev/null; wait "$CT_PID" 2>/dev/null; CT_PID=""
+  traffic_off; sleep 2
+  stop_samplers; rm -f "$TWF"
+  echo "{\"when\": \"after\", \"stats\": $(ctl stats 2>/dev/null || echo null)}" >> "logs/kv_server_${ARM}.jsonl"
+  .venv/bin/python3 tools/analysis/analyze_network_preload.py --effect "$ARM" >> "$LOG" 2>&1 || { say "  $ARM: the middle link did not follow the schedule, the twin did not answer, or the preload did not act as the arm is named -- not banked"; touch "logs/.effect_fail_${ARM}"; }
+  curl -s --max-time 30 "http://localhost:$LM_PORT/metrics" > "logs/metrics_${ARM}.prom" 2>/dev/null
+  kill $WD 2>/dev/null; kill -TERM $SRV 2>/dev/null; sleep 20; hard_teardown
+  local N; N=$(grep -c "200 OK" "$SL" 2>/dev/null || echo 0)
+  [ "${N:-0}" -ge 300 ] && { .venv/bin/python3 tools/guards/effect_gate.py "$ARM" --at "$N" >> "$LOG" 2>&1 || { say "  EFFECT GATE FAILED on $ARM at the end ($N requests) -- not banked"; touch "logs/.effect_fail_${ARM}"; }; }
+  grep -q "RLKV FUSED COPY FIX ACTIVE" "$SL" 2>/dev/null || { say "  $ARM: the fused-copy fix was not active -- not banked"; touch "logs/.effect_fail_${ARM}"; }
+  [ -s "results/prefetch_ceiling/${ARM}.json" ]
+}
+lm_run() { # ARM KIND NREQ SCHEDULE PHASE_REQS
+  [ -s "results/prefetch_ceiling/$1.json" ] && { say "$1 already banked -- skipping (resume)"; return 0; }
+  for ATTEMPT in 1 2 3; do
+    lm_arm "$@" && [ ! -f "logs/.effect_fail_$1" ] && { say "  BANKED $1"; return 0; }
+    [ -f "logs/.effect_fail_$1" ] && { say "$1 EFFECT GATE FAILED -- not retried"; rm -f "logs/.effect_fail_$1"; hard_teardown; return 1; }
+    say "$1 attempt $ATTEMPT failed; teardown then retry"
+    hard_teardown || { say "$1 ABORTING: could not free the GPUs"; return 1; }
+  done
+  say "$1 GAVE UP after 3 attempts"; return 1
+}
+
+if [ "$MODE" = pilot ]; then
+  NREQ=600; PH=150; SCHEDULE="q,t,o,q"; LIST="${LMP}vt_s16b4|T ${LMP}vu_s16b4|U ${LMP}vv_s16b4|V ${LMP}vb_s16b4|B"
+else
+  NREQ=2000; PH=200; SCHEDULE="q,t,q,o,q,t,q,o,q,o"; LIST="${LMP}vt_s16b4|T ${LMP}vu_s16b4|U ${LMP}vv_s16b4|V ${LMP}vb_s16b4|B ${LMP}vn_s16b4|N ${LMP}va_s16b4|A"
+fi
+[ "${RLKV_T281_SKIP_ARM:-0}" = 1 ] && LIST="$LIST ${LMP}vk_s16b4|K"      # only once the registration names the skip gate
+[ "$ORDER" = reverse ] && LIST=$(echo $LIST | tr ' ' '\n' | tac | tr '\n' ' ')
+say "T281 both decisions on the network tier, mode $MODE, session $SUFFIX ($ORDER): $(echo $LIST | tr ' ' '\n' | cut -d'|' -f1 | tr '\n' ' ')| $NREQ requests, schedule $SCHEDULE of $PH, workload $WL, quiet path rate $QUIET_MBPS MB/s, $FLOWS flows, on/off $ONOFF s, every-rank count in the preload arms $EVERY_RANK"
+ARMS=""
+for C in $LIST; do
+  IFS='|' read -r ARM KIND <<< "$C"
+  [ -f logs/T281_HOLD ] && { say "logs/T281_HOLD is set -- $ARM and the cells after it are not started"; break; }
+  [ -f logs/ARM_ALERT ] && { say "logs/ARM_ALERT is set -- $ARM and the cells after it are not started: $(head -c 160 logs/ARM_ALERT)"; break; }
+  # the drive keeper's hold file is NOT checked: it stops SSD-writer runs, and this experiment writes nothing to the tier drive
+  say "cell $ARM: kind $KIND"
+  lm_run "$ARM" "$KIND" "$NREQ" "$SCHEDULE" "$PH"; ARMS="$ARMS $ARM"
+done
+say "analysis"
+if [ "$MODE" = pilot ]; then
+  .venv/bin/python3 tools/analysis/analyze_network_preload.py --pilot "$LMP" >> "$LOG" 2>&1 || say "pilot summary PENDING -- tools/analysis/analyze_network_preload.py"
+else
+  .venv/bin/python3 tools/analysis/analyze_network_preload.py --session "$LMP" >> "$LOG" 2>&1 || say "analysis PENDING -- tools/analysis/analyze_network_preload.py"
+fi
+echo "=== T281 COMPLETE $MODE $SUFFIX ($ARMS) ===" >> "$LOG"

@@ -166,7 +166,8 @@ class ARunnerWithNoSsdWriterNeedsNoTierRoom(unittest.TestCase):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         decl = {os.path.basename(p) for p in glob.glob(os.path.join(root, "experiments", "*", "run_*.sh"))
                 if any(l.startswith("# NO SSD WRITER:") for l in open(p))}
-        self.assertEqual(decl, {"run_network_tier.sh", "run_twin_network.sh"})   # 12-07: T280, the same tier three switches away
+        # 12-07: T280, the same tier three switches away; 12-08: T281, both decisions on that network (no disk tier either)
+        self.assertEqual(decl, {"run_network_tier.sh", "run_twin_network.sh", "run_network_preload.sh"})
 
 if __name__ == "__main__":
     unittest.main()

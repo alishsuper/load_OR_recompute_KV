@@ -216,6 +216,11 @@ def _judge(arm, text, n, lmcache=False):
     # NOT a no-disk-tier arm: its loads over the link must be sampled like disk loads (keyed on the banner).
     no_disk_tier = "'local_disk': None" in text and "SCHED NET TIER ACTIVE" not in text
     pending = f" -- no load has read the SSD yet ({cpu_loads} load(s), all from the CPU tier): nothing to sample; judged at the end of the arm"
+    # 12-08 (T281, the preload from the remote tier): an arm whose preload moved every waiting hit into CPU memory before its
+    # admission may END without one admission-time load from the remote tier -- that is the treatment acting, not an unwrapped read
+    # path. Keyed on the property: the preload's banner, chunks it fetched from the remote source, and NO load that touched the
+    # remote tier (a remote load WITH no sample is still the 09-24 defect and fails).
+    net_preload_only = ("PREFETCH NET ACTIVE" in text) and (_max_counter(text, "pf_net_keys") or 0) > 0 and disk_loads == 0
     if "STOCK VLLM ARM" in text:
         # T81 (09-11): native vLLM, GPU prefix cache only. Its treatment is the ABSENCE of every tier -- no kv-transfer
         # connector, no LMCache, no RLKV hook -- so the gate checks that nothing is there, and that it is serving. The
@@ -326,6 +331,10 @@ def _judge(arm, text, n, lmcache=False):
                        f"disk loads and has nothing to sample; {cpu_loads} load(s) from the CPU tier")
                 elif fs == 0 and no_disk_load_yet:
                     note(f"whole loads are timed: wait_fin_samples=0{pending}")
+                elif fs == 0 and net_preload_only:
+                    ok(f"whole loads are timed: wait_fin_samples=0 -- no load read the remote tier at admission: the preload had moved "
+                       f"every such hit into CPU memory ({_max_counter(text, 'pf_net_keys')} chunk(s) fetched while waiting; {cpu_loads} "
+                       f"load(s) from the CPU tier)")
                 else:
                     (ok if fs > 0 else fail)(f"whole loads are timed: wait_fin_samples={fs}"
                                              + ("" if fs > 0 else " -- no finished load was ever sampled: the arm prices bytes in flight under this name"))
@@ -540,13 +549,19 @@ def _judge(arm, text, n, lmcache=False):
                 if n >= 300 or ended:
                     (ok if rc > 0 else (fail if ended else note))(f"the remote tier's chunks reach the rule's split: {rc} counted"
                                                                   + ("" if rc > 0 else " -- none yet"))
-                    (ok if nr > 0 else (fail if ended else note))(f"the remote tier's reads are timed into the rule's rate: {nr} read(s), "
-                                                                  f"{(_max_counter(text, 'sched_net_bytes') or 0) / 1e9:.1f} GB")
+                    if nr == 0 and net_preload_only:
+                        note(f"the remote tier's reads are timed into the rule's rate: 0 admission-time read(s) -- the preload fetched "
+                             f"{_max_counter(text, 'pf_net_keys')} chunk(s) while the requests waited, each heard by the rule's current rate")
+                    else:
+                        (ok if nr > 0 else (fail if ended else note))(f"the remote tier's reads are timed into the rule's rate: {nr} read(s), "
+                                                                      f"{(_max_counter(text, 'sched_net_bytes') or 0) / 1e9:.1f} GB")
                     if "RLKV-LMCACHE gate stats" in text:
                         (ok if "LMCACHE GATE NET TIER ACTIVE" in text else fail)(
                             "the gate times the remote reads into the finished-load wait" + ("" if "LMCACHE GATE NET TIER ACTIVE" in text
                                                                                             else " -- remote loads would yield no wait sample"))
                         note(f"the gate's remote reads: {gr}")
+                if "busy flag the rule's own remote reads" in text:
+                    note("the link's busy flag is stepped from the rule's own remote reads (no sampler)")
                 if "busy flag /sys/class/net/" in text:
                     (ok if "RLKV-DEVQ dev=net:" in text else (fail if (n >= 300 or ended) else note))(
                         "the link's busy flag is sampled (RLKV-DEVQ dev=net:...)")
@@ -569,6 +584,19 @@ def _judge(arm, text, n, lmcache=False):
                     note(f"the twin's reader caught {te} error(s) (each one read as an absent record)")
                 if "SCHED NET TWIN ACTIVE mode=rate" in text:
                     note(f"twin mode rate: {_max_counter(text, 'sched_net_twin_priced') or 0} decision(s) priced at the path's left bandwidth")
+            if "SCHED NET SELF FLAG ACTIVE" in text:
+                # T281 (12-08): the busy flag from the rule's OWN remote reads (the smarter blind rule). Keyed on the banner: the
+                # flag must have been fed (a new sample stepped it) -- none while the arm runs is a NOTE (no remote read yet), none
+                # at the end a FAIL: the arm was the rule with a flag that never moved. It must not also read the twin.
+                c = {k: (_max_counter(text, "sched_net_self_" + k) or 0) for k in ("samples", "slow", "streaks", "flips", "probes")}
+                (fail if "SCHED NET TWIN ACTIVE" in text else ok)("the self flag is the flag's only source (no twin beside it)")
+                if n >= 300 or ended:
+                    (ok if c["samples"] > 0 else (fail if ended else note))(
+                        f"the rule's own remote reads feed its busy flag: {c['samples']} sample(s), {c['slow']} slow in {c['streaks']} "
+                        f"streak(s), {c['flips']} flip(s), {c['probes']} probe(s) sent while it read busy"
+                        + ("" if c["samples"] > 0 else " -- no sample yet"))
+            elif "SCHED NET SELF FLAG NOT ACTIVE" in text:
+                fail("the self flag is NOT ACTIVE: RLKV_SCHED_NET_SELF_FLAG without the network tier / DEVQ, or beside the twin -- the arm is not the treatment it is named for")
             if "SCHED KEEP DECLINE ACTIVE" in text:
                 # T277 (12-04): a declined request stays declined when vLLM asks again (LMCache's lookup cache answered the repeat and the
                 # hit loaded in full -- step 23's request 318, 39.9 s). The property, keyed on the banner: no request whose LAST decision was
@@ -653,6 +681,10 @@ def _judge(arm, text, n, lmcache=False):
                 # runs that is a NOTE judged at the end; a started preload with nothing moved, or an arm ENDED with none, still FAILS.
                 rr_started = _max_counter(text, "pf_rr_started") or 0
                 none_started_yet = ("PREFETCH RATE RULE ACTIVE" in text) and rr_started == 0 and not ended
+                # 12-08 (T281): the same for the remote preload behind the twin gate -- a gate that has refused every start so far has
+                # moved nothing and no preloaded hit can have reached an admission; a NOTE while the arm runs, judged at the end.
+                net_none_yet = ("PREFETCH NET TWIN GATE ACTIVE" in text) and (_max_counter(text, "pf_net_started") or 0) == 0 and not ended
+                none_started_yet = none_started_yet or net_none_yet
                 started_note = (" -- no preload started yet (every weighed hit refused for a named reason: see the throughput rule's"
                                 " line); judged at the end of the arm")
                 (ok if pf_prom > 0 else (note if (no_disk_load_yet or none_started_yet) else fail))(   # 12-03: no SSD load / no start yet
@@ -660,9 +692,62 @@ def _judge(arm, text, n, lmcache=False):
                     f"(no room {_max_counter(text, 'pf_no_room') or 0}, stale {_max_counter(text, 'pf_stale') or 0})"
                     + ("" if pf_prom > 0 else (pending if no_disk_load_yet else (started_note if none_started_yet
                                                                                else " -- nothing moved; the arm is the rule under the prefetch's name"))))
-                (ok if pf_cpu > 0 else fail)(f"prefetched requests admitted with a CPU-resident hit: pf_admit_cpu_only={pf_cpu} "
-                                             f"(mixed {_max_counter(text, 'pf_admit_mixed') or 0}, still on disk {_max_counter(text, 'pf_admit_disk_only') or 0})"
-                                             + ("" if pf_cpu > 0 else " -- no promotion reached an admission"))
+                (ok if pf_cpu > 0 else (note if net_none_yet else fail))(
+                    f"prefetched requests admitted with a CPU-resident hit: pf_admit_cpu_only={pf_cpu} "
+                    f"(mixed {_max_counter(text, 'pf_admit_mixed') or 0}, still on disk {_max_counter(text, 'pf_admit_disk_only') or 0})"
+                    + ("" if pf_cpu > 0 else " -- no promotion reached an admission"))
+            if "PREFETCH NET ACTIVE" in text:
+                # T281 (12-08): the preload from the REMOTE tier, keyed on its banner. It must have STARTED preloads and moved bytes from
+                # the remote source (pf_net_started, pf_net_bytes); behind the twin gate a zero is a NOTE while the arm runs (the gate may
+                # have refused every start so far) and a FAIL at the end. The guard's counters are noted: a promoter that never met a
+                # foreground operation is plausible only on an idle connection.
+                c = {k: (_max_counter(text, "pf_net_" + k) or 0) for k in (
+                    "started", "bytes", "keys", "ms", "queued", "done", "partial", "fail", "stale", "admit_done", "admit_loading",
+                    "admit_queued", "yields", "yield_max_ms", "yield_timeouts", "fg_ops")}
+                gated = "PREFETCH NET TWIN GATE ACTIVE" in text
+                (ok if "SCHED NET TIER ACTIVE" in text else fail)("the remote preload rides on the network tier's banner (the rule prices the remote slot)")
+                if n >= 300 or ended:
+                    moved = c["started"] > 0 and c["bytes"] > 0
+                    (ok if moved else (note if (gated and not ended) else fail))(
+                        f"preloads from the remote tier: {c['started']} started, {c['bytes'] / 1e9:.2f} GB in {c['keys']} chunk(s) over "
+                        f"{c['ms'] / 1000.0:.1f} s (queued {c['queued']}, whole {c['done']}, partial {c['partial']}, a chunk did not come {c['fail']})"
+                        + ("" if moved else (" -- none started yet behind the twin gate; judged at the end of the arm" if (gated and not ended)
+                                             else " -- nothing fetched from the remote source; the arm is the rule under the preload's name")))
+                    note(f"remote preloads at their requests' admission: finished before {c['admit_done']}, in flight {c['admit_loading']}, "
+                         f"not started {c['admit_queued']} (admitted before the promoter reached them: {c['stale']}); the guard: "
+                         f"{c['fg_ops']} foreground operation(s) on the connection, the promoter waited {c['yields']} time(s), longest "
+                         f"{c['yield_max_ms']} ms, gave up waiting {c['yield_timeouts']} time(s)")
+                if gated:
+                    # The gate: consulted at every waiting arrival (pf_net_gate_checks). Once the path HAS been busy (the twin's records
+                    # read busy for half a minute: sched_net_twin_busy >= 30), the gate must have read busy at an arrival; in skip mode
+                    # that is a refusal (pf_net_gate_skip / _drop > 0). In deadline mode a refusal is NOT required: a preload that fits
+                    # its request's wait on the busy path is the treatment acting, so the refusals and the fits are a NOTE.
+                    g = {k: (_max_counter(text, "pf_net_gate_" + k) or 0) for k in (
+                        "checks", "quiet", "busy", "fallback", "skip", "drop", "no_wait", "no_rate", "blind", "fit", "fit_busy", "left_priced")}
+                    deadline = "PREFETCH NET TWIN GATE ACTIVE mode=deadline" in text
+                    busy_seen = (_max_counter(text, "sched_net_twin_busy") or 0) >= 30
+                    (ok if "SCHED NET TWIN ACTIVE" in text else fail)("the twin gate rides on the twin's banner (its flag is decision 1's)")
+                    if n >= 300 or ended:
+                        (ok if g["checks"] > 0 else fail)(
+                            f"the twin gate is consulted at arrival: pf_net_gate_checks={g['checks']} (quiet {g['quiet']}, busy {g['busy']}, "
+                            f"the flag from the interface's counters {g['fallback']})" + ("" if g["checks"] > 0 else " -- the gate is not on the arrival path"))
+                        if busy_seen and deadline:
+                            (ok if g["busy"] > 0 else fail)(
+                                f"the deadline gate weighed arrivals on a busy path: {g['busy']} (the twin read busy in "
+                                f"{_max_counter(text, 'sched_net_twin_busy')} record(s))" + ("" if g["busy"] > 0 else " -- the gate never saw the busy path"))
+                        elif busy_seen:
+                            refused = g["skip"] + g["drop"]
+                            (ok if refused > 0 else fail)(
+                                f"the skip gate refused preloads on the busy path: {g['skip']} at arrival, {g['drop']} at their start"
+                                + ("" if refused > 0 else " -- the path was busy and nothing was refused; the arm is the ungated preload"))
+                        if deadline:
+                            note(f"deadline gate: fits {g['fit']} ({g['fit_busy']} on a busy path), does not fit {g['skip']}, dropped at the start "
+                                 f"{g['drop']}, no wait estimate {g['no_wait']}, no rate {g['no_rate']}, before any chunk was measured {g['blind']}, "
+                                 f"priced at the twin's left bandwidth {g['left_priced']}")
+                elif "PREFETCH NET TWIN GATE NOT ACTIVE" in text:
+                    fail("the twin gate is NOT ACTIVE: RLKV_PREFETCH_NET_TWIN_GATE without the twin or with an unknown mode -- the arm is the ungated preload under the gate's name")
+            elif "PREFETCH NET NOT ACTIVE" in text:
+                fail("the remote preload is NOT ACTIVE: RLKV_PREFETCH_NET=1 without the network tier -- the arm is not the treatment it is named for")
             if "PREFETCH LEVERS ACTIVE" in text:
                 # T152: the three levers act through two counters the plain prefetch never moves -- the scheduler's admission rate
                 # (no rate, no lookup) and the worker's fit of each hit to its predicted wait. Present but not acting = T150 renamed.
