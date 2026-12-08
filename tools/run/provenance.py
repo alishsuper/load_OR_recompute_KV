@@ -191,6 +191,7 @@ def stamp(extra_env=()):
                 # T113 (09-22): accounting only, but it MUST be stamped -- a timed arm beside an untimed one differs in a
                 # variable, and an unstamped variable makes the pairing gate read that pair as A/A.
                 "LMCACHE_MIN_RETRIEVE_TOKENS",   # 09-23: LMCache's OWN threshold is a treatment (T108/T110/T115); it reached the engine only, so a K arm stamped like its control
+                "RLKV_SCHED_NET_SELF_FLAG", "RLKV_SCHED_NET_SELF_K", "RLKV_SCHED_NET_SELF_FRAC",   # 12-08 T281: the busy flag from the rule's own remote loads
                 "RLKV_SCHED_NET_TIER", "RLKV_SCHED_NET_DEV", "RLKV_SCHED_NET_CAP_GBIT", "RLKV_SCHED_NET_UTIL", "RLKV_SCHED_NET_TWIN", "RLKV_SCHED_NET_TWIN_STALE_S", "RLKV_SCHED_NET_TWIN_UTIL", "RLKV_SCHED_NET_TWIN_MODE", "RLKV_SCHED_RULE", "RLKV_SCHED_KEY", "RLKV_SCHED_DIR", "RLKV_SCHED_STALE_S", "RLKV_SCHED_TIE_FRAC", "RLKV_SCHED_P_MIN_TOKENS", "RLKV_SCHED_H2D_BPS", "RLKV_SCHED_COIN", "RLKV_SCHED_COIN_SEED", "RLKV_SCHED_COIN_BLOCKS", "RLKV_SCHED_PROBE_S", "RLKV_SCHED_PROBE_DUTY", "RLKV_SCHED_PROBE_MAX_S", "RLKV_SCHED_PROBE_LAST", "RLKV_SCHED_CPU_BEYOND_GPU", "RLKV_SCHED_KEEP_DECLINE", "RLKV_SCHED_CPU_EVERY_RANK", "RLKV_SCHED_READ_AFFINE", "RLKV_SCHED_READ_T0_MAX", "RLKV_SCHED_READ_SLOPE", "RLKV_SCHED_READ_AFFINE_N", "RLKV_SCHED_DEVICE", "RLKV_SCHED_DEV_BUSY", "RLKV_SCHED_DEV_QUIET", "RLKV_SCHED_DEV_PERIOD_S", "RLKV_ADMIT_LOG",   # 10-25 T194: the CPU part beyond the GPU prefix; T195: the read as a fixed cost plus bytes; 11-28 T274: the CPU part on every rank
                 "RLKV_SCHED_STATS_PERIOD_S",   # 09-23 T117: the scheduler-side decision and its side channel
                 "RLKV_SCHED_OFFLINE", "RLKV_SCHED_OFFLINE_P_US", "RLKV_SCHED_OFFLINE_RS_MBPS", "RLKV_SCHED_OFFLINE_WS_MS", "RLKV_SCHED_OFFLINE_T0_MS",
@@ -225,6 +226,7 @@ def stamp(extra_env=()):
                 "RLKV_PREFETCH_OUTCOME", "RLKV_PREFETCH_OUTCOME_N", "RLKV_PREFETCH_OUTCOME_EXPLORE",   # 10-24 T193: the outcome gate
                 "RLKV_PREFETCH_CPU_ROOM", "RLKV_PREFETCH_CPU_ROOM_HOLD_S", "RLKV_PREFETCH_DRIVE_MS",   # 11-04 T212 / T224: the room check, the drive gate
                 "RLKV_PREFETCH_DRIVE_RECENT_N", "RLKV_PREFETCH_ABANDON", "RLKV_PREFETCH_INFLIGHT_MB",   # 11-07 T233: E2
+                "RLKV_PREFETCH_NET", "RLKV_PREFETCH_NET_TWIN_GATE", "RLKV_PREFETCH_NET_YIELD_S", "RLKV_PREFETCH_NET_LINGER_MS",   # 12-08 T281: the preload from the remote tier
                 "RLKV_PREFETCH_RATE_RULE", "RLKV_PREFETCH_RR_DEVQ", "RLKV_PREFETCH_RR_WINDOW_S", "RLKV_PREFETCH_RR_STALE_S", "RLKV_PREFETCH_RR_MIN",   # 11-10 T239: the throughput rule
                 "RLKV_SCHED_RATE_NOW", "RLKV_SCHED_NOW_WINDOW_S", "RLKV_SCHED_NOW_STALE_S", "RLKV_SCHED_NOW_MIN", "RLKV_SCHED_PROBE_BUDGET_MS",   # 11-10 T239: decision 1's current rate
                 "RLKV_PREFETCH_READ_BATCH",   # 11-10 T239: the rule re-prices between batches (read by the hook since T170, never stamped)

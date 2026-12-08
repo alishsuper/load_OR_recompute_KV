@@ -20,6 +20,24 @@ saves) and **fits** (the drive's wait, the preloads queued ahead and this copy f
 without pushing an earlier preload past its deadline. At admission the hit then loads from CPU memory (~16 ms for a 3,328-token
 hit).
 
+### Decision 2 on the network tier (under construction, T281; off by default)
+
+With the KV cache on another machine (LMCache's remote backend, `lm://`; decision 1's `RLKV_SCHED_NET_TIER=1`), `RLKV_PREFETCH_NET=1`
+lets the preload fetch a waiting request's remote chunks into CPU memory. LMCache 0.5.4 gives a worker ONE connection to the cache,
+and every lookup, load and store of that worker is served on it in the order submitted; so the preload fetches one chunk at a
+time, and before each chunk it waits (at most `RLKV_PREFETCH_NET_YIELD_S`, 2 s) while a lookup or an admission-time load is in
+flight, and until `RLKV_PREFETCH_NET_LINGER_MS` (50 ms) after the last one -- nothing else on the connection waits for more than
+one preload chunk. A preload stops between chunks once its request is admitted. `RLKV_PREFETCH_NET_TWIN_GATE` (needs
+`RLKV_SCHED_NET_TWIN`) gates the START of a preload on the path's state: `skip` -- none while decision 1's busy flag reads busy;
+`deadline` -- only when the whole hit's transfer, at the rate one worker can expect (the calibrated quiet rate while the flag
+reads quiet; while busy the worker's own fresh rate, else no more than the twin's left bandwidth over the workers), fits 80 % of
+the request's predicted queue wait after the preloads queued ahead. Not carried over from the SSD preload: the pay / fit / headroom
+rule priced at the drive's rate, the drive gates, the outcome gate, the read batches and the parallel promoters (a remote backend
+keeps no table of chunk sizes, allocates each chunk's buffer itself, and has one connection). The registration:
+`docs/notes/network_preload_2026-12-08.md`. Its baseline without a twin is `RLKV_SCHED_NET_SELF_FLAG=1` in `rlkv_sched_rule.py`:
+decision 1's busy flag for the network tier taken from the rule's own remote reads (busy after `RLKV_SCHED_NET_SELF_K` slow reads
+in a row, below `RLKV_SCHED_NET_SELF_FRAC` of the quiet rate; quiet again on one probe or read at or above it).
+
 ## The current implementation
 
 Decision 1 with the cheaper side channel and quiet-drive pricing (T260) and no test reads on a busy drive (T267), plus decision
@@ -35,5 +53,5 @@ registration names.
 | `rlkv_lmcache_gate.py` | a congestion gate for LMCache's disk tier; in the current runs only its measure mode (`RLKV_LMCACHE_GATE_MODE=measure`), which times the finished-load wait decision 1 prices |
 | `rlkv_defer.py`, `rlkv_abandon.py` | earlier designs kept off by default: deferring an admission whose preload has not finished (T170), stopping an SSD load half-way (T273; not used) |
 
-The tests are in `tests/` (`test_sched_rule*.py`, `test_prefetch_*.py`, `test_lmcache_gate.py`, ...); a commit that changes this
+The tests are in `tests/` (`test_sched_rule*.py`, `test_prefetch_*.py`, `test_network_preload_hook.py`, `test_lmcache_gate.py`, ...); a commit that changes this
 folder runs the full suite.

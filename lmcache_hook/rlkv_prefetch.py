@@ -55,6 +55,19 @@ re-check use the rate the promotions themselves REALIZE (their bytes over the wa
 promotions; before RLKV_PREFETCH_REAL_MIN of them, R_S x RLKV_PREFETCH_REAL_BOOT). And the decision note carries the request's wait in
 line at admission (wait_ms=), so the requests the rule loaded can be compared with those it recomputed AFTER their waits.
 
+T281 (2026-12-08, step 29 stage 3): THE PRELOAD FROM THE REMOTE TIER, on RLKV_PREFETCH_NET=1 with RLKV_SCHED_NET_TIER=1 (unset: every
+arm before unchanged, stats and banners included). A waiting request's chunks that sit on LMCache's remote backend (lm://) are
+fetched into the CPU tier, one chunk at a time on the worker's own connection (RemoteBackend.get_blocking -> the lm connector's get on
+the storage manager's event loop: one socket a worker, every lookup, get and put a coroutine on that one loop, served in the order
+submitted), put into the hot cache and pinned until admission exactly as a promoted disk chunk is. THE GUARD: one preload chunk in
+flight a worker, and before each chunk the promoter waits (bounded) while a lookup or an admission-time load of this worker is in
+flight -- so anything else on the socket waits for at most one preload chunk. A preload stops between chunks once its request is
+admitted. RLKV_PREFETCH_NET_TWIN_GATE = skip | deadline (needs RLKV_SCHED_NET_TWIN active) gates the START of a preload on the path's
+state: skip -- none while decision 1's busy flag (the twin's fresh record, or the interface's counters when it is absent) reads busy;
+deadline -- only when the hit's transfer at the rate one worker can expect (the calibrated quiet rate while the flag reads quiet; while
+busy the worker's own fresh rate, else no more than the twin's left bandwidth over the workers, as decision 1's rate mode prices it)
+fits FIT_FRAC of the request's predicted wait (Little's law, lever (a)) after the preloads queued ahead.
+
 NOTHING HERE REORDERS, DELAYS OR DROPS A REQUEST. It reads the queue, moves bytes between two tiers of OUR cache while the
 request waits, and leaves the decision to the rule. Default off: RLKV_PREFETCH_AT_ARRIVAL unset installs nothing, and the
 install refuses without the rule (RLKV_SCHED_RULE=1): a prefetch nobody prices is LMCache's own always-load.
@@ -161,6 +174,20 @@ PSEP = "|p="
 QSEP = "|q="                                          # T261: the drive flag, after the prefill cost
 PREFIX = "rlkvpf:"
 CPU_NAME, DISK_NAME = "LocalCPUBackend", "LocalDiskBackend"
+# T281 (12-08): the preload from the REMOTE tier (step 29, stage 3). NET: a waiting request's remote chunks are fetched into the CPU
+# tier (needs RLKV_SCHED_NET_TIER=1: the rule must price the remote slot, or nobody prices what the preload moved). NET_GATE: "skip" or
+# "deadline" (or 1 = skip) -- the start of a preload is gated on the path's state as the twin gives it (needs RLKV_SCHED_NET_TWIN and what
+# it needs). NET_YIELD_S: the longest the promoter waits, before one chunk, for the lookups and admission-time loads in flight on the
+# worker's connection. All unset (default): nothing below runs, and the stats line and banners are those of every arm before.
+NET = os.environ.get("RLKV_PREFETCH_NET", "0") == "1"
+NET_ON = ON and NET and os.environ.get("RLKV_SCHED_NET_TIER", "0") == "1"
+_g = (os.environ.get("RLKV_PREFETCH_NET_TWIN_GATE", "") or "").strip().lower()
+NET_GATE = "skip" if _g == "1" else _g                                   # "" (off) | "skip" | "deadline"; anything else is refused at install
+NET_YIELD_S = float(os.environ.get("RLKV_PREFETCH_NET_YIELD_S", "2") or 2)
+NET_LINGER_S = float(os.environ.get("RLKV_PREFETCH_NET_LINGER_MS", "50") or 0) / 1000.0   # the connection counts as free this long after its last foreground operation
+REMOTE_NAME = "RemoteBackend"                                            # str(RemoteBackend) in LMCache 0.5.4: its key in lookup_pins
+NSEP = "|n="                                                             # the scheduler's busy flag for the gate, last in the lookup id
+NET_GATE_MODES = ("skip", "deadline")
 SENT_KEEP = 4096
 
 _lock = threading.Lock()
@@ -196,6 +223,17 @@ stats = {"pf_on": int(ON),
          "pf_rr_on": int(RATE_RULE), "pf_rr_reads": 0, "pf_rr_checks": 0, "pf_rr_no_rate": 0, "pf_rr_skip_pay": 0, "pf_rr_skip_fit": 0,
          "pf_rr_skip_headroom": 0, "pf_rr_started": 0, "pf_rr_abandon": 0, "pf_rr_abandon_keys": 0, "pf_rr_d_mbps": -1, "pf_rr_k_pct": -1,
          "pf_rr_k_samples": 0, "pf_rr_q_quiet": 0, "pf_rr_q_busy": 0, "pf_rr_pay_repriced": 0}
+if NET:                                     # T281: only with the switch set, so the stats line is unchanged without it
+    stats.update({"pf_net_on": int(NET_ON), "pf_net_lookups": 0, "pf_net_remote_keys": 0, "pf_net_queued": 0, "pf_net_started": 0,
+                  "pf_net_done": 0, "pf_net_partial": 0, "pf_net_keys": 0, "pf_net_bytes": 0, "pf_net_ms": 0, "pf_net_fail": 0,
+                  "pf_net_stale": 0, "pf_net_admit_done": 0, "pf_net_admit_loading": 0, "pf_net_admit_queued": 0,
+                  "pf_net_stop_keys": 0, "pf_net_skip_mixed": 0, "pf_net_yields": 0, "pf_net_yield_ms": 0, "pf_net_yield_max_ms": 0,
+                  "pf_net_yield_timeouts": 0, "pf_net_fg_ops": 0, "pf_net_chunk_bytes": 0, "pf_net_backlog_max_bytes": 0})
+if NET_GATE:                                # T281: the twin gate's counters, only with its switch set
+    stats.update({"pf_net_gate": {"skip": 1, "deadline": 2}.get(NET_GATE, -1), "pf_net_gate_checks": 0, "pf_net_gate_quiet": 0,
+                  "pf_net_gate_busy": 0, "pf_net_gate_fallback": 0, "pf_net_gate_skip": 0, "pf_net_gate_drop": 0,
+                  "pf_net_gate_no_wait": 0, "pf_net_gate_no_rate": 0, "pf_net_gate_blind": 0, "pf_net_gate_fit": 0,
+                  "pf_net_gate_fit_busy": 0, "pf_net_gate_left_priced": 0, "pf_net_gate_rate_mbps": -1})
 _rr_reads = collections.deque(maxlen=4096)  # worker, T239: (wall time at the read's end, bytes, seconds) of every drive read
 _rr_k = {"k": None}                         # worker, T239: EMA of (a preload's full rate / D at its completion)
 _rr_queue = {}                              # worker, T239: request id -> (deadline, bytes) of the preloads queued, not yet started
@@ -212,6 +250,13 @@ _alloc_lock = threading.Lock()
 _promoter_started = False
 _reporter_started = False
 _installed = False
+# T281, worker: the remote preloads' own queue (one promoter: one chunk in flight on the worker's one connection), the bytes queued or
+# in flight, the last chunk's size, the foreground operations in flight on the connection, and the twin file's read cache.
+_npq = queue.PriorityQueue()               # (deadline or arrival time, seq, engine, lid, rid, keys, estimated bytes, q)
+_net = {"backlog": 0, "chunk": None, "fg": 0, "fg_end": None, "started": False, "mode": None}
+_net_cv = threading.Condition()            # guards _net["fg"] / _net["fg_end"]: the lookups and admission-time loads in flight on the connection
+_net_pin_lock = threading.Lock()           # a chunk is pinned for a request, or the request's admission takes its pins: never both at once
+_net_twin_cache = {"key": None, "rec": None, "t": None}
 
 
 def _emit(msg):
@@ -283,9 +328,30 @@ def make_lid(rid, pred_s=None, p_us=None, q=None):
             + ("" if (q is None or p_us is None) else "%s%d" % (QSEP, 1 if q else 0)))
 
 
+def net_lid(lid, quiet):
+    """T281: the preload's lookup id with the scheduler's busy flag for the twin gate behind everything else ('|n=1' quiet, '|n=0' busy)."""
+    return lid if quiet is None else "%s%s%d" % (lid, NSEP, 1 if quiet else 0)
+
+
+def _strip_n(body):
+    """T281: a lookup id without the gate's flag (the ids of every arm before carry none and pass unchanged)."""
+    return body.rsplit(NSEP, 1)[0] if NSEP in body else body
+
+
+def parse_lid_n(lid):
+    """T281: the busy flag a prefetch lookup id carries for the twin gate (1 quiet, 0 busy), or None when it carries none."""
+    body = str(lid)
+    if NSEP not in body:
+        return None
+    try:
+        return 1 if int(body.rsplit(NSEP, 1)[1]) else 0
+    except ValueError:
+        return None
+
+
 def parse_lid_p(lid):
     """The prefill cost (us per token) a prefetch lookup id carries, or None."""
-    body = str(lid)
+    body = _strip_n(str(lid))
     if PSEP not in body:
         return None
     try:
@@ -296,7 +362,7 @@ def parse_lid_p(lid):
 
 def parse_lid_q(lid):
     """T261: the drive flag a prefetch lookup id carries (1 quiet, 0 busy), or None when it carries none."""
-    body = str(lid)
+    body = _strip_n(str(lid))
     if QSEP not in body:
         return None
     try:
@@ -308,6 +374,7 @@ def parse_lid_q(lid):
 def parse_lid(lid):
     """'rlkvpf:<rid>|w=<ms>' -> (rid, predicted wait in s or None)."""
     body = str(lid)[len(PREFIX):] if str(lid).startswith(PREFIX) else str(lid)
+    body = _strip_n(body)                                 # T281: the gate's flag rides last (parse_lid_n reads it)
     if PSEP in body:                                      # T239: the prefill cost rides behind the wait (parse_lid_p reads it)
         body = body.rsplit(PSEP, 1)[0]
     if SEP in body:
@@ -675,6 +742,14 @@ def at_arrival(sched, request):
         except Exception:  # noqa: BLE001
             q = None
     lid = make_lid(rid, pred, p_us, q)
+    if NET_ON:                                            # T281: the twin gate, on decision 1's own busy flag
+        mode = net_gate_mode()
+        if mode:
+            gate_q, pred, go = net_gate_at_arrival(mode, pred, max(ahead, 0))
+            if not go:
+                _emit("RLKV-PF-NET req=%s act=skip why=%s" % (rid, "busy_at_arrival" if (mode == "skip" and gate_q is False) else "no_wait"))
+                return None
+            lid = net_lid(make_lid(rid, pred, p_us, q), gate_q)
     t0 = time.monotonic()
     hits = client.lookup(token_ids, lookup_id=lid, request_configs=_request_configs(impl, request))
     us = int((time.monotonic() - t0) * 1e6)
@@ -728,6 +803,10 @@ def _backends(engine):
 
 def before_admission(engine, rid):
     """The request's own lookup is about to run: release our pins first (LMCache pins the same objects right after)."""
+    if NET_ON:                                            # T281: a preload from the remote tier keeps its own book (pins grow chunk by chunk)
+        n = _net_before_admission(engine, rid)
+        if n is not None:
+            return n
     cpu, _disk = _backends(engine)
     with _lock:
         ent = _pending.get(rid)
@@ -783,6 +862,13 @@ def after_prefetch_lookup(engine, lid, hits):
     disk_keys = list(mapping.get(DISK_NAME, []) or [])
     with _lock:
         stats["pf_lookups"] += 1; stats["pf_disk_keys"] += len(disk_keys)
+    if NET_ON:                                            # T281: the hit's remote chunks (behind its CPU prefix) go to the remote promoter
+        remote_keys = list(mapping.get(REMOTE_NAME, []) or [])
+        if remote_keys and disk_keys:                     # a disk part in front: the remote part cannot extend the CPU prefix
+            with _lock:
+                stats["pf_net_skip_mixed"] += 1
+        elif remote_keys:
+            return _net_start(engine, lid, rid, pred_s, remote_keys, parse_lid_n(lid))
     if not disk_keys:
         _unpin_lookup(engine, lid)
         return 0
@@ -1023,14 +1109,20 @@ def sweep(engine_cpu, now=None, ttl=TTL_S):
     """Release promoted hits nobody admitted within ttl seconds. engine_cpu: the CPU backend (unpin(key))."""
     now = time.time() if now is None else now
     gone = []
-    with _lock:
-        for rid, ent in list(_pending.items()):
-            if now - ent["t"] > ttl:
-                _pending.pop(rid, None)
-                if ent["state"] == "done":
-                    gone.append(ent)
-                    stats["pf_pinned_bytes"] -= ent["bytes"]
-                    stats["pf_expired"] += 1
+    if NET_ON:                                            # T281: never while the remote promoter is pinning a chunk for an entry
+        _net_pin_lock.acquire()
+    try:
+        with _lock:
+            for rid, ent in list(_pending.items()):
+                if now - ent["t"] > ttl:
+                    _pending.pop(rid, None)
+                    if ent["state"] == "done" or (ent.get("net") and ent["keys"]):   # T281: a remote preload pins as it goes
+                        gone.append(ent)
+                        stats["pf_pinned_bytes"] -= ent["bytes"]
+                        stats["pf_expired"] += 1
+    finally:
+        if NET_ON:
+            _net_pin_lock.release()
     for ent in gone:
         for key in ent["keys"]:
             try:
@@ -1124,6 +1216,423 @@ def _start_promoter():
         threading.Thread(target=_promote_loop, name="rlkv-prefetch-promote", daemon=True).start()
 
 
+# ------------------------------------------------------------------------------------- T281: the preload from the remote tier
+def net_gate_mode():
+    """'' | 'skip' | 'deadline': the twin gate's mode when it can act -- the remote preload on, a known mode, the twin's switch active
+    (RLKV_SCHED_NET_TWIN with what it needs). Decided once."""
+    if _net["mode"] is None:
+        mode = ""
+        if NET_ON and NET_GATE in NET_GATE_MODES:
+            try:
+                import rlkv_sched_rule as S
+                mode = NET_GATE if S.NET_TWIN_ON else ""
+            except Exception:  # noqa: BLE001
+                mode = ""
+        _net["mode"] = mode
+    return _net["mode"]
+
+
+def net_gate_flag(now=None):
+    """Scheduler: decision 1's busy flag, after the twin's newest record is stepped into it exactly as a decision does (a missing, not-ok
+    or stale record leaves the flag to the interface's counters) -> (quiet?, the fresh record or None)."""
+    import rlkv_sched_rule as S
+    S._devq_start()
+    rec = S._twin_apply(now)
+    return bool(S._devq["quiet"]), rec
+
+
+def net_gate_at_arrival(mode, pred, ahead, flag=None):
+    """Scheduler, one waiting request: (the flag to send or None, the predicted wait, go?). skip: no lookup while the flag reads busy.
+    deadline: the lookup needs a predicted wait (Little's law over the admission rate; none yet = no preload). A flag that cannot be read
+    gates nothing here (the worker then reads the twin's file itself)."""
+    try:
+        quiet, rec = (flag or net_gate_flag)()
+    except Exception:  # noqa: BLE001 -- the gate must never break an arrival
+        with _lock:
+            stats["pf_errors"] += 1
+        quiet, rec = None, None
+    with _lock:
+        stats["pf_net_gate_checks"] += 1
+        if quiet is not None:
+            stats["pf_net_gate_quiet" if quiet else "pf_net_gate_busy"] += 1
+            if rec is None:
+                stats["pf_net_gate_fallback"] += 1
+    if mode == "skip" and quiet is False:
+        with _lock:
+            stats["pf_net_gate_skip"] += 1
+        return quiet, pred, False
+    if mode == "deadline" and pred is None:
+        pred = predicted_wait_s(ahead, admission_rate())
+        if pred is None:
+            with _lock:
+                stats["pf_net_gate_no_wait"] += 1
+            return quiet, pred, False
+    return quiet, pred, True
+
+
+def net_gate_rate(q, rec, own_bps, own_ts, now, quiet_bps, workers, stale_s, twin_rate, twin_busy):
+    """Deadline mode: the rate ONE worker can expect for a preload now -> (bytes / s or None, 'quiet' | 'own' | 'left' | 'none').
+    Busy or quiet is the scheduler's flag q (decision 1's: 1 quiet, 0 busy); without one, the fresh record's own reading; with neither,
+    busy. Quiet: the calibrated quiet path's rate (the worker's own when none is set). Busy: decision 1's rate mode (twin_rate) -- the
+    worker's own rate while its last sample is fresh (stale_s), else no more than the record's left bandwidth over the workers that
+    share the path; without a record the worker's own rate whatever its age; never above the quiet rate."""
+    if q is None and rec is not None:
+        q = 0 if twin_busy(rec) else 1
+    quiet_bps = float(quiet_bps) if quiet_bps and quiet_bps > 0 else None
+    own_bps = float(own_bps) if own_bps and own_bps > 0 else None
+    if q == 1:
+        if quiet_bps:
+            return quiet_bps, "quiet"
+        return (own_bps, "own") if own_bps else (None, "none")
+    rate, src = own_bps, "own"
+    left = None if rec is None else rec.get("path_left_bps")
+    if left is not None:
+        r, moved = twin_rate({"r_s_bps": own_bps, "s_ts": own_ts}, left, workers, now, stale_s)
+        rate = r.get("r_s_bps"); src = "left" if moved else "own"
+    if not rate:
+        return None, "none"
+    return (min(float(rate), quiet_bps) if quiet_bps else float(rate)), src
+
+
+def net_fits(n_chunks, chunk_bytes, rate_bps, pred_s, backlog_bytes=0, frac=None):
+    """Deadline mode: the WHOLE hit's transfer fits `frac` of the predicted wait after the preloads queued ahead (levers (a) and (b),
+    at the gate's rate). An unknown size, rate or wait fits nothing."""
+    if not n_chunks or not chunk_bytes or not rate_bps or not pred_s:
+        return False
+    return fit_prefix([chunk_bytes] * int(n_chunks), pred_s, rate_bps, 0.0, backlog_bytes, frac) >= int(n_chunks)
+
+
+def net_gate_drop(mode, q, rec, twin_busy, fits_now):
+    """At dequeue, a preload not yet started. Only a FRESH record that reads busy can stop it (none: the decision at arrival stands):
+    skip -- always; deadline -- when it was weighed on a quiet path (q != 0) and no longer fits at the busy rate in the time left."""
+    if rec is None or not twin_busy(rec):
+        return False
+    if mode == "skip":
+        return True
+    return mode == "deadline" and q != 0 and not fits_now
+
+
+def _remote(engine):
+    sm = getattr(engine, "storage_manager", None)
+    return (getattr(sm, "storage_backends", None) or {}).get(REMOTE_NAME)
+
+
+def _obj_bytes(obj):
+    try:
+        sz = obj.get_size() if hasattr(obj, "get_size") else getattr(obj, "size", 0)
+        return int(sz or 0)
+    except Exception:  # noqa: BLE001
+        return 0
+
+
+def net_chunk_bytes():
+    """One remote chunk's bytes on this worker: the last one a preload fetched, else the rule's own measure of a chunk, else None
+    (a remote backend keeps no table of sizes)."""
+    if _net["chunk"]:
+        return _net["chunk"]
+    try:
+        import rlkv_sched_rule as S
+        b = S._rates.get("bytes_per_chunk")
+        return int(b) if b and b > 0 else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _net_gate_now(q, now):
+    """Worker: (rate, its source, the twin's fresh record or None) for the deadline test at `now`."""
+    import rlkv_sched_rule as S
+    rec = S.twin_read(S.NET_TWIN, _net_twin_cache, now)
+    rate, src = net_gate_rate(q, rec, S.held_rate("S"), S._rates_ts.get("S"), now, float(S.DEVQ_RS_MBPS) * 1e6, S.twin_workers(now),
+                              S.NOW_STALE_S, S.twin_rate, S.twin_busy)
+    return rate, src, rec
+
+
+def net_fg(delta):
+    """Worker: a lookup or an admission-time load of this worker starts (+1) or ends (-1) on the remote connection."""
+    with _net_cv:
+        _net["fg"] = max(0, _net["fg"] + delta)
+        if delta < 0:
+            _net["fg_end"] = time.monotonic()
+            _net_cv.notify_all()
+    if delta > 0:
+        with _lock:
+            stats["pf_net_fg_ops"] += 1
+
+
+def net_wait_idle(max_s=None, linger_s=None):
+    """THE GUARD's second half, on the promoter thread before each chunk: wait while a lookup or an admission-time load is in flight on
+    this worker's connection, and until `linger_s` after the last one ended (an admission's lookup is followed by its load), for at
+    most `max_s`. Returns the seconds waited. The first half is the promoter itself: one chunk in flight, the next submitted only when
+    it is back, so whatever is submitted meanwhile is served before the next preload chunk."""
+    max_s = NET_YIELD_S if max_s is None else max_s
+    linger_s = NET_LINGER_S if linger_s is None else linger_s
+    t0 = time.monotonic(); timed_out = False
+    with _net_cv:
+        while True:
+            now = time.monotonic()
+            hold = _net["fg"] > 0
+            rest = 0.0 if (hold or _net["fg_end"] is None) else linger_s - (now - _net["fg_end"])
+            if not hold and rest <= 0:
+                break
+            left = max_s - (now - t0)
+            if left <= 0:
+                timed_out = True
+                break
+            _net_cv.wait(left if hold else min(left, rest))
+    dt = time.monotonic() - t0
+    if dt > 0.0005 or timed_out:
+        with _lock:
+            stats["pf_net_yields"] += 1; stats["pf_net_yield_ms"] += int(dt * 1e3)
+            stats["pf_net_yield_max_ms"] = max(stats["pf_net_yield_max_ms"], int(dt * 1e3))
+            if timed_out:
+                stats["pf_net_yield_timeouts"] += 1
+    return dt
+
+
+def _net_before_admission(engine, rid):
+    """The request's own lookup is about to run. A remote preload's pins are taken off here, BEFORE LMCache pins the same objects, in
+    whatever state the preload is; one still queued or loading is told to stop (the promoter deletes its entry). None = not ours."""
+    cpu, _disk = _backends(engine)
+    with _net_pin_lock:
+        with _lock:
+            ent = _pending.get(rid)
+            if ent is None or not ent.get("net"):
+                return None
+            state = ent["state"]
+            if state == "admitted":
+                return 0
+            keys, nbytes = list(ent["keys"]), ent["bytes"]
+            stats["pf_pinned_bytes"] -= nbytes
+            if state in ("queued", "loading"):
+                ent["state"] = "admitted"; ent["keys"] = []; ent["bytes"] = 0
+                stats["pf_net_admit_" + state] += 1
+            else:
+                _pending.pop(rid, None)
+                stats["pf_unpinned_at_admission"] += 1; stats["pf_net_admit_done"] += 1
+            total, whole = ent.get("n", 0), bool(ent.get("whole"))
+    if OUTCOME > 0:
+        note_outcome(state == "done")
+    for key in keys:
+        try:
+            cpu.unpin(key)
+        except Exception:  # noqa: BLE001
+            pass
+    _emit("RLKV-PF-NET-ADM req=%s state=%s pinned=%d of=%d bytes=%d"
+          % (rid, ("done" if whole else "partial") if state == "done" else state, len(keys), total, nbytes))
+    return len(keys)
+
+
+def _net_start(engine, lid, rid, pred_s, keys, q):
+    """The prefetch lookup found the hit's tail on the remote tier: queue its preload, or refuse it (the CPU tier's room, the twin gate)."""
+    now = time.time(); mode = net_gate_mode()
+    with _lock:
+        stats["pf_net_lookups"] += 1; stats["pf_net_remote_keys"] += len(keys)
+    if CPU_ROOM:                                          # T212 holds for any source: the CPU tier is the store path's buffer too
+        with _lock:
+            closed = cpu_room_closed(_cpu_stall["last"], now, CPU_ROOM_HOLD_S)
+            if closed:
+                stats["pf_skip_cpu_room"] += 1
+        if closed:
+            _unpin_lookup(engine, lid)
+            _emit("RLKV-PF-NET req=%s act=skip why=cpu_room keys=%d" % (rid, len(keys)))
+            return 0
+    chunk = net_chunk_bytes(); est = len(keys) * (chunk or 0)
+    deadline = None if pred_s is None else now + pred_s
+    note = ""
+    if mode == "deadline":
+        try:
+            rate, src, _rec = _net_gate_now(q, now)
+        except Exception:  # noqa: BLE001 -- an unreadable path prices nothing
+            rate, src = None, "none"
+        with _lock:
+            backlog = _net["backlog"]
+        why = None
+        if pred_s is None:
+            why = "pf_net_gate_no_wait"
+        elif chunk is None:
+            pass                                          # no chunk measured yet on this worker: this preload measures one
+        elif rate is None:
+            why = "pf_net_gate_no_rate"
+        elif not net_fits(len(keys), chunk, rate, pred_s, backlog):
+            why = "pf_net_gate_skip"
+        with _lock:
+            stats["pf_fit_checked"] += 1
+            stats["pf_net_gate_rate_mbps"] = -1 if rate is None else int(rate / 1e6)
+            if src == "left":
+                stats["pf_net_gate_left_priced"] += 1
+            if why is not None:
+                stats[why] += 1
+            elif chunk is None:
+                stats["pf_net_gate_blind"] += 1
+            else:
+                stats["pf_net_gate_fit"] += 1
+                if q == 0 or (q is None and src != "quiet"):
+                    stats["pf_net_gate_fit_busy"] += 1
+        note = " q=%s rate_mbps=%s src=%s pred_ms=%s backlog_mb=%d" % ("-" if q is None else q, "-" if rate is None else int(rate / 1e6), src,
+                                                                    "-" if pred_s is None else int(pred_s * 1e3), backlog // 2 ** 20)
+        if why is not None:
+            _unpin_lookup(engine, lid)
+            _emit("RLKV-PF-NET req=%s act=skip why=%s keys=%d est_mb=%d%s" % (rid, why[len("pf_net_gate_"):], len(keys), est // 2 ** 20, note))
+            return 0
+    with _lock:
+        _pending[rid] = {"state": "queued", "keys": [], "bytes": 0, "t": now, "net": True, "n": len(keys), "deadline": deadline, "whole": False}
+        _net["backlog"] += est
+        stats["pf_net_backlog_max_bytes"] = max(stats["pf_net_backlog_max_bytes"], _net["backlog"])
+        stats["pf_net_queued"] += 1
+        _seq[0] += 1
+        seq = _seq[0]
+    _start_net_promoter()
+    _npq.put((deadline if (mode == "deadline" and deadline is not None) else now, seq, engine, lid, rid, list(keys), est, q))
+    _emit("RLKV-PF-NET req=%s act=queue keys=%d est_mb=%d%s" % (rid, len(keys), est // 2 ** 20, note))
+    return len(keys)
+
+
+def net_promote(engine, lid, rid, keys, budget=None):
+    """Fetch `keys` (the hit's remote chunks, in order) into the CPU tier one at a time and pin each until the request's admission.
+    Stops between chunks when the request is admitted (or its entry is gone), the pinned budget is reached, or a chunk does not come.
+    Returns the keys pinned."""
+    budget = budget_bytes() if budget is None else budget
+    cpu, _disk = _backends(engine); remote = _remote(engine)
+    t0 = time.monotonic(); got, got_bytes, end, pinned = 0, 0, "done", []
+    try:
+        if cpu is None or remote is None:
+            with _lock:
+                _pending.pop(rid, None)
+            return pinned
+        with _lock:
+            ent = _pending.get(rid)
+            if ent is None or ent["state"] == "admitted":
+                stats["pf_stale"] += 1; stats["pf_net_stale"] += 1
+                _pending.pop(rid, None)
+                return pinned
+            ent["state"] = "loading"
+            stats["pf_net_started"] += 1
+        for key in keys:
+            est = _net["chunk"] or 0
+            with _lock:
+                ent = _pending.get(rid)
+                gone = ent is None or ent["state"] == "admitted"
+                room = stats["pf_pinned_bytes"] + est
+            if gone:
+                end = "admitted"; break
+            if room > budget:
+                with _lock:
+                    stats["pf_no_room"] += 1
+                end = "no_room"; break
+            net_wait_idle()
+            with _lock:
+                ent = _pending.get(rid)
+                gone = ent is None or ent["state"] == "admitted"
+            if gone:
+                end = "admitted"; break
+            t_get = time.monotonic()
+            obj = remote.get_blocking(key)                # the connector allocates the chunk's buffer in the CPU tier and reads into it
+            dt = time.monotonic() - t_get
+            if obj is None:
+                with _lock:
+                    stats["pf_read_fail"] += 1; stats["pf_net_fail"] += 1
+                end = "fail"; break
+            size = _obj_bytes(obj)
+            if size > 0:
+                _net["chunk"] = size
+            _note_rule(size, dt)                          # a preload's read is a read of the slot decision 1 prices (as on the disk tier)
+            cpu.submit_put_task(key, obj)                 # hot_cache[key] = obj, ref_count_up (None when already there)
+            with _net_pin_lock:                           # pinned for the request, or its admission has taken the pins: never both
+                with _lock:
+                    ent = _pending.get(rid)
+                    live = ent is not None and ent["state"] != "admitted"
+                if live and cpu.pin(key):
+                    pinned.append(key)
+                    with _lock:
+                        ent["keys"].append(key); ent["bytes"] += size; ent["t"] = time.time()
+                        ent["read_bytes"] = ent.get("read_bytes", 0) + size
+                        stats["pf_pinned_bytes"] += size
+            obj.ref_count_down()                          # the fetch's own reference; the hot cache keeps its own
+            got += 1; got_bytes += size
+            if not live:
+                end = "admitted"; break
+        ms = int((time.monotonic() - t0) * 1e3)
+        with _lock:
+            ent = _pending.get(rid)
+            if ent is not None and ent["state"] != "admitted":
+                ent.update(state="done", t=time.time(), whole=(end == "done"))
+                stats["pf_net_done" if end == "done" else "pf_net_partial"] += 1
+            else:                                         # admitted while it loaded: the admission took the pins; the entry goes
+                _pending.pop(rid, None)
+                stats["pf_stale"] += 1
+                stats["pf_net_stop_keys"] += len(keys) - got
+                end = "admitted"
+            stats["pf_promoted_keys"] += got; stats["pf_promote_bytes"] += got_bytes; stats["pf_promote_ms"] += ms
+            stats["pf_net_keys"] += got; stats["pf_net_bytes"] += got_bytes; stats["pf_net_ms"] += ms
+            stats["pf_net_chunk_bytes"] = _net["chunk"] or 0
+        if got and end == "done":
+            note_full(got_bytes, time.monotonic() - t0)
+        _emit("RLKV-PF-NET-W req=%s keys=%d got=%d pinned=%d bytes=%d ms=%d end=%s pinned_total_gb=%.2f"
+              % (rid, len(keys), got, len(pinned), got_bytes, ms, end, stats["pf_pinned_bytes"] / 1024 ** 3))
+        return pinned
+    finally:
+        _unpin_lookup(engine, lid)                        # the prefetch lookup's own pins (its CPU prefix; a remote key has none)
+
+
+def net_serve_one(item, now=None):
+    """One queued remote preload: gone if its request was admitted meanwhile, dropped if the gate closed on it, else fetched."""
+    _when, _seq_, engine, lid, rid, keys, est, q = item
+    now = time.time() if now is None else now
+    try:
+        with _lock:
+            ent = _pending.get(rid)
+            stale = ent is None or ent["state"] == "admitted"
+            if stale:
+                stats["pf_stale"] += 1; stats["pf_net_stale"] += 1
+                _pending.pop(rid, None)
+            deadline = None if stale else ent.get("deadline")
+        if stale:
+            _unpin_lookup(engine, lid)
+            return []
+        mode = net_gate_mode()
+        if mode:
+            drop = False
+            try:
+                import rlkv_sched_rule as S
+                rate, _src, rec = _net_gate_now(0, now)   # priced as busy: only a busy record can drop it
+                fits = mode == "deadline" and deadline is not None and net_fits(len(keys), net_chunk_bytes(), rate, max(0.0, deadline - now), 0, 1.0)
+                drop = net_gate_drop(mode, q, rec, S.twin_busy, fits)
+            except Exception:  # noqa: BLE001 -- an unreadable path drops nothing
+                drop = False
+            if drop:
+                with _lock:
+                    stats["pf_net_gate_drop"] += 1
+                    _pending.pop(rid, None)
+                _unpin_lookup(engine, lid)
+                _emit("RLKV-PF-NET req=%s act=drop why=busy_at_start keys=%d" % (rid, len(keys)))
+                return []
+        return net_promote(engine, lid, rid, keys)
+    finally:
+        with _lock:
+            _net["backlog"] = max(0, _net["backlog"] - est)
+
+
+def _net_loop():
+    while True:
+        item = _npq.get()
+        _engine_ref["engine"] = item[2]
+        try:
+            net_serve_one(item)
+        except Exception as exc:  # noqa: BLE001 -- a failed preload must never break the worker
+            with _lock:
+                stats["pf_errors"] += 1
+                _pending.pop(item[4], None)
+            _emit("RLKV-PF-NET-W preload failed for %s: %r" % (item[4], exc))
+            _unpin_lookup(item[2], item[3])
+
+
+def _start_net_promoter():
+    if _net["started"]:
+        return
+    _net["started"] = True
+    threading.Thread(target=_net_loop, name="rlkv-prefetch-net", daemon=True).start()
+
+
 # ------------------------------------------------------------------------------------------------------ the reporter
 def stats_line():
     return "RLKV-PF-STATS " + " ".join("%s=%s" % (k, v) for k, v in stats.items())
@@ -1182,7 +1691,7 @@ def install_prefetch() -> bool:
                         _emit("RLKV-PF arrival hook failed: %r" % (exc,))
                 return r
             Scheduler.add_request = add_request
-            if LEVERS:
+            if LEVERS or (NET_ON and NET_GATE == "deadline"):   # T281: the deadline gate needs the admission rate too
                 real_schedule = Scheduler.schedule
 
                 def schedule(self, *a, **kw):
@@ -1229,7 +1738,14 @@ def install_prefetch() -> bool:
                         before_admission(self, lid)
                     except Exception:  # noqa: BLE001
                         pass
-                hits = inner(self, *a, **kw)
+                if NET_ON:                                # T281: a lookup is one round trip a remote chunk on the worker's connection
+                    net_fg(1)
+                    try:
+                        hits = inner(self, *a, **kw)
+                    finally:
+                        net_fg(-1)
+                else:
+                    hits = inner(self, *a, **kw)
                 if lid is not None and lid.startswith(PREFIX):
                     try:
                         after_prefetch_lookup(self, lid, hits)
@@ -1243,6 +1759,33 @@ def install_prefetch() -> bool:
             wrapped.append("LMCacheEngine.lookup")
     except Exception as exc:  # noqa: BLE001
         _emit("RLKV: PREFETCH could not wrap the worker lookup (%r)" % (exc,))
+    # ---- worker, T281: the admission-time loads on the remote connection, so the remote promoter yields to them
+    if NET_ON:
+        try:
+            from lmcache.v1.storage_backend.remote_backend import RemoteBackend
+            if not RemoteBackend.__dict__.get("_rlkv_pf_net", False):
+                real_rb = RemoteBackend.batched_get_blocking
+
+                def batched_get_blocking(self, keys, *a, **kw):
+                    net_fg(1)
+                    try:
+                        return real_rb(self, keys, *a, **kw)
+                    finally:
+                        net_fg(-1)
+                RemoteBackend.batched_get_blocking = batched_get_blocking
+                real_rnb = RemoteBackend.batched_get_non_blocking
+
+                async def batched_get_non_blocking(self, lookup_id, keys, *a, **kw):
+                    net_fg(1)
+                    try:
+                        return await real_rnb(self, lookup_id, keys, *a, **kw)
+                    finally:
+                        net_fg(-1)
+                RemoteBackend.batched_get_non_blocking = batched_get_non_blocking
+                RemoteBackend._rlkv_pf_net = True
+            wrapped.append("RemoteBackend.batched_get_blocking / batched_get_non_blocking (the remote promoter yields to them)")
+        except Exception as exc:  # noqa: BLE001
+            _emit("RLKV: PREFETCH NET could not wrap the remote backend's reads (%r) -- the promoter yields to lookups only" % (exc,))
     # ---- worker, T212: the CPU tier's store path waiting for room, counted where LMCache counts its failed evictions
     if CPU_ROOM:
         try:
@@ -1313,6 +1856,29 @@ def install_prefetch() -> bool:
                 _emit("RLKV: PREFETCH RATE RULE WARNING -- RLKV_PREFETCH_READ_BATCH is 0: a preload in flight is never re-priced")
         elif RATE_RULE:
             _emit("RLKV: PREFETCH RATE RULE INERT -- RLKV_PREFETCH_LEVERS is not 1")
+        if NET_ON:
+            _emit("RLKV: PREFETCH NET ACTIVE -- a waiting request's chunks on the remote backend (%s) are fetched into the CPU tier and "
+                  "pinned until admission, like a promoted disk chunk; one chunk in flight a worker on its one connection, the promoter "
+                  "waits up to %g s before each chunk for the lookups and admission-time loads in flight (and %g ms after the last); a "
+                  "preload stops between chunks at its request's admission (T281)" % (REMOTE_NAME, NET_YIELD_S, NET_LINGER_S * 1e3))
+            if NET_GATE and net_gate_mode():
+                _emit("RLKV: PREFETCH NET TWIN GATE ACTIVE mode=%s -- %s (T281)"
+                      % (NET_GATE, "no preload starts while decision 1's busy flag (the twin's fresh record, the interface's counters "
+                                   "without one) reads busy" if NET_GATE == "skip" else
+                         "a preload starts only when the whole hit's transfer fits %.2f of the request's predicted wait after the "
+                         "preloads queued ahead, at the rate one worker can expect: the calibrated quiet rate while decision 1's busy "
+                         "flag reads quiet; while busy the worker's own fresh rate, else no more than the twin's left bandwidth over "
+                         "the workers" % FIT_FRAC))
+            elif NET_GATE:
+                _emit("RLKV: PREFETCH NET TWIN GATE NOT ACTIVE -- RLKV_PREFETCH_NET_TWIN_GATE=%s needs skip or deadline, and "
+                      "RLKV_SCHED_NET_TWIN active (with RLKV_SCHED_NET_TIER=1, RLKV_SCHED_DEVQ=1, RLKV_SCHED_NET_DEV) (T281)" % NET_GATE)
+        elif NET:
+            _emit("RLKV: PREFETCH NET NOT ACTIVE -- RLKV_PREFETCH_NET=1 needs RLKV_SCHED_NET_TIER=1 (the rule must price the remote "
+                  "slot); the remote chunks are not preloaded (T281)")
+            if NET_GATE:
+                _emit("RLKV: PREFETCH NET TWIN GATE NOT ACTIVE -- the preload from the remote tier is not active (T281)")
+        elif NET_GATE:
+            _emit("RLKV: PREFETCH NET TWIN GATE NOT ACTIVE -- RLKV_PREFETCH_NET_TWIN_GATE needs RLKV_PREFETCH_NET=1 (T281)")
         if READ_BATCH > 0:
             _emit("RLKV: PREFETCH READ BATCHES ACTIVE k=%d stop_at_admission=%d -- a preload is read %d chunk(s) at a time%s (T170)"
                   % (READ_BATCH, int(STOP_AT_ADMISSION), READ_BATCH,
