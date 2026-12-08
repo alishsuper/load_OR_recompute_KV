@@ -16,6 +16,7 @@ not in this repository.
 | `real_data_loader/` | T278 | the full system against always recompute, always load and the offline estimate while a real data loader (a tokenizer on 44 cores) loads the CPU; no SSD-busy phase | registered 12-05; not run yet |
 | `network_tier/` | T279 | the KV cache on another machine over a shared 10 Gbit/s link (emulated): load or recompute priced from the link's live state | result 12-07: `docs/notes/network_tier_2026-12-05.md` |
 | `network_tier/` (`run_twin_network.sh`, `launch_twin_network.sh`, `setup_twin_topology.sh`) | T280 | the same cache three emulated switches away, the busy link in the middle where the GPU host cannot see it: does the rule decide better with the path's state from a network digital twin (NDTwin) than from its own port? arms w (own view), t (+ twin), o (oracle), n, a, e | registration a DRAFT until the pilot: `docs/notes/twin_network_2026-12-07.md` |
+| `network_tier/` (`run_network_preload.sh`, `launch_network_preload.sh`) | T281 | both decisions on the same three-switch network: the preload while a request waits, fetching from the remote cache, alone (u) and gated by the twin's view of the middle link (v), against decision 1 + the twin (t), the blind rule with its busy flag from its own loads (b), always recompute and always load | registration a DRAFT until the pilot: `docs/notes/network_preload_2026-12-08.md` |
 
 ## Re-run an experiment on our server
 

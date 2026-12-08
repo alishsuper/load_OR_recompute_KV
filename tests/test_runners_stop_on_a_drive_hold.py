@@ -7,6 +7,7 @@ Pinned: in each experiments/*/run_*.sh the per-cell loop checks logs/DRIVE_HOLD 
 12-05 (T279): a runner that writes nothing to the tier drive (declared "# NO SSD WRITER:", no s / b phase, no local disk tier) is
 exempt -- the drive keeper's stop concerns SSD-writer runs -- and its loop must still stop on logs/ARM_ALERT.
 12-07 (T280): run_twin_network.sh is the second such runner (its middle-link letters t and o start no writer).
+12-08 (T281): run_network_preload.sh is the third (stage 2's network, decision 2 added; still no disk tier, no writer).
 """
 import glob
 import os

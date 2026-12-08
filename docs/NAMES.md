@@ -41,6 +41,13 @@ Run logs, go / hold markers (`logs/T275_GO`), systemd units (`rlkv-t262-<arm>`) 
 | `tools/analysis/analyze_twin_network.py` | T280 | (new, 12-07) |
 | `docs/notes/twin_network_2026-12-07.md` | T280 | (new, 12-07) |
 | `tests/test_twin_network_experiment.py` | T280 | (new, 12-07) |
+| `experiments/network_tier/run_network_preload.sh` | T281 | (new, 12-08) |
+| `experiments/network_tier/launch_network_preload.sh` | T281 | (new, 12-08) |
+| `tools/analysis/analyze_network_preload.py` | T281 | (new, 12-08) |
+| `docs/notes/network_preload_2026-12-08.md` | T281 | (new, 12-08) |
+| `tests/test_network_preload_hook.py` | T281 | (new, 12-08) |
+| `tests/test_network_preload_experiment.py` | T281 | (new, 12-08) |
+| `tests/test_network_self_flag.py` | T281 | (new, 12-08) |
 
 ## Tools (readers)
 
