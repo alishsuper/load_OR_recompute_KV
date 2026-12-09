@@ -287,3 +287,29 @@ Mean TTFT, s, both sessions pooled (`tools/analysis/analyze_network_preload.py -
 - The cost on the scheduler's path: the arrival lookup, one round trip a remote chunk, 95-121 ms a request (longest 3 s).
 - Limits: one model, an emulated three-switch network on one machine, the remote cache capped at 45 GB (about 27 % of requests
   hit; slide 56's local tier: about 86 %), one traffic pattern, two sessions.
+
+## RESULT of the added rows (12-09 18:44; arms c and d in lm_tx1 and lm_tx2, run after the registered twelve; every check passed)
+Mean TTFT, s, both sessions pooled; c = decision 1 + always preload without the twin, d = decision 1 + decision 2 from the host's own
+measurements (described readings: these cells are later in time than the cells they are compared with).
+
+| phase | u (twin, always preload) | c (no twin, always preload) | v (twin, decision 2) | d (no twin, decision 2) |
+|---|---|---|---|---|
+| quiet | 15.82 | 15.84 | 15.93 | 15.85 |
+| steady busy | 20.40 | 20.39 | 21.59 | 20.77 |
+| on-off | 17.05 | 17.03 | 16.91 | 17.35 |
+| whole run | 17.11 | 17.11 | 17.36 | 17.28 |
+
+- **c - u (always preload: without against with the twin): LEVEL everywhere** (whole run +0.00 +- 0.04; steady busy -0.01 +- 0.07; on-off
+  -0.02 +- 0.11). With the preload on, the twin adds nothing measurable.
+- **d - v (both decisions: without against with the twin):** LEVEL quiet and whole run (-0.08 +- 0.09); steady busy -0.83 +- 0.25; on-off
+  +0.43 +- 0.13. Mixed signs of the size of the between-run variation of the link share (see the registered RESULT): no claim.
+- **d - c (does deciding help without the twin):** LEVEL quiet and steady busy; on-off +0.31 +- 0.14 and whole run +0.17 +- 0.06:
+  deciding does not beat always preloading. **d - b:** HELPS everywhere (-2.12 +- 0.17 whole run): the preload is the gain.
+- Mechanism (lm_tx1's logs): decision 1's network choice applies only to a hit that still has a remote part at admission -- 99-100 % of
+  hits without the preload (t 532 of 537, b 539 of 539), 22-23 % with it (u 133 of 604, c 135 of 605, v 136 of 598, d 141 of 603). And
+  without the twin every preload transfer is a sample of the path: c drew 442 samples and needed 3 probes (b: 438 samples, 62 probes);
+  decisions against the link's state b 105 of 539, c 17 of 135.
+- A forecast check on 667 preload transfers over a steadily full link (arms u, v): the worker's own previous transfer predicts the rate
+  within 11 % (median), the twin's leftover bandwidth is ~4.5x too low, plain fair share ~2.3x too high.
+- What this result does not cover: lighter load (shorter waits), a larger remote cache (more hits than the preload's pinned budget
+  holds), a real network.
