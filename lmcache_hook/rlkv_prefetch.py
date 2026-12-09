@@ -73,6 +73,22 @@ state is the rule's self flag (busy after K slow remote reads in a row, as decis
 own while its last remote read is fresh; else the calibrated quiet rate while the flag reads quiet; while it reads busy the last
 slow read held, else the self flag's slow threshold (F x the quiet rate). No twin file and no port counter is read.
 
+T283 (2026-12-09, step 26b): THE PRELOAD STARTED JUST IN TIME, on RLKV_PREFETCH_JIT=1 with the levers (unset: every arm before unchanged,
+stats and banners included). The preload above starts at the request's ARRIVAL and its bytes stay pinned for the whole wait (18-20 s
+in the published runs, against a read of about a second). With the switch, a preload the tests above accept is STARTED at
+    max(arrival, arrival + predicted wait - estimated read time - RLKV_PREFETCH_JIT_MARGIN_S)
+-- its read is planned to end the margin (4 s, the log replay's) before the predicted admission. The predicted wait is lever (a)'s
+(Little's law at arrival, sent in the lookup id); the estimated read time is the drive's wait W_S plus the hit's bytes over the rate
+the preload was just priced at (the throughput rule: k x D, a preload's full rate; the levers alone: the fit's rate). A preload whose
+predicted wait is shorter than read time + margin starts at once, as before. Until its start a held preload is in no book of the
+drive's queue (pf_backlog_bytes and the headroom test's queue take it at its release, so the tests at arrival see the queue the drive
+has), holds no CPU memory (the lookup's pins on the hit's CPU chunks are released at once; the disk chunks stay pinned against
+eviction, which holds no memory) and is released to the same deadline queue, served earliest deadline first by the same promoters; the
+re-check at dequeue and the re-pricing between read batches are unchanged. A request admitted before its preload starts gets no
+preload (pf_jit_never). Refused beside the outcome gate (a preload never started is not an outcome), the defer and the remote preload.
+RLKV_PREFETCH_PIN_ACCT=1 (accounting only, either kind of arm): the integral of the pinned bytes over time (pf_pin_mbs, MB x s), the
+same with the promoters' buffers in flight (pf_hold_mbs), their peaks and the budget (pf_budget_bytes) in the stats line.
+
 NOTHING HERE REORDERS, DELAYS OR DROPS A REQUEST. It reads the queue, moves bytes between two tiers of OUR cache while the
 request waits, and leaves the decision to the rule. Default off: RLKV_PREFETCH_AT_ARRIVAL unset installs nothing, and the
 install refuses without the rule (RLKV_SCHED_RULE=1): a prefetch nobody prices is LMCache's own always-load.
@@ -82,6 +98,7 @@ from __future__ import annotations
 import atexit
 import collections
 import hashlib
+import heapq
 import os
 import queue
 import threading
@@ -199,6 +216,14 @@ NET_GATE_MODES = ("skip", "deadline")
 # runs, and the stats line and banners are those of every arm before.
 NET_SELF_GATE = (os.environ.get("RLKV_PREFETCH_NET_SELF_GATE", "") or "").strip().lower()   # "" (off) | "deadline"; anything else is refused at install
 NET_SELF_GATE_MODES = ("deadline",)
+# T283 (12-09): the preload started JUST IN TIME (step 26b). JIT: a preload accepted at arrival is started at max(arrival, arrival +
+# predicted wait - estimated read time - JIT_MARGIN_S) instead of at arrival. Needs the levers (the predicted wait, the deadline queue);
+# refused beside the outcome gate, the defer and the remote preload. PIN_ACCT: accounting only -- the pinned bytes integrated over time.
+# Both unset (default): nothing below runs, and the stats line and banners are those of every arm before.
+JIT = os.environ.get("RLKV_PREFETCH_JIT", "0") == "1"
+JIT_MARGIN_S = float(os.environ.get("RLKV_PREFETCH_JIT_MARGIN_S", "4") or 4)
+JIT_ON = (ON and JIT and LEVERS and OUTCOME <= 0 and not NET and not (os.environ.get("RLKV_PREFETCH_DEFER", "") or "").strip())
+PIN_ACCT = os.environ.get("RLKV_PREFETCH_PIN_ACCT", "0") == "1"
 SENT_KEEP = 4096
 
 _lock = threading.Lock()
@@ -253,6 +278,13 @@ if NET_SELF_GATE:                           # T281 (12-09): the self gate counts
         stats.setdefault(_k, _v)                # beside the twin gate's switch (refused): the twin gate's own values stand
     stats.update({"pf_net_gate_self": 0, "pf_net_gate_own_priced": 0, "pf_net_gate_quiet_priced": 0, "pf_net_gate_held_priced": 0,
                   "pf_net_gate_floor_priced": 0})
+if PIN_ACCT:                                # T283: the pinned memory over time, only with the switch set
+    stats.update({"pf_acct": 1, "pf_budget_bytes": int(TIER_GB * 1024 ** 3 * PIN_FRAC), "pf_pin_mbs": 0, "pf_hold_mbs": 0,
+                  "pf_pin_peak_bytes": 0, "pf_hold_peak_bytes": 0, "pf_acct_ms": 0})
+if JIT:                                     # T283: the just-in-time start's counters, only with the switch set
+    stats.update({"pf_jit_on": int(JIT_ON), "pf_jit_margin_ms": int(JIT_MARGIN_S * 1000), "pf_jit_delayed": 0, "pf_jit_at_once": 0,
+                  "pf_jit_never": 0, "pf_jit_released": 0, "pf_jit_gone": 0, "pf_jit_delay_ms_sum": 0, "pf_jit_delay_ms_max": 0,
+                  "pf_jit_held_bytes": 0, "pf_jit_held_max_bytes": 0, "pf_jit_done_at_adm": 0, "pf_jit_late_at_adm": 0})
 _rr_reads = collections.deque(maxlen=4096)  # worker, T239: (wall time at the read's end, bytes, seconds) of every drive read
 _rr_k = {"k": None}                         # worker, T239: EMA of (a preload's full rate / D at its completion)
 _rr_queue = {}                              # worker, T239: request id -> (deadline, bytes) of the preloads queued, not yet started
@@ -276,6 +308,11 @@ _net = {"backlog": 0, "chunk": None, "fg": 0, "fg_end": None, "started": False, 
 _net_cv = threading.Condition()            # guards _net["fg"] / _net["fg_end"]: the lookups and admission-time loads in flight on the connection
 _net_pin_lock = threading.Lock()           # a chunk is pinned for a request, or the request's admission takes its pins: never both at once
 _net_twin_cache = {"key": None, "rec": None, "t": None}
+# T283, worker: the preloads held until their just-in-time start, by start time; the accounting's clock and integrals.
+_jit_heap = []                             # (start time, seq, the deadline queue's item, under the throughput rule?)
+_jit_cv = threading.Condition()            # guards _jit_heap; never held together with _lock
+_jit_started = [False]
+_acct = {"t": None, "t0": None, "pin": 0.0, "hold": 0.0}   # last tick, first tick (wall time); byte-seconds pinned, pinned + in flight
 
 
 def _emit(msg):
@@ -676,6 +713,8 @@ def _rate_rule_start(engine, lid, rid, pred_s, p_us, disk_keys, q=None):
         _unpin_lookup(engine, lid)
         return 0
     deadline = now + pred_s
+    if JIT_ON:                                            # T283: started just in time (the estimated read: W_S + bytes / (k D))
+        return _jit_queue(engine, lid, rid, disk_keys, nbytes, deadline, now, jit_est_read_s(nbytes, pre, w_s), True)
     with _lock:
         stats["pf_rr_started"] += 1
         stats["pf_backlog_bytes"] += nbytes
@@ -698,6 +737,152 @@ def _drive_state():
         return (r_s if r_s and r_s > 0 else None), float(w_s or 0.0)
     except Exception:  # noqa: BLE001
         return None, 0.0
+
+
+# ------------------------------------------------------------------------------- T283: the start just in time, the pinned memory
+def _acct_tick(now=None):
+    """PIN_ACCT, under _lock, BEFORE every change of the pinned bytes or of the promoters' bytes in flight (and at each stats line):
+    the level held since the last tick is integrated up to now, and its peak kept."""
+    now = time.time() if now is None else now
+    pin = stats["pf_pinned_bytes"]; hold = pin + _inflight_alloc[0]
+    if _acct["t"] is None:
+        _acct["t0"] = now
+    else:
+        dt = max(0.0, now - _acct["t"])
+        _acct["pin"] += pin * dt; _acct["hold"] += hold * dt
+    _acct["t"] = now
+    stats["pf_pin_mbs"] = int(_acct["pin"] / 1e6); stats["pf_hold_mbs"] = int(_acct["hold"] / 1e6)
+    stats["pf_pin_peak_bytes"] = max(stats["pf_pin_peak_bytes"], pin); stats["pf_hold_peak_bytes"] = max(stats["pf_hold_peak_bytes"], hold)
+    stats["pf_acct_ms"] = int((now - _acct["t0"]) * 1000)
+
+
+def jit_est_read_s(nbytes, rate_bps, wait_s=0.0):
+    """The time a preload's read is expected to take once started: the drive's wait plus its bytes over the rate it was priced at.
+    None when the rate is unknown (the caller then starts it at once)."""
+    if not rate_bps or rate_bps <= 0 or nbytes is None:
+        return None
+    return (wait_s or 0.0) + nbytes / rate_bps
+
+
+def jit_start_at(now, deadline, est_read_s, margin_s=None):
+    """THE RULE: (start time, delay in s). The read is planned to end `margin_s` before the predicted admission (`deadline` = arrival +
+    predicted wait): start = deadline - est_read_s - margin_s, never before now. A predicted wait shorter than read time + margin, or
+    an unknown wait or read time, starts at once (delay 0)."""
+    margin_s = JIT_MARGIN_S if margin_s is None else margin_s
+    if deadline is None or est_read_s is None:
+        return now, 0.0
+    t = deadline - est_read_s - max(0.0, margin_s)
+    return (t, t - now) if t > now else (now, 0.0)
+
+
+def _jit_drop_cpu_pins(engine, lid):
+    """A held preload keeps only the DISK part of its lookup's pins (the files cannot be evicted before the read; that holds no
+    memory): the pins on the hit's chunks already in the CPU tier are released now, as the preload at arrival releases them when its
+    read ends -- about a second after arrival."""
+    try:
+        mapping = (getattr(engine, "lookup_pins", {}) or {}).get(lid)
+        keys = mapping.pop(CPU_NAME, None) if mapping else None
+        if keys:
+            engine.storage_manager.batched_unpin(keys, [CPU_NAME])
+    except Exception:  # noqa: BLE001 -- a pin left is released with the rest at the preload's end
+        pass
+
+
+def _book_queued(rid, deadline, nbytes, rr):
+    """Under _lock: a preload enters the drive's queue books (the fit's backlog; the headroom test's queue under the throughput rule)."""
+    stats["pf_backlog_bytes"] += nbytes
+    stats["pf_backlog_max_bytes"] = max(stats["pf_backlog_max_bytes"], stats["pf_backlog_bytes"])
+    if rr:
+        _rr_queue[rid] = (deadline, nbytes)
+
+
+def _jit_queue(engine, lid, rid, keys, nbytes, deadline, now, est_read_s, rr):
+    """JIT_ON: a preload the tests at arrival accepted. Started at once (straight into the deadline queue, as without the switch) when
+    its predicted wait is shorter than read time + margin; else HELD until jit_start_at and released by jit_release_due."""
+    start_at, delay = jit_start_at(now, deadline, est_read_s)
+    with _lock:
+        _seq[0] += 1
+        seq = _seq[0]
+        if rr:
+            stats["pf_rr_started"] += 1                    # accepted by the throughput rule (a held one may still never start: pf_jit_never)
+        ent = {"state": "queued", "keys": [], "bytes": 0, "t": now, "deadline": deadline}
+        if delay > 0:
+            ent.update(jit_held=True, jit_seq=seq, jit_lid=lid, jit_bytes=nbytes)
+            ms = int(delay * 1000)
+            stats["pf_jit_delayed"] += 1; stats["pf_jit_delay_ms_sum"] += ms
+            stats["pf_jit_delay_ms_max"] = max(stats["pf_jit_delay_ms_max"], ms)
+            stats["pf_jit_held_bytes"] += nbytes
+            stats["pf_jit_held_max_bytes"] = max(stats["pf_jit_held_max_bytes"], stats["pf_jit_held_bytes"])
+        else:
+            stats["pf_jit_at_once"] += 1
+            _book_queued(rid, deadline, nbytes, rr)
+        _pending[rid] = ent
+    item = (deadline, seq, engine, lid, rid, list(keys), nbytes)
+    _emit("RLKV-PF-JIT req=%s delay_ms=%d est_read_ms=%d pred_wait_ms=%d bytes=%d"
+          % (rid, int(delay * 1000), -1 if est_read_s is None else int(est_read_s * 1000), int((deadline - now) * 1000), nbytes))
+    _start_promoter()
+    if delay <= 0:
+        _pq.put(item)
+        return len(keys)
+    _jit_drop_cpu_pins(engine, lid)
+    with _jit_cv:
+        heapq.heappush(_jit_heap, (start_at, seq, item, bool(rr)))
+        _jit_cv.notify_all()
+    _start_jit_releaser()
+    return len(keys)
+
+
+def jit_release_due(now=None):
+    """Every held preload whose start time has come goes to the deadline queue (earliest deadline first, the same promoters), and
+    only now enters the drive's queue books. One whose request was admitted meanwhile (counted there: pf_jit_never) or whose entry
+    expired is dropped and its lookup's pins released (pf_jit_gone). Returns how many were released."""
+    now = time.time() if now is None else now
+    due = []
+    with _jit_cv:
+        while _jit_heap and _jit_heap[0][0] <= now:
+            due.append(heapq.heappop(_jit_heap))
+    n = 0
+    for _start_at, seq, item, rr in due:
+        deadline, _s, engine, lid, rid, _keys, nbytes = item
+        with _lock:
+            ent = _pending.get(rid)
+            go = bool(ent is not None and ent.get("jit_held") and ent.get("jit_seq") == seq)
+            if go:
+                ent.pop("jit_held", None)
+                stats["pf_jit_held_bytes"] -= nbytes; stats["pf_jit_released"] += 1
+                _book_queued(rid, deadline, nbytes, rr)
+            else:
+                stats["pf_jit_held_bytes"] -= nbytes; stats["pf_jit_gone"] += 1
+        if go:
+            _pq.put(item); n += 1
+        else:
+            _unpin_lookup(engine, lid)
+    return n
+
+
+def _jit_loop():
+    while True:
+        with _jit_cv:
+            if not _jit_heap:
+                _jit_cv.wait(1.0)
+                continue
+            wait = _jit_heap[0][0] - time.time()
+            if wait > 0:
+                _jit_cv.wait(min(wait, 1.0))
+                continue
+        try:
+            jit_release_due()
+        except Exception as exc:  # noqa: BLE001 -- a failed release must never break the worker
+            with _lock:
+                stats["pf_errors"] += 1
+            _emit("RLKV-PF-JIT release failed: %r" % (exc,))
+
+
+def _start_jit_releaser():
+    if _jit_started[0]:
+        return
+    _jit_started[0] = True
+    threading.Thread(target=_jit_loop, name="rlkv-prefetch-jit", daemon=True).start()
 
 
 # ------------------------------------------------------------------------------------------------------ the scheduler
@@ -827,15 +1012,25 @@ def before_admission(engine, rid):
         if n is not None:
             return n
     cpu, _disk = _backends(engine)
+    held = None
     with _lock:
         ent = _pending.get(rid)
         if ent is None:
             return 0
-        if ent["state"] in ("queued", "loading"):
+        if JIT_ON and ent.get("jit_held"):            # T283: admitted before its preload's start -- no preload, nothing pinned
+            held = _pending.pop(rid)
+            stats["pf_jit_never"] += 1                # its bytes leave pf_jit_held_bytes when the releaser drops it
+            late = True
+        elif ent["state"] in ("queued", "loading"):
             ent["state"] = "admitted"                 # the promotion thread sees it and stops; it deletes the entry
             late = True
         else:
             late = False
+        if JIT_ON and held is None:
+            stats["pf_jit_late_at_adm" if late else "pf_jit_done_at_adm"] += 1
+    if held is not None:
+        _unpin_lookup(engine, held.get("jit_lid"))    # the disk chunks' pins; the releaser finds the entry gone
+        return 0
     if OUTCOME > 0:
         note_outcome(not late)                       # T193: every _pending entry is a started preload (a refusal makes none)
     if late:
@@ -845,6 +1040,8 @@ def before_admission(engine, rid):
             return 0
         _pending.pop(rid, None)
         keys, nbytes = ent["keys"], ent["bytes"]
+        if PIN_ACCT:
+            _acct_tick()
         stats["pf_pinned_bytes"] -= nbytes
         stats["pf_unpinned_at_admission"] += 1
     for key in keys:
@@ -955,6 +1152,11 @@ def after_prefetch_lookup(engine, lid, hits):
             return 0
     keys, nbytes = disk_keys[:n], sum(sizes[:n])
     deadline = time.time() + pred_s
+    if JIT_ON:                                            # T283: started just in time (the estimated read: W_S + bytes / the fit's rate)
+        with _lock:
+            if n < len(disk_keys):
+                stats["pf_trimmed"] += 1
+        return _jit_queue(engine, lid, rid, keys, nbytes, deadline, deadline - pred_s, jit_est_read_s(nbytes, r_s, w_s), False)
     with _lock:
         if n < len(disk_keys):
             stats["pf_trimmed"] += 1
@@ -1062,6 +1264,8 @@ def promote(engine, lid, rid, keys, budget=None):
                     break
                 ok_keys.append(key); paths.append(meta.path); objs.append(obj); sizes.append(size)
             with _lock:
+                if PIN_ACCT:
+                    _acct_tick()
                 _inflight_alloc[0] += sum(sizes)
         try:
             t_read = time.monotonic()
@@ -1077,6 +1281,8 @@ def promote(engine, lid, rid, keys, budget=None):
                 note_realized(sum(sz for sz, r in zip(sizes, results) if r is not None), time.monotonic() - t_read)
         except Exception:
             with _lock:
+                if PIN_ACCT:
+                    _acct_tick()
                 _inflight_alloc[0] -= sum(sizes)
             raise
         for key, obj, size in zip(ok_keys, results, sizes):
@@ -1092,6 +1298,8 @@ def promote(engine, lid, rid, keys, budget=None):
             obj.ref_count_down()                          # the allocation's own reference; the hot cache keeps its own
         to_unpin = []
         with _lock:
+            if PIN_ACCT:
+                _acct_tick()
             _inflight_alloc[0] -= sum(sizes)
             ent = _pending.get(rid)
             if ent is not None and ent["state"] != "admitted":
@@ -1137,6 +1345,8 @@ def sweep(engine_cpu, now=None, ttl=TTL_S):
                     _pending.pop(rid, None)
                     if ent["state"] == "done" or (ent.get("net") and ent["keys"]):   # T281: a remote preload pins as it goes
                         gone.append(ent)
+                        if PIN_ACCT:
+                            _acct_tick()
                         stats["pf_pinned_bytes"] -= ent["bytes"]
                         stats["pf_expired"] += 1
     finally:
@@ -1744,6 +1954,8 @@ def _start_reporter():
             except Exception:  # noqa: BLE001
                 pass
             with _lock:
+                if PIN_ACCT:
+                    _acct_tick()
                 line = stats_line()
             _emit(line)
     threading.Thread(target=loop, name="rlkv-prefetch-stats", daemon=True).start()
@@ -1987,6 +2199,20 @@ def install_prefetch() -> bool:
             _emit("RLKV: PREFETCH NET TWIN GATE NOT ACTIVE -- RLKV_PREFETCH_NET_TWIN_GATE needs RLKV_PREFETCH_NET=1 (T281)")
         if NET_SELF_GATE and not NET:
             _emit("RLKV: PREFETCH NET SELF GATE NOT ACTIVE -- RLKV_PREFETCH_NET_SELF_GATE needs RLKV_PREFETCH_NET=1 (T281)")
+        if JIT_ON:
+            _emit("RLKV: PREFETCH JUST IN TIME ACTIVE margin_s=%g -- a preload accepted at arrival is started at max(arrival, arrival + "
+                  "predicted wait - estimated read time - %g s) instead of at arrival (the read time: the drive's wait plus the bytes "
+                  "over the rate the preload was priced at); held, it is in no book of the drive's queue and pins no CPU memory; it is "
+                  "released to the same deadline queue; a request admitted before its preload's start gets none (T283)"
+                  % (JIT_MARGIN_S, JIT_MARGIN_S))
+        elif JIT:
+            _emit("RLKV: PREFETCH JUST IN TIME NOT ACTIVE -- RLKV_PREFETCH_JIT=1 needs RLKV_PREFETCH_LEVERS=1 (the predicted wait, the "
+                  "deadline queue) and is refused beside RLKV_PREFETCH_OUTCOME, RLKV_PREFETCH_DEFER and RLKV_PREFETCH_NET; every "
+                  "preload starts at arrival (T283)")
+        if PIN_ACCT:
+            _emit("RLKV: PREFETCH PINNED MEMORY ACCOUNTING ACTIVE budget_bytes=%d -- accounting only: the pinned bytes integrated over "
+                  "time (pf_pin_mbs, MB x s), the same with the promoters' buffers in flight (pf_hold_mbs), their peaks (T283)"
+                  % budget_bytes())
         if READ_BATCH > 0:
             _emit("RLKV: PREFETCH READ BATCHES ACTIVE k=%d stop_at_admission=%d -- a preload is read %d chunk(s) at a time%s (T170)"
                   % (READ_BATCH, int(STOP_AT_ADMISSION), READ_BATCH,

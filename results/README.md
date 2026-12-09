@@ -20,7 +20,8 @@ The current runs name an arm file `lm_<session><model><arm>_s<clients>b<running>
 
 Arm letters in the current runs: `s` decision 1 + decision 2 (ours), `x` decision 1 (ours), `q` decision 1 + the plain preload,
 `n` always recompute, `h` load + preload (CachedAttention-style), `e` offline estimate (Mooncake-style), `a` always load (LMCache
-as shipped), `b` the full system + the beyond-GPU counts + kept declines (T277, the step 23 fix test); earlier experiments used
+as shipped), `b` the full system + the beyond-GPU counts + kept declines (T277, the step 23 fix test); T283's arms carry two
+characters, `h4` `j4` `h2` `j2` (the preload at arrival / just in time, at a CPU tier of 4 / 2 GB a worker); earlier experiments used
 other letters, defined in their registrations. Older files (before the current naming)
 use `lm_<session>_<condition>.json` or other prefixes; their meaning is in the registration of the experiment that wrote them.
 A `.partial.json` next to a file is the snapshot the client writes while the arm runs; the plain `.json` is the final one.

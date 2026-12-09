@@ -873,6 +873,47 @@ def _judge(arm, text, n, lmcache=False):
                 stp = _max_counter(text, "pf_stopped") or 0
                 (ok if stp > 0 else fail)(f"preloads stopped at admission: pf_stopped={stp} ({_max_counter(text, 'pf_stopped_keys') or 0} chunks not read)"
                                           + ("" if stp > 0 else " -- no admission stopped a preload; the arm is not the stop it is named for"))
+            if "PREFETCH JUST IN TIME ACTIVE" in text:
+                # T283 (12-09, step 26b): the preload started just in time, keyed on its banner. Present but not acting is the preload at
+                # arrival under the new name: by 300 requests some accepted preload must have been HELD (pf_jit_delayed > 0) and some
+                # preload must have been done at its request's admission (pf_jit_done_at_adm > 0). While the arm runs and nothing has
+                # been accepted yet (the throughput rule refused every hit so far) or released yet, that is a NOTE judged at the end.
+                j = {k: (_max_counter(text, "pf_jit_" + k) or 0) for k in (
+                    "delayed", "at_once", "never", "released", "gone", "done_at_adm", "late_at_adm", "delay_ms_sum", "delay_ms_max")}
+                if n >= 300:
+                    acc = j["delayed"] + j["at_once"]
+                    waiting = (not ended) and acc == 0
+                    (ok if j["delayed"] > 0 else (note if waiting else fail))(
+                        f"preloads are held until their just-in-time start: pf_jit_delayed={j['delayed']} (started at once {j['at_once']}, "
+                        f"never started: admitted first {j['never']}; mean delay {j['delay_ms_sum'] / max(1, j['delayed']) / 1000.0:.1f} s, "
+                        f"longest {j['delay_ms_max'] / 1000.0:.1f} s)"
+                        + ("" if j["delayed"] > 0 else (" -- no preload accepted yet; judged at the end of the arm" if waiting
+                                                        else " -- nothing was held; the arm is the preload at arrival under the new name")))
+                    not_due = (not ended) and j["released"] == 0 and j["at_once"] == 0
+                    (ok if j["done_at_adm"] > 0 else (note if (waiting or not_due) else fail))(
+                        f"preloads finished before their request's admission: pf_jit_done_at_adm={j['done_at_adm']} (not finished at "
+                        f"admission {j['late_at_adm']}; released to the promoters {j['released']}, dropped at release {j['gone']})"
+                        + ("" if j["done_at_adm"] > 0 else (" -- no held preload has reached its start yet; judged at the end of the arm"
+                                                            if (waiting or not_due) else " -- every start came too late for its admission")))
+            elif "PREFETCH JUST IN TIME NOT ACTIVE" in text:
+                fail("the just-in-time start is NOT ACTIVE: RLKV_PREFETCH_JIT=1 without the levers, or beside the outcome gate, the defer "
+                     "or the remote preload -- the arm is the preload at arrival under the new name")
+            elif (_max_counter(text, "pf_jit_delayed") or 0) > 0:
+                fail(f"an arm without the just-in-time banner shows pf_jit_delayed={_max_counter(text, 'pf_jit_delayed')}: the delayed start "
+                     "is acting under the arrival-time preload's name")
+            if "PREFETCH PINNED MEMORY ACCOUNTING ACTIVE" in text:
+                # T283: accounting only. The budget the stats line carries must be the banner's (one tier size an arm), and once bytes
+                # have been pinned and released the integral must have moved.
+                bm = re.search(r"PINNED MEMORY ACCOUNTING ACTIVE budget_bytes=(\d+)", text)
+                bud = _max_counter(text, "pf_budget_bytes")
+                (ok if (bm and bud is not None and int(bm.group(1)) == bud) else fail)(
+                    f"the pinned budget in the stats is the banner's: pf_budget_bytes={bud} (banner {bm.group(1) if bm else '?'})")
+                if n >= 300:
+                    mbs = _max_counter(text, "pf_pin_mbs") or 0; unp = _max_counter(text, "pf_unpinned_at_admission") or 0
+                    (ok if (mbs > 0 or unp == 0) else fail)(
+                        f"the pinned memory is integrated over time: pf_pin_mbs={mbs} MB x s (with the buffers in flight "
+                        f"{_max_counter(text, 'pf_hold_mbs') or 0}; peak pinned {(_max_counter(text, 'pf_pin_peak_bytes') or 0) / 2 ** 30:.2f} GiB; "
+                        f"{unp} preload(s) unpinned at admission)" + ("" if (mbs > 0 or unp == 0) else " -- preloads were pinned and the integral never moved"))
             if "PREFETCH DEFER ACTIVE" in text:
                 # T170: the defer must have been consulted at admission and must have deferred, or the arm is the preload renamed
                 dc, dr = _max_counter(text, "df_checked") or 0, _max_counter(text, "df_deferred_reqs") or 0
