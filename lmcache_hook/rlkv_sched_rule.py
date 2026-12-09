@@ -279,6 +279,12 @@ NET_TWIN_WORKERS_DEFAULT = 2             # the GPU workers sharing the path when
 # read can be a store in front of it on the connection); FRAC to 0.5, the utilisation at which the port's and the twin's flags turn
 # busy (0.5 x 540 = 270 MB/s a worker, just above the ~230 MB/s break-even). Needs NET_TIER and DEVQ; NOT with NET_TWIN (the twin's
 # switch set: this one is refused). No port counter is read. Unset (default): unchanged.
+# 12-09 (arms c and d: the self flag BESIDE the remote preload, RLKV_PREFETCH_NET=1): a preload's read of a remote chunk reaches
+# note_drive_read(sample=True), which stamps the sample's time s_ts. Without more, the flag would be stepped by that new time with the
+# rate of the last admission-time load or probe (r_s_last_bps is _note_rate's), so one slow load followed by one preload chunk would
+# count as K = 2 slow samples, and while preloads read no probe would ever be owed to clear a busy flag. Under NET_SELF_ON the
+# preload's read therefore carries its own rate into r_s_last_bps: it is a sample of the path like a probe (one chunk on the worker's
+# connection). Arm b (no preload) never reaches that line; the arms that read the twin are not NET_SELF_ON.
 NET_SELF = os.environ.get("RLKV_SCHED_NET_SELF_FLAG", "0") == "1"
 NET_SELF_K = max(1, int(os.environ.get("RLKV_SCHED_NET_SELF_K", str(NOW_MIN)) or NOW_MIN))
 NET_SELF_FRAC = float(os.environ.get("RLKV_SCHED_NET_SELF_FRAC", "0.5") or 0.5)
@@ -1122,7 +1128,9 @@ def note_drive_read(nbytes, seconds, now=None, sample=True):
     _now_reads.append((now, int(nbytes), float(seconds)))
     stats["sched_now_reads"] += 1
     if sample and RATE_NOW:
-        _rates_ts["S"] = now
+        if NET_SELF_ON:                                      # T281 (12-09): under the self flag a preload's read is a SAMPLE of the path --
+            _rates_last["S"] = nbytes / seconds              # its time alone would re-step the flag with the last LOAD's rate
+        _rates_ts["S"] = now                                 # the time last: a record published in between carries no new time with the old rate
 
 
 def now_rate(now=None, reads=None, window=None, stale=None, min_reads=None):

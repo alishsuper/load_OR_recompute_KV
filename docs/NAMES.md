@@ -48,6 +48,7 @@ Run logs, go / hold markers (`logs/T275_GO`), systemd units (`rlkv-t262-<arm>`) 
 | `tests/test_network_preload_hook.py` | T281 | (new, 12-08) |
 | `tests/test_network_preload_experiment.py` | T281 | (new, 12-08) |
 | `tests/test_network_self_flag.py` | T281 | (new, 12-08) |
+| `tests/test_network_self_gate.py` | T281 | (new, 12-09: arms c and d, the rows without the twin) |
 
 ## Tools (readers)
 
