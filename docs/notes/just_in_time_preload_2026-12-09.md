@@ -1,6 +1,6 @@
 # The preload started just in time: does it keep TTFT where CPU memory is tight? (T283) -- REGISTRATION
 
-**Status: DRAFT (2026-12-09). Nothing here has run. The pilot (section 5) comes first; its findings and any changed setting are written in here, then the status is set to BINDING, and only then do the sessions start.**
+**Status: BINDING since 2026-12-10 04:35, after the pilot (section 5a) and before any registered session. Settings and bars as drafted (margin 4 s; the tight tier 2 GB a worker; R2's bars unchanged). The first start runs the tight pair (h2, j2) in both sessions (`RLKV_T283_ARMS="h2 j2"`): R1 and R2 at 2 GB; the 4 GB pair (R2 at 4 GB, R3) runs by a later start.**
 
 ## 1. The question
 Decision 2 preloads a waiting request's KV from the local SSD tier into CPU memory. Today the preload starts at the request's
@@ -87,6 +87,15 @@ the two published Llama sessions, at 4 GB: never). It is the first time the engi
 just-in-time code runs in an engine. If the 2 GB tier does not serve (P1) or stalls the stores (P4), the tight size is chosen
 again from what the pilot shows, written here, and piloted again. The pilot's TTFT difference is described, not read: 600
 requests, one session.
+
+## 5a. The pilot's outcome (12-10 03:27-04:25; lm_jtp1; 600 requests an arm, q c q of 200; NOT a result)
+- P1 YES: both arms served and passed every check. P2 YES: at arrival the tight tier binds (h2: pf_no_room 207 a worker, the pinned
+  peak at the 1.00 GiB budget). P3 YES: the just-in-time start acts (j2: 343 preloads held, mean delay 15.1 s, 49 started at once,
+  340 finished before admission, 19 not finished, 31 never started). P4: the store path never waited for room at 2 GB (0 / 0).
+- Pinned memory, a worker: h2 mean 0.76 GiB, 1,340 MB x s a request; j2 mean 0.30 GiB, 522 MB x s a request (0.39 of h2); the peak
+  1.00 GiB in both. pf_no_room 207 -> 51 a worker. Hits in CPU memory at admission, of the preloaded requests: 46 % -> 69 %.
+- TTFT (described; one session of 600): j2 - h2 whole -1.00 +- 0.25 s, quiet -0.37 +- 0.15, CPU busy -2.25 +- 0.46.
+- Nothing changed from it: the tight size serves, the bars stand.
 
 ## 6. Checks in the run
 The preflight proves each arm's banners at its tier before any engine (the accounting banner with half of the arm's tier as the
