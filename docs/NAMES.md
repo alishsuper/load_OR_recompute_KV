@@ -58,6 +58,12 @@ Run logs, go / hold markers (`logs/T275_GO`), systemd units (`rlkv-t262-<arm>`) 
 | `docs/notes/network_cache_on_a_drive_2026-12-09.md` | T282 | (new, 12-09) |
 | `tests/test_network_cache_on_a_drive.py` | T282 | (new, 12-09) |
 | `tests/test_kv_drive_guard.py` | T282 | (new, 12-09) |
+| `experiments/just_in_time_preload/run_just_in_time_preload.sh` | T283 | (new, 12-09) |
+| `experiments/just_in_time_preload/launch_just_in_time_preload.sh` | T283 | (new, 12-09) |
+| `tools/analysis/analyze_just_in_time_preload.py` | T283 | (new, 12-09) |
+| `docs/notes/just_in_time_preload_2026-12-09.md` | T283 | (new, 12-09) |
+| `tests/test_prefetch_just_in_time.py` | T283 | (new, 12-09: the start rule, the pinned-memory accounting, inert when unset) |
+| `tests/test_run_just_in_time_preload.py` | T283 | (new, 12-09: the runner, the launcher, the reader, the registration) |
 
 ## Tools (readers)
 
