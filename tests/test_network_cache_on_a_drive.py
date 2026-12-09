@@ -681,7 +681,7 @@ class TheLauncher(unittest.TestCase):
         stage3 = [n for n in os.listdir(res) if re.match(r"lm_tx(p?\d)v", n)]
         self.assertTrue(stage3, "stage 3's sessions are lm_tx1, lm_tx2, lm_txp1")
         for n in os.listdir(res):
-            m = re.match(r"lm_(ty1|typ1)v([a-z])_s16b4\.json$", n)
+            m = re.match(r"lm_(ty1|typ1)v([a-z])_s16b4\.json(\.partial\.json)?$", n)   # 12-09: the client's own partial file beside a run's result (the test must survive the task's pilot)
             if n.startswith(("lm_ty1v", "lm_typ1v")):
                 self.assertTrue(m and m.group(2) in "vduca", f"{n}: not an arm this task runs")
 
