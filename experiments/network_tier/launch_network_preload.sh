@@ -6,7 +6,9 @@
 #   RLKV_T281_MODE=pilot  one session, arms t u v b, 600 requests, phases q,t,o,q of 150 (does the remote preload run and reach
 #                         admissions? does the guard hold? what does the gate refuse? the noise for the bars)
 #   RLKV_T281_MODE=full   the registered sessions (t u v b n a, 2,000 requests, q,t,q,o,q,t,q,o,q,o): only once the registration
-#                         docs/notes/network_preload_2026-12-08.md reads BINDING
+#                         docs/notes/network_preload_2026-12-08.md reads BINDING. Since 12-09 a session also runs c and d (the two
+#                         rows without the twin: the registration's ADDENDUM); with logs/T281_RESUME a session whose other cells
+#                         are banked runs only the cells that are missing (copy its chain log aside first: the runner starts it anew)
 # logs/ARM_ALERT stops it. logs/DRIVE_HOLD does NOT: it is the drive keeper's stop for SSD-writer runs, and this experiment writes
 # nothing to the tier drive (no writer phase, no local disk tier).
 # RLKV_T281_SESSIONS="suffix order|..." (default "tx1 forward|tx2 reverse"; the pilot: "txp1 forward").
@@ -63,6 +65,8 @@ grep -q "SCHED NET TIER ACTIVE" lmcache_hook/rlkv_sched_rule.py 2>/dev/null || s
 grep -q "SCHED NET TWIN ACTIVE" lmcache_hook/rlkv_sched_rule.py 2>/dev/null || stop "the twin's switch (RLKV_SCHED_NET_TWIN) is not on the tree"
 grep -q "PREFETCH NET ACTIVE" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "the preload from the remote tier (RLKV_PREFETCH_NET, T281) is not on the tree"
 grep -q "PREFETCH NET TWIN GATE ACTIVE" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "the twin gate (RLKV_PREFETCH_NET_TWIN_GATE, T281) is not on the tree"
+grep -q "PREFETCH NET SELF GATE ACTIVE" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "the gate without the twin (RLKV_PREFETCH_NET_SELF_GATE, T281 arm d) is not on the tree"
+grep -q "PREFETCH NET SELF GATE ACTIVE" tools/guards/effect_gate.py 2>/dev/null || stop "the effect gate has no check for the gate without the twin"
 grep -q "PREFETCH NET ACTIVE" tools/guards/effect_gate.py 2>/dev/null || stop "the effect gate has no check for the remote preload"
 grep -q "SCHED NET SELF FLAG ACTIVE" lmcache_hook/rlkv_sched_rule.py 2>/dev/null || stop "the self flag (RLKV_SCHED_NET_SELF_FLAG, T281) is not on the tree"
 grep -q 'TCMD=${RLKV_COTENANT_TWIN_CMD:-' tools/cotenants/cotenant_schedule.sh 2>/dev/null || stop "the co-tenant driver has no middle-link phases (t, o)"
@@ -74,7 +78,7 @@ IFS="|" read -r -a SESSIONS <<< "$SESSIONS_STR"
 for SESSION in "${SESSIONS[@]}"; do
   set -- $SESSION; SFX=$1
   [ -n "$SFX" ] || stop "session '$SESSION' has no suffix"
-  for K in t u v b k n a; do
+  for K in t u v b c d k n a; do
     [ -f "results/prefetch_ceiling/lm_${SFX}v${K}_s16b4.json" ] && [ ! -f logs/T281_RESUME ] && stop "results/prefetch_ceiling/lm_${SFX}v${K}_s16b4.json exists -- the session name is taken (logs/T281_RESUME to resume)"
   done
 done

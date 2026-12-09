@@ -15,6 +15,13 @@
 #   b  the SMARTER BLIND rule: decision 1 only, no twin, no preload, no port counter -- its busy flag from its OWN remote loads
 #      (RLKV_SCHED_NET_SELF_FLAG=1: busy after 2 reads in a row below half the quiet rate, quiet again on one probe or read at or
 #      above it): the hardest fair baseline against the twin; it pays for each detection with slow loads
+#   c  ADDED 12-09 -- decision 1 + ALWAYS preload, NO twin: arm b's flag from its own loads (RLKV_SCHED_NET_SELF_FLAG=1) + the remote
+#      preload, not gated (RLKV_PREFETCH_NET=1). The preload's reads are samples of the path for b's flag (each carries its own rate)
+#   d  ADDED 12-09 -- decision 1 + decision 2, NO twin anywhere: c + the deadline gate on the host's own measurements
+#      (RLKV_PREFETCH_NET_SELF_GATE=deadline): the path's state is b's flag, the rate the worker's own fresh remote-read rate, else the
+#      quiet rate (flag quiet) or the last slow read held / half the quiet rate (flag busy). The same fit test as v
+#      (c and d were added after the registered sessions had started: the registration's ADDENDUM. A session's banked cells are skipped,
+#      so in lm_tx1 / lm_tx2 they run after the other six)
 #   n  always recompute        a  always load
 #   k  u + the twin's SKIP gate (no preload starts while the path reads busy): only with RLKV_T281_SKIP_ARM=1, once the
 #      registration names it
@@ -95,25 +102,26 @@ case "$EVERY_RANK" in 0|1) ;; *) say "ABORT: RLKV_T281_EVERY_RANK must be 0 or 1
 ER_ENV=${EVERY_RANK/#0/}; ER_ENV=${ER_ENV/#1/ RLKV_SCHED_CPU_EVERY_RANK=1}
 PF_ENV="$PF_ENV$ER_ENV"
 GATE_ENV="RLKV_PREFETCH_FIT_FRAC=0.8 RLKV_PREFETCH_RATE_WINDOW_S=60"                                      # the deadline gate's share of the wait and its admission-rate window
+ENV_B="$ENV_RULE RLKV_SCHED_NET_SELF_FLAG=1"                                                              # arm b: the flag from the rule's own loads; no port, no twin
 ENV_N="$TIMERS_ENV $MINRET_ENV $FIX_ENV $REMOTE_ENV"
 ENV_A="$TIMERS_ENV $FIX_ENV $REMOTE_ENV"
-arm_env() { case "$1" in T) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $REMOTE_ENV";; U) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV $REMOTE_ENV";; V) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV RLKV_PREFETCH_NET_TWIN_GATE=deadline $GATE_ENV $REMOTE_ENV";; K) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV RLKV_PREFETCH_NET_TWIN_GATE=skip $REMOTE_ENV";; B) echo "$ENV_RULE RLKV_SCHED_NET_SELF_FLAG=1 $REMOTE_ENV";; N) echo "$ENV_N";; A) echo "$ENV_A";; esac; }
+arm_env() { case "$1" in T) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $REMOTE_ENV";; U) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV $REMOTE_ENV";; V) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV RLKV_PREFETCH_NET_TWIN_GATE=deadline $GATE_ENV $REMOTE_ENV";; K) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV RLKV_PREFETCH_NET_TWIN_GATE=skip $REMOTE_ENV";; B) echo "$ENV_B $REMOTE_ENV";; C) echo "$ENV_B $PF_ENV $REMOTE_ENV";; D) echo "$ENV_B $PF_ENV RLKV_PREFETCH_NET_SELF_GATE=deadline $GATE_ENV $REMOTE_ENV";; N) echo "$ENV_N";; A) echo "$ENV_A";; esac; }
 
 # ---- treatment preflight (no engine): every arm announces what its name says
 banners() { env $1 RLKV_SCHED_KEY=preflight LMCACHE_LOCAL_CPU=True LMCACHE_MAX_LOCAL_CPU_SIZE=$LM_CPU_GB PYTHONPATH="$PWD/lmcache_hook" CUDA_VISIBLE_DEVICES="" .venv_lmcache/bin/python3 -c "pass" 2>&1; }
 remote_of() { env $1 LMCACHE_LOCAL_CPU=True CUDA_VISIBLE_DEVICES="" .venv_lmcache/bin/python -c "import logging; logging.disable(logging.CRITICAL); from lmcache.v1.config import LMCacheEngineConfig as C; c=C.from_env(); print(c.remote_url, c.local_disk, c.min_retrieve_tokens)" 2>/dev/null | tail -1; }
 has() { [ "$(echo "$OUT" | grep -c -- "$1")" -ge 1 ] && echo 1 || echo 0; }
 PRE_OK=1
-for K in T U V B K N A; do
+for K in T U V B C D K N A; do
   E=$(arm_env $K preflight); OUT=$(banners "$E"); RC=$(remote_of "$E")
-  # net tier | own-port fallback | twin flag | rule | preload at arrival, 2 GB pinned | remote preload | deadline gate | skip gate | the CPU tier's room | the self flag
-  case $K in T) WANT="1 1 1 1 0 0 0 0 0 0";; U) WANT="1 1 1 1 1 1 0 0 1 0";; V) WANT="1 1 1 1 1 1 1 0 1 0";; K) WANT="1 1 1 1 1 1 0 1 1 0";; B) WANT="1 0 0 1 0 0 0 0 0 1";; N|A) WANT="0 0 0 0 0 0 0 0 0 0";; esac
-  GOT="$(has "SCHED NET TIER ACTIVE") $(has "busy flag /sys/class/net/$GPU_IF") $(has "SCHED NET TWIN ACTIVE mode=flag") $(has "SCHED RULE ACTIVE") $(has "PREFETCH AT ARRIVAL ACTIVE.*pinned at most 2.0 GB of the 4 GB tier") $(has "PREFETCH NET ACTIVE") $(has "PREFETCH NET TWIN GATE ACTIVE mode=deadline") $(has "PREFETCH NET TWIN GATE ACTIVE mode=skip") $(has "PREFETCH CPU ROOM ACTIVE hold_s=30") $(has "SCHED NET SELF FLAG ACTIVE k=2 frac=0.50 quiet_mbps=$QUIET_MBPS probe_s=15 ")"
-  BAD=$(echo "$OUT" | grep -cE "PREFETCH NET (TWIN GATE )?NOT ACTIVE|PREFETCH AT ARRIVAL INERT|SCHED NET TWIN NOT ACTIVE|SCHED NET SELF FLAG NOT ACTIVE|PREFETCH (LEVERS|RATE RULE|OUTCOME GATE|DRIVE GATE|WHOLE HIT|DEFER) [A-Zv0-9 ]*ACTIVE|SCHED OFFLINE ESTIMATE ACTIVE|SCHED COIN MODE ACTIVE")
-  say "  preflight $K: net-tier, own-port fallback, twin flag, rule, preload (2 GB pinned), remote preload, deadline gate, skip gate, CPU room, self flag banners want '$WANT' got '$GOT'; banners that must be absent: $BAD; LMCache config (remote_url local_disk min_retrieve) = $RC"
+  # net tier | own-port fallback | twin flag | rule | preload at arrival, 2 GB pinned | remote preload | deadline gate | skip gate | the CPU tier's room | the self flag | the gate without the twin
+  case $K in T) WANT="1 1 1 1 0 0 0 0 0 0 0";; U) WANT="1 1 1 1 1 1 0 0 1 0 0";; V) WANT="1 1 1 1 1 1 1 0 1 0 0";; K) WANT="1 1 1 1 1 1 0 1 1 0 0";; B) WANT="1 0 0 1 0 0 0 0 0 1 0";; C) WANT="1 0 0 1 1 1 0 0 1 1 0";; D) WANT="1 0 0 1 1 1 0 0 1 1 1";; N|A) WANT="0 0 0 0 0 0 0 0 0 0 0";; esac
+  GOT="$(has "SCHED NET TIER ACTIVE") $(has "busy flag /sys/class/net/$GPU_IF") $(has "SCHED NET TWIN ACTIVE mode=flag") $(has "SCHED RULE ACTIVE") $(has "PREFETCH AT ARRIVAL ACTIVE.*pinned at most 2.0 GB of the 4 GB tier") $(has "PREFETCH NET ACTIVE") $(has "PREFETCH NET TWIN GATE ACTIVE mode=deadline") $(has "PREFETCH NET TWIN GATE ACTIVE mode=skip") $(has "PREFETCH CPU ROOM ACTIVE hold_s=30") $(has "SCHED NET SELF FLAG ACTIVE k=2 frac=0.50 quiet_mbps=$QUIET_MBPS probe_s=15 ") $(has "PREFETCH NET SELF GATE ACTIVE mode=deadline")"
+  BAD=$(echo "$OUT" | grep -cE "PREFETCH NET (TWIN GATE |SELF GATE )?NOT ACTIVE|PREFETCH AT ARRIVAL INERT|SCHED NET TWIN NOT ACTIVE|SCHED NET SELF FLAG NOT ACTIVE|PREFETCH (LEVERS|RATE RULE|OUTCOME GATE|DRIVE GATE|WHOLE HIT|DEFER) [A-Zv0-9 ]*ACTIVE|SCHED OFFLINE ESTIMATE ACTIVE|SCHED COIN MODE ACTIVE")
+  say "  preflight $K: net-tier, own-port fallback, twin flag, rule, preload (2 GB pinned), remote preload, deadline gate, skip gate, CPU room, self flag, gate without the twin banners want '$WANT' got '$GOT'; banners that must be absent: $BAD; LMCache config (remote_url local_disk min_retrieve) = $RC"
   [ "$GOT" = "$WANT" ] || PRE_OK=0
   [ "$BAD" = 0 ] || PRE_OK=0
-  case $K in U|V|K) ER=$EVERY_RANK;; *) ER=0;; esac      # the every-rank count: in the preload arms only, and only when asked for
+  case $K in U|V|K|C|D) ER=$EVERY_RANK;; *) ER=0;; esac      # the every-rank count: in the preload arms only, and only when asked for
   [ "$(has "SCHED CPU PART COUNTED ON EVERY RANK")" = "$ER" ] || { say "  preflight $K: the every-rank banner is not $ER"; PRE_OK=0; }
   case "$RC" in "lm://$KV_HOST:$KV_PORT None "*) ;; *) say "  preflight $K: the remote tier is not the only tier below CPU memory"; PRE_OK=0;; esac
   case $K in N) case "$RC" in *" $K_TOKENS") ;; *) PRE_OK=0;; esac;; *) case "$RC" in *" $K_TOKENS") PRE_OK=0;; esac;; esac
@@ -123,8 +131,14 @@ DIFF_UV=$(comm -3 <(arm_env U x | tr ' ' '\n' | sort) <(arm_env V x | tr ' ' '\n
 [ "$DIFF_UV" = "RLKV_PREFETCH_FIT_FRAC=0.8 RLKV_PREFETCH_NET_TWIN_GATE=deadline RLKV_PREFETCH_RATE_WINDOW_S=60 " ] || { say "  preflight: u and v differ in '$DIFF_UV'"; PRE_OK=0; }
 case "$(arm_env T x)" in *PREFETCH*) say "  preflight: the control arm t carries a preload variable"; PRE_OK=0;; esac
 case "$(arm_env B x)" in *PREFETCH*|*NET_TWIN*|*NET_DEV*) say "  preflight: the blind arm b carries a preload, a twin or a port variable"; PRE_OK=0;; esac
+# added 12-09: c is b + the preload u carries (and nothing else); d is c + the gate's switch and its two settings; neither names a twin or a port
+DIFF_BC=$(comm -3 <(arm_env B x | tr ' ' '\n' | sort) <(arm_env C x | tr ' ' '\n' | sort) | tr -d '\t' | sort | tr '\n' ' ')
+[ "$DIFF_BC" = "$(echo $PF_ENV | tr ' ' '\n' | sort | tr '\n' ' ')" ] || { say "  preflight: b and c differ in '$DIFF_BC'"; PRE_OK=0; }
+DIFF_CD=$(comm -3 <(arm_env C x | tr ' ' '\n' | sort) <(arm_env D x | tr ' ' '\n' | sort) | tr -d '\t' | tr '\n' ' ')
+[ "$DIFF_CD" = "RLKV_PREFETCH_FIT_FRAC=0.8 RLKV_PREFETCH_NET_SELF_GATE=deadline RLKV_PREFETCH_RATE_WINDOW_S=60 " ] || { say "  preflight: c and d differ in '$DIFF_CD'"; PRE_OK=0; }
+case "$(arm_env C x) $(arm_env D x)" in *NET_TWIN*|*NET_DEV*|*TWIN_GATE*) say "  preflight: arm c or d carries a twin or a port variable"; PRE_OK=0;; esac
 [ "$PRE_OK" = 1 ] || { say "ABORT: the treatment preflight FAILED -- an arm would not run as its name says"; exit 1; }
-say "treatment preflight PASSED (t: decision 1 + the twin; u: + the remote preload; v: + the deadline gate; b: decision 1 with the flag from its own loads; k: u + the skip gate; n / a: no hook decision; all: remote lm://$KV_HOST:$KV_PORT, no local disk)"
+say "treatment preflight PASSED (t: decision 1 + the twin; u: + the remote preload; v: + the deadline gate; b: decision 1 with the flag from its own loads; c: b + the remote preload; d: c + the deadline gate on the host's own measurements; k: u + the skip gate; n / a: no hook decision; all: remote lm://$KV_HOST:$KV_PORT, no local disk)"
 
 hard_teardown() {
   tools/run/reap_engine.sh >> "$LOG" 2>&1 || true
@@ -232,7 +246,7 @@ lm_run() { # ARM KIND NREQ SCHEDULE PHASE_REQS
 if [ "$MODE" = pilot ]; then
   NREQ=600; PH=150; SCHEDULE="q,t,o,q"; LIST="${LMP}vt_s16b4|T ${LMP}vu_s16b4|U ${LMP}vv_s16b4|V ${LMP}vb_s16b4|B"
 else
-  NREQ=2000; PH=200; SCHEDULE="q,t,q,o,q,t,q,o,q,o"; LIST="${LMP}vt_s16b4|T ${LMP}vu_s16b4|U ${LMP}vv_s16b4|V ${LMP}vb_s16b4|B ${LMP}vn_s16b4|N ${LMP}va_s16b4|A"
+  NREQ=2000; PH=200; SCHEDULE="q,t,q,o,q,t,q,o,q,o"; LIST="${LMP}vt_s16b4|T ${LMP}vu_s16b4|U ${LMP}vv_s16b4|V ${LMP}vb_s16b4|B ${LMP}vc_s16b4|C ${LMP}vd_s16b4|D ${LMP}vn_s16b4|N ${LMP}va_s16b4|A"
 fi
 [ "${RLKV_T281_SKIP_ARM:-0}" = 1 ] && LIST="$LIST ${LMP}vk_s16b4|K"      # only once the registration names the skip gate
 [ "$ORDER" = reverse ] && LIST=$(echo $LIST | tr ' ' '\n' | tac | tr '\n' ' ')

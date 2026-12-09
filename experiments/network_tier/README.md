@@ -132,6 +132,12 @@ the start of each fetch. Nothing new needs root: the topology of stage 2 is used
 | `run_network_preload.sh` | one session on stage 2's network: arms t (decision 1 + the twin: the control), u (t + the preload from the remote cache, not gated), v (u + the twin's deadline gate), b (the smarter blind rule: decision 1 with its busy flag from its own remote loads, no twin), n, a -- 2,000 requests, phases quiet / steady busy / on-off; or the PILOT (t u v b, 600 requests). Stage 2's samplers run beside every arm. `RLKV_T281_QUIET_MBPS` (registered: 540, from stage 2's pilot); arm k (the skip gate) only with `RLKV_T281_SKIP_ARM=1`; `RLKV_T281_EVERY_RANK=1` adds `RLKV_SCHED_CPU_EVERY_RANK=1` to the preload arms (off unless the registration names it) |
 | `launch_network_preload.sh` | held until `logs/T281_GO`; refuses without the topology, the cache, NDTwin's API, the agent, with `logs/ARM_ALERT`, and -- full mode -- while the registration does not read BINDING; `logs/DRIVE_HOLD` does not stop it |
 
+Added 12-09 (the registration's addendum), arms c and d -- the two rows WITHOUT the twin: c is arm b's flag from its own loads
+plus the remote preload, not gated (decision 1 + always preload); d is c plus `RLKV_PREFETCH_NET_SELF_GATE=deadline`, the deadline
+gate on the host's own measurements (decision 1 + decision 2). The full session's list is now t u v b c d n a; in a session whose
+other cells are banked only c and d run (they are later in time than the cells they are compared with -- the addendum says so).
+The reader adds, described: d - v, c - u, d - c, d - b.
+
 The engine side: `RLKV_PREFETCH_NET=1` (the preload fetches a waiting request's chunks from LMCache's remote backend, one chunk at
 a time on the worker's one connection, yielding to lookups and admission-time loads) and `RLKV_PREFETCH_NET_TWIN_GATE=deadline|skip`
 (the start of a preload gated on the path's state from the twin) in `lmcache_hook/rlkv_prefetch.py` (`lmcache_hook/README.md`,
@@ -147,6 +153,10 @@ RLKV_T281_MODE=pilot setsid nohup bash experiments/network_tier/launch_network_p
 # 4. write the pilot's findings and the bars into the registration and set its status to BINDING, then:
 RLKV_T281_MODE=full setsid nohup bash experiments/network_tier/launch_network_preload.sh > /dev/null 2>&1 &    # 5. lm_tx1 (forward), lm_tx2 (reverse): six arms each, ~18 h
 .venv/bin/python3 tools/analysis/analyze_network_preload.py --session lm_tx1 lm_tx2   # 6. the registered readings R1 (v - t), R2 (v - u), R3 (v against the best fixed policy), R4 (t - b, v - b)
+# 7. (added 12-09) arms c and d into the two banked sessions: keep the chain logs (the runner starts them anew), then resume -- banked cells are skipped
+for s in tx1 tx2; do cp -p logs/t281_network_preload_${s}_chain.log logs/t281_network_preload_${s}_chain.log.before_cd; done
+touch logs/T281_RESUME logs/T281_GO
+RLKV_T281_MODE=full setsid nohup bash experiments/network_tier/launch_network_preload.sh > /dev/null 2>&1 &    #    lm_tx1: c then d; lm_tx2: d then c (~5.5 h)
 ```
 
 Tests: `tests/test_network_preload_hook.py` (the fetch path, the guard, the gate on fake twin records, the switches unset
