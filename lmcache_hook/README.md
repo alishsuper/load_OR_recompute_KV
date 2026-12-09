@@ -45,6 +45,18 @@ alone. The path's state is the self flag as decision 1 last stepped it; the rate
 under 60 s old, else the calibrated quiet rate while the flag reads quiet, and while it reads busy the last slow read held (else
 `RLKV_SCHED_NET_SELF_FRAC` of the quiet rate). Refused beside `RLKV_SCHED_NET_TWIN` and `RLKV_PREFETCH_NET_TWIN_GATE`.
 
+### The preload started just in time (under test, T283; off by default)
+
+The preload above starts when the request ARRIVES, and its bytes stay pinned in CPU memory until the request is admitted -- 18-20 s
+in the published runs, for a read of about a second. With `RLKV_PREFETCH_JIT=1` a preload that passed the tests at arrival is
+started at max(arrival, arrival + predicted wait - estimated read time - `RLKV_PREFETCH_JIT_MARGIN_S`): its read is planned to end
+the margin (4 s) before the predicted admission. The predicted wait is the one the fit uses; the estimated read time is the drive's
+wait plus the hit's bytes over the rate the preload was just priced at. Until its start a held preload is in no book of the drive's
+queue and holds no CPU memory (only its files on the SSD stay pinned against eviction); then it joins the same deadline queue. A
+request admitted before its preload's start gets no preload (`pf_jit_never`). `RLKV_PREFETCH_PIN_ACCT=1` (accounting only) puts the
+integral of the pinned bytes over time in the stats line, for either kind of preload. The experiment:
+`experiments/just_in_time_preload/`; its registration: `docs/notes/just_in_time_preload_2026-12-09.md`.
+
 ## The current implementation
 
 Decision 1 with the cheaper side channel and quiet-drive pricing (T260) and no test reads on a busy drive (T267), plus decision
