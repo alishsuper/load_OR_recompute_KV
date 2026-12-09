@@ -119,7 +119,12 @@ class TheTopologySetupText(unittest.TestCase):
     def test_the_server_the_iperf3_server_and_the_agent_run_as_the_user_in_their_namespaces(self):
         joined = self.T.replace("\\\n", " ").splitlines()
         kv = [l for l in joined if "kv_server.py" in l and "ip netns exec" in l]
-        self.assertTrue(len(kv) == 1 and 'ip netns exec "$CACHE_HOST" sudo -u "$SUDO_USER"' in kv[0] and 'taskset -c "$KV_CORES"' in kv[0], kv)
+        # 12-09 (T282): two start lines -- setup's, and the cache-server sub-command's restart of it with another store; both as the user, pinned
+        self.assertEqual(len(kv), 2, kv)
+        for line in kv:
+            self.assertTrue('ip netns exec "$CACHE_HOST" sudo -u "$SUDO_USER"' in line and 'taskset -c "$KV_CORES"' in line, line)
+        in_setup = [l for l in self.T[self.T.index("\nsetup() {"):].replace("\\\n", " ").splitlines() if "kv_server.py" in l and "ip netns exec" in l]
+        self.assertEqual(len(in_setup), 1, in_setup); self.assertIn('--cap-gb "$cap"', in_setup[0])
         ip3 = [l for l in joined if "iperf3 -s" in l]
         self.assertTrue(len(ip3) == 1 and 'ip netns exec "$X1_HOST" sudo -u "$SUDO_USER"' in ip3[0] and "taskset -c" in ip3[0], ip3)
         ag = [l for l in joined if "traffic_agent.py" in l and "ip netns exec" in l]

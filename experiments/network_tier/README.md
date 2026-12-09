@@ -15,7 +15,9 @@ crosses the limited link.
 | file | what it is |
 |---|---|
 | `kv_server.py` | the remote cache: LMCache 0.5.4's `lm://` server protocol (PUT / GET / EXIST / HEALTH, handled as LMCache's own server handles them) plus an LRU byte cap (`--cap-gb`), a control port (data port + 1) with CLEAR and STATS, and counters. LMCache's own server keeps everything in an unbounded dict and cannot be emptied between runs. Runs with `.venv_lmcache`'s Python. |
-| `kv_server_ctl.py` | control client, standard library only: `stats` / `clear` / `ping` against the control port, from any process or namespace |
+| `kv_server_ctl.py` | control client, standard library only: `stats` / `clear` / `ping` / `rates` (two STATS an interval apart, as MB/s) against the control port, from any process or namespace |
+| `kv_disk_store.py` | the server's optional disk-backed store (`kv_server.py --disk-dir <dir> --disk-cap-gb <N>`): the chunks in files on a drive instead of in RAM, so the cache can hold hundreds of GB; see "The cache on a drive" below |
+| `kv_server_throughput.py` | PUT then GET objects of one size from N connections against a running server and print the MB/s of each: is the server, the drive or the link the bottleneck? |
 | `setup_netns.sh` | the ONE root step: the namespace, the veth pair, the 10 Gbit/s token buckets, and the cache server and an iperf3 server started inside the namespace as your own user, on the last 4 cores |
 
 | `run_network_tier.sh` | one session: four arms (x decision 1 + the network tier, n always recompute, a always load, e the offline estimate), 2,000 requests, phases quiet / link busy; or the PILOT (a and x, 600 requests); the server cleared and checked empty before every arm; the link's counters sampled every 2 s |
@@ -168,3 +170,87 @@ preflight, the launcher's refusals, the reader on synthetic logs, the documents)
 Tests: `tests/test_network_tier_kv_server.py` (a real server on localhost: LMCache's raw protocol, LMCache's own `lm://` client
 storing and reading through it, the LRU cap, CLEAR and STATS) and `tests/test_network_tier_setup_netns.py` (the setup's text and
 syntax; as a non-root user it refuses before touching anything).
+
+## The cache on a drive (`--disk-dir`): hundreds of GB behind the cache server
+
+By default the server keeps every chunk in RAM under `--cap-gb` (45 GB in the runs above). With `--disk-dir` the chunks are files
+on a drive and the server's memory holds only the index; nothing else about the server changes (the same protocol, the same
+control port), and without the option nothing changes at all.
+
+```bash
+.venv_lmcache/bin/python3 experiments/network_tier/kv_server.py --host 10.78.0.2 --port 65432 --ctl-port 65433 \
+    --disk-dir <a directory on the drive> --disk-cap-gb 400
+python3 experiments/network_tier/kv_server_ctl.py rates --host 10.78.0.2 --port 65433 --interval 5     # MB/s in and out, the drive's reads and writes
+.venv_lmcache/bin/python3 experiments/network_tier/kv_server_throughput.py --host 10.78.0.2 --port 65432 --mb 16 --objects 128 --clients 2
+```
+
+| option | default | what it does |
+|---|---|---|
+| `--disk-dir <dir>` | (none: the memory store) | one file per chunk under it, `<2 hex>/<sha1 of the key>.<sequence>` (256 subdirectories); the keys stay in the in-memory index. `--cap-gb` is then not used: there is no memory copy of any chunk, every GET is a file read |
+| `--disk-cap-gb <N>` | required with `--disk-dir` | LRU cap on the directory in GB (1e9), counted in allocated 4 KiB blocks; room is made (least recently used files unlinked) BEFORE an object is written, so the directory never exceeds it. Refused if larger than the file system's free space |
+| `--page-cache` | off | let the page cache serve reads. Default: every read comes from the device |
+| `--no-o-direct` | off | bypass the page cache by dropping pages (`posix_fadvise`) instead of O_DIRECT reads; chosen automatically, with the reason in STATS, where O_DIRECT cannot be opened or on tmpfs |
+| `--io-threads <n>` | 8 | how many connections read files at once (and, separately, write) |
+
+**The directory is the server's own.** It is emptied when the server starts and on CLEAR -- walked and unlinked, then checked
+empty (a failed clear answers `"ok": false`). A directory that is not empty and does not carry the marker file
+`.rlkv_kv_server_store` is refused before anything is touched (exit 2), so a wrong path cannot delete anything; the marker is
+locked while a server runs, so two servers cannot share a directory. `kv_server_ctl.py clear` waits up to 300 s for the answer.
+
+**Reads come from the device, not from memory.** The host has more than 100 GB of free RAM: left alone, Linux would keep the
+chunks it wrote in the page cache and serve most GETs from there, and the run would measure memory (the page cache served up to
+all of a tier arm's loads on this machine before). So the files are read with O_DIRECT into a page-aligned buffer (`"bypass":
+"o_direct"` in STATS). Writes are buffered, with no sync in the request path -- a sync per object would hold stores to the
+drive's synchronous rate, which no LMCache disk tier does -- and two background threads write each stored object out
+(`sync_file_range`) and drop its pages, so stored chunks do not pile up in host memory either. Measured 12-09 on a temporary
+directory (ext4 on NVMe, 16 MiB objects, loopback): the server process's own `read_bytes` and the device's sector counters both
+moved by the bytes fetched (6.44 GB for 6.44 GB); with `--page-cache` the same reads of just-written objects move the
+process's `read_bytes` by less than a tenth of them (both are tests).
+
+**What STATS adds** (`"store": "disk"`): `files`, `disk_bytes` (allocated), `evictions` / `evicted_bytes`, `read_count` /
+`read_bytes` / `read_seconds`, `write_count` / `write_bytes` / `write_seconds` (seconds are summed over connections; write
+seconds time the buffered write), `slowest_read_ms` / `slowest_write_ms` since the previous STATS (so one reader only: a second
+one resets it for the first), `read_errors` / `write_errors` / `last_error`, `drop_pending` / `drop_pending_bytes` (stored objects
+not yet written out: a backlog that keeps growing is a drive slower than the stores arriving), `bypass` and `bypass_note`.
+These are counters for the caller's guard; the server takes no decision from them.
+
+**Not built:** a hot set in memory in front of the drive (every GET is a device read; an option for later if a run wants it).
+
+Tests: `tests/test_kv_disk_store.py` -- in-process: objects of 0, 1, 4095, 4096, 4097 and 16 MiB + 3 bytes byte-exact in each
+mode, the LRU cap with the files really unlinked, CLEAR, the refusals, reads counted at the device, a slow read not holding up
+other requests, threads under eviction; and against a real server: the memory store's own protocol checks (LMCache's raw
+protocol and its `lm://` client) on the disk store, several connections at once, the command line, the memory store's STATS
+unchanged.
+
+## The experiment on the drive (T282, stage 4) -- the same network, the remote cache at the local tier's size
+
+Stage 3 held 45 GB of KV in the cache server's memory, and about 27 % of the requests had a hit (the local tier of the published
+table: about 86 %). Stage 4 runs stage 3's arms with the server's store on an NVMe drive under a 400 GB cap: do the decisions and
+the twin matter more once the cache is that large? One session, so every reading is described.
+
+| file | what it is |
+|---|---|
+| `setup_twin_topology.sh cache-server memory [CAP_GB] \| disk <dir> <cap-gb>` | the root step's narrow sub-command: stops ONLY the cache server inside its namespace and starts it again with the given store (same user, cores, address, ports), waiting until its control port answers -- up to `KV_RESTART_WAIT_S` (1800 s; a disk store empties its directory before it listens). The network, Ryu, the NDTwin kernel, iperf3 and the traffic agent are not touched. `<dir>` is made by the user first (`mkdir`, not sudo) and must belong to the user. `status` says which store is active |
+| `run_network_cache_on_a_drive.sh` | one session (lm_ty1): arms v d u c a, 2,000 requests, stage 3's schedule; or the PILOT (lm_typ1: arm u, 300 requests, q t q of 100). It sources `run_network_preload.sh` -- unchanged, up to the line where that file's own arm list begins -- for everything an arm runs (environments, preflight, engine, samplers, checks) and adds the store's checks, the drive guard and the holds. Refuses unless the server's STATS say disk, the registered directory and cap, reads past the page cache; CLEARs the store before every arm (waits up to `RLKV_T282_CLEAR_WAIT_S`, 900 s) and requires it empty in the index and on the drive; clears the SSD runs' residue on the drive at its start; stops on `logs/DRIVE_HOLD`, `logs/ARM_ALERT`, `logs/T282_HOLD`. `RLKV_T282_STORE_DIR` (/mnt/tier/kv_cache_store), `RLKV_T282_CAP_GB` (400) |
+| `launch_network_cache_on_a_drive.sh` | held until `logs/T282_GO`; refuses without the topology, the twin, the agent, the disk store as registered, with `logs/ARM_ALERT` or `logs/DRIVE_HOLD`, and -- full mode -- while the registration does not read BINDING; empties the store, then passes the launch gate (room and drive checks apply: this run writes to the tier drive) |
+| `tools/guards/kv_drive_guard.py` | beside every arm: the server's STATS and the device's counters every 5 s -> `logs/kv_drive_guard_<arm>.csv` (GET / PUT MB/s, the device's read / write MB/s, the slowest read and write, the write backlog, no-room and error counts). Stops the arm -- `logs/DRIVE_HOLD`, `logs/ARM_ALERT`, the client ended, nothing restarted -- on any read / write / write-out error, the slowest read of a chunk above 500 ms in 3 of 5 samples, the backlog above 4 GB and growing in 6 samples in a row, `put_no_room`, or a server that is silent for 900 s or no longer on the drive (`RLKV_KV_GUARD_*`; `logs/KV_DRIVE_GUARD_HOLD` makes it record only) |
+
+```bash
+df -h /mnt/tier; du -sh /mnt/tier/*                                     # 0. what is on the drive now (the runner clears lmcache_disk/ and ssd_tier/ itself)
+mkdir -p /mnt/tier/kv_cache_store                                       # 1. the store's directory, made by you (not by root)
+sudo bash experiments/network_tier/setup_twin_topology.sh cache-server disk /mnt/tier/kv_cache_store 400    # 2. the cache server onto the drive; the network stays up
+sudo bash experiments/network_tier/setup_twin_topology.sh status        #    "the active store: disk /mnt/tier/kv_cache_store, cap 400 GB, reads bypass the page cache by o_direct"
+touch logs/T282_GO
+RLKV_T282_MODE=pilot setsid nohup bash experiments/network_tier/launch_network_cache_on_a_drive.sh > /dev/null 2>&1 &   # 3. the pilot (arm u, 300 requests)
+.venv/bin/python3 tools/analysis/analyze_network_preload.py --drive-pilot lm_typ1      # 4. read it: the drive guard's numbers, the store's line, the hit share
+# 5. write the pilot's findings into the registration and set its status to BINDING, then:
+RLKV_T282_MODE=full setsid nohup bash experiments/network_tier/launch_network_cache_on_a_drive.sh > /dev/null 2>&1 &    # 6. lm_ty1: v d u c a (~8 h)
+.venv/bin/python3 tools/analysis/analyze_network_preload.py --drive-session lm_ty1 --reuse-recompute lm_tx1 lm_tx2      # 7. the described readings
+sudo bash experiments/network_tier/setup_twin_topology.sh cache-server memory 45        # 8. back to the memory store (the directory's files stay until the next disk start or an rm)
+```
+
+The registration (a DRAFT until the pilot): `docs/notes/network_cache_on_a_drive_2026-12-09.md`. Tests:
+`tests/test_network_cache_on_a_drive.py` (the sub-command's arguments and its restart against stubs, the runner's arms, store
+checks and holds, the launcher's refusals, the reader on synthetic logs, the documents) and `tests/test_kv_drive_guard.py` (the
+stop rule on synthetic sample sequences -- one slow sample is not a stop -- the device's counters, the stop's files, a live
+loop against a fake server).

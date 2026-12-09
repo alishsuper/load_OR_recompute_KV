@@ -12,7 +12,7 @@ clean-up moved 61 tools, 137 scripts and 94 tests of finished tasks there; the 1
 |---|---|---|
 | `analysis/` | Readers and verdicts | 40 |
 | `figures/` | The drawing library `fig_1109 | 12 |
-| `guards/` | What watches a live run, from outside the runners | 14 |
+| `guards/` | What watches a live run, from outside the runners | 15 |
 | `hooks/` | The tracked pre-commit hook (`pre-commit`; `install | 6 |
 | `drive/` | The SSD tier | 12 |
 | `cotenants/` | The other jobs | 6 |
@@ -33,9 +33,9 @@ The drawing library `fig_1109.py` (`Svg`, `head`, `fit`, `card`, `footer`, ...) 
 
 ## `guards/`
 
-What watches a live run, from outside the runners: the keepers (`scripts/keepers_up.sh` and `scripts/guards_up.sh` start them at boot), the gates a launcher passes before an arm (`chain_gate.sh` runs the full suite) and the in-arm gates (effect, drive, GPU), the launcher and engine-start watchdogs, and the git health check.
+What watches a live run, from outside the runners: the keepers (`scripts/keepers_up.sh` and `scripts/guards_up.sh` start them at boot), the gates a launcher passes before an arm (`chain_gate.sh` runs the full suite) and the in-arm gates (effect, drive, GPU), the launcher and engine-start watchdogs, and the git health check. `kv_drive_guard.py` is started by one runner beside each of its arms (the network tier with the remote cache on a drive): it watches the cache server's disk store and the device under it, and stops the arm on an error, slow reads, a growing write backlog or a store with no room.
 
-`arm_file_keeper.sh`  `chain_gate.sh`  `drive_gate.py`  `drive_keeper.sh`  `effect_gate.py`  `effect_keeper.sh`  `engine_start_watchdog.sh`  `git_health.sh`  `gpu_gate.py`  `gpu_keeper.sh`  `launcher_watchdog.sh`  `profile_keeper.sh`  `trim_keeper.sh`  `write_budget_keeper.sh`
+`arm_file_keeper.sh`  `chain_gate.sh`  `drive_gate.py`  `drive_keeper.sh`  `effect_gate.py`  `effect_keeper.sh`  `engine_start_watchdog.sh`  `git_health.sh`  `gpu_gate.py`  `gpu_keeper.sh`  `kv_drive_guard.py`  `launcher_watchdog.sh`  `profile_keeper.sh`  `trim_keeper.sh`  `write_budget_keeper.sh`
 
 ## `hooks/`
 
