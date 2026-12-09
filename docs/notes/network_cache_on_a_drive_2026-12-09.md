@@ -128,3 +128,29 @@ preloading (the gate refused 15-18 of ~486 waiting hits), and each row writes ~1
 of the same session (banked cells are skipped) only if the pilot or the first rows show the preload reaching its pinned budget, read as
 the share of hits that still have a remote part at admission well above stage 3's 22 %. If they are added they run after the first
 three; the note will say so.
+
+## RESULT of the first three rows (12-10 01:07; session lm_ty1, rows u, c, a; every check passed; the drive guard stopped nothing)
+ONE session: the SEs are within the run; the words are described, not verdicts. Mean TTFT, s:
+
+| phase | u decision 1 (twin) + always preload | c decision 1 + always preload | a always load | n recompute (reused, stage 3) |
+|---|---|---|---|---|
+| quiet | 11.10 | 10.91 | 15.33 | 18.13 |
+| steady busy | 21.42 | 23.45 | 49.61 | 21.77 |
+| on-off | 12.51 | 12.41 | 18.85 | 18.93 |
+| whole run | 13.59 | 13.87 | 23.20 | 19.10 |
+
+- The hit share reached the local tier's: 86 % of requests by the rule's decision lines (90 % by LMCache's line), against about 27 %
+  at 45 GB in memory. The store held its 400 GB cap and evicted ~14,900 chunks a row.
+- Against stage 3's 45 GB figures for the same rows (another cache; context): u 17.11 -> 13.59 over the run, quiet 15.82 -> 11.10,
+  on-off 17.05 -> 12.51; steady busy 20.40 -> 21.42.
+- c - u (the twin's worth with always preload): steady busy +2.03 +- 0.71, quiet -0.19 +- 0.10, on-off -0.09 +- 0.33, whole run
+  +0.28 +- 0.20. At 45 GB this difference was 0.00 everywhere. One session: stage 3 showed a single busy phase can move by more
+  than a second between runs.
+- Why the twin can matter again: the preload no longer covers the hits. u had 49 % of its hits in CPU memory at admission over the
+  run (stage 3: 78 %): quiet 63 %, on-off 52 %, steady busy 12 % -- there 296 of 336 preloads were still in flight at admission
+  and were abandoned. Decision 1 again chooses for most hits on a full path, and the always-preload rows spend the full link on
+  transfers that do not finish: the case for the decision-2 rows (v, d).
+- Against the fixed policies: u leads always load by 9.63 +- 1.31 s over the run (28 s on a steadily full path) and always recompute
+  (reused) by about 5.5 s; on a steadily full path u is level with always recompute (21.42 against 21.77).
+- The drive: per row 660-810 GB stored and 850-1,020 GB read; the slowest read of a chunk per sample median 19-52 ms, worst 175-265 ms
+  (the stop rule: 500 ms in 3 of 5 samples); the write backlog at most 0.15 GB; no error; never out of room.
