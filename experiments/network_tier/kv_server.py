@@ -8,13 +8,19 @@ HEALTH only -- no eviction, no way to empty it between runs, no counters. This s
   * a control port (--ctl-port, default port + 1; a line protocol, see kv_server_ctl.py): CLEAR empties the store, STATS returns
     the counters as one JSON line -- reachable from another process or namespace, so a runner can empty the store before each
     arm without root;
-  * counters: PUTs, bytes in, GETs (hits / misses), bytes out, EXISTs (hits / misses), evictions, clears.
+  * counters: PUTs, bytes in, GETs (hits / misses), bytes out, EXISTs (hits / misses), evictions, clears;
+  * optionally (--disk-dir, --disk-cap-gb) the chunks on a drive instead of in RAM, so the cache can hold hundreds of GB: one
+    file per chunk, the index in memory, an LRU cap on the directory's bytes, every GET read from the device (O_DIRECT) and not
+    from the page cache. The store, its options and its extra STATS fields are in kv_disk_store.py. Without --disk-dir nothing
+    changes: the chunks are in RAM under --cap-gb, and STATS has the fields it always had.
 One thread per connection. Run it with LMCache's Python (.venv_lmcache), which provides the protocol module and torch:
 
     .venv_lmcache/bin/python3 experiments/network_tier/kv_server.py --host 10.77.0.2 --port 65432 --cap-gb 45
+    .venv_lmcache/bin/python3 experiments/network_tier/kv_server.py --host 10.77.0.2 --port 65432 --disk-dir <dir> --disk-cap-gb 400
 """
 import argparse
 import json
+import os
 import socket
 import sys
 import threading
@@ -110,6 +116,8 @@ def fail_reply():
 
 def handle_client(store, sock):
     """lmcache/v1/server/__main__.py's handle_client, command for command, on our store."""
+    read = getattr(store, "read", None)         # the disk store only: an entry's bytes come from its file, into this buffer
+    buf = None
     try:
         while True:
             header = recv_all(sock, ClientMetaMessage.packlength())
@@ -123,7 +131,16 @@ def handle_client(store, sock):
                 store.put(meta, data)
             elif meta.command == ClientCommand.GET:
                 e = store.get(meta.key)
-                if e is not None:
+                if e is not None and read is not None:
+                    if buf is None:
+                        buf = _disk_store().ReadBuffer()
+                    data = read(meta.key, e, buf)    # None: the file went (evicted meanwhile) or could not be read -- a miss
+                    if data is not None:
+                        sock.sendall(ServerMetaMessage(ServerReturnCode.SUCCESS, e.length, e.fmt, e.dtype, e.shape).serialize())
+                        sock.sendall(data)
+                    else:
+                        sock.sendall(fail_reply())
+                elif e is not None:
                     sock.sendall(ServerMetaMessage(ServerReturnCode.SUCCESS, e.length, e.fmt, e.dtype, e.shape).serialize())
                     sock.sendall(e.data)
                 else:
@@ -140,6 +157,17 @@ def handle_client(store, sock):
         pass
     finally:
         sock.close()
+        if buf is not None:
+            buf.close()
+
+
+def _disk_store():
+    """kv_disk_store.py, which sits beside this file (imported only when a disk store is asked for)."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import kv_disk_store
+    return kv_disk_store
 
 
 def handle_ctl(store, sock, t0):
@@ -148,7 +176,10 @@ def handle_ctl(store, sock, t0):
         f = sock.makefile("rwb")
         line = f.readline().decode().strip().upper()
         if line == "CLEAR":
-            out = {"ok": True, "cleared_keys": store.clear()}
+            try:
+                out = {"ok": True, "cleared_keys": store.clear()}
+            except OSError as e:                # the disk store: its directory could not be emptied -- say so, do not go silent
+                out = {"ok": False, "error": f"clear failed: {e}"}
         elif line == "STATS":
             out = dict(store.stats(), ok=True, uptime_s=round(time.time() - t0, 1))
         elif line == "PING":
@@ -162,8 +193,10 @@ def handle_ctl(store, sock, t0):
         sock.close()
 
 
-def serve(host, port, ctl_port, cap_bytes, ready=None):
-    store = Store(cap_bytes)
+def serve(host, port, ctl_port, cap_bytes, ready=None, store=None):
+    """store: a kv_disk_store.DiskStore to keep the chunks on a drive; None (the default) keeps them in RAM under cap_bytes."""
+    disk = store is not None
+    store = store if disk else Store(cap_bytes)
     t0 = time.time()
     data_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     data_sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -180,8 +213,11 @@ def serve(host, port, ctl_port, cap_bytes, ready=None):
             threading.Thread(target=target, args=(store, c) + extra, daemon=True).start()
 
     threading.Thread(target=accept, args=(ctl_sock, handle_ctl, t0), daemon=True).start()
-    print(json.dumps({"event": "kv_server up", "host": host, "port": port, "ctl_port": ctl_port, "cap_bytes": cap_bytes,
-                      "t": t0}), flush=True)
+    up = {"event": "kv_server up", "host": host, "port": port, "ctl_port": ctl_port, "cap_bytes": cap_bytes, "t": t0}
+    if disk:
+        up.update(cap_bytes=store.cap, store="disk", disk_dir=store.dir, bypass=store.bypass, bypass_note=store.bypass_note,
+                  io_threads=store.io_threads)
+    print(json.dumps(up), flush=True)
     if ready is not None:
         ready.set()
     accept(data_sock, handle_client)
@@ -193,8 +229,31 @@ def main(argv=None):
     ap.add_argument("--port", type=int, default=65432)
     ap.add_argument("--ctl-port", type=int, default=0, help="default: port + 1")
     ap.add_argument("--cap-gb", type=float, default=45.0, help="LRU byte cap in GB (1e9 bytes)")
+    ap.add_argument("--disk-dir", default="", help="keep the chunks in files under this directory instead of in RAM (the "
+                    "directory is EMPTIED at start and on CLEAR; it must be new, empty, or carry this server's marker file); "
+                    "--cap-gb is then not used")
+    ap.add_argument("--disk-cap-gb", type=float, default=0.0, help="with --disk-dir (required): LRU cap on the directory, GB (1e9)")
+    ap.add_argument("--page-cache", action="store_true", help="with --disk-dir: let the page cache serve reads (default: every "
+                    "read comes from the device -- O_DIRECT, or dropped pages where O_DIRECT does not work)")
+    ap.add_argument("--no-o-direct", action="store_true", help="with --disk-dir: bypass the page cache by dropping pages "
+                    "(posix_fadvise) instead of O_DIRECT reads")
+    ap.add_argument("--io-threads", type=int, default=8, help="with --disk-dir: connections reading files at once, and writing")
     a = ap.parse_args(argv)
-    serve(a.host, a.port, a.ctl_port or a.port + 1, int(a.cap_gb * 1e9))
+    store = None
+    if a.disk_dir:
+        if a.disk_cap_gb <= 0:
+            ap.error("--disk-dir needs --disk-cap-gb (no default: the cap decides how much of the drive this server may fill)")
+        ds = _disk_store()
+        try:
+            store = ds.DiskStore(a.disk_dir, int(a.disk_cap_gb * 1e9), page_cache=a.page_cache, o_direct=not a.no_o_direct,
+                                 io_threads=a.io_threads)
+        except ds.StoreDirRefused as e:
+            print(json.dumps({"event": "kv_server refused", "error": str(e)}), flush=True)
+            print(f"kv_server: REFUSED -- {e}", file=sys.stderr)
+            return 2
+    elif a.disk_cap_gb or a.page_cache or a.no_o_direct:
+        ap.error("--disk-cap-gb, --page-cache and --no-o-direct need --disk-dir")
+    serve(a.host, a.port, a.ctl_port or a.port + 1, int(a.cap_gb * 1e9), store=store)
     return 0
 
 
