@@ -249,6 +249,16 @@ class TheRunner(unittest.TestCase):
         self.assertNotRegex(code(self.T), r"\|N\b|\|T\b|\|B\b|\|K\b")                               # always recompute, t, b, k are not run
         self.assertIn("lm_run \"$@\"; RC=$?", fn(self.T, "run_cell"))
 
+    def test_a_subset_of_the_arms_keeps_the_lists_order(self):
+        """12-09 (the user: "three rows first"): RLKV_T282_ARMS picks letters of the full list; the order stays the list's own."""
+        seg = self.T[self.T.index("T282_ARMS=${RLKV_T282_ARMS:-v d u c a}"):self.T.index('[ "$ORDER" = reverse ]')]
+        pre = ('say() { echo "SAY $*"; }\nDMODE=full; LMP=lm_zx\n'
+               'LIST="${LMP}vv_s16b4|V ${LMP}vd_s16b4|D ${LMP}vu_s16b4|U ${LMP}vc_s16b4|C ${LMP}va_s16b4|A"\n')
+        run = lambda env: bash(pre + seg + 'echo "LIST=$LIST"\n', env=env).stdout
+        self.assertIn("LIST=lm_zxvv_s16b4|V lm_zxvd_s16b4|D lm_zxvu_s16b4|U lm_zxvc_s16b4|C lm_zxva_s16b4|A", run({}))
+        self.assertIn("LIST=lm_zxvu_s16b4|U lm_zxvc_s16b4|C lm_zxva_s16b4|A\n", run({"RLKV_T282_ARMS": "a c u"}))
+        self.assertIn("ABORT: RLKV_T282_ARMS takes the letters v d u c a, not 't'", run({"RLKV_T282_ARMS": "u t"}))
+
     def test_everything_an_arm_runs_is_stage_threes_through_the_library(self):
         c = code(self.T)
         self.assertIn('LIB=$(cd "$(dirname "$0")" && pwd)/run_network_preload.sh', c); self.assertIn('. <(library)', c)

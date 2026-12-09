@@ -161,6 +161,15 @@ if [ "$DMODE" = pilot ]; then
 else
   NREQ=2000; PH=200; SCHEDULE="q,t,q,o,q,t,q,o,q,o"; LIST="${LMP}vv_s16b4|V ${LMP}vd_s16b4|D ${LMP}vu_s16b4|U ${LMP}vc_s16b4|C ${LMP}va_s16b4|A"
 fi
+# 12-09 (the user, after stage 3's dive: "three rows first"): RLKV_T282_ARMS names the letters of the full list to run, in the list's own
+# order (default: all five). The decision-2 rows v and d were level with always preloading in every stage 3 run; they are added back
+# (a second start of the same session: banked cells are skipped) if the pilot shows the preload reaching its pinned budget.
+T282_ARMS=${RLKV_T282_ARMS:-v d u c a}
+if [ "$DMODE" != pilot ]; then
+  for K in $T282_ARMS; do case $K in v|d|u|c|a) ;; *) say "ABORT: RLKV_T282_ARMS takes the letters v d u c a, not '$K'"; exit 1;; esac; done
+  KEPT=""; for C in $LIST; do K=${C%%_s16b4*}; K=${K: -1}; case " $T282_ARMS " in *" $K "*) KEPT="$KEPT $C";; esac; done
+  LIST=${KEPT# }; [ -n "$LIST" ] || { say "ABORT: RLKV_T282_ARMS leaves no arm to run"; exit 1; }
+fi
 [ "$ORDER" = reverse ] && LIST=$(echo $LIST | tr ' ' '\n' | tac | tr '\n' ' ')
 say "T282 the network tier with the remote cache on a drive, mode $DMODE, session $SUFFIX ($ORDER): $(echo $LIST | tr ' ' '\n' | cut -d'|' -f1 | tr '\n' ' ')| $NREQ requests, schedule $SCHEDULE of $PH, workload $WL, quiet path rate $QUIET_MBPS MB/s, $FLOWS flows, on/off $ONOFF s; the store: disk $STORE_DIR, cap ${CAP_GB}G"
 ARMS=""; STOPPED=0

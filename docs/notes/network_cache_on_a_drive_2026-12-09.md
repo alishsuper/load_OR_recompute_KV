@@ -108,3 +108,11 @@ user decides. The existing drive keeper keeps watching the device as in every ru
   runner's sourcing of stage 3's runner.
 - The engine's provenance stamp does not record where the cache server keeps its chunks (the engine's environment is stage 3's);
   the store is in `logs/kv_server_<arm>.jsonl` (the server's STATS before and after each arm) and in the chain log.
+
+## Rows of the first session (12-09 evening, the user after stage 3's dive: "three rows first")
+The first start of the session runs u, c and a only (`RLKV_T282_ARMS="u c a"`): decision 1 using the twin + always preload, decision 1 +
+always preload without the twin, always load. Reason: in every stage 3 run the two decision-2 rows (v, d) were level with always
+preloading (the gate refused 15-18 of ~486 waiting hits), and each row writes ~1.4 TB to the drive. v and d are added by a second start
+of the same session (banked cells are skipped) only if the pilot or the first rows show the preload reaching its pinned budget, read as
+the share of hits that still have a remote part at admission well above stage 3's 22 %. If they are added they run after the first
+three; the note will say so.
