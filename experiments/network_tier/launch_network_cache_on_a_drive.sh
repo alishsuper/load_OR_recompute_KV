@@ -1,0 +1,138 @@
+#!/bin/bash
+# T282 LAUNCHER -- the network tier with the remote cache on a drive (experiments/network_tier/run_network_cache_on_a_drive.sh).
+# HELD: logs/T282_HOLD unless logs/T282_GO (the user's word). Before anything, the user's steps: the three-switch topology is up
+# (sudo bash experiments/network_tier/setup_twin_topology.sh, as for stage 3) AND the cache server runs its DISK store:
+#     mkdir -p /mnt/tier/kv_cache_store
+#     sudo bash experiments/network_tier/setup_twin_topology.sh cache-server disk /mnt/tier/kv_cache_store 400
+# The launcher refuses otherwise (the server's STATS must say: disk, that directory, 400 GB, reads past the page cache).
+#   RLKV_T282_MODE=pilot  session lm_typ1: arm u only, 300 requests, phases q,t,q of 100 (the drive and the hit share first)
+#   RLKV_T282_MODE=full   session lm_ty1 (forward): arms v d u c a, 2,000 requests, q,t,q,o,q,t,q,o,q,o -- only once the
+#                         registration docs/notes/network_cache_on_a_drive_2026-12-09.md reads BINDING
+# This experiment WRITES TO THE TIER DRIVE through the cache server: logs/DRIVE_HOLD stops it (here and before every arm), the
+# launch gate's room and drive checks apply (tools/guards/chain_gate.sh), and logs/ARM_ALERT stops it. The store is emptied
+# (CLEAR) before the gate reads the drive's room. RLKV_T282_SESSIONS="suffix order|..." (default "ty1 forward"; the pilot:
+# "typ1 forward"); RLKV_T282_STORE_DIR / RLKV_T282_CAP_GB as the runner's (registered: /mnt/tier/kv_cache_store, 400).
+MAIN=$(cd "$(dirname "$0")/../.." && pwd)   # the launcher sits in experiments/<what>/
+LOG=$MAIN/logs/t282_launch.log
+RUNNER=experiments/network_tier/run_network_cache_on_a_drive.sh
+LIB=experiments/network_tier/run_network_preload.sh
+NOTE=docs/notes/network_cache_on_a_drive_2026-12-09.md
+MODE=${RLKV_T282_MODE:-full}
+STORE_DIR=${RLKV_T282_STORE_DIR:-/mnt/tier/kv_cache_store}; CAP_GB=${RLKV_T282_CAP_GB:-400}; CLEAR_WAIT_S=${RLKV_T282_CLEAR_WAIT_S:-900}
+say() { echo "$(date '+%m-%d %H:%M:%S') [t282] $*" >> "$LOG"; }
+stop() { say "ABORT: $1"; echo "=== T282 NOT RUN: $1 ===" >> "$LOG"; echo "T282_LAUNCH_FAILED $(date '+%m-%d %H:%M') $1" > "$MAIN/logs/ARM_ALERT"; exit 1; }
+cd "$MAIN" || exit 1
+V='vllm '   # split literal: this file must not read as an engine to any pgrep in the tree
+case "$MODE" in pilot) DEF="typ1 forward";; full) DEF="ty1 forward";; *) echo "RLKV_T282_MODE must be pilot or full"; exit 2;; esac
+case "$CAP_GB" in *[!0-9]*|""|0) echo "RLKV_T282_CAP_GB must be a positive whole number, not '$CAP_GB'"; exit 2;; esac
+SESSIONS_STR=${RLKV_T282_SESSIONS:-$DEF}
+[ -f logs/T282_GO ] || touch logs/T282_HOLD
+say "armed (mode $MODE); logs/T282_HOLD if present; sessions $SESSIONS_STR; the store: disk $STORE_DIR, cap ${CAP_GB}G"
+HELD=0
+while [ -f logs/T282_HOLD ]; do
+  [ -f logs/T282_GO ] && { rm -f logs/T282_HOLD; say "logs/T282_GO present: the hold is released (the user's word)"; HELD=1; break; }
+  [ "$HELD" = 0 ] && say "logs/T282_HOLD present -- waiting; logs/T282_GO (the user's word) lets it proceed"
+  HELD=1; sleep 60
+done
+[ -f logs/T282_GO ] || stop "logs/T282_GO is absent -- the hold was removed without the user's word"
+# the user's sudo setup: the topology, the cache, NDTwin, the traffic agent
+SETUP="the user runs: sudo bash experiments/network_tier/setup_twin_topology.sh"
+SETUP_DISK="the user runs: mkdir -p $STORE_DIR && sudo bash experiments/network_tier/setup_twin_topology.sh cache-server disk $STORE_DIR $CAP_GB"
+ip link show ndgpu0 >/dev/null 2>&1 || stop "ndgpu0 does not exist -- $SETUP"
+ip link show snds2-eth2 >/dev/null 2>&1 || stop "snds2-eth2 (the middle link's port) does not exist -- $SETUP"
+ctl() { python3 experiments/network_tier/kv_server_ctl.py "$@" --host 10.78.0.2 --port 65433; }
+STATS=$(ctl stats 2>/dev/null) || stop "the KV server at 10.78.0.2:65433 does not answer -- $SETUP"
+python3 experiments/network_tier/twin_poller.py --path 3-2,2-1 --out /dev/shm/rlkv_twin_launch_check.json --once >/dev/null 2>&1 \
+  || { rm -f /dev/shm/rlkv_twin_launch_check.json; stop "NDTwin's API at 127.0.0.1:8000 gives no state for the path 3-2,2-1 -- $SETUP"; }
+rm -f /dev/shm/rlkv_twin_launch_check.json
+[ -s /dev/shm/rlkv_twin_traffic.status ] && [ -w /dev/shm/rlkv_twin_traffic.cmd ] || stop "the traffic agent's status or control file is missing -- $SETUP"
+# the store: on the drive, the registered directory and cap, reads past the page cache (O_DIRECT, or the fallback with its note)
+store_state() {   # one STATS reply on stdin -> "reads bypass the page cache by o_direct" (exit 0) | why it is not the registered store (exit 1)
+  python3 -c 'import json, os, sys
+d = json.load(sys.stdin); want_dir, want_cap = os.path.abspath(sys.argv[1]), int(sys.argv[2]) * 10**9; bad = []
+if d.get("store") != "disk":
+    bad.append("the store is in memory (cap %g GB), not on a drive" % (d.get("cap_bytes", 0) / 1e9))
+else:
+    if d.get("disk_dir") != want_dir:
+        bad.append("its directory is %s, not %s" % (d.get("disk_dir"), want_dir))
+    if d.get("cap_bytes") != want_cap:
+        bad.append("its cap is %g GB, not %g GB" % (d.get("cap_bytes", 0) / 1e9, want_cap / 1e9))
+    if d.get("bypass") not in ("o_direct", "fadvise"):
+        bad.append("its reads do not bypass the page cache (bypass=%s)" % d.get("bypass"))
+if bad:
+    print("; ".join(bad)); sys.exit(1)
+note = d.get("bypass_note") or ""
+if d["bypass"] == "fadvise":
+    print("reads bypass the page cache by DROPPED PAGES (fadvise), not O_DIRECT -- the fallback; the server says why: %s" % (note or "no note"))
+else:
+    print("reads bypass the page cache by o_direct" + (" (%s)" % note if note else ""))' "$STORE_DIR" "$CAP_GB" 2>/dev/null
+}
+case "$STORE_DIR" in /mnt/tier/?*) ;; *) stop "RLKV_T282_STORE_DIR must be a directory under /mnt/tier/, not '$STORE_DIR'";; esac
+ST=$(echo "$STATS" | store_state) || stop "the cache server's store is not the registered one: ${ST:-unreadable STATS} -- $SETUP_DISK"
+say "the cache server's store: disk $STORE_DIR, cap ${CAP_GB}G, $ST"
+case "$ST" in *fadvise*) say "NOTE: $ST";; esac
+if [ "$MODE" = full ]; then
+  # the registered session runs only on a BINDING registration (the pilot's findings written into it first)
+  head -5 "$NOTE" 2>/dev/null | grep -q "Status: BINDING" || stop "$NOTE does not read 'Status: BINDING' -- the pilot comes first, then the registration is made binding"
+fi
+# a quiet box: no engine, no experiment runner, no other launcher, for two minutes
+Q=0; while [ $Q -lt 12 ]; do
+  if pgrep -f "${V}serve" >/dev/null 2>&1 || pgrep -f 'bash (scripts/t[0-9][0-9a-z_]*|experiments/[a-z0-9_]+/run_[a-z0-9_]+)\.sh' >/dev/null 2>&1 \
+     || pgrep -af 'bash experiments/[a-z0-9_]+/launch_[a-z0-9_]+\.s[h]' | grep -v 'launch_network_cache_on_a_drive' | grep -q .; then Q=0; else Q=$((Q+1)); fi   # its own subshells share its command line
+  sleep 10
+done
+say "quiet: no engine, no runner and no other launcher for two minutes"
+[ -f logs/ARM_ALERT ] && stop "logs/ARM_ALERT present: $(head -c 160 logs/ARM_ALERT)"
+# this experiment writes to the tier drive: a drive hold stops it, as it stops every SSD-writer run
+[ -f logs/DRIVE_HOLD ] && stop "logs/DRIVE_HOLD present (a drive guard stopped an arm, or a probe failed) -- the user decides: $(head -c 160 logs/DRIVE_HOLD)"
+[ "$(git rev-parse --abbrev-ref HEAD)" = "main" ] || stop "main is not checked out here"
+DIRT=$(git status --porcelain | grep -v '^??' | wc -l)
+[ "$DIRT" = "0" ] || stop "main's tree is dirty ($DIRT modified path(s))"
+[ -f "$RUNNER" ] || stop "$RUNNER is not on the tree"
+# the runner sources stage 3's runner up to its arm list and replaces its log-and-lock line: both lines must be where it cuts (the runner's own check)
+ARMS_AT=$(sed -n "s/^ARMS_AT='\(.*\)'$/\1/p" "$RUNNER"); NAMES_AT=$(sed -n "s/^NAMES_AT='\(.*\)'$/\1/p" "$RUNNER")
+[ -n "$ARMS_AT" ] && [ -n "$NAMES_AT" ] || stop "$RUNNER does not name the two lines it cuts $LIB at"
+awk -v arms="$ARMS_AT" -v names="$NAMES_AT" '$0 == names { n++ } $0 == arms && !at { at = NR } at && NR == at + 1 { list = ($0 ~ /^  NREQ=/) } END { exit !(n == 1 && at && list) }' "$LIB" 2>/dev/null \
+  || stop "$LIB does not have the two lines the runner cuts it at (its log and lock, exactly once; its arm list's first line followed by NREQ=)"
+grep -q "PREFETCH NET ACTIVE" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "the preload from the remote tier (RLKV_PREFETCH_NET, T281) is not on the tree"
+grep -q "PREFETCH NET TWIN GATE ACTIVE" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "the twin gate (RLKV_PREFETCH_NET_TWIN_GATE, T281) is not on the tree"
+grep -q "PREFETCH NET SELF GATE ACTIVE" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "the gate without the twin (RLKV_PREFETCH_NET_SELF_GATE, T281 arm d) is not on the tree"
+grep -q "SCHED NET SELF FLAG ACTIVE" lmcache_hook/rlkv_sched_rule.py 2>/dev/null || stop "the self flag (RLKV_SCHED_NET_SELF_FLAG, T281) is not on the tree"
+grep -q '"store": "disk"\|store="disk"' experiments/network_tier/kv_disk_store.py 2>/dev/null || stop "the cache server's disk store (experiments/network_tier/kv_disk_store.py) is not on the tree"
+[ -f tools/guards/kv_drive_guard.py ] || stop "the drive guard tools/guards/kv_drive_guard.py is not on the tree"
+grep -q -- "--drive-session" tools/analysis/analyze_network_preload.py 2>/dev/null || stop "the reader has no --drive-session (tools/analysis/analyze_network_preload.py)"
+[ -f "$NOTE" ] || stop "the registration $NOTE is not on the tree"
+[ -d "$HOME/.cache/huggingface/hub/models--unsloth--Llama-3.1-8B-Instruct/snapshots" ] || stop "Llama-3.1-8B is not in the Hugging Face cache"
+IFS="|" read -r -a SESSIONS <<< "$SESSIONS_STR"
+for SESSION in "${SESSIONS[@]}"; do
+  set -- $SESSION; SFX=$1
+  [ -n "$SFX" ] || stop "session '$SESSION' has no suffix"
+  for K in v d u c a; do
+    [ -f "results/prefetch_ceiling/lm_${SFX}v${K}_s16b4.json" ] && [ ! -f logs/T282_RESUME ] && stop "results/prefetch_ceiling/lm_${SFX}v${K}_s16b4.json exists -- the session name is taken (logs/T282_RESUME to resume)"
+  done
+done
+# the store emptied BEFORE the gate reads the drive's room (a full store takes minutes: wait for it), then required empty
+ctl clear --timeout "$CLEAR_WAIT_S" >> "$LOG" 2>&1 || stop "the cache server did not clear its store (waited up to $CLEAR_WAIT_S s)"
+ctl stats 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin); sys.exit(0 if all(d.get(k) == 0 for k in ('keys', 'bytes', 'files', 'disk_bytes')) else 1)" \
+  || stop "the cache server's store is not empty after CLEAR"
+say "the store is empty; /mnt/tier has $(df -BG --output=avail /mnt/tier | tail -1 | tr -dc 0-9)G free before the gate (the SSD runs' residue is cleared by the runner and counted by the gate)"
+refused() {
+  say "REFUSED by chain_gate: T282 is NOT started"
+  [ -f logs/ARM_ALERT ] || echo "CHAIN_GATE_REFUSED $(date '+%m-%d %H:%M') t282" > logs/ARM_ALERT
+  echo "=== T282 NOT RUN: the chain gate refused ===" >> "$LOG"; exit 1
+}
+tools/guards/chain_gate.sh "$RUNNER" >> "$LOG" 2>&1 || refused
+say "gate passed; mode $MODE; sessions $SESSIONS_STR; the registration: $NOTE"
+systemctl --user reset-failed 2>/dev/null
+RC_ALL=0
+for SESSION in "${SESSIONS[@]}"; do
+  set -- $SESSION; SFX=$1; S_ORDER=${2:-forward}
+  [ -f logs/T282_HOLD ] && { say "a hold appeared before $SFX -- stopping here"; break; }
+  [ -f logs/ARM_ALERT ] && { say "ARM_ALERT appeared before $SFX -- stopping: $(head -c 160 logs/ARM_ALERT)"; RC_ALL=1; break; }
+  [ -f logs/DRIVE_HOLD ] && { say "DRIVE_HOLD appeared before $SFX -- stopping: $(head -c 160 logs/DRIVE_HOLD)"; RC_ALL=1; break; }
+  say "session $SFX: cells $S_ORDER"
+  RLKV_T282_MODE=$MODE RLKV_T282_STORE_DIR=$STORE_DIR RLKV_T282_CAP_GB=$CAP_GB RLKV_T282_CLEAR_WAIT_S=$CLEAR_WAIT_S bash "$RUNNER" "$SFX" "$S_ORDER"; RC=$?
+  say "session $SFX: runner exit $RC"; [ "$RC" = 0 ] || RC_ALL=$RC
+done
+echo "=== T282 FINISHED (mode $MODE, worst runner exit $RC_ALL) ===" >> "$LOG"
+exit $RC_ALL

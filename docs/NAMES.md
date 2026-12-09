@@ -49,6 +49,15 @@ Run logs, go / hold markers (`logs/T275_GO`), systemd units (`rlkv-t262-<arm>`) 
 | `tests/test_network_preload_experiment.py` | T281 | (new, 12-08) |
 | `tests/test_network_self_flag.py` | T281 | (new, 12-08) |
 | `tests/test_network_self_gate.py` | T281 | (new, 12-09: arms c and d, the rows without the twin) |
+| `experiments/network_tier/kv_disk_store.py` | T282 | (new, 12-09: the cache server's disk-backed store) |
+| `experiments/network_tier/kv_server_throughput.py` | T282 | (new, 12-09: PUT / GET MB/s against a running cache server) |
+| `tests/test_kv_disk_store.py` | T282 | (new, 12-09) |
+| `experiments/network_tier/run_network_cache_on_a_drive.sh` | T282 | (new, 12-09) |
+| `experiments/network_tier/launch_network_cache_on_a_drive.sh` | T282 | (new, 12-09) |
+| `tools/guards/kv_drive_guard.py` | T282 | (new, 12-09: the drive guard beside each arm) |
+| `docs/notes/network_cache_on_a_drive_2026-12-09.md` | T282 | (new, 12-09) |
+| `tests/test_network_cache_on_a_drive.py` | T282 | (new, 12-09) |
+| `tests/test_kv_drive_guard.py` | T282 | (new, 12-09) |
 
 ## Tools (readers)
 
@@ -173,6 +182,6 @@ under docs/notes/ and docs/meetings/ keep the paths they were written with.
 | `tools/cotenants/` | `cotenant_phases.sh` `cotenant_probe.py` `cotenant_probe.sh` `cotenant_schedule.sh` `cpu_cotenant.py` |
 | `tools/drive/` | `clear_dir.sh` `device_reads.sh` `drain_check.py` `drive_case.py` `drive_health.py` `drive_ident.py` `drive_probe.sh` `nvme_temp_sampler.sh` `pagecache_evictor.py` `smart_archiver.sh` `tier_ident.sh` `tier_replay.py` |
 | `tools/figures/` | `deck_pptx.sh` `fig_0831.py` `fig_0903.py` `fig_0930.py` `fig_1009.py` `fig_1019.py` `fig_1109.py` `fig_1109_attainment.py` `fig_1109_papers.py` `fig_1on1.py` `render_deck.sh` `svg2pptx.py` |
-| `tools/guards/` | `arm_file_keeper.sh` `chain_gate.sh` `drive_gate.py` `drive_keeper.sh` `effect_gate.py` `effect_keeper.sh` `engine_start_watchdog.sh` `git_health.sh` `gpu_gate.py` `gpu_keeper.sh` `launcher_watchdog.sh` `profile_keeper.sh` `trim_keeper.sh` `write_budget_keeper.sh` |
+| `tools/guards/` | `arm_file_keeper.sh` `chain_gate.sh` `drive_gate.py` `drive_keeper.sh` `effect_gate.py` `effect_keeper.sh` `engine_start_watchdog.sh` `git_health.sh` `gpu_gate.py` `gpu_keeper.sh` `kv_drive_guard.py` `launcher_watchdog.sh` `profile_keeper.sh` `trim_keeper.sh` `write_budget_keeper.sh` |
 | `tools/hooks/` | `large_file_guard.sh` `mid_run_commit_guard.sh` `precommit_fast.sh` `running_script_guard.sh` |
 | `tools/run/` | `arm_banked.sh` `check_mem_budget.py` `clock_lock_check.py` `cool_down.sh` `gpu_mem_trace.sh` `gpu_preflight.py` `host_state_sampler.sh` `never_ready_check.sh` `orphaned_client_check.sh` `post_reboot_check.sh` `provenance.py` `reap_engine.sh` `reap_shm.sh` `serve_log_archiver.sh` `trace_workload.py` `treatment_preflight.py` |

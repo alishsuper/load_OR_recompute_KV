@@ -30,6 +30,14 @@
 #                competing flows run ndx2 -> ndx1: they cross the middle link in the direction of a load and touch no other link.
 #   status    bridges and ports, both token buckets, the middle link's counters, Ryu's paths, NDTwin's API (nodes / edges),
 #             the KV server's STATS, the traffic agent's state.
+#   cache-server memory [CAP_GB] | disk <dir> <cap-gb>        (12-09, T282: the cache on a drive)
+#             stops ONLY the cache server inside ndcache and starts it again with the given store -- the same user, cores,
+#             address and ports as setup's -- and waits until its control port answers (a disk store empties its directory
+#             before it listens: up to KV_RESTART_WAIT_S, default 1800 s). `memory` is setup's store (CAP_GB, default 45);
+#             `disk` keeps the chunks in files under <dir> (kv_server.py --disk-dir <dir> --disk-cap-gb <cap-gb>). <dir> is
+#             made by the user beforehand (mkdir, not sudo): an absolute path to an existing directory owned by the invoking
+#             user; the server refuses one that holds anything but its own store. Bridges, namespaces, Ryu, the NDTwin kernel,
+#             iperf3 and the traffic agent are not touched. `status` says which store is active.
 #   teardown  stops the processes in our namespaces (the server, iperf3, the agent), the NDTwin kernel and Ryu, and removes
 #             exactly what setup made (bridges with their sFlow records, veths, namespaces, addresses, the control files, the
 #             marker). NEVER `mn -c`: that deletes every bridge on the machine.
@@ -255,7 +263,8 @@ status() {
   local g; g=$(twin_graph)
   if [ -n "$g" ]; then echo "== NDTwin's API ($TWIN_API): reachable, ${g% *} nodes / ${g#* } edges (7 and 12 expected)"
   else echo "== NDTwin's API ($TWIN_API): NOT reachable (kernel log: $NDTWIN_HOME/logs/ndtwin_kernel.log)"; fi
-  echo "== kv_server STATS (${H_IP[$CACHE_HOST]}:$KV_CTL)"; ctl stats || echo "   the KV server does not answer"
+  local kvs
+  echo "== kv_server STATS (${H_IP[$CACHE_HOST]}:$KV_CTL)"; if kvs=$(ctl stats); then echo "$kvs"; echo "   the active store: $(store_line "$kvs")"; else echo "   the KV server does not answer"; fi
   echo "== traffic agent ($TRAFFIC_STATUS; command file $TRAFFIC_CMD: $(cat "$TRAFFIC_CMD" 2>/dev/null || echo absent))"
   cat "$TRAFFIC_STATUS" 2>/dev/null || echo "   no status file"; echo
   return 0
@@ -281,6 +290,85 @@ start_twin() {   # as root: the kernel runs `ovs-vsctl list interface` at start 
   [ -n "$g" ] || die "NDTwin's API does not answer on $TWIN_API (see $NDTWIN_HOME/logs/ndtwin_kernel.log; run teardown)"
   say "NDTwin's kernel is up: ${g% *} nodes, ${g#* } edges (7 and 12 expected)"
   [ "$g" = "7 12" ] || say "WARNING: NDTwin's graph is not 7 nodes / 12 edges -- a host may be unknown to Ryu; check \`status\`, then teardown and setup again"
+}
+
+store_line() {   # one STATS reply -> "memory, cap 45 GB" | "disk <dir>, cap 400 GB, reads bypass the page cache by o_direct"
+  echo "$1" | python3 -c 'import json,sys
+d=json.load(sys.stdin); cap="%g GB" % (d.get("cap_bytes", 0) / 1e9)
+if d.get("store") == "disk":
+    note = d.get("bypass_note") or ""
+    print("disk %s, cap %s, reads bypass the page cache by %s%s" % (d.get("disk_dir"), cap, d.get("bypass"), " (" + note + ")" if note else ""))
+else:
+    print("memory, cap " + cap)' 2>/dev/null || echo "unreadable STATS"
+}
+
+cache_server_args() {   # memory [CAP_GB] | disk <dir> <cap-gb>  ->  CS_STORE, CS_CAP, CS_DIR; refuses before anything is touched
+  local use="usage: sudo bash $0 cache-server memory [CAP_GB] | cache-server disk <dir> <cap-gb>"
+  CS_STORE=${1:-}; CS_DIR=""; CS_CAP=""
+  case "$CS_STORE" in
+    memory) CS_CAP=${2:-45}; [ -z "${3:-}" ] || die "cache-server memory takes one argument, the cap in GB -- $use" ;;
+    disk)   CS_DIR=${2:-}; CS_CAP=${3:-}
+            [ -n "$CS_DIR" ] && [ -n "$CS_CAP" ] || die "cache-server disk needs the directory and the cap in GB -- $use"
+            case "$CS_DIR" in /*) ;; *) die "the store directory must be an absolute path, not '$CS_DIR'" ;; esac
+            case "$CS_DIR" in *[!A-Za-z0-9_./-]*|*/../*|*/..) die "the store directory '$CS_DIR' has characters outside A-Za-z0-9_./- or a '..' part" ;; esac
+            [ -d "$CS_DIR" ] && [ ! -L "$CS_DIR" ] || die "$CS_DIR is not an existing directory (make it first, as yourself: mkdir $CS_DIR)"
+            case "$(readlink -f "$CS_DIR")" in /|"$REPO"|"$REPO"/*|/home|/root|/etc|/usr|/var) die "$CS_DIR is not a place for a store that empties its directory" ;; esac
+            [ "$(stat -c %U "$CS_DIR")" = "$SUDO_USER" ] || die "$CS_DIR belongs to $(stat -c %U "$CS_DIR"), not to $SUDO_USER -- the server runs as $SUDO_USER and the directory is made by that user, not by root" ;;
+    *) die "$use" ;;
+  esac
+  case "$CS_CAP" in *[!0-9]*|""|0) die "the cap must be a positive whole number of GB, not '$CS_CAP'" ;; esac
+}
+
+kv_server_pids() {   # the cache server's processes: inside the cache's namespace AND running kv_server.py -- nothing else
+  local p
+  for p in $(ip netns pids "$CACHE_HOST" 2>/dev/null); do
+    tr '\0' ' ' < "/proc/$p/cmdline" 2>/dev/null | grep -q "experiments/network_tier/kv_server\.py" && echo "$p"
+  done
+}
+
+cache_server() {   # restart ONLY the cache server with another store; the network, Ryu, the twin and the agent stay as they are
+  local log="$REPO/logs/twin_network_kv_server.log" wait_s=${KV_RESTART_WAIT_S:-1800} p i s
+  cache_server_args "$@"
+  case "$wait_s" in *[!0-9]*|""|0) die "KV_RESTART_WAIT_S must be a positive whole number of seconds, not '$wait_s'" ;; esac
+  ours || die "no setup of ours ($MARK absent) -- run setup first; cache-server only restarts the server inside it"
+  exists_ns "$CACHE_HOST" || die "the namespace $CACHE_HOST does not exist -- run setup first"
+  [ -x "$REPO/.venv_lmcache/bin/python3" ] || die "$REPO/.venv_lmcache/bin/python3 is missing (the KV server runs with LMCache's Python)"
+  for p in $(kv_server_pids); do kill "$p" 2>/dev/null; done
+  for i in $(seq 1 30); do [ -z "$(kv_server_pids)" ] && break; sleep 1; done
+  for p in $(kv_server_pids); do kill -9 "$p" 2>/dev/null; done
+  sleep 1
+  [ -z "$(kv_server_pids)" ] || die "the cache server in $CACHE_HOST did not stop (pids $(kv_server_pids | tr '\n' ' ')) -- nothing was started"
+  as_user touch "$log"
+  local -a store_args
+  if [ "$CS_STORE" = disk ]; then
+    store_args=(--disk-dir "$CS_DIR" --disk-cap-gb "$CS_CAP")
+    say "starting the cache server on the drive: $CS_DIR, cap $CS_CAP GB (it empties the directory first; waiting up to $wait_s s)"
+  else
+    store_args=(--cap-gb "$CS_CAP")
+    say "starting the cache server in memory, cap $CS_CAP GB"
+  fi
+  # setup's own start line, with the store's options in place of its --cap-gb: the same user, cores, address and ports
+  ip netns exec "$CACHE_HOST" sudo -u "$SUDO_USER" setsid nohup taskset -c "$KV_CORES" \
+      "$REPO/.venv_lmcache/bin/python3" "$REPO/experiments/network_tier/kv_server.py" \
+      --host "${H_IP[$CACHE_HOST]}" --port "$KV_PORT" --ctl-port "$KV_CTL" "${store_args[@]}" >> "$log" 2>&1 < /dev/null &
+  sleep 2
+  for i in $(seq 1 "$wait_s"); do
+    ctl ping >/dev/null 2>&1 && break
+    [ -n "$(kv_server_pids)" ] || die "the cache server exited before it answered -- the last lines of $log: $(tail -n 3 "$log" | tr '\n' ' ')"
+    sleep 1
+  done
+  ctl ping >/dev/null 2>&1 || die "the cache server does not answer on ${H_IP[$CACHE_HOST]}:$KV_CTL after $wait_s s (see $log); it is still starting or stuck -- check \`status\`"
+  s=$(ctl stats) || die "the cache server answers a ping but not STATS (see $log)"
+  if [ "$CS_STORE" = disk ]; then
+    echo "$s" | python3 -c 'import json,os,sys
+d=json.load(sys.stdin); sys.exit(0 if d.get("store") == "disk" and d.get("disk_dir") == os.path.abspath(sys.argv[1]) and d.get("cap_bytes") == int(sys.argv[2]) * 10**9 else 1)' "$CS_DIR" "$CS_CAP" \
+      || die "the cache server is up but its STATS do not show the disk store asked for ($CS_DIR, $CS_CAP GB): $(store_line "$s")"
+  else
+    echo "$s" | python3 -c 'import json,sys
+d=json.load(sys.stdin); sys.exit(0 if d.get("store") != "disk" and d.get("cap_bytes") == int(sys.argv[1]) * 10**9 else 1)' "$CS_CAP" \
+      || die "the cache server is up but its STATS do not show the memory store asked for ($CS_CAP GB): $(store_line "$s")"
+  fi
+  say "the cache server is up: lm://${H_IP[$CACHE_HOST]}:$KV_PORT (control $KV_CTL, cores $KV_CORES), the active store: $(store_line "$s")"
 }
 
 setup() {
@@ -396,6 +484,7 @@ setup() {
 case "$CMD" in
   setup) setup "${2:-45}" ;;
   status) status ;;
+  cache-server) cache_server "${2:-}" "${3:-}" "${4:-}" ;;
   teardown)
     if ! ours; then
       left=""; for n in $BRIDGES; do exists_br "$n" && br_ours "$n" && left="$left $n"; done

@@ -221,3 +221,36 @@ mode, the LRU cap with the files really unlinked, CLEAR, the refusals, reads cou
 other requests, threads under eviction; and against a real server: the memory store's own protocol checks (LMCache's raw
 protocol and its `lm://` client) on the disk store, several connections at once, the command line, the memory store's STATS
 unchanged.
+
+## The experiment on the drive (T282, stage 4) -- the same network, the remote cache at the local tier's size
+
+Stage 3 held 45 GB of KV in the cache server's memory, and about 27 % of the requests had a hit (the local tier of the published
+table: about 86 %). Stage 4 runs stage 3's arms with the server's store on an NVMe drive under a 400 GB cap: do the decisions and
+the twin matter more once the cache is that large? One session, so every reading is described.
+
+| file | what it is |
+|---|---|
+| `setup_twin_topology.sh cache-server memory [CAP_GB] \| disk <dir> <cap-gb>` | the root step's narrow sub-command: stops ONLY the cache server inside its namespace and starts it again with the given store (same user, cores, address, ports), waiting until its control port answers -- up to `KV_RESTART_WAIT_S` (1800 s; a disk store empties its directory before it listens). The network, Ryu, the NDTwin kernel, iperf3 and the traffic agent are not touched. `<dir>` is made by the user first (`mkdir`, not sudo) and must belong to the user. `status` says which store is active |
+| `run_network_cache_on_a_drive.sh` | one session (lm_ty1): arms v d u c a, 2,000 requests, stage 3's schedule; or the PILOT (lm_typ1: arm u, 300 requests, q t q of 100). It sources `run_network_preload.sh` -- unchanged, up to the line where that file's own arm list begins -- for everything an arm runs (environments, preflight, engine, samplers, checks) and adds the store's checks, the drive guard and the holds. Refuses unless the server's STATS say disk, the registered directory and cap, reads past the page cache; CLEARs the store before every arm (waits up to `RLKV_T282_CLEAR_WAIT_S`, 900 s) and requires it empty in the index and on the drive; clears the SSD runs' residue on the drive at its start; stops on `logs/DRIVE_HOLD`, `logs/ARM_ALERT`, `logs/T282_HOLD`. `RLKV_T282_STORE_DIR` (/mnt/tier/kv_cache_store), `RLKV_T282_CAP_GB` (400) |
+| `launch_network_cache_on_a_drive.sh` | held until `logs/T282_GO`; refuses without the topology, the twin, the agent, the disk store as registered, with `logs/ARM_ALERT` or `logs/DRIVE_HOLD`, and -- full mode -- while the registration does not read BINDING; empties the store, then passes the launch gate (room and drive checks apply: this run writes to the tier drive) |
+| `tools/guards/kv_drive_guard.py` | beside every arm: the server's STATS and the device's counters every 5 s -> `logs/kv_drive_guard_<arm>.csv` (GET / PUT MB/s, the device's read / write MB/s, the slowest read and write, the write backlog, no-room and error counts). Stops the arm -- `logs/DRIVE_HOLD`, `logs/ARM_ALERT`, the client ended, nothing restarted -- on any read / write / write-out error, the slowest read of a chunk above 500 ms in 3 of 5 samples, the backlog above 4 GB and growing in 6 samples in a row, `put_no_room`, or a server that is silent for 900 s or no longer on the drive (`RLKV_KV_GUARD_*`; `logs/KV_DRIVE_GUARD_HOLD` makes it record only) |
+
+```bash
+df -h /mnt/tier; du -sh /mnt/tier/*                                     # 0. what is on the drive now (the runner clears lmcache_disk/ and ssd_tier/ itself)
+mkdir -p /mnt/tier/kv_cache_store                                       # 1. the store's directory, made by you (not by root)
+sudo bash experiments/network_tier/setup_twin_topology.sh cache-server disk /mnt/tier/kv_cache_store 400    # 2. the cache server onto the drive; the network stays up
+sudo bash experiments/network_tier/setup_twin_topology.sh status        #    "the active store: disk /mnt/tier/kv_cache_store, cap 400 GB, reads bypass the page cache by o_direct"
+touch logs/T282_GO
+RLKV_T282_MODE=pilot setsid nohup bash experiments/network_tier/launch_network_cache_on_a_drive.sh > /dev/null 2>&1 &   # 3. the pilot (arm u, 300 requests)
+.venv/bin/python3 tools/analysis/analyze_network_preload.py --drive-pilot lm_typ1      # 4. read it: the drive guard's numbers, the store's line, the hit share
+# 5. write the pilot's findings into the registration and set its status to BINDING, then:
+RLKV_T282_MODE=full setsid nohup bash experiments/network_tier/launch_network_cache_on_a_drive.sh > /dev/null 2>&1 &    # 6. lm_ty1: v d u c a (~8 h)
+.venv/bin/python3 tools/analysis/analyze_network_preload.py --drive-session lm_ty1 --reuse-recompute lm_tx1 lm_tx2      # 7. the described readings
+sudo bash experiments/network_tier/setup_twin_topology.sh cache-server memory 45        # 8. back to the memory store (the directory's files stay until the next disk start or an rm)
+```
+
+The registration (a DRAFT until the pilot): `docs/notes/network_cache_on_a_drive_2026-12-09.md`. Tests:
+`tests/test_network_cache_on_a_drive.py` (the sub-command's arguments and its restart against stubs, the runner's arms, store
+checks and holds, the launcher's refusals, the reader on synthetic logs, the documents) and `tests/test_kv_drive_guard.py` (the
+stop rule on synthetic sample sequences -- one slow sample is not a stop -- the device's counters, the stop's files, a live
+loop against a fake server).

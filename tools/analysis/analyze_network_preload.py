@@ -31,6 +31,19 @@ skip gate. ADDED 12-09 (the registration's addendum; run after the other cells o
                          alone, without the twin); c and d in the preload's table, the self flag's lines and the reaction
                          (per request by index, 25-request block bootstrap SE: stage 2's), then the preload's table per arm;
                          --json FILE writes it
+  T282 (12-09), the same network with the remote cache ON A DRIVE behind the cache server (400 GB where the sessions above held
+  45 GB in memory; experiments/network_tier/run_network_cache_on_a_drive.sh, docs/notes/network_cache_on_a_drive_2026-12-09.md):
+  --drive-pilot PREFIX   the pilot (arm u only): mean TTFT per phase type, the share of requests with a hit, what the server
+                         served and the drive read, the drive guard's summary, the preload's table
+  --drive-session PREFIX [--reuse-recompute P [P ...]]
+                         ONE SESSION (arms v d u c a), so everything is DESCRIBED: per phase type and the whole run each arm's
+                         mean with its within-run SE (the 25-request block bootstrap), then d - v, c - u, v - u, d - c and each
+                         of v d u c against a (always load), by request index, HELPS / LEVEL / HURTS at 2 within-run SE; per
+                         arm the share of requests with a hit (LMCache's own line per request; and the rule's decision lines,
+                         the measure of the 27 % at 45 GB), the server's GET bytes and the drive's read bytes, the drive
+                         guard's summary (median / worst read of a chunk, the largest write backlog). Always recompute is not
+                         run on the drive (it never loads): with --reuse-recompute its mean from the named stage 3 sessions is
+                         shown, labelled reused, and no difference against it is tested
 Phase of a request = its index // phase_reqs into the arm's schedule (the driver switches on completions). A request's preload
 is read from the engine's log: the workers' lines RLKV-PF-NET (queued / refused / dropped), RLKV-PF-NET-W (the fetch's end) and
 RLKV-PF-NET-ADM (its state at the request's admission), and the rule's decision line (hC / hS: the hit's chunks in CPU memory /
@@ -47,6 +60,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import analyze_network_tier as S1  # noqa: E402 -- stage 1's reader: the TTFT, feed and server-stats loaders
 import analyze_twin_network as A  # noqa: E402 -- stage 2's reader: the schedule, the phases, the paired bootstrap, the link's checks
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "guards"))
+import kv_drive_guard as G  # noqa: E402 -- T282: the drive guard's CSV in a few numbers (standard library only)
 
 REPO = A.REPO
 ARMS = ("t", "u", "v", "b", "c", "d", "k", "n", "a")
@@ -400,8 +415,194 @@ def pilot(prefix, root=None, out=print, n=2000):
     return res
 
 
+# ---------------------------------------------------------------------------------------------- T282: the remote cache on a drive
+DRIVE_ARMS = ("v", "d", "u", "c", "a")                     # one session; always recompute is reused from stage 3 (it never loads)
+DRIVE_WHAT = {"v": "decision 1 + decision 2, both using the twin", "d": "decision 1 + decision 2, own measurements",
+              "u": "decision 1 using the twin + always preload", "c": "decision 1 + always preload", "a": "always load"}
+DRIVE_READINGS = (("d_v", "d", "v", "both decisions: without against with the twin"),
+                  ("c_u", "c", "u", "always preload: without against with the twin"),
+                  ("v_u", "v", "u", "does deciding when to preload help, with the twin"),
+                  ("d_c", "d", "c", "does deciding when to preload help, without the twin"))
+HIT = re.compile(r"Reqid: cmpl-rlkv(\d+)-[^,\s]+,? Total tokens \d+, .*?LMCache hit tokens: (\d+)")
+BLOCK = A.BLOCK
+
+
+def hit_share(arm, root=None):
+    """The share of the arm's requests with a hit. `share`: LMCache's own line per request (hit tokens > 0; every arm has it).
+    `share_decisions`: the requests whose decision line shows a hit over the same requests -- the measure behind "about 27 %" at
+    45 GB (None in an arm with no rule: always load prints no decision line). None without a serve log."""
+    text = serve_log(arm, root)
+    if not text:
+        return None
+    hit = {}
+    for m in HIT.finditer(text):
+        i = int(m.group(1)); hit[i] = max(hit.get(i, 0), int(m.group(2)))
+    n = len(hit); k = sum(1 for v in hit.values() if v > 0)
+    dec = [d for d in requests(text).values() if d["hits"] is not None]
+    kd = sum(1 for d in dec if (d["hc"] + d["hs"]) > 0)
+    return {"requests": n, "with_hit": k, "share": (k / n) if n else None, "decisions": len(dec), "decisions_with_hit": kd,
+            "share_decisions": (kd / n) if (n and dec) else None}
+
+
+def server_io(arm, root=None):
+    """What the cache server moved during the arm (its STATS after minus before): GETs and their bytes, PUT bytes, evictions, and
+    -- the disk store -- the bytes read from the drive and what the store held at the end. None without both records."""
+    s = S1.server_stats(arm, root)
+    b, a = s.get("before"), s.get("after")
+    if not b or not a:
+        return None
+    d = lambda k: a.get(k, 0) - b.get(k, 0)  # noqa: E731
+    return {"store": a.get("store", "memory"), "bypass": a.get("bypass"), "cap_bytes": a.get("cap_bytes"), "gets": d("gets"),
+            "get_hits": d("get_hits"), "get_misses": d("get_misses"), "get_bytes": d("bytes_out"), "put_bytes": d("bytes_in"),
+            "evictions": d("evictions"), "drive_read_bytes": d("read_bytes") if "read_bytes" in a else None,
+            "drive_write_bytes": d("write_bytes") if "write_bytes" in a else None, "read_errors": d("read_errors") if "read_errors" in a else None,
+            "write_errors": d("write_errors") if "write_errors" in a else None, "held_bytes_at_end": a.get("disk_bytes", a.get("bytes")),
+            "keys_at_end": a.get("keys")}
+
+
+def mean_se(t, sel, sched, ph, rng, n):
+    """(mean, within-run SE, requests) of one arm's TTFT over the requests sel() keeps: the SE is the 25-request block bootstrap's,
+    the same blocks the paired readings draw. None with under 30 requests."""
+    d = {i: v for i, v in t.items() if sel(i, sched, ph)}
+    if len(d) < 30:
+        return None
+    blocks = []
+    for b0 in range(0, max(d) + 1, BLOCK):
+        bl = [d[i] for i in range(b0, b0 + BLOCK) if i in d]
+        if bl:
+            blocks.append(bl)
+    bs = [st.mean(v for bl in rng.choices(blocks, k=len(blocks)) for v in bl) for _ in range(n)]
+    return st.mean(d.values()), st.stdev(bs), len(d)
+
+
+def drive_arm_lines(label, arm, root=None, out=print):
+    """Per arm: the share of requests with a hit, what the server served, the drive guard's summary."""
+    res = {"hit": hit_share(arm, root), "server": server_io(arm, root), "guard": G.summary(arm, root)}
+    h, s, g = res["hit"], res["server"], res["guard"]
+    if h:
+        out(f"    {label} requests with a hit: {h['with_hit']} of {h['requests']} ({_pct(h['with_hit'], h['requests'])}; LMCache's line per request)"
+            + (f"; by the rule's decision lines {h['decisions_with_hit']} of {h['requests']} ({_pct(h['decisions_with_hit'], h['requests'])})"
+               if h["share_decisions"] is not None else "; no decision lines (no rule in this arm)")
+            + " -- at 45 GB in memory: about 27 % (decision lines); the local tier of the published table: about 86 %")
+    if s:
+        out(f"    {label} the cache server ({s['store']}"
+            + (f", reads past the page cache by {s['bypass']}" if s["bypass"] else "") + f"): {s['gets']} GETs, {s['get_hits']} served, "
+            f"{s['get_bytes'] / 1e9:.1f} GB out; {s['put_bytes'] / 1e9:.1f} GB stored, {s['evictions']} evicted; "
+            + (f"the drive read {s['drive_read_bytes'] / 1e9:.1f} GB and wrote {s['drive_write_bytes'] / 1e9:.1f} GB "
+               f"(read errors {s['read_errors']}, write errors {s['write_errors']}); " if s["drive_read_bytes"] is not None else "")
+            + f"held at the end {(s['held_bytes_at_end'] or 0) / 1e9:.1f} GB in {s['keys_at_end']} chunks")
+    if g:
+        out(f"    {label} the drive guard: {g['answered']} of {g['samples']} samples answered; the slowest read of a chunk per sample: median "
+            f"{_f(g['read_ms_median'], 1)} ms, worst {_f(g['read_ms_worst'], 1)} ms; the slowest write {_f(g['write_ms_worst'], 1)} ms; the largest "
+            f"write backlog {g['backlog_max_bytes'] / 1e9:.2f} GB; the device up to {_f(g['dev_read_mb_s_max'], 0)} MB/s read, "
+            f"{_f(g['dev_write_mb_s_max'], 0)} MB/s written; errors {g['errors']}, no room {g['put_no_room']}; "
+            + (f"STOPPED THE ARM: {g['stopped']}" if g["stopped"] else "no stop"))
+    return res
+
+
+def drive_session(prefix, reuse=(), root=None, seed=0, n=2000):
+    """{phase type or 'whole': {'means': {arm: (mean, SE, requests) | None}, 'readings': {name: {'d', 'verdict'}}, 'against_a':
+    {arm: {'d', 'verdict'}}, 'recompute': (mean, requests) | None}} for ONE session. Every difference is by request index with the
+    within-run block bootstrap SE; the words are described, not registered across sessions."""
+    sched, ph = None, 200
+    for k in DRIVE_ARMS:
+        sched, ph, _ = A.schedule_of(arm_name(prefix, k), root)
+        if sched:
+            break
+    arms = {k: S1.ttft_by_index(arm_name(prefix, k), root) for k in DRIVE_ARMS}
+    data = {prefix: (sched, ph, arms)}
+    old = [load_session(p, root) for p in reuse]
+    rng = random.Random(seed)
+    out = {}
+    for key in KEYS:
+        sel = (lambda i, s, ph: True) if key == "whole" else (lambda i, s, ph, key=key: A.phase(i, s, ph) == key)
+        row = {"means": {k: mean_se(arms[k], sel, sched, ph, rng, n) for k in DRIVE_ARMS}, "readings": {}, "against_a": {}}
+        for name, ka, kb, _what in DRIVE_READINGS:
+            d = A.paired(data, ka, kb, sel, rng, n)
+            row["readings"][name] = {"d": d, "verdict": A.verdict(d, "HELPS", "LEVEL", "HURTS")}
+        for k in DRIVE_ARMS[:-1]:
+            d = A.paired(data, k, "a", sel, rng, n)
+            row["against_a"][k] = {"d": d, "verdict": A.verdict(d, "HELPS", "LEVEL", "HURTS")}
+        vals = [v for (s, p2, o) in old for i, v in o["n"].items() if sel(i, s, p2)]
+        row["recompute"] = (st.mean(vals), len(vals)) if vals else None
+        out[key] = row
+    return out
+
+
+def _m(x):
+    return "--" if x is None else f"{x[0]:.2f} +- {x[1]:.2f}"
+
+
+def drive_report(prefix, reuse=(), root=None, out=print, n=2000):
+    r = drive_session(prefix, reuse, root, n=n)
+    out(f"T282 the network tier with the remote cache on a drive (400 GB behind the cache server), session {prefix} -- ONE SESSION: "
+        f"every SE below is WITHIN THE RUN (the 25-request block bootstrap) and carries no run-to-run variation; the words are "
+        f"DESCRIBED at 2 such SE, none is a registered verdict")
+    out("  arms: " + "; ".join(f"{k} {DRIVE_WHAT[k]}" for k in DRIVE_ARMS)
+        + ("; always recompute is NOT run here -- reused from stage 3 (" + " ".join(reuse) + ", the 45 GB memory store: it never loads)"
+           if reuse else "; always recompute is not run here (it never loads) and no stage 3 session was named to reuse it from"))
+    for key, row in r.items():
+        out(f"  {NAME[key]:11s}: " + "  ".join(f"{k} {_m(row['means'][k])}" for k in DRIVE_ARMS)
+            + (f"  | n (reused from stage 3) {row['recompute'][0]:.2f}" if row["recompute"] else ""))
+        out("               " + " | ".join(f"{ka} - {kb} {_d(row['readings'][name]['d'])} -> {row['readings'][name]['verdict']}"
+                                           for name, ka, kb, _what in DRIVE_READINGS))
+        out("               against always load: " + " | ".join(f"{k} - a {_d(row['against_a'][k]['d'])} -> {row['against_a'][k]['verdict']}"
+                                                                for k in DRIVE_ARMS[:-1]))
+    out("  per arm: the hit share, the cache server, the drive guard")
+    per, pre = {}, {}
+    for k in DRIVE_ARMS:
+        arm = arm_name(prefix, k)
+        if not serve_log(arm, root) and not S1.ttft_by_index(arm, root):
+            out(f"    {k}: RUNNING (no log yet)")
+            continue
+        per[k] = drive_arm_lines(k, arm, root, out)
+    out("  the preload, per arm:")
+    for k in DRIVE_ARMS[:-1]:
+        x = preload_lines(k, arm_name(prefix, k), root, out)
+        if x is not None:
+            pre[k] = x
+    return {"one_session": True, "session": prefix, "reused_recompute_from": list(reuse), "readings": r, "arms": per, "preload": pre}
+
+
+def drive_pilot(prefix, root=None, out=print):
+    arm = arm_name(prefix, "u")
+    out(f"T282 PILOT {prefix} -- the remote cache on a drive, arm u only (decision 1 using the twin + always preload); NOT a result")
+    sched, ph, _ = A.schedule_of(arm, root)
+    t = S1.ttft_by_index(arm, root)
+    if not t and not sched and not serve_log(arm, root):
+        out("  u: RUNNING (no log yet)")
+        return {}
+    per = {c: [v for i, v in t.items() if A.phase(i, sched, ph) == c] for c in ("q", "t", "o")}
+    row = {"requests": len(t), "ttft": {c: (st.mean(v) if v else None) for c, v in per.items()}}
+    out(f"  u: {row['requests']} requests; mean TTFT quiet {_f(row['ttft']['q'])} s, steady busy {_f(row['ttft']['t'])} s, on-off {_f(row['ttft']['o'])} s")
+    row.update(drive_arm_lines("u", arm, root, out))
+    row["preload"] = preload_lines("u", arm, root, out)
+    out("  read from it before the session: the store is on the drive and its reads bypass the page cache (the server's line above); "
+        "the drive guard answered throughout and stopped nothing; a read of a chunk took what the quiet drive gives (the median) and "
+        "the write backlog stayed small; and the hit share -- with 300 requests the store is far from its cap, so this share says "
+        "only that hits are served from the drive, not what the share will be at 2,000 requests")
+    return {"u": row}
+
+
 def main(argv=None):
     a = list(sys.argv[1:] if argv is None else argv)
+    if a[:1] in (["--drive-session"], ["--drive-pilot"]) and len(a) >= 2 and not a[1].startswith("--"):
+        js = a[a.index("--json") + 1] if "--json" in a and a.index("--json") + 1 < len(a) else None
+        if a[0] == "--drive-pilot":
+            r = drive_pilot(a[1])
+        else:
+            rest = a[2:]
+            reuse = []
+            if "--reuse-recompute" in rest:
+                for x in rest[rest.index("--reuse-recompute") + 1:]:
+                    if x.startswith("--"):
+                        break
+                    reuse.append(x)
+            r = drive_report(a[1], reuse)
+        if js:
+            with open(js, "w") as fh:
+                json.dump(r, fh, indent=1, default=str)
+        return 0
     if a[:1] in (["--effect"], ["--effect-live"]) and len(a) >= 2:
         ok, why = effect(a[1], live=a[0] == "--effect-live")
         print(f"T281 EFFECT {a[1]}: {'OK' if ok else 'FAIL'}" + ("" if ok else " -- " + "; ".join(why)))
