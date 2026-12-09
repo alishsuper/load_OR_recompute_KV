@@ -2,7 +2,9 @@
 refusals, the launcher's refusals, the reader on synthetic logs, and the documents. Nothing here starts an engine, touches a GPU,
 a namespace or a switch; the runner is only run on its refusal paths (and skipped where the topology exists, where it would go
 further). Stage 2's runner and launcher (T280) are not touched by this task: the two files here are separate scripts.
-Session names in every reader call are ones no run banks (lm_zx / lm_zy): this module must stay green after the task's own run."""
+Session names in every reader call are ones no run banks (lm_zx / lm_zy): this module must stay green after the task's own run.
+12-09, the registration's addendum: arms c and d (the two rows without the twin) in the runner, the launcher, the reader and the
+documents; the hook's side of them is tests/test_network_self_gate.py."""
 import io
 import json
 import os
@@ -29,7 +31,8 @@ read, code = TE.read, TE.code
 
 # ====================================================================================================== the runner
 class TheRunnersArms(unittest.TestCase):
-    KINDS = ("T", "U", "V", "B", "K", "N", "A")
+    KINDS = ("T", "U", "V", "B", "C", "D", "K", "N", "A")
+    PRELOAD = ("U", "V", "K", "C", "D")
 
     def envs(self, runner=RUNNER, kinds=None, extra=None):
         kinds = kinds or self.KINDS
@@ -83,23 +86,41 @@ class TheRunnersArms(unittest.TestCase):
         for s in ("RLKV_SCHED_PROBE_S=15", "RLKV_SCHED_DEVQ=1", "RLKV_SCHED_NET_TIER=1", "RLKV_SCHED_DEVQ_RS_MBPS=540", "RLKV_SCHED_DEVQ_NOPROBE=1"):
             self.assertIn(s, b)
 
+    def test_c_is_b_plus_the_preload_u_carries_and_d_is_c_plus_the_gate_without_the_twin(self):
+        """Added 12-09: the two rows without the twin. c = decision 1 (b's flag from its own loads) + always preload; d = c + the
+        deadline gate on the host's own measurements, with arm v's two settings."""
+        e = self.envs(); b, c, d = set(e["B"]), set(e["C"]), set(e["D"])
+        twin = lambda k: {x.replace("zzv%s_" % k, "zzvX_") for x in e[k]}  # noqa: E731
+        self.assertEqual(c - b, twin("U") - twin("T"), "the preload c adds to b is the one u adds to t, word for word")
+        self.assertEqual(b - c, set())
+        self.assertEqual(d - c, {"RLKV_PREFETCH_NET_SELF_GATE=deadline", "RLKV_PREFETCH_FIT_FRAC=0.8", "RLKV_PREFETCH_RATE_WINDOW_S=60"})
+        self.assertEqual(c - d, set())
+        self.assertEqual({x for x in d - c if "SELF_GATE" not in x}, {x for x in twin("V") - twin("U") if "TWIN_GATE" not in x},
+                         "the gate's share of the wait and its admission-rate window are arm v's")
+        for k in ("C", "D"):
+            self.assertIn("RLKV_SCHED_NET_SELF_FLAG=1", e[k]); self.assertIn("RLKV_PREFETCH_NET=1", e[k]); self.assertIn("RLKV_SCHED_PROBE_S=15", e[k])
+            self.assertFalse([x for x in e[k] if "NET_TWIN" in x or "NET_DEV" in x or "TWIN_GATE" in x], k + ": no twin and no port anywhere")
+        self.assertEqual(twin("U") - c - {x for x in twin("U") if "NET_TWIN" in x or "NET_DEV" in x}, set(), "c is u without the twin and the port")
+        self.assertEqual(c - twin("U"), {"RLKV_SCHED_NET_SELF_FLAG=1"})
+        self.assertFalse([x for x in e["B"] + e["T"] + e["U"] + e["V"] if "SELF_GATE" in x], "the gate without the twin is arm d's alone")
+
     def test_the_every_rank_count_is_added_to_the_preload_arms_only_and_only_when_asked_for(self):
         e0 = self.envs(); e1 = self.envs(extra={"RLKV_T281_EVERY_RANK": "1"})
         for k in self.KINDS:
             self.assertNotIn("RLKV_SCHED_CPU_EVERY_RANK=1", e0[k], k)
-            self.assertEqual("RLKV_SCHED_CPU_EVERY_RANK=1" in e1[k], k in ("U", "V", "K"), k)
-            self.assertEqual(set(e1[k]) - set(e0[k]), {"RLKV_SCHED_CPU_EVERY_RANK=1"} if k in ("U", "V", "K") else set(), k)
+            self.assertEqual("RLKV_SCHED_CPU_EVERY_RANK=1" in e1[k], k in self.PRELOAD, k)
+            self.assertEqual(set(e1[k]) - set(e0[k]), {"RLKV_SCHED_CPU_EVERY_RANK=1"} if k in self.PRELOAD else set(), k)
         t = read(RUNNER)
         self.assertIn("EVERY_RANK=${RLKV_T281_EVERY_RANK:-0}", t)
         self.assertIn('[ "$(has "SCHED CPU PART COUNTED ON EVERY RANK")" = "$ER" ] ||', t)
-        self.assertIn("case $K in U|V|K) ER=$EVERY_RANK;; *) ER=0;; esac", t)
+        self.assertIn("case $K in U|V|K|C|D) ER=$EVERY_RANK;; *) ER=0;; esac", t)
 
     def test_the_two_fixed_policies(self):
         e = self.envs()
         self.assertIn("LMCACHE_MIN_RETRIEVE_TOKENS=8192", e["N"])
         for k in ("N", "A"):
             self.assertFalse([x for x in e[k] if x.startswith(("RLKV_SCHED", "RLKV_PREFETCH"))], k)
-        self.assertFalse([x for x in e["T"] + e["U"] + e["V"] if "SELF_FLAG" in x], "the self flag is arm b's alone")
+        self.assertFalse([x for x in e["T"] + e["U"] + e["V"] if "SELF_FLAG" in x], "the self flag is for the arms without the twin (b, c, d)")
         self.assertFalse([x for x in e["A"] if "MIN_RETRIEVE" in x])
 
     def test_the_quiet_paths_rate_is_this_tasks_own_variable_with_540_registered(self):
@@ -113,7 +134,8 @@ class TheRunnersArms(unittest.TestCase):
         t = read(RUNNER)
         self.assertIn('NREQ=600; PH=150; SCHEDULE="q,t,o,q"; LIST="${LMP}vt_s16b4|T ${LMP}vu_s16b4|U ${LMP}vv_s16b4|V ${LMP}vb_s16b4|B"', t)
         self.assertIn('NREQ=2000; PH=200; SCHEDULE="q,t,q,o,q,t,q,o,q,o"; LIST="${LMP}vt_s16b4|T ${LMP}vu_s16b4|U ${LMP}vv_s16b4|V '
-                      '${LMP}vb_s16b4|B ${LMP}vn_s16b4|N ${LMP}va_s16b4|A"', t)
+                      '${LMP}vb_s16b4|B ${LMP}vc_s16b4|C ${LMP}vd_s16b4|D ${LMP}vn_s16b4|N ${LMP}va_s16b4|A"', t)
+        self.assertEqual(t.count("vc_s16b4|C"), 1, "the pilot's list is unchanged: c and d are in the full session only"); self.assertEqual(t.count("vd_s16b4|D"), 1)
         self.assertIn('[ "${RLKV_T281_SKIP_ARM:-0}" = 1 ] && LIST="$LIST ${LMP}vk_s16b4|K"', t)       # the skip gate only on purpose
         self.assertIn("[ \"$ORDER\" = reverse ] && LIST=$(echo $LIST | tr ' ' '\\n' | tac | tr '\\n' ' ')", t)
         self.assertIn("FLOWS=${RLKV_T281_FLOWS:-8}", t); self.assertIn("ONOFF=${RLKV_T281_ONOFF:-20 20}", t)
@@ -121,20 +143,46 @@ class TheRunnersArms(unittest.TestCase):
 
     def test_the_preflight_asks_each_arm_for_its_banners_and_refuses_the_ones_that_must_be_absent(self):
         t = read(RUNNER)
-        self.assertIn("for K in T U V B K N A; do", t)
-        self.assertIn('case $K in T) WANT="1 1 1 1 0 0 0 0 0 0";; U) WANT="1 1 1 1 1 1 0 0 1 0";; V) WANT="1 1 1 1 1 1 1 0 1 0";; K) WANT="1 1 1 1 1 1 0 1 1 0";; '
-                      'B) WANT="1 0 0 1 0 0 0 0 0 1";; N|A) WANT="0 0 0 0 0 0 0 0 0 0";; esac', t)
+        self.assertIn("for K in T U V B C D K N A; do", t)
+        self.assertIn('case $K in T) WANT="1 1 1 1 0 0 0 0 0 0 0";; U) WANT="1 1 1 1 1 1 0 0 1 0 0";; V) WANT="1 1 1 1 1 1 1 0 1 0 0";; K) WANT="1 1 1 1 1 1 0 1 1 0 0";; '
+                      'B) WANT="1 0 0 1 0 0 0 0 0 1 0";; C) WANT="1 0 0 1 1 1 0 0 1 1 0";; D) WANT="1 0 0 1 1 1 0 0 1 1 1";; N|A) WANT="0 0 0 0 0 0 0 0 0 0 0";; esac', t)
+        self.assertIn('$(has "PREFETCH NET SELF GATE ACTIVE mode=deadline")"', t)
+        self.assertIn('[ "$DIFF_CD" = "RLKV_PREFETCH_FIT_FRAC=0.8 RLKV_PREFETCH_NET_SELF_GATE=deadline RLKV_PREFETCH_RATE_WINDOW_S=60 " ]', t)
+        self.assertIn("""[ "$DIFF_BC" = "$(echo $PF_ENV | tr ' ' '\\n' | sort | tr '\\n' ' ')" ]""", t)
+        self.assertIn('case "$(arm_env C x) $(arm_env D x)" in *NET_TWIN*|*NET_DEV*|*TWIN_GATE*)', t)
         self.assertIn('$(has "SCHED NET SELF FLAG ACTIVE k=2 frac=0.50 quiet_mbps=$QUIET_MBPS probe_s=15 ")', t)
         self.assertIn("SCHED NET SELF FLAG NOT ACTIVE|", t)
         self.assertIn('case "$(arm_env B x)" in *PREFETCH*|*NET_TWIN*|*NET_DEV*)', t)
         for needle in ('$(has "PREFETCH NET ACTIVE")', '$(has "PREFETCH NET TWIN GATE ACTIVE mode=deadline")', '$(has "PREFETCH NET TWIN GATE ACTIVE mode=skip")',
                        '$(has "SCHED NET TWIN ACTIVE mode=flag")', '$(has "PREFETCH CPU ROOM ACTIVE hold_s=30")',
                        '$(has "PREFETCH AT ARRIVAL ACTIVE.*pinned at most 2.0 GB of the 4 GB tier")',
-                       'PREFETCH NET (TWIN GATE )?NOT ACTIVE|PREFETCH AT ARRIVAL INERT|SCHED NET TWIN NOT ACTIVE',
+                       'PREFETCH NET (TWIN GATE |SELF GATE )?NOT ACTIVE|PREFETCH AT ARRIVAL INERT|SCHED NET TWIN NOT ACTIVE',
                        '[ "$BAD" = 0 ] || PRE_OK=0',
                        '[ "$DIFF_UV" = "RLKV_PREFETCH_FIT_FRAC=0.8 RLKV_PREFETCH_NET_TWIN_GATE=deadline RLKV_PREFETCH_RATE_WINDOW_S=60 " ]',
                        'case "$(arm_env T x)" in *PREFETCH*)'):
             self.assertIn(needle, t, needle)
+
+    @unittest.skipUnless(os.path.exists(os.path.join(REPO, ".venv_lmcache", "bin", "python3")), "no lmcache venv")
+    def test_the_real_preflight_passes_for_every_arm_on_the_hook_as_it_is(self):
+        """The runner's own preflight block (its text, not a copy), run on the real hook with no engine: every arm announces what its
+        name says -- c the self flag and the ungated remote preload, d also the gate without the twin -- and none a banner it must not."""
+        t = read(RUNNER)
+        body = t[t.index("KV_HOST=10.78.0.2"):t.index("arm_env()")]
+        defs = "\n".join(ln for ln in body.splitlines() if (re.match(r"^[A-Z_]+=", ln) and "$(" not in ln) or ln.startswith("twin_file()"))
+        block = t[t.index("arm_env()"):t.index("\nhard_teardown() {")]
+        self.assertIn("treatment preflight PASSED", block); self.assertIn("ABORT: the treatment preflight FAILED", block)
+        snippet = 'say() { echo "SAY $*"; }\n' + defs + "\n" + block + "\necho PREFLIGHT_DONE\n"
+        r = subprocess.run(["bash", "-c", snippet], capture_output=True, text=True, env=CLEAN_ENV, cwd=REPO, timeout=900)
+        said = r.stdout
+        self.assertEqual(r.returncode, 0, said[-3000:] + r.stderr[-800:]); self.assertIn("PREFLIGHT_DONE", said)
+        self.assertNotIn("ABORT", said); self.assertIn("SAY treatment preflight PASSED", said)
+        for k, want in (("T", "1 1 1 1 0 0 0 0 0 0 0"), ("U", "1 1 1 1 1 1 0 0 1 0 0"), ("V", "1 1 1 1 1 1 1 0 1 0 0"), ("K", "1 1 1 1 1 1 0 1 1 0 0"),
+                        ("B", "1 0 0 1 0 0 0 0 0 1 0"), ("C", "1 0 0 1 1 1 0 0 1 1 0"), ("D", "1 0 0 1 1 1 0 0 1 1 1"), ("N", "0 0 0 0 0 0 0 0 0 0 0"),
+                        ("A", "0 0 0 0 0 0 0 0 0 0 0")):
+            self.assertIn(f"SAY   preflight {k}: ", said, k)
+            line = [ln for ln in said.splitlines() if ln.startswith(f"SAY   preflight {k}: ")][0]
+            self.assertIn(f"want '{want}' got '{want}'; banners that must be absent: 0;", line, k)
+        self.assertNotIn("differ in", said); self.assertNotIn("carries a", said)
 
     def test_stage_twos_samplers_and_checks_run_beside_every_arm_with_this_tasks_reader(self):
         t = read(RUNNER); arm = t[t.index("\nlm_arm() {"):t.index("\nlm_run() {")]
@@ -220,12 +268,13 @@ class TheLauncher(unittest.TestCase):
     def test_the_sessions_and_the_taken_names(self):
         self.assertIn('pilot) DEF="txp1 forward";; full) DEF="tx1 forward|tx2 reverse";;', self.T)
         self.assertIn("SESSIONS_STR=${RLKV_T281_SESSIONS:-$DEF}", self.T)
-        self.assertIn("for K in t u v b k n a; do", self.T)
+        self.assertIn("for K in t u v b c d k n a; do", self.T)
         self.assertIn('[ ! -f logs/T281_RESUME ] && stop', self.T)
         self.assertIn('RLKV_T281_MODE=$MODE bash "$RUNNER" "$SFX" "$S_ORDER"', self.T)
 
     def test_it_asks_the_tree_for_what_this_task_built(self):
-        for needle in ('grep -q "PREFETCH NET ACTIVE" lmcache_hook/rlkv_prefetch.py', 'grep -q "PREFETCH NET TWIN GATE ACTIVE" lmcache_hook/rlkv_prefetch.py',
+        for needle in ('grep -q "PREFETCH NET SELF GATE ACTIVE" lmcache_hook/rlkv_prefetch.py', 'grep -q "PREFETCH NET SELF GATE ACTIVE" tools/guards/effect_gate.py',
+                       'grep -q "PREFETCH NET ACTIVE" lmcache_hook/rlkv_prefetch.py', 'grep -q "PREFETCH NET TWIN GATE ACTIVE" lmcache_hook/rlkv_prefetch.py',
                        'grep -q "PREFETCH NET ACTIVE" tools/guards/effect_gate.py', 'grep -q "SCHED NET SELF FLAG ACTIVE" lmcache_hook/rlkv_sched_rule.py', "[ -f tools/analysis/analyze_network_preload.py ] || stop",
                        '[ -f "$NOTE" ] || stop', '[ "$(git rev-parse --abbrev-ref HEAD)" = "main" ] || stop'):
             self.assertIn(needle, self.T, needle)
@@ -249,14 +298,18 @@ class TheReader(unittest.TestCase):
 
     def serve(self, name, kind, twin_banner=True):
         """kind t: no preload. u: every remote hit preloaded; in the steady-busy phase half of them are still in flight at admission
-        on one worker. v: as u, but in the steady-busy phase the gate refuses every second one (those are recomputed)."""
+        on one worker. v: as u, but in the steady-busy phase the gate refuses every second one (those are recomputed).
+        Added 12-09 -- c: the preload as in u, beside the self flag and no twin. d: as v, the gate being the one without the twin."""
         L = ["RLKV: SCHED RULE ACTIVE -- x"]
+        arm_kind = kind; kind = {"c": "u", "d": "v"}.get(kind, kind)          # the preload's behaviour; arm_kind keeps the banners
         if twin_banner:
             L.append("RLKV: SCHED NET TWIN ACTIVE mode=flag file=/dev/shm/x.json -- x")
         if kind in ("u", "v"):
             L += ["RLKV: PREFETCH AT ARRIVAL ACTIVE -- x", "RLKV: PREFETCH NET ACTIVE -- x"]
-        if kind == "v":
+        if arm_kind == "v":
             L.append("RLKV: PREFETCH NET TWIN GATE ACTIVE mode=deadline -- x")
+        if arm_kind == "d":
+            L.append("RLKV: PREFETCH NET SELF GATE ACTIVE mode=deadline -- x")
         n_busy = 0
         for i in range(0, 600, 4):
             rid = f"cmpl-rlkv{i:06d}-0-abcd"; busy = 150 <= i < 300
@@ -284,7 +337,7 @@ class TheReader(unittest.TestCase):
                         hc, hs, cls = 13, 0, "all"
             L.append(f"{EC} RLKV-DEC req={rid} L=6761 gpu=0 hits=3328 hC={hc} hS={hs} p_us=260 rC_mbps=0 rS_mbps=540 waitS_ms=0 cut=3328 "
                      f"class={cls} tie=0 t_load_ms=0 t_rec_ms=0 rtt_us=1 rule_us=1 devq=1 twin=0" + (" pf=1" if kind != "t" else "") + " admit_ms=20000")
-        if kind == "b":
+        if arm_kind in ("b", "c", "d"):
             L += ["RLKV: SCHED NET SELF FLAG ACTIVE k=2 frac=0.50 quiet_mbps=540 probe_s=15 -- x",
                   f"{EC} RLKV-SCHED sched_rule_on=1 sched_probe=9 sched_net_self_samples=140 sched_net_self_slow=22 sched_net_self_streaks=6 "
                   f"sched_net_self_flips=10 sched_net_self_probes=7 sched_net_self_last_mbps=512"]
@@ -292,23 +345,28 @@ class TheReader(unittest.TestCase):
             for w, b in ((W0, 9000000000), (W1, 8000000000)):
                 L.append(f"{w} RLKV-PF-STATS pf_on=1 pf_net_started=140 pf_net_done=120 pf_net_partial=1 pf_net_bytes={b} pf_net_keys=1700 pf_net_ms=70000 "
                          f"pf_net_fg_ops=900 pf_net_yields=60 pf_net_yield_ms=4000 pf_net_yield_max_ms=210 pf_net_yield_timeouts=0 pf_no_room=2 pf_errors=0"
-                         + (" pf_net_gate=2 pf_net_gate_fit=100 pf_net_gate_fit_busy=20 pf_net_gate_skip=19 pf_net_gate_drop=1 pf_net_gate_left_priced=7" if kind == "v" else ""))
+                         + (" pf_net_gate=2 pf_net_gate_fit=100 pf_net_gate_fit_busy=20 pf_net_gate_skip=19 pf_net_gate_drop=1 pf_net_gate_left_priced=7" if arm_kind == "v" else "")
+                         + (" pf_net_gate=3 pf_net_gate_self=1 pf_net_gate_fit=100 pf_net_gate_fit_busy=20 pf_net_gate_skip=19 pf_net_gate_drop=1 pf_net_gate_left_priced=0 "
+                            "pf_net_gate_own_priced=60 pf_net_gate_quiet_priced=40 pf_net_gate_held_priced=15 pf_net_gate_floor_priced=4" if arm_kind == "d" else ""))
             L.append(f"{EC} RLKV-PF-STATS pf_on=1 pf_sent=400 pf_lookup_us=2000000 pf_lookup_us_max=90000 pf_admit_cpu_only=110 pf_admit_mixed=20 "
                      f"pf_admit_disk_only=5 pf_pred_n=380 pf_pred_ms_sum=7600000 pf_actual_ms_sum=7980000 pf_abs_err_ms_sum=1900000"
-                     + (" pf_net_gate=2 pf_net_gate_checks=400 pf_net_gate_quiet=300 pf_net_gate_busy=100 pf_net_gate_fallback=2" if kind == "v" else ""))
-            L.append(f"{EC} RLKV-SCHED sched_rule_on=1 sched_net_twin_reads=600 sched_net_twin_busy=210 sched_net_twin_stale=1")
+                     + (" pf_net_gate=2 pf_net_gate_checks=400 pf_net_gate_quiet=300 pf_net_gate_busy=100 pf_net_gate_fallback=2" if arm_kind == "v" else "")
+                     + (" pf_net_gate=3 pf_net_gate_self=1 pf_net_gate_checks=400 pf_net_gate_quiet=310 pf_net_gate_busy=90 pf_net_gate_fallback=0" if arm_kind == "d" else ""))
+            if arm_kind in ("u", "v"):
+                L.append(f"{EC} RLKV-SCHED sched_rule_on=1 sched_net_twin_reads=600 sched_net_twin_busy=210 sched_net_twin_stale=1")
         with open(os.path.join(self.root, "logs", f"serve_lmcache_{name}.log"), "w") as fh:
             fh.write("\n".join(L) + "\n")
 
     def arm(self, prefix, k, ttft, **kw):
         name = R.arm_name(prefix, k)
         self.fx.arm(name, ttft=ttft, **kw)
-        self.serve(name, k if k in ("t", "u", "v", "b") else "t", twin_banner=k in ("t", "u", "v"))
+        self.serve(name, k if k in ("t", "u", "v", "b", "c", "d") else "t", twin_banner=k in ("t", "u", "v"))
         return name
 
-    def session(self, prefix, v=None, u=None, b=None, arms="tuvbna"):
+    def session(self, prefix, v=None, u=None, b=None, arms="tuvbna", c=None, d=None):
         base = {"t": {"q": 16.0, "t": 24.0, "o": 21.0}, "u": u or {"q": 16.0, "t": 20.0, "o": 19.0}, "v": v or {"q": 16.0, "t": 20.0, "o": 19.0},
                 "b": b or {"q": 16.0, "t": 26.0, "o": 23.0},
+                "c": c or {"q": 16.0, "t": 22.0, "o": 20.0}, "d": d or {"q": 16.0, "t": 20.0, "o": 19.0},      # added 12-09: the rows without the twin
                 "n": {"q": 19.0, "t": 19.5, "o": 19.0}, "a": {"q": 16.0, "t": 42.0, "o": 25.0}}
         for k in arms:
             self.arm(prefix, k, base[k])
@@ -460,7 +518,10 @@ class TheReader(unittest.TestCase):
                        "lm_zx t whole run  : hits 150, in CPU memory at admission 0 (0 %)"):
             self.assertIn(needle, text, needle)
         self.assertEqual(sorted(r["preload"]), ["lm_zx t", "lm_zx u", "lm_zx v"]); self.assertEqual(sorted(r["blind"]), ["lm_zx"])
-        self.assertEqual(sorted(r["reaction"]["lm_zx"]), ["lm_zx b", "lm_zx t", "lm_zx v"])
+        self.assertEqual(sorted(r["reaction"]["lm_zx"]), ["lm_zx b", "lm_zx c", "lm_zx d", "lm_zx t", "lm_zx v"])
+        self.assertEqual((r["reaction"]["lm_zx"]["lm_zx c"], r["blind_added"]), ({}, {}), "c and d not run yet: named, empty")
+        self.assertIn("added 12-09 (described; c and d ran after the cells they are compared with): d - v -- -> RUNNING | c - u -- -> RUNNING | "
+                      "d - c -- -> RUNNING | d - b -- -> RUNNING", text)
         buf = io.StringIO()
         p = R.pilot("lm_zx", self.root, out=lambda s: buf.write(s + "\n"), n=100)
         text = buf.getvalue()
@@ -484,6 +545,92 @@ class TheReader(unittest.TestCase):
         self.assertIn("T281 EFFECT lm_zzvq_s16b4: FAIL", said.getvalue())
 
 
+class TheRowsWithoutTheTwin(TheReader):
+    """Added 12-09 (the registration's addendum): arms c and d in the reader -- four described readings, the preload's table and
+    the self flag's lines per arm. Session names no run banks (lm_zx / lm_zy)."""
+    ALL = "tuvbcdna"
+
+    def test_the_four_added_readings_carry_the_registered_words(self):
+        self.session("lm_zx", arms=self.ALL)                                # d = v; c 2 s behind u on the full link, 1 s behind on-off
+        r = R.pooled(["lm_zx"], self.root, n=300)
+        ad = {k: {n: r[k]["added"][n]["verdict"] for n in ("d_v", "c_u", "d_c", "d_b")} for k in ("q", "t", "o")}
+        self.assertEqual(ad["q"], dict.fromkeys(("d_v", "c_u", "d_c", "d_b"), "LEVEL"))
+        self.assertEqual(ad["t"], {"d_v": "LEVEL", "c_u": "HURTS", "d_c": "HELPS", "d_b": "HELPS"})
+        self.assertEqual(ad["o"], {"d_v": "LEVEL", "c_u": "HURTS", "d_c": "HELPS", "d_b": "HELPS"})
+        self.assertAlmostEqual(r["t"]["added"]["c_u"]["d"][0], 2.0, places=2); self.assertAlmostEqual(r["t"]["added"]["d_b"]["d"][0], -6.0, places=2)
+        self.assertAlmostEqual(r["t"]["means"]["c"], 22.03, places=1); self.assertAlmostEqual(r["t"]["means"]["d"], 20.03, places=1)
+        self.session("lm_zy", arms=self.ALL, d={"q": 16.0, "t": 23.0, "o": 19.0})      # without the twin the gate holds back what would have helped
+        r = R.pooled(["lm_zy"], self.root, n=300)
+        self.assertEqual((r["t"]["added"]["d_v"]["verdict"], r["t"]["added"]["d_c"]["verdict"]), ("HURTS", "HURTS"))
+        self.assertEqual([n for n, _a, _b, _w in R.ADDED], ["d_v", "c_u", "d_c", "d_b"])
+        self.assertEqual([(a, b) for _n, a, b, _w in R.ADDED], [("d", "v"), ("c", "u"), ("d", "c"), ("d", "b")])
+
+    def test_a_session_without_them_reads_running_and_the_registered_numbers_do_not_move(self):
+        """c and d run after the other cells: until then every added reading is RUNNING, and adding them changes no registered number
+        (the added readings draw from a generator of their own)."""
+        self.session("lm_zx")
+        before = R.pooled(["lm_zx"], self.root, n=200)
+        self.assertEqual({n: before["t"]["added"][n]["verdict"] for n in before["t"]["added"]}, dict.fromkeys(("d_v", "c_u", "d_c", "d_b"), "RUNNING"))
+        self.assertIsNone(before["t"]["means"]["c"]); self.assertIsNone(before["t"]["means"]["d"])
+        self.session("lm_zx", arms="cd")
+        after = R.pooled(["lm_zx"], self.root, n=200)
+        for key in R.KEYS:
+            for name in ("r1", "r2", "r3", "u_t"):
+                self.assertEqual(after[key][name]["d"], before[key][name]["d"], (key, name))
+            for name in ("t_b", "v_b"):
+                self.assertEqual(after[key]["r4"][name]["d"], before[key]["r4"][name]["d"], (key, name))
+            for k in "tuvbna":
+                self.assertEqual(after[key]["means"][k], before[key]["means"][k], (key, k))
+        self.assertEqual(after["t"]["added"]["d_v"]["verdict"], "LEVEL")
+        self.assertIn("rng_added = random.Random(seed + 1)", read(READER))
+
+    def test_c_and_d_in_the_preloads_table_and_the_hooks_counters(self):
+        c = R.preload_table(self.arm("lm_zx", "c", {"q": 16.0, "t": 22.0, "o": 20.0}), self.root)
+        self.assertEqual((c["t"]["hits"], c["t"]["queued"], c["t"]["started"], c["t"]["gate_refused"], c["whole"]["queued"]), (37, 37, 37, 0, 150))
+        d = R.preload_table(self.arm("lm_zx", "d", {"q": 16.0, "t": 20.0, "o": 19.0}), self.root)
+        self.assertEqual((d["t"]["hits"], d["t"]["remote_waiting"], d["t"]["queued"], d["t"]["gate_refused"], d["q"]["gate_refused"]), (37, 37, 19, 18, 0))
+        hc = R.hook_counters(R.arm_name("lm_zx", "d"), self.root)
+        self.assertEqual((hc["gate_self"], hc["gate_checks"], hc["gate_quiet"], hc["gate_busy"], hc["gate_fit"], hc["gate_skip"]), (1, 400, 310, 90, 200, 38))
+        self.assertEqual((hc["gate_own_priced"], hc["gate_quiet_priced"], hc["gate_held_priced"], hc["gate_floor_priced"], hc["gate_left_priced"]), (120, 80, 30, 8, 0))
+        self.assertEqual((hc["self_samples"], hc["self_flips"], hc["twin_busy_records"]), (140, 10, 0), "its own flag, and no twin record read")
+        hc = R.hook_counters(R.arm_name("lm_zx", "c"), self.root)
+        self.assertEqual((hc["gate_self"], hc["gate_checks"], hc["net_started"], hc["self_samples"]), (0, 0, 280, 140))
+        self.assertEqual(R.hook_counters(R.arm_name("lm_zx", "v"), self.root)["gate_self"], 0)
+
+    def test_their_effect_check_asks_for_no_twin(self):
+        name = R.arm_name("lm_zy", "d"); self.fx.arm(name, twin_ok=False); self.serve(name, "d", twin_banner=False)
+        self.assertTrue(R.effect(name, root=self.root)[0], "an arm that does not read the twin is not asked for the poller")
+
+    def test_the_report_prints_them(self):
+        self.session("lm_zx", arms=self.ALL)
+        buf = io.StringIO()
+        r = R.report(["lm_zx"], self.root, out=lambda s: buf.write(s + "\n"), n=100)
+        text = buf.getvalue()
+        for needle in ("added 12-09, run after the other cells: c b + the preload, d c + the deadline gate on the host's own measurements",
+                       "added 12-09 (described; c and d ran after the cells they are compared with): d - v ", " | c - u +2.00 +- ", " | d - c -2.00 +- ",
+                       " | d - b -6.00 +- ", "R1 v - t", "R4 t - b -2.00 +- ",
+                       "lm_zx c steady busy: hits 37, in CPU memory at admission 18 (49 %)", "lm_zx d steady busy: hits 37, in CPU memory at admission 0 (0 %)",
+                       "lm_zx d the gate (no twin): consulted 400 (the self flag read quiet 310, busy 90); fits 200 (40 on a busy path), refused 38, "
+                       "dropped at the start 2, no wait estimate 0, no rate 0; priced at the worker's own fresh rate 120, the quiet rate 80, the last "
+                       "slow read held 30, the slow threshold 8",
+                       "lm_zx v the gate: consulted 400 (quiet 300, busy 100", "lm_zx c the self flag: 140 sample(s) of its own remote reads",
+                       "lm_zx d the self flag: 140 sample(s)", "lm_zx b the self flag: 140 sample(s)", "lm_zx c after the link turned busy",
+                       "lm_zx d after the link turned quiet"):
+            self.assertIn(needle, text, needle)
+        self.assertNotIn("lm_zx c the gate", text, "arm c has no gate"); self.assertNotIn("lm_zx d the gate: consulted", text)
+        self.assertEqual(sorted(r["preload"]), ["lm_zx c", "lm_zx d", "lm_zx t", "lm_zx u", "lm_zx v"])
+        self.assertEqual(sorted(r["blind_added"]), ["lm_zx c", "lm_zx d"]); self.assertEqual(sorted(r["blind"]), ["lm_zx"])
+        self.assertEqual(r["readings"]["t"]["added"]["c_u"]["verdict"], "HURTS")
+        self.assertTrue(all(k in r["readings"]["t"]["means"] for k in "cd"))
+
+    def test_the_pilots_arms_are_unchanged(self):
+        self.session("lm_zx", arms=self.ALL)
+        p = R.pilot("lm_zx", self.root, out=lambda s: None, n=50)
+        self.assertEqual(sorted(p), ["b", "noise", "t", "u", "v"], "the pilot ran t u v b: c and d are not read into it")
+        self.assertEqual((R.PRELOAD_ARMS, R.REACT_ARMS, R.ADDED_ARMS), (("u", "v", "k"), ("b", "t", "v"), ("c", "d")))
+        self.assertEqual(R.ARMS, ("t", "u", "v", "b", "c", "d", "k", "n", "a"))
+
+
 # ====================================================================================================== the documents
 class TheDocuments(unittest.TestCase):
     def test_the_registration_is_a_draft_or_binding_with_its_readings_and_disclosures(self):
@@ -501,11 +648,28 @@ class TheDocuments(unittest.TestCase):
         for word in ("wear", "health", "smart ", "tbw"):
             self.assertNotIn(word, t.lower(), word)
 
+    def test_the_addendum_names_the_two_added_arms_their_order_in_time_and_the_four_readings(self):
+        t = read(NOTE)
+        self.assertEqual(t.count("\n## ADDENDUM"), 1); add = t[t.index("\n## ADDENDUM"):]
+        self.assertGreater(t.index("\n## ADDENDUM"), t.index("\n## 8. Disclosures"), "after section 8: sections 1-8 stand as registered")
+        for needle in ("12-09", "after the registered sessions had started", "on the user's word", "| c |", "| d |", "RLKV_SCHED_NET_SELF_FLAG=1",
+                       "RLKV_PREFETCH_NET=1", "RLKV_PREFETCH_NET_SELF_GATE=deadline", "lm_tx1", "lm_tx2", "after the other", "later in time",
+                       "skips", "d - v", "c - u", "d - c", "d - b", "HELPS", "LEVEL", "HURTS", "2 SE", "described", "not registered as primary",
+                       "the worker's own", "60 s", "quiet", "held", "270 MB/s", "0.8", "its own rate", "first run on the live engine",
+                       "logs/T281_RESUME"):
+            self.assertIn(needle, add, needle)
+        self.assertNotRegex(add.lower(), r"falsif")
+        head = t[:t.index("\n## ADDENDUM")]
+        self.assertIn("**Status: BINDING since 2026-12-08 18:35", head); self.assertIn("One reading added from the pilot before any session: R1u.**", head)
+        self.assertIn("## 3. Arms (one session runs t u v b n a)", head, "the registered arms table is not rewritten")
+        self.assertNotIn("SELF_GATE", head)
+
     def test_the_readmes_and_the_names_table_carry_the_new_files(self):
         names = read(os.path.join(REPO, "docs", "NAMES.md"))
         for f in ("experiments/network_tier/run_network_preload.sh", "experiments/network_tier/launch_network_preload.sh",
                   "tools/analysis/analyze_network_preload.py", "docs/notes/network_preload_2026-12-08.md",
-                  "tests/test_network_preload_hook.py", "tests/test_network_preload_experiment.py", "tests/test_network_self_flag.py"):
+                  "tests/test_network_preload_hook.py", "tests/test_network_preload_experiment.py", "tests/test_network_self_flag.py",
+                  "tests/test_network_self_gate.py"):
             self.assertIn(f"| `{f}` | T281 |", names, f)
             self.assertTrue(os.path.exists(os.path.join(REPO, f)), f)
             self.assertNotRegex(os.path.basename(f), r"t\d{3}|step|stage|slide")                      # descriptive names only
@@ -519,6 +683,9 @@ class TheDocuments(unittest.TestCase):
         cfg = read(os.path.join(REPO, "config", "README.md"))
         self.assertIn("`RLKV_PREFETCH_NET=1`", cfg); self.assertIn("`RLKV_PREFETCH_NET_TWIN_GATE=skip\\|deadline`", cfg)
         self.assertIn("`RLKV_SCHED_NET_SELF_FLAG=1`", cfg); self.assertIn("RLKV_SCHED_NET_SELF_FLAG=1", rd)
+        self.assertIn("`RLKV_PREFETCH_NET_SELF_GATE=deadline`", cfg); self.assertIn("RLKV_PREFETCH_NET_SELF_GATE=deadline", rd)
+        for needle in ("arms c and d", "touch logs/T281_RESUME", "d - v", "c - u", "d - c", "d - b"):
+            self.assertIn(needle, rd, needle)
         for f in (RUNNER, LAUNCHER, READER):
             self.assertIn("T281", read(f).split("\n", 4)[1] + read(f).split("\n", 4)[0] + read(f).split("\n", 4)[2], f)
 

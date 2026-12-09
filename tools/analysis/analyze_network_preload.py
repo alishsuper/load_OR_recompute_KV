@@ -5,7 +5,8 @@ docs/notes/network_preload_2026-12-08.md, a DRAFT until the pilot).
 The cache is three switches away (stage 2's network, T280). Arms: t decision 1 + the twin (the control: no preload), u t + the
 preload from the remote tier (not gated by the twin), v u + the twin's deadline gate, b the smarter blind rule (decision 1 with
 its busy flag from its own remote loads: no twin, no preload), n always recompute, a always load; k (only if run) u + the twin's
-skip gate. Phase letters: q quiet, t the middle link steadily busy, o the middle link switching on and off.
+skip gate. ADDED 12-09 (the registration's addendum; run after the other cells of each session): c b + the preload, not gated
+(decision 1 + always preload, no twin), d c + the deadline gate on the host's own measurements (both decisions, no twin). Phase letters: q quiet, t the middle link steadily busy, o the middle link switching on and off.
 
   --effect-live ARM      during an arm: the middle link follows the schedule so far (stage 2's check); exit 1 otherwise
   --effect ARM           at the arm's end: the same, the middle link carried the traffic, and -- any arm whose engine announced
@@ -24,6 +25,10 @@ skip gate. Phase letters: q quiet, t the middle link steadily busy, o the middle
                                                the path's state from its own slow loads?)
                          and, described, u - t (the preload without the gate); then, per arm, the reaction delay after every
                          switch of the middle link (stage 2's measure) for b, t and v
+                         ADDED 12-09, described (not registered as primary), the same three words at 2 SE:
+                         d - v (both decisions: without against with the twin), c - u (always preload: without against with
+                         the twin), d - c (does deciding help without the twin?), d - b (both decisions against decision 1
+                         alone, without the twin); c and d in the preload's table, the self flag's lines and the reaction
                          (per request by index, 25-request block bootstrap SE: stage 2's), then the preload's table per arm;
                          --json FILE writes it
 Phase of a request = its index // phase_reqs into the arm's schedule (the driver switches on completions). A request's preload
@@ -44,9 +49,14 @@ import analyze_network_tier as S1  # noqa: E402 -- stage 1's reader: the TTFT, f
 import analyze_twin_network as A  # noqa: E402 -- stage 2's reader: the schedule, the phases, the paired bootstrap, the link's checks
 
 REPO = A.REPO
-ARMS = ("t", "u", "v", "b", "k", "n", "a")
+ARMS = ("t", "u", "v", "b", "c", "d", "k", "n", "a")
 PRELOAD_ARMS = ("u", "v", "k")
 REACT_ARMS = ("b", "t", "v")
+ADDED_ARMS = ("c", "d")                  # 12-09, the addendum: the two rows without the twin (both preload; both carry the self flag)
+ADDED = (("d_v", "d", "v", "both decisions: without against with the twin"),
+         ("c_u", "c", "u", "always preload: without against with the twin"),
+         ("d_c", "d", "c", "does deciding help without the twin"),
+         ("d_b", "d", "b", "both decisions against decision 1 alone, without the twin"))
 FIXED = ("n", "a")
 KEYS = ("q", "t", "o", "whole")
 NAME = A.NAME
@@ -194,6 +204,8 @@ def hook_counters(arm, root=None):
             "gate_fallback": m("pf_net_gate_fallback"), "gate_fit": s("pf_net_gate_fit"), "gate_fit_busy": s("pf_net_gate_fit_busy"),
             "gate_skip": s("pf_net_gate_skip"), "gate_drop": s("pf_net_gate_drop"), "gate_left_priced": s("pf_net_gate_left_priced"),
             "gate_no_wait": s("pf_net_gate_no_wait"), "gate_no_rate": s("pf_net_gate_no_rate"),
+            "gate_self": m("pf_net_gate_self"), "gate_own_priced": s("pf_net_gate_own_priced"), "gate_quiet_priced": s("pf_net_gate_quiet_priced"),
+            "gate_held_priced": s("pf_net_gate_held_priced"), "gate_floor_priced": s("pf_net_gate_floor_priced"),
             "pred_s": (m("pf_pred_ms_sum") / pn / 1000.0) if pn else None, "actual_s": (m("pf_actual_ms_sum") / pn / 1000.0) if pn else None,
             "abs_err_s": (m("pf_abs_err_ms_sum") / pn / 1000.0) if pn else None, "twin_busy_records": m("sched_net_twin_busy"),
             "self_samples": m("sched_net_self_samples"), "self_slow": m("sched_net_self_slow"), "self_streaks": m("sched_net_self_streaks"),
@@ -225,9 +237,12 @@ def load_session(p, root=None):
 
 
 def pooled(sessions, root=None, seed=0, n=2000):
-    """{phase type or 'whole': {'means', 'r1', 'r2', 'r3', 'u_t'}} pooled over the sessions (stage 2's paired block bootstrap)."""
+    """{phase type or 'whole': {'means', 'r1', 'r2', 'r3', 'u_t', 'r4', 'added'}} pooled over the sessions (stage 2's paired block
+    bootstrap). The readings added on 12-09 draw from a generator of their own, so the registered readings' numbers are the ones this
+    reader gave before the addendum."""
     data = {p: load_session(p, root) for p in sessions}
     rng = random.Random(seed)
+    rng_added = random.Random(seed + 1)
     out = {}
     for key in KEYS:
         sel = (lambda i, s, ph: True) if key == "whole" else (lambda i, s, ph, key=key: A.phase(i, s, ph) == key)
@@ -251,6 +266,10 @@ def pooled(sessions, root=None, seed=0, n=2000):
         d4t = A.paired(data, "t", "b", sel, rng, n); d4v = A.paired(data, "v", "b", sel, rng, n)
         row["r4"] = {"t_b": {"d": d4t, "verdict": A.verdict(d4t, "HELPS", "LEVEL", "HURTS")},
                      "v_b": {"d": d4v, "verdict": A.verdict(d4v, "HELPS", "LEVEL", "HURTS")}}
+        row["added"] = {}
+        for name, ka, kb, _what in ADDED:                    # 12-09, described: the rows without the twin
+            dd = A.paired(data, ka, kb, sel, rng_added, n)
+            row["added"][name] = {"d": dd, "verdict": A.verdict(dd, "HELPS", "LEVEL", "HURTS")}
         out[key] = row
     return out
 
@@ -284,7 +303,12 @@ def preload_lines(label, arm, root=None, out=print):
         f"{c['net_bytes'] / 1e9:.2f} GB in {c['net_seconds']:.1f} s")
     out(f"    {label} the guard: {c['fg_ops']} lookups / admission-time loads on the workers' connections; the promoter waited {c['yields']} time(s), "
         f"{c['yield_s']:.1f} s in all, longest {c['yield_max_ms']} ms, gave up waiting {c['yield_timeouts']} time(s)")
-    if c["gate_checks"]:
+    if c["gate_checks"] and c["gate_self"]:              # 12-09: the deadline gate without the twin (arm d)
+        out(f"    {label} the gate (no twin): consulted {c['gate_checks']} (the self flag read quiet {c['gate_quiet']}, busy {c['gate_busy']}); "
+            f"fits {c['gate_fit']} ({c['gate_fit_busy']} on a busy path), refused {c['gate_skip']}, dropped at the start {c['gate_drop']}, "
+            f"no wait estimate {c['gate_no_wait']}, no rate {c['gate_no_rate']}; priced at the worker's own fresh rate {c['gate_own_priced']}, "
+            f"the quiet rate {c['gate_quiet_priced']}, the last slow read held {c['gate_held_priced']}, the slow threshold {c['gate_floor_priced']}")
+    elif c["gate_checks"]:
         out(f"    {label} the gate: consulted {c['gate_checks']} (quiet {c['gate_quiet']}, busy {c['gate_busy']}, the flag from the host's own port "
             f"{c['gate_fallback']}); fits {c['gate_fit']} ({c['gate_fit_busy']} on a busy path), refused {c['gate_skip']}, dropped at the start "
             f"{c['gate_drop']}, no wait estimate {c['gate_no_wait']}, no rate {c['gate_no_rate']}, priced at the twin's left bandwidth "
@@ -309,7 +333,8 @@ def blind_lines(label, arm, root=None, out=print):
 def report(sessions, root=None, out=print, n=2000):
     r = pooled(sessions, root, n=n)
     out(f"T281 both decisions on the network tier, sessions {' '.join(sessions)} (t decision 1 + the twin; u + the preload; v + the twin's "
-        f"deadline gate; b the blind rule with its flag from its own loads; n always recompute; a always load)")
+        f"deadline gate; b the blind rule with its flag from its own loads; n always recompute; a always load; added 12-09, run after "
+        f"the other cells: c b + the preload, d c + the deadline gate on the host's own measurements)")
     for key, row in r.items():
         m = row["means"]
         out(f"  {NAME[key]:11s}: " + "  ".join(f"{k} {_f(m[k])}" for k in ARMS if m[k] is not None))
@@ -318,10 +343,13 @@ def report(sessions, root=None, out=print, n=2000):
             + f" | R3 v - best fixed ({row['r3']['best']}) {_d(row['r3']['d'])} -> {row['r3']['verdict']}"
             + f" | u - t {_d(row['u_t']['d'])} -> {row['u_t']['verdict']} (described)")
         out(f"               R4 t - b {_d(row['r4']['t_b']['d'])} -> {row['r4']['t_b']['verdict']} | v - b {_d(row['r4']['v_b']['d'])} -> {row['r4']['v_b']['verdict']}")
+        ad = row["added"]
+        out("               added 12-09 (described; c and d ran after the cells they are compared with): "
+            + " | ".join(f"{ka} - {kb} {_d(ad[name]['d'])} -> {ad[name]['verdict']}" for name, ka, kb, _what in ADDED))
     out("  the preload, per session and arm:")
-    pre, blind, react = {}, {}, {}
+    pre, blind, react, blind_added = {}, {}, {}, {}
     for p in sessions:
-        for k in ("t",) + PRELOAD_ARMS:
+        for k in ("t",) + PRELOAD_ARMS + ADDED_ARMS:
             x = preload_lines(f"{p} {k}", arm_name(p, k), root, out)
             if x is not None:
                 pre[f"{p} {k}"] = x
@@ -330,8 +358,12 @@ def report(sessions, root=None, out=print, n=2000):
         x = blind_lines(f"{p} b", arm_name(p, "b"), root, out)
         if x is not None:
             blind[p] = x
-        react[p] = A.reaction_lines([(f"{p} {k}", arm_name(p, k)) for k in REACT_ARMS], root, out)
-    return {"readings": r, "preload": pre, "blind": blind, "reaction": react}
+        for k in ADDED_ARMS:                                 # 12-09: c and d carry the self flag too, fed by their preloads' reads as well
+            x = blind_lines(f"{p} {k}", arm_name(p, k), root, out)
+            if x is not None:
+                blind_added[f"{p} {k}"] = x
+        react[p] = A.reaction_lines([(f"{p} {k}", arm_name(p, k)) for k in REACT_ARMS + ADDED_ARMS], root, out)
+    return {"readings": r, "preload": pre, "blind": blind, "blind_added": blind_added, "reaction": react}
 
 
 def pilot(prefix, root=None, out=print, n=2000):

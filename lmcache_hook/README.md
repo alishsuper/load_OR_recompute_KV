@@ -38,6 +38,13 @@ keeps no table of chunk sizes, allocates each chunk's buffer itself, and has one
 decision 1's busy flag for the network tier taken from the rule's own remote reads (busy after `RLKV_SCHED_NET_SELF_K` slow reads
 in a row, below `RLKV_SCHED_NET_SELF_FRAC` of the quiet rate; quiet again on one probe or read at or above it).
 
+Added 12-09, the two rows without a twin: the self flag beside `RLKV_PREFETCH_NET=1` (decision 1 + always preload; under the self
+flag a preload's read of a remote chunk is a sample of the path, with its own rate, exactly like a probe), and
+`RLKV_PREFETCH_NET_SELF_GATE=deadline` (decision 1 + decision 2): the twin gate's deadline test on the host's own measurements
+alone. The path's state is the self flag as decision 1 last stepped it; the rate is the worker's own while its last remote read is
+under 60 s old, else the calibrated quiet rate while the flag reads quiet, and while it reads busy the last slow read held (else
+`RLKV_SCHED_NET_SELF_FRAC` of the quiet rate). Refused beside `RLKV_SCHED_NET_TWIN` and `RLKV_PREFETCH_NET_TWIN_GATE`.
+
 ## The current implementation
 
 Decision 1 with the cheaper side channel and quiet-drive pricing (T260) and no test reads on a busy drive (T267), plus decision

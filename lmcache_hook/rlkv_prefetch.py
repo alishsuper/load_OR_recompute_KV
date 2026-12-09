@@ -67,6 +67,11 @@ state: skip -- none while decision 1's busy flag (the twin's fresh record, or th
 deadline -- only when the hit's transfer at the rate one worker can expect (the calibrated quiet rate while the flag reads quiet; while
 busy the worker's own fresh rate, else no more than the twin's left bandwidth over the workers, as decision 1's rate mode prices it)
 fits FIT_FRAC of the request's predicted wait (Little's law, lever (a)) after the preloads queued ahead.
+RLKV_PREFETCH_NET_SELF_GATE = deadline (12-09, arm d: both decisions WITHOUT the twin; needs RLKV_SCHED_NET_SELF_FLAG active, refused
+beside RLKV_SCHED_NET_TWIN and RLKV_PREFETCH_NET_TWIN_GATE) is the same deadline test on the host's own measurements alone: the path's
+state is the rule's self flag (busy after K slow remote reads in a row, as decision 1 last stepped it), and the rate is the worker's
+own while its last remote read is fresh; else the calibrated quiet rate while the flag reads quiet; while it reads busy the last
+slow read held, else the self flag's slow threshold (F x the quiet rate). No twin file and no port counter is read.
 
 NOTHING HERE REORDERS, DELAYS OR DROPS A REQUEST. It reads the queue, moves bytes between two tiers of OUR cache while the
 request waits, and leaves the decision to the rule. Default off: RLKV_PREFETCH_AT_ARRIVAL unset installs nothing, and the
@@ -188,6 +193,12 @@ NET_LINGER_S = float(os.environ.get("RLKV_PREFETCH_NET_LINGER_MS", "50") or 0) /
 REMOTE_NAME = "RemoteBackend"                                            # str(RemoteBackend) in LMCache 0.5.4: its key in lookup_pins
 NSEP = "|n="                                                             # the scheduler's busy flag for the gate, last in the lookup id
 NET_GATE_MODES = ("skip", "deadline")
+# T281 (12-09): the deadline gate WITHOUT the twin (arm d). The path's state is the rule's self flag (RLKV_SCHED_NET_SELF_FLAG: its own
+# remote reads), the rate is the worker's own measurements (net_self_gate_rate). Needs NET_ON and the self flag active; refused beside
+# the twin's switch (the self flag already is) and beside NET_GATE (one source for the path's state). Unset (default): nothing below
+# runs, and the stats line and banners are those of every arm before.
+NET_SELF_GATE = (os.environ.get("RLKV_PREFETCH_NET_SELF_GATE", "") or "").strip().lower()   # "" (off) | "deadline"; anything else is refused at install
+NET_SELF_GATE_MODES = ("deadline",)
 SENT_KEEP = 4096
 
 _lock = threading.Lock()
@@ -234,6 +245,14 @@ if NET_GATE:                                # T281: the twin gate's counters, on
                   "pf_net_gate_busy": 0, "pf_net_gate_fallback": 0, "pf_net_gate_skip": 0, "pf_net_gate_drop": 0,
                   "pf_net_gate_no_wait": 0, "pf_net_gate_no_rate": 0, "pf_net_gate_blind": 0, "pf_net_gate_fit": 0,
                   "pf_net_gate_fit_busy": 0, "pf_net_gate_left_priced": 0, "pf_net_gate_rate_mbps": -1})
+if NET_SELF_GATE:                           # T281 (12-09): the self gate counts in the gate's own counters (3 = deadline without the twin)
+    for _k, _v in (("pf_net_gate", 3 if NET_SELF_GATE in NET_SELF_GATE_MODES else -1), ("pf_net_gate_checks", 0), ("pf_net_gate_quiet", 0),
+                   ("pf_net_gate_busy", 0), ("pf_net_gate_fallback", 0), ("pf_net_gate_skip", 0), ("pf_net_gate_drop", 0),
+                   ("pf_net_gate_no_wait", 0), ("pf_net_gate_no_rate", 0), ("pf_net_gate_blind", 0), ("pf_net_gate_fit", 0),
+                   ("pf_net_gate_fit_busy", 0), ("pf_net_gate_left_priced", 0), ("pf_net_gate_rate_mbps", -1)):
+        stats.setdefault(_k, _v)                # beside the twin gate's switch (refused): the twin gate's own values stand
+    stats.update({"pf_net_gate_self": 0, "pf_net_gate_own_priced": 0, "pf_net_gate_quiet_priced": 0, "pf_net_gate_held_priced": 0,
+                  "pf_net_gate_floor_priced": 0})
 _rr_reads = collections.deque(maxlen=4096)  # worker, T239: (wall time at the read's end, bytes, seconds) of every drive read
 _rr_k = {"k": None}                         # worker, T239: EMA of (a preload's full rate / D at its completion)
 _rr_queue = {}                              # worker, T239: request id -> (deadline, bytes) of the preloads queued, not yet started
@@ -253,7 +272,7 @@ _installed = False
 # T281, worker: the remote preloads' own queue (one promoter: one chunk in flight on the worker's one connection), the bytes queued or
 # in flight, the last chunk's size, the foreground operations in flight on the connection, and the twin file's read cache.
 _npq = queue.PriorityQueue()               # (deadline or arrival time, seq, engine, lid, rid, keys, estimated bytes, q)
-_net = {"backlog": 0, "chunk": None, "fg": 0, "fg_end": None, "started": False, "mode": None}
+_net = {"backlog": 0, "chunk": None, "fg": 0, "fg_end": None, "started": False, "mode": None, "src": ""}
 _net_cv = threading.Condition()            # guards _net["fg"] / _net["fg_end"]: the lookups and admission-time loads in flight on the connection
 _net_pin_lock = threading.Lock()           # a chunk is pinned for a request, or the request's admission takes its pins: never both at once
 _net_twin_cache = {"key": None, "rec": None, "t": None}
@@ -745,7 +764,7 @@ def at_arrival(sched, request):
     if NET_ON:                                            # T281: the twin gate, on decision 1's own busy flag
         mode = net_gate_mode()
         if mode:
-            gate_q, pred, go = net_gate_at_arrival(mode, pred, max(ahead, 0))
+            gate_q, pred, go = net_gate_at_arrival(mode, pred, max(ahead, 0), net_self_flag if net_gate_self() else None)
             if not go:
                 _emit("RLKV-PF-NET req=%s act=skip why=%s" % (rid, "busy_at_arrival" if (mode == "skip" and gate_q is False) else "no_wait"))
                 return None
@@ -1218,18 +1237,43 @@ def _start_promoter():
 
 # ------------------------------------------------------------------------------------- T281: the preload from the remote tier
 def net_gate_mode():
-    """'' | 'skip' | 'deadline': the twin gate's mode when it can act -- the remote preload on, a known mode, the twin's switch active
-    (RLKV_SCHED_NET_TWIN with what it needs). Decided once."""
+    """'' | 'skip' | 'deadline': the gate's mode when it can act -- the remote preload on, a known mode, and its source of the path's
+    state active: the twin's switch (RLKV_SCHED_NET_TWIN with what it needs) for RLKV_PREFETCH_NET_TWIN_GATE; the rule's self flag
+    (RLKV_SCHED_NET_SELF_FLAG with what it needs, which excludes the twin's switch) for RLKV_PREFETCH_NET_SELF_GATE, and only with the
+    twin gate's switch unset. Decided once; net_gate_self() says which source."""
     if _net["mode"] is None:
-        mode = ""
+        mode, src = "", ""
         if NET_ON and NET_GATE in NET_GATE_MODES:
             try:
                 import rlkv_sched_rule as S
                 mode = NET_GATE if S.NET_TWIN_ON else ""
             except Exception:  # noqa: BLE001
                 mode = ""
+            src = "twin" if mode else ""
+        elif NET_ON and not NET_GATE and NET_SELF_GATE in NET_SELF_GATE_MODES:   # T281 (12-09): the deadline gate without the twin
+            try:
+                import rlkv_sched_rule as S
+                mode = NET_SELF_GATE if S.NET_SELF_ON else ""
+            except Exception:  # noqa: BLE001
+                mode = ""
+            src = "self" if mode else ""
+        _net["src"] = src
         _net["mode"] = mode
+        if src == "self":
+            stats["pf_net_gate_self"] = 1                 # one int, set once: no lock (a caller may hold it)
     return _net["mode"]
+
+
+def net_gate_self():
+    """T281 (12-09): True when the gate that acts is the one without the twin (RLKV_PREFETCH_NET_SELF_GATE)."""
+    return bool(net_gate_mode()) and _net.get("src") == "self"
+
+
+def net_self_flag(now=None):
+    """Scheduler, the gate without the twin: the rule's self flag as decision 1 last stepped it from its own remote reads (a decision
+    steps it; an arrival only reads it) -> (quiet?, 'self'). The marker stands where the twin's record would: nothing fell back to a port."""
+    import rlkv_sched_rule as S
+    return bool(S._devq["quiet"]), "self"
 
 
 def net_gate_flag(now=None):
@@ -1294,6 +1338,40 @@ def net_gate_rate(q, rec, own_bps, own_ts, now, quiet_bps, workers, stale_s, twi
     return (min(float(rate), quiet_bps) if quiet_bps else float(rate)), src
 
 
+def net_self_gate_rate(q, own_bps, own_ts, last_bps, now, quiet_bps, frac, stale_s):
+    """T281 (12-09), the deadline gate WITHOUT the twin: the rate ONE worker can expect for a preload now, from the host's own
+    measurements -> (bytes / s or None, 'own' | 'quiet' | 'held' | 'floor' | 'none').
+    1. The worker's own rate (own_bps, decision 1's current rate of this worker's remote reads) while its last remote read is fresh
+       (own_ts within stale_s -- the freshness the twin's gate asks for), never above the quiet rate.
+    2. No fresh read, the self flag reads quiet (q == 1): the calibrated quiet path's rate.
+    3. No fresh read, the flag reads busy (q == 0; no flag at all is read as busy): the last read's own rate held (last_bps, the
+       sample the self flag judges) when it was a slow one (below frac of the quiet rate) -- the rule's hold-last-rate; when the
+       last read was not slow or there is none, frac of the quiet rate: the fastest a path the flag calls busy can be.
+    Without a calibrated quiet rate nothing can be called slow: the worker's own rate whatever its age, or nothing."""
+    quiet_bps = float(quiet_bps) if quiet_bps and quiet_bps > 0 else None
+    own_bps = float(own_bps) if own_bps and own_bps > 0 else None
+    if own_bps and own_ts is not None and now - float(own_ts) <= stale_s:
+        return (min(own_bps, quiet_bps) if quiet_bps else own_bps), "own"
+    if not quiet_bps:
+        return (own_bps, "own") if own_bps else (None, "none")
+    if q == 1:
+        return quiet_bps, "quiet"
+    slow_at = float(frac) * quiet_bps
+    last_bps = float(last_bps) if last_bps and last_bps > 0 else None
+    if last_bps and last_bps < slow_at:
+        return last_bps, "held"
+    return slow_at, "floor"
+
+
+def net_self_gate_drop(q, src, rate_bps, slow_at_bps, fits_now):
+    """T281 (12-09), the gate without the twin, at dequeue, a preload not yet started. Only a FRESH read of this worker that reads slow
+    (src 'own', below the self flag's threshold) can stop it, and only a preload that was weighed on a quiet path (q != 0) and no
+    longer fits the time left at that rate -- the twin gate's rule with the worker's own read in the record's place."""
+    if src != "own" or not rate_bps or not slow_at_bps or float(rate_bps) >= float(slow_at_bps):
+        return False
+    return q != 0 and not fits_now
+
+
 def net_fits(n_chunks, chunk_bytes, rate_bps, pred_s, backlog_bytes=0, frac=None):
     """Deadline mode: the WHOLE hit's transfer fits `frac` of the predicted wait after the preloads queued ahead (levers (a) and (b),
     at the gate's rate). An unknown size, rate or wait fits nothing."""
@@ -1339,8 +1417,13 @@ def net_chunk_bytes():
 
 
 def _net_gate_now(q, now):
-    """Worker: (rate, its source, the twin's fresh record or None) for the deadline test at `now`."""
+    """Worker: (rate, its source, the twin's fresh record or None) for the deadline test at `now`. Without the twin (12-09): the rate
+    from the worker's own reads and the flag q; no file is read, the record is None."""
     import rlkv_sched_rule as S
+    if net_gate_self():
+        rate, src = net_self_gate_rate(q, S.held_rate("S"), S._rates_ts.get("S"), S._rates_last.get("S"), now, float(S.DEVQ_RS_MBPS) * 1e6,
+                                       S.NET_SELF_FRAC, S.NOW_STALE_S)
+        return rate, src, None
     rec = S.twin_read(S.NET_TWIN, _net_twin_cache, now)
     rate, src = net_gate_rate(q, rec, S.held_rate("S"), S._rates_ts.get("S"), now, float(S.DEVQ_RS_MBPS) * 1e6, S.twin_workers(now),
                               S.NOW_STALE_S, S.twin_rate, S.twin_busy)
@@ -1460,6 +1543,8 @@ def _net_start(engine, lid, rid, pred_s, keys, q):
             stats["pf_net_gate_rate_mbps"] = -1 if rate is None else int(rate / 1e6)
             if src == "left":
                 stats["pf_net_gate_left_priced"] += 1
+            elif ("pf_net_gate_%s_priced" % src) in stats:     # 12-09, the gate without the twin: own / quiet / held / floor
+                stats["pf_net_gate_%s_priced" % src] += 1
             if why is not None:
                 stats[why] += 1
             elif chunk is None:
@@ -1596,7 +1681,10 @@ def net_serve_one(item, now=None):
                 import rlkv_sched_rule as S
                 rate, _src, rec = _net_gate_now(0, now)   # priced as busy: only a busy record can drop it
                 fits = mode == "deadline" and deadline is not None and net_fits(len(keys), net_chunk_bytes(), rate, max(0.0, deadline - now), 0, 1.0)
-                drop = net_gate_drop(mode, q, rec, S.twin_busy, fits)
+                if net_gate_self():                       # 12-09: without the twin only the worker's own fresh slow read can drop it
+                    drop = net_self_gate_drop(q, _src, rate, S.NET_SELF_FRAC * float(S.DEVQ_RS_MBPS) * 1e6, fits)
+                else:
+                    drop = net_gate_drop(mode, q, rec, S.twin_busy, fits)
             except Exception:  # noqa: BLE001 -- an unreadable path drops nothing
                 drop = False
             if drop:
@@ -1691,7 +1779,7 @@ def install_prefetch() -> bool:
                         _emit("RLKV-PF arrival hook failed: %r" % (exc,))
                 return r
             Scheduler.add_request = add_request
-            if LEVERS or (NET_ON and NET_GATE == "deadline"):   # T281: the deadline gate needs the admission rate too
+            if LEVERS or (NET_ON and (NET_GATE == "deadline" or NET_SELF_GATE == "deadline")):   # T281: the deadline gate needs the admission rate too
                 real_schedule = Scheduler.schedule
 
                 def schedule(self, *a, **kw):
@@ -1872,13 +1960,33 @@ def install_prefetch() -> bool:
             elif NET_GATE:
                 _emit("RLKV: PREFETCH NET TWIN GATE NOT ACTIVE -- RLKV_PREFETCH_NET_TWIN_GATE=%s needs skip or deadline, and "
                       "RLKV_SCHED_NET_TWIN active (with RLKV_SCHED_NET_TIER=1, RLKV_SCHED_DEVQ=1, RLKV_SCHED_NET_DEV) (T281)" % NET_GATE)
+            if NET_SELF_GATE and net_gate_self():         # 12-09: the deadline gate without the twin (arm d)
+                try:
+                    import rlkv_sched_rule as S
+                    _sf, _sq, _ss = S.NET_SELF_FRAC, float(S.DEVQ_RS_MBPS), S.NOW_STALE_S
+                except Exception:  # noqa: BLE001
+                    _sf, _sq, _ss = 0.0, 0.0, 0.0
+                _emit("RLKV: PREFETCH NET SELF GATE ACTIVE mode=%s -- a preload starts only when the whole hit's transfer fits %.2f of the "
+                      "request's predicted wait after the preloads queued ahead, at a rate from the host's own measurements alone: the "
+                      "worker's own rate while its last remote read is under %g s old; else the calibrated quiet rate (%g MB/s) while the "
+                      "rule's self flag (RLKV_SCHED_NET_SELF_FLAG, as decision 1 last stepped it) reads quiet; while it reads busy the last "
+                      "slow read held, else %.2f of the quiet rate; no twin and no port counter is read (T281)"
+                      % (NET_SELF_GATE, FIT_FRAC, _ss, _sq, _sf))
+            elif NET_SELF_GATE:
+                _emit("RLKV: PREFETCH NET SELF GATE NOT ACTIVE -- RLKV_PREFETCH_NET_SELF_GATE=%s needs deadline and RLKV_SCHED_NET_SELF_FLAG "
+                      "active (with RLKV_SCHED_NET_TIER=1, RLKV_SCHED_DEVQ=1), and is refused beside RLKV_SCHED_NET_TWIN and "
+                      "RLKV_PREFETCH_NET_TWIN_GATE (one source for the path's state) (T281)" % NET_SELF_GATE)
         elif NET:
             _emit("RLKV: PREFETCH NET NOT ACTIVE -- RLKV_PREFETCH_NET=1 needs RLKV_SCHED_NET_TIER=1 (the rule must price the remote "
                   "slot); the remote chunks are not preloaded (T281)")
             if NET_GATE:
                 _emit("RLKV: PREFETCH NET TWIN GATE NOT ACTIVE -- the preload from the remote tier is not active (T281)")
+            if NET_SELF_GATE:
+                _emit("RLKV: PREFETCH NET SELF GATE NOT ACTIVE -- the preload from the remote tier is not active (T281)")
         elif NET_GATE:
             _emit("RLKV: PREFETCH NET TWIN GATE NOT ACTIVE -- RLKV_PREFETCH_NET_TWIN_GATE needs RLKV_PREFETCH_NET=1 (T281)")
+        if NET_SELF_GATE and not NET:
+            _emit("RLKV: PREFETCH NET SELF GATE NOT ACTIVE -- RLKV_PREFETCH_NET_SELF_GATE needs RLKV_PREFETCH_NET=1 (T281)")
         if READ_BATCH > 0:
             _emit("RLKV: PREFETCH READ BATCHES ACTIVE k=%d stop_at_admission=%d -- a preload is read %d chunk(s) at a time%s (T170)"
                   % (READ_BATCH, int(STOP_AT_ADMISSION), READ_BATCH,
