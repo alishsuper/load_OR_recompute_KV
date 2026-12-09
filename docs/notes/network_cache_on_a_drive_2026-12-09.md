@@ -1,6 +1,6 @@
 # The network tier with the remote cache on a drive: at the size of the local tier, do the decisions and the twin matter more? (T282) -- REGISTRATION
 
-**Status: DRAFT (2026-12-09). Nothing here has run. The pilot (section 5) comes first; its findings and any changed setting are written in here, then the status is set to BINDING, and only then does the session start.**
+**Status: BINDING since 2026-12-09 20:30, after the pilot (section 5a) and before the session. Settings as drafted: the store on the drive at 400 GB with reads past the page cache, 8 competing flows, on-off halves of 20 s, the quiet path's rate 540 MB/s a worker; the drive guard's thresholds unchanged (the pilot's slowest chunk read: median 24 ms, worst 51 ms, against the 500 ms rule). The first start runs u, c, a (see the last section); v and d follow by a second start -- the pilot met their condition.**
 
 ## 1. The question
 Stage 3 (`docs/notes/network_preload_2026-12-08.md`, T281) ran both decisions with the KV cache three switches away, held in the
@@ -55,6 +55,18 @@ server that reads from a drive. It must show, or the code or a setting changes a
   follows the schedule, the twin answers;
 - **hits are served from the drive.** With 300 requests the store stays far below its cap, so the pilot's hit share is not the
   session's; it only shows that a stored chunk comes back.
+
+## 5a. The pilot's outcome (12-09 19:47-20:18; lm_typ1, arm u, 300 requests, q t q of 100; NOT a result)
+- The drive: 363 of 363 guard samples answered, nothing stopped; the slowest read of a chunk per sample median 24.2 ms, worst 50.7 ms;
+  the slowest write 117 ms; the largest write backlog 0.03 GB; the device up to 784 MB/s read, 524 MB/s written; no error, no
+  "no room". The server stored 187.9 GB, served 67.4 GB in 4,015 GETs, evicted nothing (179.7 GB held at the end).
+- The hit share: 166 of 300 requests (55 %, LMCache's line) / 150 of 300 (50 %, the rule's decision lines), on a cache still filling,
+  against about 27 % at 45 GB in memory.
+- The preload reaches its limits where the path is full: in the steady-busy phase 23 of 55 hits (42 %) were in CPU memory at
+  admission (stage 3: 69-75 %); 32 of 53 preloads were still in flight at admission; the pinned budget refused 22 starts over the
+  run. Quiet phases: 72 of 95 hits (76 %) in CPU memory. So the condition for the decision-2 rows (v, d) is met: they are added by a
+  second start after the first three rows.
+- TTFT (not a result): quiet 16.17 s, steady busy 18.25 s. The arrival lookup: mean 121 ms, longest 0.76 s.
 
 ## 6. Readings (DESCRIBED: one session; `tools/analysis/analyze_network_preload.py --drive-session lm_ty1 --reuse-recompute lm_tx1 lm_tx2`)
 Per request by index, per phase type (quiet, steady busy, on-off) and the whole run; each arm's mean with its within-run SE
