@@ -258,3 +258,32 @@ runner's own preflight run on the real hook, and by the install on the real clas
 cells** (no pilot precedes them: an arm that fails its checks is not banked, and its finding is then about the code). The self
 flag beside a preload was never run before either. The readings are four more comparisons on the same two sessions; with the
 registered five that is nine, and a single HELPS or HURTS among them at 2 SE is weak on its own.
+
+## RESULT of the registered sessions (12-09 11:43; lm_tx1 forward, lm_tx2 reverse; 12 of 12 runs banked, every check passed)
+Mean TTFT, s, both sessions pooled (`tools/analysis/analyze_network_preload.py --session lm_tx1 lm_tx2`):
+
+| phase | t decision 1 + twin | u + always preload | v + decision 2 (twin) | b decision 1, own loads | n recompute | a load |
+|---|---|---|---|---|---|---|
+| quiet | 17.34 | 15.82 | 15.93 | 17.44 | 18.13 | 17.89 |
+| steady busy | 21.86 | 20.40 | 21.59 | 22.79 | 21.77 | 38.62 |
+| on-off (20 s halves) | 19.81 | 17.05 | 16.91 | 20.40 | 18.93 | 20.41 |
+| whole run | 18.98 | 17.11 | 17.36 | 19.40 | 19.10 | 22.73 |
+
+- **R1 (v - t):** HELPS quiet (-1.41 +- 0.12), on-off (-2.88 +- 0.30) and whole run (-1.62 +- 0.15); LEVEL steady busy (-0.26 +- 0.36).
+- **R1u (u - t):** HELPS in every phase type and over the run (-1.87 +- 0.12; steady busy -1.45 +- 0.24).
+- **R2 (v - u, does the twin's gate matter):** LEVEL quiet (+0.11 +- 0.09) and on-off (-0.14 +- 0.13); HURTS steady busy (+1.19 +- 0.27)
+  and whole run (+0.25 +- 0.09). The claim "the twin's view makes the preload better" FAILS as registered.
+- **R3 (v against the best fixed policy):** LEADS quiet (-1.97 +- 0.28 vs a), on-off (-2.02 +- 0.14 vs n) and whole run
+  (-1.74 +- 0.13 vs n); FOLLOWS steady busy (-0.18 +- 0.31 vs n).
+- **R4 (t - b, the twin against the rule's own loads):** HELPS quiet (-0.10 +- 0.04), steady busy (-0.93 +- 0.20) and whole run
+  (-0.42 +- 0.12); LEVEL on-off (-0.60 +- 0.34). v - b: HELPS everywhere (-2.04 +- 0.19 whole run).
+- Mechanism of R2's steady-busy reading (read from the logs, 12-09): the gate refused 15-17 preloads a session and turned 4-7 more
+  hits into recomputes; the refused requests were not slower; every class of request was slower in the phases concerned, including
+  requests with no hit. The difference sits in two phases (lm_tx2's first busy phase, the pilot's) and follows the host's share of
+  the full link there: the median rate of a preload ranged 26-77 MB/s a worker between runs under the same eight flows, and the
+  phase's mean TTFT follows it (first busy phase: 57 -> 22.10, 55 -> 22.33, 49 -> 22.37, 43 -> 22.71, 38 -> 26.09, 26 -> 25.61 s).
+  The reading's SE is within-run and does not carry that between-run variation; with five busy phases an arm, v drew the lower
+  share in four. Reported as: the gate adds nothing here; not as: deciding hurts.
+- The cost on the scheduler's path: the arrival lookup, one round trip a remote chunk, 95-121 ms a request (longest 3 s).
+- Limits: one model, an emulated three-switch network on one machine, the remote cache capped at 45 GB (about 27 % of requests
+  hit; slide 56's local tier: about 86 %), one traffic pattern, two sessions.
