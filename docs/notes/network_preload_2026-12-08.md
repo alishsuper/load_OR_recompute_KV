@@ -184,3 +184,106 @@ banner); the poller's record fresh and ok before the engine starts; the fused-co
 - A single setting: one model (Llama-3.1-8B), one request set, one cache cap (45 GB): about a quarter of the requests carry a hit
   on the remote cache, so per-request effects are diluted in the means.
 - The CPU-room check (`RLKV_PREFETCH_CPU_ROOM`) is on in u and v alike; it is not the twin's gate, and its refusals are reported.
+
+## ADDENDUM (2026-12-09): arms c and d, the two rows without the twin -- added after the registered sessions had started
+Sections 1-8 and the status line stand as registered; nothing in them is changed. On 12-09, on the user's word, two arms were added
+so that every row with the twin has its row without it. They were added **after the registered sessions had started** (lm_tx1 had
+run all six of its cells and lm_tx2 was running), so they are not part of the registration that became binding on 12-08: their
+readings are **described, not registered as primary**, and no claim of sections 6's "fails if" sentences depends on them.
+
+| arm | policy | settings |
+|---|---|---|
+| c | decision 1 + always preload, no twin | arm b's environment (`RLKV_SCHED_NET_SELF_FLAG=1`, K 2, F 0.5, probe 15 s; no `RLKV_SCHED_NET_DEV`, no twin) plus the preload arm u carries, word for word (`RLKV_PREFETCH_NET=1`, pin 0.5, TTL 120 s, the CPU-room check); not gated |
+| d | decision 1 + decision 2, no twin anywhere | c and `RLKV_PREFETCH_NET_SELF_GATE=deadline`, `RLKV_PREFETCH_FIT_FRAC=0.8`, `RLKV_PREFETCH_RATE_WINDOW_S=60` (arm v's two settings) |
+
+The rows now pair as: t / b (decision 1: with / without the twin), u / c (decision 1 + always preload), v / d (decision 1 +
+decision 2).
+
+**The gate without the twin (arm d; `lmcache_hook/rlkv_prefetch.py`, off by default, new code on 12-09).** The same test as arm v's:
+the whole hit must fit 0.8 of the request's predicted wait (the same predictor) after the preloads queued on that worker, and the
+queue is served by predicted admission time. What differs is where the path's state and the rate come from -- the host's own
+measurements only:
+- the path's state is arm b's self flag, as decision 1 last stepped it (busy after 2 slow remote reads in a row, quiet on one at
+  or above 270 MB/s), read at the request's arrival and carried to the worker in the lookup id as the twin's flag is;
+- the rate is the worker's own (decision 1's current rate of that worker's remote reads) while its last remote read is under 60 s
+  old -- the freshness arm v's gate asks for -- never above 540 MB/s; with no fresh read, 540 MB/s while the flag reads quiet;
+  while the flag reads busy, the last read's own rate held when it was a slow one, else 270 MB/s (F x the quiet rate: the fastest
+  a path the flag calls busy can be);
+- a preload queued while the flag read quiet is dropped at its start only if the worker's own fresh read is slow (below 270 MB/s)
+  and the hit no longer fits the time left at that rate -- arm v's rule with the worker's own read in the twin's record's place.
+No twin file and no port counter is read by the gate or by decision 1 in c or d. Two differences from arm v follow from the
+source, and are stated here rather than discovered later: (1) arm v prices a quiet path at 540 MB/s whatever the worker measured;
+arm d prices at the worker's own fresh rate first, quiet or busy; (2) arm v's flag is stepped by the twin's record every second;
+arm d's flag moves only at a decision (an admission), so an arrival reads the flag as of the last admission.
+
+**A preload's read is a sample for the self flag (arms c and d; `lmcache_hook/rlkv_sched_rule.py`, changed on 12-09).** In arm b the
+flag is fed by admission-time loads and probes. A preload's read already stamped the sample's time (as on the SSD tier: no probe
+is owed while preloads read) but not its rate, so beside a preload the flag would have been stepped by each preload chunk with the
+rate of the last LOAD -- one slow load and one preload chunk would have read as two slow samples, and a busy flag could not have
+cleared while preloads kept reading. Under the self flag a preload's read now carries its own rate: it is a one-chunk read of the
+path on the worker's connection, as a probe is. In the pilot's ungated arm (lm_txp1 u; a preload's bytes over its wall
+time, the guard's waits included) the 131 preloads of the two quiet phases read at least 309 MB/s (medians 466 and 527 MB/s, none
+below 270 MB/s) and 95 % of the 73 steady-busy preloads read below 270 MB/s, so the read separates the two states. Arm b
+has no preload and is not touched by this (its banked cells stand); the arms that read the twin do not carry the self flag.
+So in c and d the flag has more samples than in b, and a busy flag can clear on a preload's read without a probe -- d - b and
+c - b carry that too, as v - t carries the fresher rate (section 8).
+
+**When the cells run.** The session names are kept: lm_tx1 (forward: ... c d ...) and lm_tx2 (reverse: ... d c ...). The runner
+skips a banked cell, so with `logs/T281_RESUME` the launcher runs only the cells that are missing: c then d in lm_tx1, d then c in
+lm_tx2, each after the other six cells of its session. **They are therefore later in time than the cells they are compared with**
+(lm_tx1's six cells ran from 12-08 19:09 to 12-09 03:28 and lm_tx2's from 12-09 03:28 on; c and d run after both sessions' six), on
+the same topology, cache server and request set; the pairing by request index is the same, but a drift of the host between a
+session's first six cells and its last two would sit in every reading below. That is the price of adding them afterwards; a third session with all eight cells interleaved would remove
+it, and is not registered here.
+
+**Readings (described; `tools/analysis/analyze_network_preload.py --session lm_tx1 lm_tx2`, the same pooling, pairing and 25-request
+block bootstrap; HELPS if the difference is below -2 SE, LEVEL within 2 SE, HURTS above +2 SE; per phase type and the whole run):**
+- **d - v** -- both decisions: without the twin against with it. HELPS means the host's own measurements did better than the twin.
+- **c - u** -- always preload: without the twin against with it (the preload is the same; decision 1's flag differs).
+- **d - c** -- does deciding help without the twin? (the gate without the twin against no gate: R2's question for the rows
+  without the twin).
+- **d - b** -- both decisions against decision 1 alone, without the twin (R1's question for the rows without the twin).
+The reader draws the added readings' bootstrap from a generator of its own, so R1-R4 print the numbers they printed before the
+addendum. Beside them, per arm: the preload's table and counters as for u and v; for d the gate's consultations, fits and refusals
+and how often it priced at the worker's own rate, the quiet rate, the held slow read and the 270 MB/s threshold; for c and d the
+self flag's samples, flips and probes and the reaction delay after each switch of the middle link.
+
+**Checks (the runner's preflight and the effect gate, keyed on banners):** c and d must announce the self flag and the remote
+preload and no twin; d also the gate without the twin; c and d must have started preloads and moved bytes (behind d's gate a zero
+is a note while the arm runs and a failure at its end); d's gate must have been consulted at arrival and its workers must have
+weighed a hit; in both the self flag must have been fed and no twin read beside it. t, b, n and a still show no preload counter.
+
+**Disclosures.** The gate without the twin and the preload's sample for the self flag are new code, covered by unit tests, by the
+runner's own preflight run on the real hook, and by the install on the real classes -- and **first run on the live engine by these
+cells** (no pilot precedes them: an arm that fails its checks is not banked, and its finding is then about the code). The self
+flag beside a preload was never run before either. The readings are four more comparisons on the same two sessions; with the
+registered five that is nine, and a single HELPS or HURTS among them at 2 SE is weak on its own.
+
+## RESULT of the registered sessions (12-09 11:43; lm_tx1 forward, lm_tx2 reverse; 12 of 12 runs banked, every check passed)
+Mean TTFT, s, both sessions pooled (`tools/analysis/analyze_network_preload.py --session lm_tx1 lm_tx2`):
+
+| phase | t decision 1 + twin | u + always preload | v + decision 2 (twin) | b decision 1, own loads | n recompute | a load |
+|---|---|---|---|---|---|---|
+| quiet | 17.34 | 15.82 | 15.93 | 17.44 | 18.13 | 17.89 |
+| steady busy | 21.86 | 20.40 | 21.59 | 22.79 | 21.77 | 38.62 |
+| on-off (20 s halves) | 19.81 | 17.05 | 16.91 | 20.40 | 18.93 | 20.41 |
+| whole run | 18.98 | 17.11 | 17.36 | 19.40 | 19.10 | 22.73 |
+
+- **R1 (v - t):** HELPS quiet (-1.41 +- 0.12), on-off (-2.88 +- 0.30) and whole run (-1.62 +- 0.15); LEVEL steady busy (-0.26 +- 0.36).
+- **R1u (u - t):** HELPS in every phase type and over the run (-1.87 +- 0.12; steady busy -1.45 +- 0.24).
+- **R2 (v - u, does the twin's gate matter):** LEVEL quiet (+0.11 +- 0.09) and on-off (-0.14 +- 0.13); HURTS steady busy (+1.19 +- 0.27)
+  and whole run (+0.25 +- 0.09). The claim "the twin's view makes the preload better" FAILS as registered.
+- **R3 (v against the best fixed policy):** LEADS quiet (-1.97 +- 0.28 vs a), on-off (-2.02 +- 0.14 vs n) and whole run
+  (-1.74 +- 0.13 vs n); FOLLOWS steady busy (-0.18 +- 0.31 vs n).
+- **R4 (t - b, the twin against the rule's own loads):** HELPS quiet (-0.10 +- 0.04), steady busy (-0.93 +- 0.20) and whole run
+  (-0.42 +- 0.12); LEVEL on-off (-0.60 +- 0.34). v - b: HELPS everywhere (-2.04 +- 0.19 whole run).
+- Mechanism of R2's steady-busy reading (read from the logs, 12-09): the gate refused 15-17 preloads a session and turned 4-7 more
+  hits into recomputes; the refused requests were not slower; every class of request was slower in the phases concerned, including
+  requests with no hit. The difference sits in two phases (lm_tx2's first busy phase, the pilot's) and follows the host's share of
+  the full link there: the median rate of a preload ranged 26-77 MB/s a worker between runs under the same eight flows, and the
+  phase's mean TTFT follows it (first busy phase: 57 -> 22.10, 55 -> 22.33, 49 -> 22.37, 43 -> 22.71, 38 -> 26.09, 26 -> 25.61 s).
+  The reading's SE is within-run and does not carry that between-run variation; with five busy phases an arm, v drew the lower
+  share in four. Reported as: the gate adds nothing here; not as: deciding hurts.
+- The cost on the scheduler's path: the arrival lookup, one round trip a remote chunk, 95-121 ms a request (longest 3 s).
+- Limits: one model, an emulated three-switch network on one machine, the remote cache capped at 45 GB (about 27 % of requests
+  hit; slide 56's local tier: about 86 %), one traffic pattern, two sessions.

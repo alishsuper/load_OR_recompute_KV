@@ -683,7 +683,7 @@ def _judge(arm, text, n, lmcache=False):
                 none_started_yet = ("PREFETCH RATE RULE ACTIVE" in text) and rr_started == 0 and not ended
                 # 12-08 (T281): the same for the remote preload behind the twin gate -- a gate that has refused every start so far has
                 # moved nothing and no preloaded hit can have reached an admission; a NOTE while the arm runs, judged at the end.
-                net_none_yet = ("PREFETCH NET TWIN GATE ACTIVE" in text) and (_max_counter(text, "pf_net_started") or 0) == 0 and not ended
+                net_none_yet = ("PREFETCH NET TWIN GATE ACTIVE" in text or "PREFETCH NET SELF GATE ACTIVE" in text) and (_max_counter(text, "pf_net_started") or 0) == 0 and not ended
                 none_started_yet = none_started_yet or net_none_yet
                 started_note = (" -- no preload started yet (every weighed hit refused for a named reason: see the throughput rule's"
                                 " line); judged at the end of the arm")
@@ -704,20 +704,23 @@ def _judge(arm, text, n, lmcache=False):
                 c = {k: (_max_counter(text, "pf_net_" + k) or 0) for k in (
                     "started", "bytes", "keys", "ms", "queued", "done", "partial", "fail", "stale", "admit_done", "admit_loading",
                     "admit_queued", "yields", "yield_max_ms", "yield_timeouts", "fg_ops")}
-                gated = "PREFETCH NET TWIN GATE ACTIVE" in text
+                twin_gated = "PREFETCH NET TWIN GATE ACTIVE" in text
+                self_gated = "PREFETCH NET SELF GATE ACTIVE" in text      # 12-09: the deadline gate without the twin (arm d)
+                gated = twin_gated or self_gated
                 (ok if "SCHED NET TIER ACTIVE" in text else fail)("the remote preload rides on the network tier's banner (the rule prices the remote slot)")
                 if n >= 300 or ended:
                     moved = c["started"] > 0 and c["bytes"] > 0
                     (ok if moved else (note if (gated and not ended) else fail))(
                         f"preloads from the remote tier: {c['started']} started, {c['bytes'] / 1e9:.2f} GB in {c['keys']} chunk(s) over "
                         f"{c['ms'] / 1000.0:.1f} s (queued {c['queued']}, whole {c['done']}, partial {c['partial']}, a chunk did not come {c['fail']})"
-                        + ("" if moved else (" -- none started yet behind the twin gate; judged at the end of the arm" if (gated and not ended)
+                        + ("" if moved else ((" -- none started yet behind the twin gate; judged at the end of the arm" if twin_gated else
+                                              " -- none started yet behind the gate without the twin; judged at the end of the arm") if (gated and not ended)
                                              else " -- nothing fetched from the remote source; the arm is the rule under the preload's name")))
                     note(f"remote preloads at their requests' admission: finished before {c['admit_done']}, in flight {c['admit_loading']}, "
                          f"not started {c['admit_queued']} (admitted before the promoter reached them: {c['stale']}); the guard: "
                          f"{c['fg_ops']} foreground operation(s) on the connection, the promoter waited {c['yields']} time(s), longest "
                          f"{c['yield_max_ms']} ms, gave up waiting {c['yield_timeouts']} time(s)")
-                if gated:
+                if twin_gated:
                     # The gate: consulted at every waiting arrival (pf_net_gate_checks). Once the path HAS been busy (the twin's records
                     # read busy for half a minute: sched_net_twin_busy >= 30), the gate must have read busy at an arrival; in skip mode
                     # that is a refusal (pf_net_gate_skip / _drop > 0). In deadline mode a refusal is NOT required: a preload that fits
@@ -746,6 +749,33 @@ def _judge(arm, text, n, lmcache=False):
                                  f"priced at the twin's left bandwidth {g['left_priced']}")
                 elif "PREFETCH NET TWIN GATE NOT ACTIVE" in text:
                     fail("the twin gate is NOT ACTIVE: RLKV_PREFETCH_NET_TWIN_GATE without the twin or with an unknown mode -- the arm is the ungated preload under the gate's name")
+                if self_gated:
+                    # T281 (12-09), arm d: the deadline gate on the host's own measurements, keyed on its banner. It rides on the self
+                    # flag's banner and must read no twin; it must have been consulted at arrival (pf_net_gate_checks, the scheduler's)
+                    # and the workers must have weighed at least one hit (fit, refused, or let through before any chunk was measured)
+                    # -- none while the arm runs is a NOTE, none at its end a FAIL: the arm was the ungated preload (arm c) under the
+                    # gate's name. A refusal is NOT required (a preload that fits its wait is the treatment acting); the rates it
+                    # priced at are noted by their source.
+                    g = {k: (_max_counter(text, "pf_net_gate_" + k) or 0) for k in (
+                        "checks", "quiet", "busy", "skip", "drop", "no_wait", "no_rate", "blind", "fit", "fit_busy", "own_priced",
+                        "quiet_priced", "held_priced", "floor_priced")}
+                    alone = "SCHED NET SELF FLAG ACTIVE" in text and "SCHED NET TWIN ACTIVE" not in text and not twin_gated
+                    (ok if alone else fail)("the gate without the twin rides on the self flag's banner and reads no twin (the path's state is the rule's own)")
+                    if n >= 300 or ended:
+                        (ok if g["checks"] > 0 else fail)(
+                            f"the gate without the twin is consulted at arrival: pf_net_gate_checks={g['checks']} (the self flag read quiet "
+                            f"{g['quiet']}, busy {g['busy']})" + ("" if g["checks"] > 0 else " -- the gate is not on the arrival path"))
+                        weighed = g["fit"] + g["skip"] + g["blind"] + g["no_rate"]
+                        (ok if weighed > 0 else (fail if ended else note))(
+                            f"the workers weighed hits against their predicted waits: {weighed} (fits {g['fit']}, {g['fit_busy']} of them on a "
+                            f"busy path; does not fit {g['skip']}; before any chunk was measured {g['blind']}; no rate {g['no_rate']})"
+                            + ("" if weighed > 0 else " -- no hit weighed" + ("" if ended else " yet; judged at the end of the arm")))
+                        note(f"the gate without the twin priced at: the worker's own fresh rate {g['own_priced']}, the quiet rate "
+                             f"{g['quiet_priced']}, the last slow read held {g['held_priced']}, the slow threshold {g['floor_priced']}; "
+                             f"dropped at the start {g['drop']}, no wait estimate {g['no_wait']}")
+                elif "PREFETCH NET SELF GATE NOT ACTIVE" in text:
+                    fail("the gate without the twin is NOT ACTIVE: RLKV_PREFETCH_NET_SELF_GATE without the self flag, beside the twin or its gate, "
+                         "or with an unknown mode -- the arm is the ungated preload under the gate's name")
             elif "PREFETCH NET NOT ACTIVE" in text:
                 fail("the remote preload is NOT ACTIVE: RLKV_PREFETCH_NET=1 without the network tier -- the arm is not the treatment it is named for")
             if "PREFETCH LEVERS ACTIVE" in text:
