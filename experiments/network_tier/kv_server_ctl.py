@@ -11,6 +11,12 @@ count, bytes and seconds, the slowest read and write since the previous STATS, t
 STATS twice, --interval seconds apart, and prints what moved in between as MB/s (1e6 bytes): GETs out, PUTs in, and for the disk
 store the drive's reads and writes, the slowest of each, and the write-out backlog. `clear` waits up to 300 s by default (a disk
 store unlinks every file before it answers); the others 5 s.
+
+    python3 experiments/network_tier/kv_server_ctl.py exists --host 10.78.0.2 --port 65433
+
+`exists` (12-10) asks whether the server answers the batched existence query (`EXISTS <a JSON list of key strings>`, here the
+empty list): ok with n = 0 from a server that has it, not ok (exit 1) from one started before it had -- a runner's check before an
+arm whose arrival lookups use the query.
 """
 import argparse
 import json
@@ -21,8 +27,9 @@ import time
 
 def call(cmd, host, port, timeout=5.0):
     """Send one command (CLEAR | STATS | PING); return the decoded JSON reply."""
+    line = "EXISTS []" if cmd.upper() == "EXISTS" else cmd.upper()
     with socket.create_connection((host, port), timeout=timeout) as s:
-        s.sendall((cmd.upper() + "\n").encode())
+        s.sendall((line + "\n").encode())
         buf = b""
         while not buf.endswith(b"\n"):
             chunk = s.recv(65536)
@@ -57,7 +64,7 @@ def rates(s0, s1, dt):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("cmd", choices=("clear", "stats", "ping", "rates"))
+    ap.add_argument("cmd", choices=("clear", "stats", "ping", "rates", "exists"))
     ap.add_argument("--host", default="10.77.0.2")
     ap.add_argument("--port", type=int, default=65433, help="the server's control port (its data port + 1 by default)")
     ap.add_argument("--timeout", type=float, default=0.0, help="seconds to wait for the reply (default: 300 for clear, else 5)")

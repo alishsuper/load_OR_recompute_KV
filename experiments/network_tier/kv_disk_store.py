@@ -259,6 +259,7 @@ class DiskStore:
         self.gen = self.seq = 0                         # gen: one per CLEAR; seq: one per stored file, never reused
         self.lock = threading.Lock()
         self.c = {k: 0 for k in COUNTERS}
+        self.cb = {"batch_exists": 0, "batch_keys": 0, "batch_hits": 0}     # T284: in STATS only once a batched query was served
         self.read_s = self.write_s = 0.0
         self.slow_read = self.slow_write = 0.0
         self.last_error = ""
@@ -440,6 +441,14 @@ class DiskStore:
             self.c["exist_hits" if hit else "exist_misses"] += 1
             return hit
 
+    def contains_many(self, keys):
+        """T284 (kv_server.py's batched existence query on the control port): which of the keys are in the index -- one lock,
+        no LRU refresh, no file opened (as contains); counted apart from the EXISTs."""
+        with self.lock:
+            out = [k in self.d for k in keys]
+            self.cb["batch_exists"] += 1; self.cb["batch_keys"] += len(out); self.cb["batch_hits"] += sum(out)
+            return out
+
     # ---- CLEAR / STATS -------------------------------------------------------------------------------------------------------
     def clear(self):
         """Empty the index and the directory (walked, then checked empty); objects being written at this moment are discarded
@@ -469,4 +478,6 @@ class DiskStore:
                        slowest_write_ms=round(self.slow_write * 1e3, 3), drop_pending=self.drop_pending,
                        drop_pending_bytes=self.drop_pending_bytes, last_error=self.last_error)
             self.slow_read = self.slow_write = 0.0      # "since the previous STATS"
+            if self.cb["batch_exists"]:                 # T284: unchanged for every run without a batched query
+                out.update(self.cb)
             return out

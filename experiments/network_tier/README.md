@@ -254,3 +254,43 @@ The registration (a DRAFT until the pilot): `docs/notes/network_cache_on_a_drive
 checks and holds, the launcher's refusals, the reader on synthetic logs, the documents) and `tests/test_kv_drive_guard.py` (the
 stop rule on synthetic sample sequences -- one slow sample is not a stop -- the device's counters, the stop's files, a live
 loop against a fake server).
+
+## The lookup in one round trip (T284, stage 3b) -- built 12-10, a DRAFT registration, nothing run
+
+With the remote preload on, every waiting arrival is looked up on the remote cache on the scheduler's path. LMCache's `lm://`
+client asks one EXIST a chunk, each a round trip on the worker's one data socket, behind whatever preload chunk, load or store
+is on it: in the finished runs a lookup cost 100-150 ms on average and up to 3 s (lm_tx1 u: 191 s of the scheduler's time; lm_ty1
+u: 284 s), and a lookup that asks a single key cost nearly as much as one that asks 13 -- most of it is the wait for the socket.
+The fix has three switches in `lmcache_hook/` (all off by default; `config/README.md`) and one addition to the cache server:
+
+| piece | what it does |
+|---|---|
+| `kv_server.py`, control port | `EXISTS <a JSON list of key strings>` -> `{"ok": true, "n": N, "found": "1101..."}`: which keys are stored, one exchange, memory store and disk store; the connection takes more queries; no EXIST counter and no LRU position moves; STATS gains `batch_exists` / `batch_keys` / `batch_hits` only once one was served. On the control port because LMCache's data protocol carries one key a message and rejects an unknown command. **A server started before 12-10 does not have it: restart the cache server (the `cache-server` sub-command) before an arm p, q or r** |
+| `kv_server_ctl.py exists` | exit 0 from a server with the query, 1 from one without -- the runners ask before each such arm |
+| arm `p` (= u + `RLKV_PREFETCH_NET_BATCH_LOOKUP=1`) | the arrival lookup's remote part in one exchange, on a connection of the worker's own |
+| arm `q` (= c + the same) | the same without the twin |
+| arm `r` (= p + `RLKV_PREFETCH_NET_LOOKUP_SKIP=1`) | and no lookup at all while the twin's flag reads busy and not one chunk fits the predicted wait |
+| arm `y` (= v + `RLKV_PREFETCH_NET_BATCH_LOOKUP=1`) | decision 2 with the twin's gate, the lookup in one exchange: does v - u close once the lookup is cheap? (y - p) |
+
+No arm of stage 3 or 4 changed, and no new runner: both runners take the new arms (p q r y) through options.
+
+```bash
+sudo bash experiments/network_tier/setup_twin_topology.sh cache-server memory 45        # 1. the user: restart the cache server on the new code (memory store)
+python3 experiments/network_tier/kv_server_ctl.py exists --host 10.78.0.2 --port 65433   # 2. it must answer {"ok": true, "n": 0, "found": ""}
+# 3. the 45 GB memory store: stage 3's runner, the pairs side by side (u p, v y, c q, then r); RLKV_T281_SCHED_BATCH=1 adds the admission-time lookup
+RLKV_T281_SESSIONS="<suffix> forward" RLKV_T281_LOOKUP_ARMS="p q r y" RLKV_T281_ONLY_ARMS="u p v y c q r" RLKV_T281_MODE=full \
+  setsid nohup bash experiments/network_tier/launch_network_preload.sh > /dev/null 2>&1 &
+.venv/bin/python3 tools/analysis/analyze_network_preload.py --session lm_<suffix>        # 4. p - u, q - c, r - p; the lookup's cost per arm and phase type
+# 5. the 400 GB disk store (the user first: ... cache-server disk /mnt/tier/kv_cache_store 400): stage 4's runner
+#    RLKV_T282_ARMS takes p q r y beside v d u c a and runs the cells in the order named: the lookup's arms alone (their controls in lm_ty1 / lm_ty2) ...
+RLKV_T282_SESSIONS="<suffix> forward" RLKV_T282_ARMS="p y q" RLKV_T282_MODE=full \
+  setsid nohup bash experiments/network_tier/launch_network_cache_on_a_drive.sh > /dev/null 2>&1 &
+#    ... or each beside its control: RLKV_T282_ARMS="u p v y c q"
+.venv/bin/python3 tools/analysis/analyze_network_preload.py --drive-session lm_<suffix> --controls lm_ty1 lm_ty2  # 6. y - p inside the session; p - u, y - v, q - c against the earlier sessions, labelled so
+```
+
+The registration (a DRAFT: the sessions and the pilot are the main session's to fix):
+`docs/notes/network_lookup_one_round_trip_2026-12-10.md`. Tests: `tests/test_rlkv_net_lookup.py` (the server's query and the
+hook on LMCache's real classes against real servers on localhost, both stores: the same answer as the per-key path for a prefix
+fully present, partly present and absent; the fallback; the skip) and `tests/test_network_lookup_one_round_trip.py` (the arms,
+the effect checks, the reader, the documents).

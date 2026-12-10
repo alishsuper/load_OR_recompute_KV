@@ -59,6 +59,11 @@ library_ok || { echo "$LIB does not have the two lines this runner cuts it at (i
 library() { awk -v arms="$ARMS_AT" -v names="$NAMES_AT" '$0 == arms { exit } $0 == names { print "LOG=$NETLIB_LOG; LOCK=$NETLIB_LOCK"; next } { print }' "$LIB"; }
 unset RLKV_T281_FLOWS RLKV_T281_ONOFF RLKV_T281_WORKLOAD RLKV_T281_QUIET_MBPS RLKV_T281_EVERY_RANK RLKV_T281_SKIP_ARM   # stage 3's settings as registered
 RLKV_T281_MODE=full
+# T284 (12-10): the lookup's arms p q r y are stage 3's too (its library defines them); whether their admission-time lookup is batched
+# as well is THIS task's knob (RLKV_T282_BATCH_AT_ADMISSION=1), handed to the library under its own name; stage 3's two list knobs
+# act after the line the library is cut at and are dropped here
+unset RLKV_T281_LOOKUP_ARMS RLKV_T281_ONLY_ARMS
+RLKV_T281_SCHED_BATCH=${RLKV_T282_BATCH_AT_ADMISSION:-0}
 NETLIB_LOG=logs/t282_network_cache_on_a_drive_${SUFFIX}_chain.log; NETLIB_LOCK=logs/.t282_network_cache_on_a_drive_${SUFFIX}.lock
 set -- "$SUFFIX" "$ORDER"
 # shellcheck disable=SC1090
@@ -136,6 +141,9 @@ run_cell() { # ARM KIND NREQ SCHEDULE PHASE_REQS -- the store emptied and checke
   local ARM=$1 RC SUM
   [ -s "results/prefetch_ceiling/$ARM.json" ] && { say "$ARM already banked -- skipping (resume)"; return 0; }
   store_ready "$ARM" || { alert "the store was not ready for $ARM -- the session stops" STORE_NOT_READY; return 3; }
+  # 12-10 (T284): the lookup's arms ask the cache server which keys it holds in one exchange -- a server started before it had that
+  # query would answer none, and the arm would be its twin under another name: asked here, and the session stops (the user's restart)
+  case "$2" in P|Q|R|Y) ctl exists >> "$LOG" 2>&1 || { alert "the cache server does not answer the batched existence query $ARM needs (it was started before the query existed) -- $SETUP_DISK; the session stops" NO_BATCHED_QUERY; return 3; };; esac
   rm -f "logs/kv_drive_guard_${ARM}.csv" "logs/kv_drive_guard_${ARM}.abort" "logs/.substrate_void_${ARM}"
   python3 tools/guards/kv_drive_guard.py "$ARM" --dir "$STORE_DIR" --host $KV_HOST --port $KV_CTL --interval $GUARD_IV >> logs/kv_drive_guard.out 2>&1 &
   GD_PID=$!; sleep $((GUARD_IV * 2 + 3))
@@ -165,10 +173,33 @@ fi
 # order (default: all five). The decision-2 rows v and d were level with always preloading in every stage 3 run; they are added back
 # (a second start of the same session: banked cells are skipped) if the pilot shows the preload reaching its pinned budget.
 T282_ARMS=${RLKV_T282_ARMS:-v d u c a}
+# 12-10 (T284): the lookup's letters (p q r y) may be named here too; they are taken out before the five letters are checked, added
+# below, and the session then runs its cells in the order RLKV_T282_ARMS names them
+LK_ARMS=""; BASE_ARMS=""; for K in $T282_ARMS; do case $K in p|q|r|y) LK_ARMS="$LK_ARMS $K";; *) BASE_ARMS="$BASE_ARMS $K";; esac; done
+[ -z "$LK_ARMS" ] || T282_ARMS=${BASE_ARMS# }
 if [ "$DMODE" != pilot ]; then
   for K in $T282_ARMS; do case $K in v|d|u|c|a) ;; *) say "ABORT: RLKV_T282_ARMS takes the letters v d u c a, not '$K'"; exit 1;; esac; done
   KEPT=""; for C in $LIST; do K=${C%%_s16b4*}; K=${K: -1}; case " $T282_ARMS " in *" $K "*) KEPT="$KEPT $C";; esac; done
-  LIST=${KEPT# }; [ -n "$LIST" ] || { say "ABORT: RLKV_T282_ARMS leaves no arm to run"; exit 1; }
+  LIST=${KEPT# }; [ -n "$LIST$LK_ARMS" ] || { say "ABORT: RLKV_T282_ARMS leaves no arm to run"; exit 1; }
+fi
+[ "$DMODE" = pilot ] && [ -n "$LK_ARMS" ] && { case " $T282_ARMS " in *" u "*) ;; *) LIST="";; esac; }   # a pilot that names the lookup's letters runs u only if it names u
+# 12-10 (T284, the lookup in one round trip; docs/notes/network_lookup_one_round_trip_2026-12-10.md): RLKV_T282_LOOKUP_ARMS adds
+# stage 3's lookup arms (letters of "p q r y": p = u, q = c, r = p, y = v, each with the lookup's switches -- the library's arm_env) after
+# the cells kept above, in the pilot too; RLKV_T282_ARM_ORDER then names every cell of the session in the order to run them (a pair
+# side by side: "u p c q"). Both unset: the list above, unchanged.
+for K in $LK_ARMS ${RLKV_T282_LOOKUP_ARMS:-}; do
+  case $K in p|q|r|y) C="${LMP}v${K}_s16b4|$(echo "$K" | tr a-z A-Z)"; case " $LIST " in *" $C "*) ;; *) LIST="${LIST:+$LIST }$C";; esac;; *) say "ABORT: RLKV_T282_LOOKUP_ARMS takes the letters p q r y, not '$K'"; exit 1;; esac
+done
+ARM_ORDER=${RLKV_T282_ARM_ORDER:-}; [ -n "$ARM_ORDER" ] || [ -z "$LK_ARMS" ] || ARM_ORDER=$RLKV_T282_ARMS
+if [ -n "$ARM_ORDER" ]; then
+  KEPT=""
+  for K in $ARM_ORDER; do
+    HIT=""; for C in $LIST; do [ "$C" = "${LMP}v${K}_s16b4|$(echo "$K" | tr a-z A-Z)" ] && HIT=$C; done
+    [ -n "$HIT" ] || { say "ABORT: RLKV_T282_ARM_ORDER names '$K', which is not a cell of this session ($(echo $LIST | tr ' ' '\n' | cut -d'|' -f2 | tr 'A-Z\n' 'a-z '))"; exit 1; }
+    case " $KEPT " in *" $HIT "*) ;; *) KEPT="$KEPT $HIT";; esac
+  done
+  [ "$(echo $KEPT | wc -w)" = "$(echo $LIST | wc -w)" ] || { say "ABORT: RLKV_T282_ARM_ORDER must name every cell of this session once ($(echo $LIST | tr ' ' '\n' | cut -d'|' -f2 | tr 'A-Z\n' 'a-z ')), not '$ARM_ORDER'"; exit 1; }
+  LIST=${KEPT# }
 fi
 [ "$ORDER" = reverse ] && LIST=$(echo $LIST | tr ' ' '\n' | tac | tr '\n' ' ')
 say "T282 the network tier with the remote cache on a drive, mode $DMODE, session $SUFFIX ($ORDER): $(echo $LIST | tr ' ' '\n' | cut -d'|' -f1 | tr '\n' ' ')| $NREQ requests, schedule $SCHEDULE of $PH, workload $WL, quiet path rate $QUIET_MBPS MB/s, $FLOWS flows, on/off $ONOFF s; the store: disk $STORE_DIR, cap ${CAP_GB}G"

@@ -9,6 +9,15 @@ HEALTH only -- no eviction, no way to empty it between runs, no counters. This s
     the counters as one JSON line -- reachable from another process or namespace, so a runner can empty the store before each
     arm without root;
   * counters: PUTs, bytes in, GETs (hits / misses), bytes out, EXISTs (hits / misses), evictions, clears;
+  * a batched existence query on the control port (12-10, T284): `EXISTS <a JSON list of key strings>` answers which of the keys
+    are stored, in ONE exchange (LMCache's lm:// client asks one EXIST a chunk, each a round trip on its one data socket, behind
+    whatever transfer is on it). It is on the control port and not a new command of the data protocol because LMCache's
+    ClientMetaMessage is a fixed header carrying ONE key of at most 150 characters and a command enum LMCache's own deserializer
+    rejects any new value of -- a list of keys does not fit it, and the data port stays word for word LMCache's. A connection
+    that sends EXISTS may send more of them (one line each, one JSON line back); the query never touches the store's LRU order,
+    and it waits behind no GET or PUT: its connection has its own thread and the store's lock is held for index updates only.
+    CLEAR, STATS and PING are answered as before (one line, one reply, closed); STATS carries the batched query's three counters
+    only once one was served;
   * optionally (--disk-dir, --disk-cap-gb) the chunks on a drive instead of in RAM, so the cache can hold hundreds of GB: one
     file per chunk, the index in memory, an LRU cap on the directory's bytes, every GET read from the device (O_DIRECT) and not
     from the page cache. The store, its options and its extra STATS fields are in kv_disk_store.py. Without --disk-dir nothing
@@ -28,10 +37,12 @@ import time
 from collections import OrderedDict
 
 import torch
+from lmcache.utils import parse_cache_key
 from lmcache.v1.memory_management import MemoryFormat
 from lmcache.v1.protocol import ClientCommand, ClientMetaMessage, ServerMetaMessage, ServerReturnCode
 
 EMPTY_SHAPE = torch.Size((0, 0, 0, 0))
+MAX_BATCH_KEYS = 4096      # one EXISTS line: far above any prefix (a request of 8,192 tokens is 32 chunks)
 
 
 class Entry:
@@ -51,6 +62,7 @@ class Store:
         self.lock = threading.Lock()
         self.c = {k: 0 for k in ("puts", "bytes_in", "gets", "get_hits", "get_misses", "bytes_out", "exists", "exist_hits",
                                  "exist_misses", "health", "evictions", "evicted_bytes", "clears", "too_big")}
+        self.cb = {"batch_exists": 0, "batch_keys": 0, "batch_hits": 0}     # T284: the control port's batched existence query
 
     def put(self, meta, data):
         with self.lock:
@@ -86,6 +98,13 @@ class Store:
             self.c["exist_hits" if hit else "exist_misses"] += 1
             return hit
 
+    def contains_many(self, keys):
+        """T284: which of the keys are stored -- one lock, no LRU refresh (as contains); counted apart from the EXISTs."""
+        with self.lock:
+            out = [k in self.d for k in keys]
+            self.cb["batch_exists"] += 1; self.cb["batch_keys"] += len(out); self.cb["batch_hits"] += sum(out)
+            return out
+
     def clear(self):
         with self.lock:
             n = len(self.d)
@@ -94,7 +113,10 @@ class Store:
 
     def stats(self):
         with self.lock:
-            return dict(self.c, keys=len(self.d), bytes=self.bytes, cap_bytes=self.cap)
+            out = dict(self.c, keys=len(self.d), bytes=self.bytes, cap_bytes=self.cap)
+            if self.cb["batch_exists"]:         # only once a batched query was served: STATS is unchanged for every run without one
+                out.update(self.cb)
+            return out
 
 
 def recv_all(sock, n):
@@ -170,11 +192,42 @@ def _disk_store():
     return kv_disk_store
 
 
+def exists_reply(store, arg):
+    """T284: the reply to `EXISTS <a JSON list of key strings>` -- {"ok": true, "n": N, "found": "1101..."} (one character a key, in
+    the order asked), or {"ok": false, "error": ...} for a line that is not such a list. The keys are parsed exactly as the data
+    port parses the one key of a PUT / GET / EXIST (lmcache.utils.parse_cache_key), so they find what LMCache's client stored."""
+    try:
+        names = json.loads(arg)
+        if not isinstance(names, list) or not all(isinstance(x, str) for x in names):
+            raise ValueError("not a list of strings")
+        if len(names) > MAX_BATCH_KEYS:
+            raise ValueError(f"{len(names)} keys in one query (at most {MAX_BATCH_KEYS})")
+        keys = [parse_cache_key(x) for x in names]
+    except Exception as e:  # noqa: BLE001 -- whatever the line was, the answer is a refusal, never a dead handler
+        return {"ok": False, "error": f"EXISTS takes a JSON list of key strings: {e}"}
+    found = store.contains_many(keys)
+    return {"ok": True, "n": len(found), "found": "".join("1" if x else "0" for x in found)}
+
+
 def handle_ctl(store, sock, t0):
-    """One line in (CLEAR | STATS | PING), one JSON line out."""
+    """One line in (CLEAR | STATS | PING), one JSON line out, closed. T284: `EXISTS <a JSON list of keys>` is answered the same
+    way and its connection stays open for more EXISTS lines (a lookup a request, no handshake each); the first line that is not
+    an EXISTS is handled as before and ends the connection."""
     try:
         f = sock.makefile("rwb")
-        line = f.readline().decode().strip().upper()
+        served = False
+        while True:
+            raw = f.readline().decode(errors="replace").strip()
+            word, _, arg = raw.partition(" ")
+            if word.upper() != "EXISTS" or not arg:
+                break
+            if not served:
+                sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+                served = True
+            f.write((json.dumps(exists_reply(store, arg)) + "\n").encode()); f.flush()
+        if served and not raw:                  # the peer closed after its EXISTS lines: nothing more to answer
+            return
+        line = raw.upper()
         if line == "CLEAR":
             try:
                 out = {"ok": True, "cleared_keys": store.clear()}
