@@ -154,3 +154,32 @@ ONE session: the SEs are within the run; the words are described, not verdicts. 
   (reused) by about 5.5 s; on a steadily full path u is level with always recompute (21.42 against 21.77).
 - The drive: per row 660-810 GB stored and 850-1,020 GB read; the slowest read of a chunk per sample median 19-52 ms, worst 175-265 ms
   (the stop rule: 500 ms in 3 of 5 samples); the write backlog at most 0.15 GB; no error; never out of room.
+
+## RESULT of both sessions (12-10 20:26; lm_ty1 forward, lm_ty2 reverse; rows u, c, v, d, a; 10 of 10 runs banked, every check passed)
+lm_ty1's rows ran in two blocks (u, c, a on 12-09 night; v, d 14 h later); lm_ty2 ran all five back to back. Mean TTFT, s, session 1 /
+session 2 / both (differences: per request by index, the 25-request block bootstrap over both sessions' blocks):
+
+| row | quiet | steady busy | on-off | whole run |
+|---|---|---|---|---|
+| u decision 1 (twin) + always preload | 11.10 / 10.99 / 11.05 | 21.42 / 21.06 / 21.24 | 12.51 / 12.34 / 12.43 | 13.59 / 13.41 / 13.50 |
+| c decision 1 + always preload | 10.91 / 11.10 / 11.00 | 23.45 / 20.70 / 22.08 | 12.41 / 12.34 / 12.38 | 13.87 / 13.39 / 13.63 |
+| v decision 1 + decision 2, both twin | 11.24 / 11.66 / 11.45 | 23.21 / 24.09 / 23.65 | 13.52 / 13.30 / 13.41 | 14.32 / 14.64 / 14.48 |
+| d decision 1 + decision 2 | 11.17 / 11.16 / 11.17 | 24.01 / 20.43 / 22.22 | 12.87 / 13.05 / 12.96 | 14.25 / 13.58 / 13.91 |
+| a always load | 15.33 / 18.01 / 16.67 | 49.61 / 60.63 / 55.12 | 18.85 / 17.68 / 18.27 | 23.20 / 26.00 / 24.60 |
+| n always recompute (reused, stage 3) | 18.13 | 21.77 | 18.93 | 19.10 |
+
+- **The twin with always preload (c - u): no measurable worth.** Whole run +0.13 +- 0.12 s (by session +0.28 / -0.02); steady busy
+  +0.83 +- 0.46 (session 1's +2.03 did not repeat: -0.36 in session 2); quiet -0.04 +- 0.07; on-off -0.05 +- 0.25.
+- **The twin with decision 2 (d - v): the row WITH the twin is the slower one.** Whole run -0.56 +- 0.19 (by session -0.07 / -1.06).
+- **Decision 2 against always preload: slower.** With the twin v - u = +0.98 +- 0.15 s over the run (+0.73 / +1.23 by session; steady
+  busy +2.41 +- 0.58); without it d - c = +0.28 +- 0.15 (+0.38 / +0.19). Back to back in session 2 the order is the same.
+- **Against the fixed policies:** u leads always load by 11.16 +- 1.25 s over the run (33.8 s on a steadily full path) and always
+  recompute (reused) by about 5.6 s; every row of ours leads both over the run. On a steadily full path u is level with always
+  recompute (21.24 against 21.77) and always load varies by 11 s between sessions.
+- Read beside it (session 2, back to back): the arrival lookup's mean u 145 ms, c 160, d 197, v 220 -- the same order as the rows'
+  TTFT; hits recomputed at admission u 134, c 81, d 190, v 285; preloads refused v 285, d 250; abandoned unfinished u 654, c 610,
+  v 180, d 191. Decision 2's two workers decided apart in these runs (session 1: 214 of 275 refusals by one worker only).
+- The drive: ten runs, no error, never out of room; the slowest read of a chunk at most 294 ms (the stop rule: 500 ms in 3 of 5
+  samples); the guard stopped nothing.
+- Limits: one model; an emulated network on one machine with the cache server's drive on the same machine; two sessions, one of
+  them in two blocks; decision 2 as built decides per worker and all-or-nothing.
