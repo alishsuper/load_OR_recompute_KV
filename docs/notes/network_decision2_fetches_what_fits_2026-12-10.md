@@ -1,6 +1,6 @@
 # The network tier: decision 2 fetches what fits, instead of all or nothing (T285) -- REGISTRATION
 
-**Status: DRAFT (2026-12-10). Nothing below is binding until the user has read it, the arms and the session are fixed, and this line reads BINDING with a date. No arm of it has run. The launcher refuses the arms f, g, h and i while this line reads DRAFT.**
+**Status: BINDING (2026-12-10 23:58; the user asked on 12-10 for this run in the queue and for both known causes to be tested together). The arms and the sessions are fixed in the section "The sessions as registered" at the end; its lines are the binding ones for these sessions. No arm of it had run when this line was written.**
 
 ## 1. The question
 On the network tier (the KV cache three switches away, on a 400 GB drive behind the cache server: stage 4,
@@ -135,3 +135,24 @@ workers' files did not reach the scheduler and the arm is always-preload under a
 - **New code on its first live run:** the scheduler's computation at arrival, the workers' files, the number in the lookup id,
   the cut and the second cut, the effect checks, the reader's `--fit-session`.
 - The engine's provenance stamp records the gate's mode (`RLKV_PREFETCH_NET_TWIN_GATE` / `RLKV_PREFETCH_NET_SELF_GATE`).
+
+## The sessions as registered (12-10 23:58, before any arm)
+Two sessions on the 400 GB drive store, back to back: lm_tz1 forward (p, h, q, i) and lm_tz2 reverse (i, q, h, p). All four arms
+carry the lookup at arrival in one exchange on a connection of its own (T284), so the pairs differ only in decision 2:
+p = decision 1 (twin) + always preload; h = decision 1 + decision 2 fetching what fits, both on the twin; q and i = the same pair
+on the host's own measurements, no twin. Arms f, g, y, u, c do not run: the readings against all-or-nothing (f - v, h - y) and
+the lookup's own worth beside its control (p - u, q - c) are NOT registered for these sessions; p and q beside stage 4's u and c
+are described only ("not run side by side").
+
+Readings, each per request by index over BOTH sessions' blocks (the 25-request block bootstrap of stage 4's result), whole run
+first, then by phase type, and by session beside it:
+- **h - p** (with the twin) and **i - q** (without): "decision 2 fetching what fits beats always preload" **fails if** the
+  difference on the whole run over both sessions is not below -2 SE, or if the two sessions disagree in sign. "It costs nothing
+  against always preload" **fails if** the difference reads above +2 SE over both sessions. Noise to read it against: stage 4's
+  paired SE over two sessions was 0.12-0.19 s; identical arms differed by up to 0.5 s over a run between sessions (c: 13.87 /
+  13.39) and by more than 1 s in the steady-busy phases.
+- the mechanism lines of the list above, for h and for i (the two workers given the same number; cut requests not recomputed in
+  full; the chunks held by one worker and not the other).
+- Expected from the logs before the run (section on the case): the direct gain is bounded under about 0.2 s a request; LEVEL
+  against always preload is a likely outcome and would be reported as such.
+A cell that fails its effect checks is not banked and is reported; a drive alert stops the session and nothing restarts.
