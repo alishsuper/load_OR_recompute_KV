@@ -778,6 +778,46 @@ def _judge(arm, text, n, lmcache=False):
                          "or with an unknown mode -- the arm is the ungated preload under the gate's name")
             elif "PREFETCH NET NOT ACTIVE" in text:
                 fail("the remote preload is NOT ACTIVE: RLKV_PREFETCH_NET=1 without the network tier -- the arm is not the treatment it is named for")
+            # T284 (12-10): the lookup on the remote tier in one round trip, keyed on its banners. An arm that announces the batched
+            # lookup must have ANSWERED lookups that way (pf_net_bl_lookups; the admission-time switch: pf_net_abl_lookups) and must
+            # report its fallbacks: with a cache server that does not know the query every lookup falls back to LMCache's per-key
+            # path and the arm is its twin under the fix's name. More fallbacks than batched lookups fails the arm at its end. The
+            # skip must have been consulted (pf_net_lskip_checks); how often it skipped is noted, not required (a quiet path, or a
+            # wait every chunk fits, skips nothing).
+            for bname, bp, bwhat in (("PREFETCH NET BATCH LOOKUP", "pf_net_bl_", "arrival"), ("SCHED NET BATCH LOOKUP", "pf_net_abl_", "admission-time")):
+                if bname + " ACTIVE" in text:
+                    (ok if "PREFETCH NET ACTIVE" in text else fail)(f"the {bwhat} lookup's batched query rides on the remote preload's banner")
+                    if n >= 300 or ended:
+                        b = {k: _max_counter(text, bp + k) for k in ("lookups", "keys", "found", "us", "us_max", "fallbacks", "errors")}
+                        if b["fallbacks"] is None or b["lookups"] is None:
+                            fail(f"the {bwhat} lookup's counters ({bp}lookups, {bp}fallbacks) are not in the stats line -- the switch is announced "
+                                 f"but nothing counts what it did")
+                        else:
+                            mean_ms = (b["us"] or 0) / b["lookups"] / 1000.0 if b["lookups"] else 0.0
+                            (ok if b["lookups"] > 0 else fail)(
+                                f"the {bwhat} lookup's remote part is answered in one exchange: {bp}lookups={b['lookups']} ({b['keys'] or 0} key(s) "
+                                f"asked, {b['found'] or 0} found; the exchange mean {mean_ms:.2f} ms, longest {(b['us_max'] or 0) / 1000.0:.1f} ms); "
+                                f"fallbacks to LMCache's per-key path: {b['fallbacks']} ({b['errors'] or 0} failed exchange(s))"
+                                + ("" if b["lookups"] > 0 else " -- NO lookup was answered by the batched query: is the cache server one that "
+                                   "answers EXISTS on its control port, and is the port reachable from the workers? the arm is its twin under the fix's name"))
+                            if b["lookups"] > 0 and b["fallbacks"] > b["lookups"]:
+                                (fail if ended else note)(f"more {bwhat} lookups fell back ({b['fallbacks']}) than were answered in one exchange "
+                                                          f"({b['lookups']}) -- the arm is mostly its twin" + ("" if ended else "; judged at the end of the arm"))
+                elif bname + " NOT ACTIVE" in text:
+                    fail(f"the {bwhat} lookup's batched query is NOT ACTIVE: its switch without the remote preload -- the arm is not the treatment it is named for")
+            if "PREFETCH NET LOOKUP SKIP ACTIVE" in text:
+                (ok if "PREFETCH NET ACTIVE" in text else fail)("the lookup skip rides on the remote preload's banner")
+                sk = {k: _max_counter(text, "pf_net_lskip" + k) for k in ("_checks", "s", "_quiet", "_fits", "_no_est")}
+                if sk["_checks"] is None or sk["s"] is None:
+                    fail("the lookup skip's counters (pf_net_lskip_checks, pf_net_lskips) are not in the stats line -- the switch is announced but nothing counts what it did")
+                elif n >= 300 or ended:
+                    (ok if sk["_checks"] > 0 else fail)(
+                        f"the lookup skip is consulted at arrival: pf_net_lskip_checks={sk['_checks']} (the path read quiet {sk['_quiet'] or 0}; busy and "
+                        f"one chunk fits {sk['_fits'] or 0}; busy with the wait, the chunk's size or the rate unknown {sk['_no_est'] or 0}); no lookup "
+                        f"sent pf_net_lskips={sk['s']}" + ("" if sk["_checks"] > 0 else " -- never consulted: the arm is its twin under the skip's name"))
+            elif "PREFETCH NET LOOKUP SKIP NOT ACTIVE" in text:
+                fail("the lookup skip is NOT ACTIVE: RLKV_PREFETCH_NET_LOOKUP_SKIP without the remote preload or without a source of the path's "
+                     "state (the twin's switch or the self flag) -- the arm is not the treatment it is named for")
             if "PREFETCH LEVERS ACTIVE" in text:
                 # T152: the three levers act through two counters the plain prefetch never moves -- the scheduler's admission rate
                 # (no rate, no lookup) and the worker's fit of each hit to its predicted wait. Present but not acting = T150 renamed.

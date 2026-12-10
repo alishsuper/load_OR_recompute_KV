@@ -58,6 +58,10 @@ Run logs, go / hold markers (`logs/T275_GO`), systemd units (`rlkv-t262-<arm>`) 
 | `docs/notes/network_cache_on_a_drive_2026-12-09.md` | T282 | (new, 12-09) |
 | `tests/test_network_cache_on_a_drive.py` | T282 | (new, 12-09) |
 | `tests/test_kv_drive_guard.py` | T282 | (new, 12-09) |
+| `lmcache_hook/rlkv_net_lookup.py` | T284 | (new, 12-10: the lookup on the remote tier in one round trip -- the batched query's client, the fallback, the skip's test) |
+| `docs/notes/network_lookup_one_round_trip_2026-12-10.md` | T284 | (new, 12-10; arms p q r of `run_network_preload.sh` / `run_network_cache_on_a_drive.sh`, read by `analyze_network_preload.py`) |
+| `tests/test_rlkv_net_lookup.py` | T284 | (new, 12-10: the hook and the cache server's batched query, against real servers on localhost) |
+| `tests/test_network_lookup_one_round_trip.py` | T284 | (new, 12-10: the arms, the effect checks, the reader, the documents) |
 
 ## Tools (readers)
 

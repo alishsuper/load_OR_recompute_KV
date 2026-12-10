@@ -73,6 +73,16 @@ state is the rule's self flag (busy after K slow remote reads in a row, as decis
 own while its last remote read is fresh; else the calibrated quiet rate while the flag reads quiet; while it reads busy the last
 slow read held, else the self flag's slow threshold (F x the quiet rate). No twin file and no port counter is read.
 
+T284 (2026-12-10, step 29 stage 3b): THE LOOKUP ON THE REMOTE TIER, three switches, each needing the remote preload active (all
+unset: every arm before unchanged, stats and banners included; the code and the measured case are in rlkv_net_lookup.py).
+RLKV_PREFETCH_NET_BATCH_LOOKUP=1: the worker answers the ARRIVAL lookup's remote part from ONE exchange with our cache server (its
+control port's EXISTS query, a connection of its own) instead of LMCache's one EXIST a chunk on the worker's data socket; any
+error falls back to LMCache's own path, counted. RLKV_SCHED_NET_BATCH_LOOKUP=1: the same for the ADMISSION-time lookup.
+RLKV_PREFETCH_NET_LOOKUP_SKIP=1 (needs the twin's switch or the self flag active): the scheduler sends no arrival lookup when the
+path reads busy and not even ONE chunk fits FIT_FRAC of the predicted wait at the rate one worker can expect on the busy path
+(the twin: the fresh record's left bandwidth over the workers, never above the quiet rate; the self flag: its last slow sample
+held, else F x the quiet rate); an unknown wait, chunk size or rate skips nothing. A skipped request has no preload.
+
 NOTHING HERE REORDERS, DELAYS OR DROPS A REQUEST. It reads the queue, moves bytes between two tiers of OUR cache while the
 request waits, and leaves the decision to the rule. Default off: RLKV_PREFETCH_AT_ARRIVAL unset installs nothing, and the
 install refuses without the rule (RLKV_SCHED_RULE=1): a prefetch nobody prices is LMCache's own always-load.
@@ -82,10 +92,13 @@ from __future__ import annotations
 import atexit
 import collections
 import hashlib
+import json
 import os
 import queue
 import threading
 import time
+
+import rlkv_net_lookup as NL             # T284: the lookup on the remote tier in one round trip (its three switches; unset: unused)
 
 ON = os.environ.get("RLKV_PREFETCH_AT_ARRIVAL", "0") == "1"
 PIN_FRAC = float(os.environ.get("RLKV_PREFETCH_PIN_FRAC", "0.5"))        # of the CPU tier, pinned at most
@@ -199,6 +212,15 @@ NET_GATE_MODES = ("skip", "deadline")
 # runs, and the stats line and banners are those of every arm before.
 NET_SELF_GATE = (os.environ.get("RLKV_PREFETCH_NET_SELF_GATE", "") or "").strip().lower()   # "" (off) | "deadline"; anything else is refused at install
 NET_SELF_GATE_MODES = ("deadline",)
+# T284 (12-10): the lookup on the remote tier (rlkv_net_lookup.py). BATCH: the arrival lookup's remote part from one exchange with our
+# cache server; SCHED_BATCH: the admission-time lookup's too; both act in the worker and need NET_ON. LSKIP: the scheduler sends no
+# arrival lookup on a busy path when not one chunk fits the predicted wait (needs NET_ON and a source of the path's state: decided at
+# the first arrival, net_lskip_src). All unset (default): nothing below runs, and the stats line and banners are those of every arm before.
+NET_BATCH_ON = NET_ON and NL.BATCH
+NET_SCHED_BATCH_ON = NET_ON and NL.SCHED_BATCH
+NET_BL = NET_BATCH_ON or NET_SCHED_BATCH_ON
+NET_LSKIP = NET_ON and NL.SKIP
+LSKIP_CHUNK_S = 10.0                                                     # the scheduler re-reads a chunk's size from the side channel this often
 SENT_KEEP = 4096
 
 _lock = threading.Lock()
@@ -253,6 +275,15 @@ if NET_SELF_GATE:                           # T281 (12-09): the self gate counts
         stats.setdefault(_k, _v)                # beside the twin gate's switch (refused): the twin gate's own values stand
     stats.update({"pf_net_gate_self": 0, "pf_net_gate_own_priced": 0, "pf_net_gate_quiet_priced": 0, "pf_net_gate_held_priced": 0,
                   "pf_net_gate_floor_priced": 0})
+for _on, _sw, _which in ((NET_BATCH_ON, NL.BATCH, "arrival"), (NET_SCHED_BATCH_ON, NL.SCHED_BATCH, "admission")):
+    if _sw:                                 # T284: the batched lookup's counters, each only with its switch set
+        stats.update({NL.PFX[_which] + _k: 0 for _k in NL.BATCH_KEYS})
+        stats[NL.PFX[_which] + "on"] = int(_on)
+if NL.SKIP:                                 # T284: the lookup skip's counters (on: 1 the twin's flag, 2 the self flag, -1 not active; set at install)
+    stats.update({_k: 0 for _k in NL.SKIP_KEYS})
+    stats["pf_net_lskip_rate_mbps"] = -1
+_lskip = {"src": None, "chunk": None, "chunk_t": None}   # scheduler, T284: the flag's source (decided once), one chunk's bytes and when it was read
+_bl = {"wrapped": False}                  # worker, T284: RemoteBackend.batched_contains is wrapped
 _rr_reads = collections.deque(maxlen=4096)  # worker, T239: (wall time at the read's end, bytes, seconds) of every drive read
 _rr_k = {"k": None}                         # worker, T239: EMA of (a preload's full rate / D at its completion)
 _rr_queue = {}                              # worker, T239: request id -> (deadline, bytes) of the preloads queued, not yet started
@@ -769,6 +800,8 @@ def at_arrival(sched, request):
                 _emit("RLKV-PF-NET req=%s act=skip why=%s" % (rid, "busy_at_arrival" if (mode == "skip" and gate_q is False) else "no_wait"))
                 return None
             lid = net_lid(make_lid(rid, pred, p_us, q), gate_q)
+    if NET_LSKIP and net_lookup_skip(rid, max(ahead, 0), pred):   # T284: a busy path and not one chunk fits the wait -- no lookup
+        return None
     t0 = time.monotonic()
     hits = client.lookup(token_ids, lookup_id=lid, request_configs=_request_configs(impl, request))
     us = int((time.monotonic() - t0) * 1e6)
@@ -787,6 +820,103 @@ def at_arrival(sched, request):
           % (rid, len(token_ids) if hasattr(token_ids, "__len__") else 0, int(hits or 0), max(ahead, 0), n_running, max_running, us,
              "" if pred is None else " pred_wait_ms=%d" % int(pred * 1000)))
     return hits
+
+
+def net_lskip_src():
+    """T284, scheduler: '' | 'twin' | 'self' -- the source of the path's state for the lookup skip, decided once: the twin's switch
+    when it is active (RLKV_SCHED_NET_TWIN with what it needs), else the rule's self flag when that is (RLKV_SCHED_NET_SELF_FLAG);
+    neither, or the remote preload not active: '' and the skip never acts."""
+    if _lskip["src"] is None:
+        src = ""
+        if NET_LSKIP:
+            try:
+                import rlkv_sched_rule as S
+                src = "twin" if S.NET_TWIN_ON else ("self" if S.NET_SELF_ON else "")
+            except Exception:  # noqa: BLE001
+                src = ""
+        _lskip["src"] = src
+        if "pf_net_lskip_on" in stats:
+            stats["pf_net_lskip_on"] = {"twin": 1, "self": 2}.get(src, -1)   # one int, set once: no lock (a caller may hold it)
+    return _lskip["src"]
+
+
+def net_lskip_state(src, now):
+    """T284, scheduler: (quiet?, the rate one worker can expect on the busy path in bytes / s or None, the rate's source).
+    twin: decision 1's flag after the twin's newest record is stepped into it (net_gate_flag); busy -> net_gate_rate with no sample
+    of the scheduler's own: the fresh record's left bandwidth over the workers that share the path, never above the calibrated
+    quiet rate; no fresh record (the flag is the interface's) -> no rate. self: the rule's self flag as decision 1 last stepped it;
+    busy -> net_self_gate_rate with no fresh read: the last sample the flag judged, held, when it was slow (below F x the quiet
+    rate), else F x the quiet rate -- the fastest a path the flag calls busy can be."""
+    import rlkv_sched_rule as S
+    quiet_bps = float(S.DEVQ_RS_MBPS) * 1e6
+    if src == "twin":
+        quiet, rec = net_gate_flag(now)
+        if quiet:
+            return True, None, "quiet"
+        rate, rsrc = net_gate_rate(0, rec, None, None, now, quiet_bps, S.twin_workers(now), S.NOW_STALE_S, S.twin_rate, S.twin_busy)
+        return False, rate, rsrc
+    quiet, _ = net_self_flag(now)
+    if quiet:
+        return True, None, "quiet"
+    util = S._devq.get("util")                            # the self flag's last sample over the quiet rate (self_step)
+    rate, rsrc = net_self_gate_rate(0, None, None, (float(util) * quiet_bps) if util else None, now, quiet_bps, S.NET_SELF_FRAC, S.NOW_STALE_S)
+    return False, rate, rsrc
+
+
+def net_lskip_chunk(now):
+    """T284, scheduler: ONE chunk's bytes on a worker -- the largest bytes_per_chunk the worker ranks publish on the rule's side
+    channel (each rank's own measure of its reads), re-read every LSKIP_CHUNK_S; the last known value is kept; None before any."""
+    if _lskip["chunk_t"] is not None and 0 <= now - _lskip["chunk_t"] < LSKIP_CHUNK_S:
+        return _lskip["chunk"]
+    best = None
+    try:
+        import rlkv_sched_rule as S
+        for name in S._rank_names(now, fresh=False) or ():
+            try:
+                with open(os.path.join(S.DIR, name)) as fh:
+                    b = json.load(fh).get("bytes_per_chunk")
+            except (OSError, ValueError, AttributeError):
+                continue
+            if b and b > 0:
+                best = max(best or 0, int(b))
+    except Exception:  # noqa: BLE001
+        best = None
+    _lskip["chunk_t"] = now
+    if best:
+        _lskip["chunk"] = best
+    return _lskip["chunk"]
+
+
+def net_lookup_skip(rid, ahead, pred=None, now=None):
+    """T284, scheduler, one waiting arrival: True = send NO lookup (the request has no preload; decision 1 at its admission is
+    unchanged). Skipped only when the path reads busy AND the predicted wait (Little's law, the gate's own estimate when it made
+    one), one chunk's bytes and the busy path's rate are all known AND that one chunk does not fit: bytes / rate > FIT_FRAC x the
+    wait (net_fits for one chunk, nothing queued ahead charged). Never raises into an arrival."""
+    src = net_lskip_src()
+    if not src:
+        return False
+    now = time.time() if now is None else now
+    try:
+        quiet, rate, rsrc = net_lskip_state(src, now)
+        chunk = None
+        if quiet is False:
+            if pred is None:
+                pred = predicted_wait_s(ahead, admission_rate())
+            chunk = net_lskip_chunk(now)
+        skip, why = NL.skip_lookup(quiet, pred, chunk, rate, lambda: net_fits(1, chunk, rate, pred, 0))
+    except Exception:  # noqa: BLE001 -- the skip must never break an arrival
+        with _lock:
+            stats["pf_errors"] += 1
+        return False
+    with _lock:
+        stats["pf_net_lskip_checks"] += 1
+        stats["pf_net_lskips" if why == "skip" else "pf_net_lskip_" + why] += 1
+        if rate:
+            stats["pf_net_lskip_rate_mbps"] = int(rate / 1e6)
+    if skip:
+        _emit("RLKV-PF-LSKIP req=%s pred_ms=%d chunk_mb=%.1f rate_mbps=%.1f src=%s ahead=%d"
+              % (rid, int(pred * 1e3), chunk / 2 ** 20, rate / 1e6, rsrc, ahead))
+    return skip
 
 
 def pf_note(lookup_id, h_c, h_s):
@@ -1779,7 +1909,7 @@ def install_prefetch() -> bool:
                         _emit("RLKV-PF arrival hook failed: %r" % (exc,))
                 return r
             Scheduler.add_request = add_request
-            if LEVERS or (NET_ON and (NET_GATE == "deadline" or NET_SELF_GATE == "deadline")):   # T281: the deadline gate needs the admission rate too
+            if LEVERS or (NET_ON and (NET_GATE == "deadline" or NET_SELF_GATE == "deadline")) or NET_LSKIP:   # T281: the deadline gate needs the admission rate too (T284: and the lookup skip)
                 real_schedule = Scheduler.schedule
 
                 def schedule(self, *a, **kw):
@@ -1828,9 +1958,13 @@ def install_prefetch() -> bool:
                         pass
                 if NET_ON:                                # T281: a lookup is one round trip a remote chunk on the worker's connection
                     net_fg(1)
+                    if NET_BL:                            # T284: the remote backend's contains learns which lookup it serves
+                        NL.set_kind(None if lid is None else ("arrival" if lid.startswith(PREFIX) else "admission"))
                     try:
                         hits = inner(self, *a, **kw)
                     finally:
+                        if NET_BL:
+                            NL.set_kind(None)
                         net_fg(-1)
                 else:
                     hits = inner(self, *a, **kw)
@@ -1870,8 +2004,20 @@ def install_prefetch() -> bool:
                     finally:
                         net_fg(-1)
                 RemoteBackend.batched_get_non_blocking = batched_get_non_blocking
+                if NET_BL:                                # T284: the lookup's remote part from one exchange with our cache server
+                    real_bc = RemoteBackend.batched_contains
+
+                    def batched_contains(self, keys, pin=False):
+                        which = NL.kind()
+                        if (which == "arrival" and NET_BATCH_ON) or (which == "admission" and NET_SCHED_BATCH_ON):
+                            return NL.contains_prefix(self, keys, pin, real_bc, which, stats, _lock, _emit)
+                        return real_bc(self, keys, pin)
+                    RemoteBackend.batched_contains = batched_contains
+                    _bl["wrapped"] = True
                 RemoteBackend._rlkv_pf_net = True
             wrapped.append("RemoteBackend.batched_get_blocking / batched_get_non_blocking (the remote promoter yields to them)")
+            if NET_BL and _bl["wrapped"]:
+                wrapped.append("RemoteBackend.batched_contains (a lookup's remote part in one exchange)")
         except Exception as exc:  # noqa: BLE001
             _emit("RLKV: PREFETCH NET could not wrap the remote backend's reads (%r) -- the promoter yields to lookups only" % (exc,))
     # ---- worker, T212: the CPU tier's store path waiting for room, counted where LMCache counts its failed evictions
@@ -1987,6 +2133,30 @@ def install_prefetch() -> bool:
             _emit("RLKV: PREFETCH NET TWIN GATE NOT ACTIVE -- RLKV_PREFETCH_NET_TWIN_GATE needs RLKV_PREFETCH_NET=1 (T281)")
         if NET_SELF_GATE and not NET:
             _emit("RLKV: PREFETCH NET SELF GATE NOT ACTIVE -- RLKV_PREFETCH_NET_SELF_GATE needs RLKV_PREFETCH_NET=1 (T281)")
+        if NL.BATCH or NL.SCHED_BATCH or NL.SKIP:         # T284: a banner per switch, ACTIVE or NOT ACTIVE with what it needs
+            _addr = NL.ctl_addr(os.environ.get("LMCACHE_REMOTE_URL", ""), NL.ADDR)
+            _at = "%s:%d" % _addr if _addr else "the remote URL's host, its port + 1"
+            for _sw, _on, _name, _what in (
+                    (NL.BATCH, NET_BATCH_ON, "PREFETCH NET BATCH LOOKUP", "the ARRIVAL lookup's"),
+                    (NL.SCHED_BATCH, NET_SCHED_BATCH_ON, "SCHED NET BATCH LOOKUP", "the ADMISSION-time lookup's")):
+                if _sw and _on and _bl["wrapped"]:
+                    _emit("RLKV: %s ACTIVE timeout_ms=%d ctl=%s -- %s remote part is answered from ONE exchange with the cache server "
+                          "(EXISTS on its control port, a connection of the worker's own) instead of one EXIST a chunk on the worker's "
+                          "data socket; the hit is the keys present before the first miss, as LMCache counts it; any error falls back "
+                          "to LMCache's own path, counted, and the batched path rests %g s (T284)"
+                          % (_name, int(NL.TIMEOUT_S * 1e3), _at, _what, NL.RETRY_S))
+                elif _sw:
+                    _emit("RLKV: %s NOT ACTIVE -- its switch needs the remote preload active (RLKV_PREFETCH_NET=1 with "
+                          "RLKV_SCHED_NET_TIER=1) and LMCache's remote backend to wrap (T284)" % _name)
+            if NL.SKIP and net_lskip_src():
+                _emit("RLKV: PREFETCH NET LOOKUP SKIP ACTIVE src=%s fit_frac=%.2f -- no arrival lookup is sent while the path reads busy "
+                      "(%s) and not even one chunk fits %.2f of the request's predicted wait at the rate one worker can expect on the "
+                      "busy path; an unknown wait, chunk size or rate skips nothing; a skipped request has no preload (T284)"
+                      % (net_lskip_src(), FIT_FRAC, "the twin's flag, decision 1's" if net_lskip_src() == "twin" else
+                         "the rule's self flag, as decision 1 last stepped it", FIT_FRAC))
+            elif NL.SKIP:
+                _emit("RLKV: PREFETCH NET LOOKUP SKIP NOT ACTIVE -- RLKV_PREFETCH_NET_LOOKUP_SKIP=1 needs the remote preload active and a "
+                      "source of the path's state: RLKV_SCHED_NET_TWIN active, or RLKV_SCHED_NET_SELF_FLAG active (T284)")
         if READ_BATCH > 0:
             _emit("RLKV: PREFETCH READ BATCHES ACTIVE k=%d stop_at_admission=%d -- a preload is read %d chunk(s) at a time%s (T170)"
                   % (READ_BATCH, int(STOP_AT_ADMISSION), READ_BATCH,

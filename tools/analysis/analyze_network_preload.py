@@ -35,7 +35,8 @@ skip gate. ADDED 12-09 (the registration's addendum; run after the other cells o
   45 GB in memory; experiments/network_tier/run_network_cache_on_a_drive.sh, docs/notes/network_cache_on_a_drive_2026-12-09.md):
   --drive-pilot PREFIX   the pilot (arm u only): mean TTFT per phase type, the share of requests with a hit, what the server
                          served and the drive read, the drive guard's summary, the preload's table
-  --drive-session PREFIX [--reuse-recompute P [P ...]]
+  --drive-session PREFIX [--reuse-recompute P [P ...]] [--controls P [P ...]]   (--controls, 12-10: the lookup's arms p q y against
+                         u c v of the named earlier sessions, labelled as not run side by side)
                          ONE SESSION (arms v d u c a), so everything is DESCRIBED: per phase type and the whole run each arm's
                          mean with its within-run SE (the 25-request block bootstrap), then d - v, c - u, v - u, d - c and each
                          of v d u c against a (always load), by request index, HELPS / LEVEL / HURTS at 2 within-run SE; per
@@ -65,6 +66,18 @@ import kv_drive_guard as G  # noqa: E402 -- T282: the drive guard's CSV in a few
 
 REPO = A.REPO
 ARMS = ("t", "u", "v", "b", "c", "d", "k", "n", "a")
+# 12-10 (T284, docs/notes/network_lookup_one_round_trip_2026-12-10.md): the lookup's arms, run only when a session names them --
+# p = u, q = c, y = v, each with the arrival lookup's remote part in one exchange with the cache server; r = p + no lookup when it cannot help
+LOOKUP_ARMS = ("p", "q", "r", "y")
+ALL_ARMS = ARMS + LOOKUP_ARMS             # what a session is loaded for; ARMS stays the nine it was
+LOOKUP = (("p_u", "p", "u", "the arrival lookup in one exchange, with the twin"),
+          ("q_c", "q", "c", "the arrival lookup in one exchange, without the twin"),
+          ("r_p", "r", "p", "no arrival lookup when it cannot help"),
+          ("y_v", "y", "v", "decision 2 with the twin: the arrival lookup in one exchange"),
+          ("y_p", "y", "p", "does deciding when to preload help once the lookup is cheap"))
+LOOKUP_COST_ARMS = ("u", "p", "r", "c", "q", "v", "y")           # the arrival lookup's cost is read in these: each pair side by side
+PF_L = re.compile(r"RLKV-PF req=cmpl-rlkv(\d+)-\S+ .*?rtt_us=(\d+)")
+PF_S = re.compile(r"RLKV-PF-LSKIP req=cmpl-rlkv(\d+)-")
 PRELOAD_ARMS = ("u", "v", "k")
 REACT_ARMS = ("b", "t", "v")
 ADDED_ARMS = ("c", "d")                  # 12-09, the addendum: the two rows without the twin (both preload; both carry the self flag)
@@ -224,7 +237,121 @@ def hook_counters(arm, root=None):
             "pred_s": (m("pf_pred_ms_sum") / pn / 1000.0) if pn else None, "actual_s": (m("pf_actual_ms_sum") / pn / 1000.0) if pn else None,
             "abs_err_s": (m("pf_abs_err_ms_sum") / pn / 1000.0) if pn else None, "twin_busy_records": m("sched_net_twin_busy"),
             "self_samples": m("sched_net_self_samples"), "self_slow": m("sched_net_self_slow"), "self_streaks": m("sched_net_self_streaks"),
-            "self_flips": m("sched_net_self_flips"), "self_probes": m("sched_net_self_probes"), "probes": m("sched_probe")}
+            "self_flips": m("sched_net_self_flips"), "self_probes": m("sched_net_self_probes"), "probes": m("sched_probe"),
+            # T284: the arrival lookup's whole time on the scheduler's path, and -- only in an arm whose engine carried the switches --
+            # the workers' batched exchanges (summed over the workers; each worker asks for its own half), the admission-time
+            # lookup's, and the scheduler's skip
+            "lookup_s": m("pf_lookup_us") / 1e6,
+            "bl_set": any("pf_net_bl_on" in d for d in stats.values()), "bl_lookups": s("pf_net_bl_lookups"), "bl_keys": s("pf_net_bl_keys"),
+            "bl_found": s("pf_net_bl_found"), "bl_hits": s("pf_net_bl_hits"),
+            "bl_ms_mean": (s("pf_net_bl_us") / s("pf_net_bl_lookups") / 1000.0) if s("pf_net_bl_lookups") else None,
+            "bl_ms_max": m("pf_net_bl_us_max") / 1000.0, "bl_fallbacks": s("pf_net_bl_fallbacks"), "bl_errors": s("pf_net_bl_errors"),
+            "abl_set": any("pf_net_abl_on" in d for d in stats.values()), "abl_lookups": s("pf_net_abl_lookups"), "abl_keys": s("pf_net_abl_keys"),
+            "abl_ms_mean": (s("pf_net_abl_us") / s("pf_net_abl_lookups") / 1000.0) if s("pf_net_abl_lookups") else None,
+            "abl_ms_max": m("pf_net_abl_us_max") / 1000.0, "abl_fallbacks": s("pf_net_abl_fallbacks"), "abl_errors": s("pf_net_abl_errors"),
+            "lskip_set": any("pf_net_lskip_on" in d for d in stats.values()), "lskip_checks": m("pf_net_lskip_checks"), "lskips": m("pf_net_lskips"),
+            "lskip_quiet": m("pf_net_lskip_quiet"), "lskip_fits": m("pf_net_lskip_fits"), "lskip_no_est": m("pf_net_lskip_no_est")}
+
+
+def lookup_cost(arm, root=None):
+    """T284: {phase type or 'whole': {'n', 'mean_ms', 'median_ms', 'max_ms', 'total_s', 'skipped'}} -- the arrival lookup's time on the
+    scheduler's path per request (the scheduler's line RLKV-PF ... rtt_us=, the SAME measure whichever way the worker answered: the
+    whole RPC to every worker), by the request's phase; skipped = the arrivals the skip sent no lookup for. None without a serve log."""
+    text = serve_log(arm, root)
+    if not text:
+        return None
+    sched, ph, _ = A.schedule_of(arm, root)
+    ms, skipped = {}, set()
+    for ln in text.splitlines():
+        if "RLKV-PF" not in ln:
+            continue
+        m = PF_L.search(ln)
+        if m:
+            ms[int(m.group(1))] = int(m.group(2)) / 1000.0
+            continue
+        m = PF_S.search(ln)
+        if m:
+            skipped.add(int(m.group(1)))
+    out = {}
+    for key in KEYS:
+        v = sorted(x for i, x in ms.items() if key == "whole" or A.phase(i, sched, ph) == key)
+        out[key] = {"n": len(v), "mean_ms": st.mean(v) if v else None, "median_ms": v[len(v) // 2] if v else None, "max_ms": v[-1] if v else None,
+                    "total_s": sum(v) / 1000.0, "skipped": sum(1 for i in skipped if key == "whole" or A.phase(i, sched, ph) == key)}
+    return out
+
+
+def busy_phases(arm, root=None):
+    """T284: [{'phase': its number in the schedule, 'type': 't' | 'o', 'ttft': the mean TTFT of its requests, 'own_mb_s', 'mid_mb_s',
+    'share': the host's own port over the middle link, both while the other traffic was on}] -- one entry per busy phase of the arm,
+    in order. A busy phase's time span is the traffic agent's: from the command that starts its traffic to the next such command;
+    the j-th span is the schedule's j-th busy phase. [] without the schedule, the TTFTs or the agent's events."""
+    sched, ph, _ = A.schedule_of(arm, root)
+    t = S1.ttft_by_index(arm, root)
+    ev = A.traffic_events(arm, root)
+    if not sched or not t or not ev:
+        return []
+    # a busy phase starts at a COMMAND that turns the traffic on; its end is not always logged (an "off" command that arrives in the
+    # off half of an on-off cycle switches nothing), so a span runs to the next such command and only the samples taken while the
+    # traffic was on are read
+    starts = [e["t"] for e in ev if str(e.get("why", "")).startswith("command") and str(e.get("cmd", "")) != "off"]   # "command-only": it arrived with the traffic already on
+    spans = list(zip(starts, starts[1:] + [float("inf")]))
+    rates = A.mid_rates(arm, root)
+    busy = [j for j, c in enumerate(sched) if c != "q"]
+    out = []
+    for (t0, t1), j in zip(spans, busy):
+        on = [(mid, own) for a, b, mid, own in rates if a >= t0 and b <= t1 and A.state_at(ev, a) in ("steady", "on")
+              and not any(a < e["t"] <= b for e in ev)]
+        vals = [v for i, v in t.items() if i // ph == j]
+        mid = st.mean(x[0] for x in on) if on else None; own = st.mean(x[1] for x in on) if on else None
+        out.append({"phase": j, "type": sched[j], "ttft": st.mean(vals) if vals else None, "own_mb_s": own, "mid_mb_s": mid,
+                    "share": (own / mid) if (on and mid) else None})
+    return out
+
+
+def corr(xs, ys):
+    """Pearson's r of two equal lists, None under 3 points or with no spread."""
+    if len(xs) < 3 or len(set(xs)) < 2 or len(set(ys)) < 2:
+        return None
+    mx, my = st.mean(xs), st.mean(ys)
+    sx = sum((x - mx) ** 2 for x in xs) ** 0.5; sy = sum((y - my) ** 2 for y in ys) ** 0.5
+    return sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / (sx * sy) if sx and sy else None
+
+
+def lookup_lines(label, arm, root=None, out=print):
+    """T284, one arm: the arrival lookup's cost per phase type, the batched exchange's and the skip's counters when the arm carried
+    them, and its busy phases' mean TTFT beside the host's share of the link in each."""
+    cost = lookup_cost(arm, root)
+    if cost is None:
+        return None
+    c = hook_counters(arm, root)
+    out(f"    {label} the arrival lookup on the scheduler's path: "
+        + "; ".join(f"{NAME[k]} {cost[k]['n']} lookups, mean {_f(cost[k]['mean_ms'], 1)} ms, median {_f(cost[k]['median_ms'], 1)} ms, longest "
+                    f"{_f(cost[k]['max_ms'], 0)} ms, {cost[k]['total_s']:.1f} s in all" + (f", {cost[k]['skipped']} not sent" if c["lskip_set"] else "")
+                    for k in KEYS))
+    tab = preload_table(arm, root) or {}
+    if tab:
+        out(f"    {label} hits at admission: " + "; ".join(f"{NAME[k]} {tab[k]['hits']} hit(s), loaded {tab[k]['loaded']}, recomputed {tab[k]['recomputed']}, "
+                                                        f"in CPU memory {tab[k]['hits_all_cpu']}" for k in KEYS))
+    if c["bl_set"]:
+        out(f"    {label} in one exchange (the workers, each for its own half): {c['bl_lookups']} batched lookup(s), {c['bl_keys']} key(s) asked, "
+            f"{c['bl_found']} found, {c['bl_hits']} before the first miss; the exchange mean {_f(c['bl_ms_mean'], 2)} ms, longest "
+            f"{_f(c['bl_ms_max'], 1)} ms; fell back to LMCache's per-key path {c['bl_fallbacks']} time(s) ({c['bl_errors']} failed exchange(s))")
+    if c["abl_set"]:
+        out(f"    {label} the admission-time lookup in one exchange: {c['abl_lookups']} batched lookup(s), {c['abl_keys']} key(s) asked; the exchange "
+            f"mean {_f(c['abl_ms_mean'], 2)} ms, longest {_f(c['abl_ms_max'], 1)} ms; fell back {c['abl_fallbacks']} time(s) "
+            f"({c['abl_errors']} failed exchange(s))")
+    if c["lskip_set"]:
+        out(f"    {label} the lookup skip: consulted {c['lskip_checks']} (the path read quiet {c['lskip_quiet']}; busy and one chunk fits "
+            f"{c['lskip_fits']}; busy with the wait, the chunk's size or the rate unknown {c['lskip_no_est']}); no lookup sent {c['lskips']}")
+    bp = busy_phases(arm, root)
+    if bp:
+        pts = [(b["share"], b["ttft"]) for b in bp if b["share"] is not None and b["ttft"] is not None]
+        r = corr([p[0] for p in pts], [p[1] for p in pts])
+        out(f"    {label} its busy phases (mean TTFT s / the host's share of the middle link while the traffic was on): "
+            + ", ".join(f"{b['phase'] + 1}{b['type']} {_f(b['ttft'])} / {_f(None if b['share'] is None else 100 * b['share'], 1)} %" for b in bp)
+            + f"; r(share, TTFT) = {_f(r)} over {len(pts)} phase(s)")
+    return {"cost": cost, "counters": {k: v for k, v in c.items() if k.startswith(("bl_", "abl_", "lskip")) or k in ("sent", "lookup_s")}, "busy_phases": bp,
+            "hits": {k: {x: tab[k][x] for x in ("hits", "loaded", "recomputed", "hits_all_cpu")} for k in tab}}
 
 
 # ---------------------------------------------------------------------------------------------- the checks per arm
@@ -244,11 +371,11 @@ def effect(arm, live=False, root=None):
 # ---------------------------------------------------------------------------------------------- the readings
 def load_session(p, root=None):
     sched, ph = None, 200
-    for k in ARMS:
+    for k in ALL_ARMS:
         sched, ph, _ = A.schedule_of(arm_name(p, k), root)
         if sched:
             break
-    return sched, ph, {k: S1.ttft_by_index(arm_name(p, k), root) for k in ARMS}
+    return sched, ph, {k: S1.ttft_by_index(arm_name(p, k), root) for k in ALL_ARMS}
 
 
 def pooled(sessions, root=None, seed=0, n=2000):
@@ -258,11 +385,12 @@ def pooled(sessions, root=None, seed=0, n=2000):
     data = {p: load_session(p, root) for p in sessions}
     rng = random.Random(seed)
     rng_added = random.Random(seed + 1)
+    rng_lookup = random.Random(seed + 2)                     # T284: the lookup's readings draw from a generator of their own, too
     out = {}
     for key in KEYS:
         sel = (lambda i, s, ph: True) if key == "whole" else (lambda i, s, ph, key=key: A.phase(i, s, ph) == key)
         means = {}
-        for k in ARMS:
+        for k in ALL_ARMS:
             vals = [v for (s, ph, arms) in data.values() for i, v in arms[k].items() if sel(i, s, ph)]
             means[k] = st.mean(vals) if vals else None
         row = {"means": means}
@@ -285,8 +413,52 @@ def pooled(sessions, root=None, seed=0, n=2000):
         for name, ka, kb, _what in ADDED:                    # 12-09, described: the rows without the twin
             dd = A.paired(data, ka, kb, sel, rng_added, n)
             row["added"][name] = {"d": dd, "verdict": A.verdict(dd, "HELPS", "LEVEL", "HURTS")}
+        row["lookup"] = {}
+        for name, ka, kb, _what in LOOKUP:                   # 12-10 (T284), described: the lookup in one exchange, and the skip
+            dd = A.paired(data, ka, kb, sel, rng_lookup, n)
+            row["lookup"][name] = {"d": dd, "verdict": A.verdict(dd, "HELPS", "LEVEL", "HURTS")}
         out[key] = row
     return out
+
+
+def lookup_section(pairs, root=None, out=print):
+    """T284: the lookup's lines for [(label, arm)] -- nothing at all unless one of them carried a switch of the lookup or is one of
+    its arms with a log (a session without p, q and r prints what it printed before)."""
+    res = {}
+    if not any(serve_log(arm, root) and arm_letter(arm) in LOOKUP_ARMS for _l, arm in pairs):
+        return res
+    out("  the lookup at arrival (added 12-10, described): its cost per arm on the scheduler's path, the batched exchange, the skip, "
+        "and each arm's busy phases beside the host's share of the link")
+    for label, arm in pairs:
+        x = lookup_lines(label, arm, root, out)
+        if x is not None:
+            res[label] = x
+    # each pair phase by phase: the same busy phase in both arms (the same requests by index), so the phase's place in the run -- the
+    # cache fills, later phases are faster in every arm -- cancels; what is left to compare is the TTFT's difference beside the share's
+    by = {}
+    for label, arm in pairs:
+        by.setdefault(arm[:-len("vX_s16b4")], {})[arm_letter(arm)] = (label, arm)
+    for _p, arms in by.items():
+        for name, ka, kb, _what in LOOKUP:
+            if ka not in arms or kb not in arms:
+                continue
+            a, b = busy_phases(arms[ka][1], root), busy_phases(arms[kb][1], root)
+            rows = [(x["phase"], x["type"], x["ttft"] - y["ttft"], None if x["share"] is None or y["share"] is None else 100 * (x["share"] - y["share"]))
+                    for x, y in zip(a, b) if x["phase"] == y["phase"] and x["ttft"] is not None and y["ttft"] is not None]
+            if not rows:
+                continue
+            pts = [(r[3], r[2]) for r in rows if r[3] is not None]
+            rr = corr([p[0] for p in pts], [p[1] for p in pts])
+            out(f"    {arms[ka][0]} - {arms[kb][0]} per busy phase (TTFT s / the host's share of the link, points): "
+                + ", ".join(f"{j + 1}{c} {d:+.2f} / {_f(s, 1) if s is None else format(s, '+.1f')}" for j, c, d, s in rows)
+                + f"; r(share's difference, TTFT's difference) = {_f(rr)} over {len(pts)} phase(s)")
+            res[f"{arms[ka][0]} - {arms[kb][0]}"] = {"phases": rows, "r": rr}
+    return res
+
+
+def arm_letter(arm):
+    m = re.search(r"v([a-z])_s16b4$", arm)
+    return m.group(1) if m else ""
 
 
 _f, _d = A._f, A._d
@@ -352,7 +524,7 @@ def report(sessions, root=None, out=print, n=2000):
         f"the other cells: c b + the preload, d c + the deadline gate on the host's own measurements)")
     for key, row in r.items():
         m = row["means"]
-        out(f"  {NAME[key]:11s}: " + "  ".join(f"{k} {_f(m[k])}" for k in ARMS if m[k] is not None))
+        out(f"  {NAME[key]:11s}: " + "  ".join(f"{k} {_f(m[k])}" for k in ALL_ARMS if m[k] is not None))
         out(f"               R1 v - t {_d(row['r1']['d'])} -> {row['r1']['verdict']}"
             + f" | R2 v - u {_d(row['r2']['d'])} -> {row['r2']['verdict']}"
             + f" | R3 v - best fixed ({row['r3']['best']}) {_d(row['r3']['d'])} -> {row['r3']['verdict']}"
@@ -361,10 +533,14 @@ def report(sessions, root=None, out=print, n=2000):
         ad = row["added"]
         out("               added 12-09 (described; c and d ran after the cells they are compared with): "
             + " | ".join(f"{ka} - {kb} {_d(ad[name]['d'])} -> {ad[name]['verdict']}" for name, ka, kb, _what in ADDED))
+        if any(m[k] is not None for k in LOOKUP_ARMS):       # 12-10 (T284): only in a session that ran one of the lookup's arms
+            lk = row["lookup"]
+            out("               added 12-10 (described; the lookup in one exchange, and the skip): "
+                + " | ".join(f"{ka} - {kb} {_d(lk[name]['d'])} -> {lk[name]['verdict']}" for name, ka, kb, _what in LOOKUP))
     out("  the preload, per session and arm:")
     pre, blind, react, blind_added = {}, {}, {}, {}
     for p in sessions:
-        for k in ("t",) + PRELOAD_ARMS + ADDED_ARMS:
+        for k in ("t",) + PRELOAD_ARMS + ADDED_ARMS + LOOKUP_ARMS:
             x = preload_lines(f"{p} {k}", arm_name(p, k), root, out)
             if x is not None:
                 pre[f"{p} {k}"] = x
@@ -378,7 +554,11 @@ def report(sessions, root=None, out=print, n=2000):
             if x is not None:
                 blind_added[f"{p} {k}"] = x
         react[p] = A.reaction_lines([(f"{p} {k}", arm_name(p, k)) for k in REACT_ARMS + ADDED_ARMS], root, out)
-    return {"readings": r, "preload": pre, "blind": blind, "blind_added": blind_added, "reaction": react}
+    res = {"readings": r, "preload": pre, "blind": blind, "blind_added": blind_added, "reaction": react}
+    look = lookup_section([(f"{p} {k}", arm_name(p, k)) for p in sessions for k in LOOKUP_COST_ARMS], root, out)
+    if look:                                                 # T284: only in a session that ran one of the lookup's arms
+        res["lookup"] = look
+    return res
 
 
 def pilot(prefix, root=None, out=print, n=2000):
@@ -500,12 +680,12 @@ def drive_arm_lines(label, arm, root=None, out=print):
     return res
 
 
-def drive_session(prefix, reuse=(), root=None, seed=0, n=2000):
+def drive_session(prefix, reuse=(), root=None, seed=0, n=2000, controls=()):
     """{phase type or 'whole': {'means': {arm: (mean, SE, requests) | None}, 'readings': {name: {'d', 'verdict'}}, 'against_a':
     {arm: {'d', 'verdict'}}, 'recompute': (mean, requests) | None}} for ONE session. Every difference is by request index with the
     within-run block bootstrap SE; the words are described, not registered across sessions."""
     sched, ph = None, 200
-    for k in DRIVE_ARMS:
+    for k in DRIVE_ARMS + LOOKUP_ARMS:                       # T284: a session of the lookup's arms alone has its schedule too
         sched, ph, _ = A.schedule_of(arm_name(prefix, k), root)
         if sched:
             break
@@ -513,10 +693,37 @@ def drive_session(prefix, reuse=(), root=None, seed=0, n=2000):
     data = {prefix: (sched, ph, arms)}
     old = [load_session(p, root) for p in reuse]
     rng = random.Random(seed)
+    # 12-10 (T284): the lookup's arms, when the session ran them -- from a generator of their own, so every number above them is the
+    # one this reader gave before
+    look = {k: S1.ttft_by_index(arm_name(prefix, k), root) for k in LOOKUP_ARMS}
+    data_l = {prefix: (sched, ph, dict(arms, **look))}
+    rng_l = random.Random(seed + 2)
+    # the lookup's arms against their controls in ANOTHER session of the same setting (--controls): by request index like every
+    # other difference, but the two arms did not run side by side -- the SE is within-run and the run-to-run variation is not in it
+    ctrl = {p: load_session(p, root)[2] for p in controls}
+    rng_c = random.Random(seed + 3)
     out = {}
     for key in KEYS:
         sel = (lambda i, s, ph: True) if key == "whole" else (lambda i, s, ph, key=key: A.phase(i, s, ph) == key)
         row = {"means": {k: mean_se(arms[k], sel, sched, ph, rng, n) for k in DRIVE_ARMS}, "readings": {}, "against_a": {}}
+        if any(look.values()):
+            row["lookup_means"] = {k: mean_se(look[k], sel, sched, ph, rng_l, n) for k in LOOKUP_ARMS}
+            row["lookup"] = {}
+            for name, ka, kb, _what in LOOKUP:
+                d = A.paired(data_l, ka, kb, sel, rng_l, n)
+                row["lookup"][name] = {"d": d, "verdict": A.verdict(d, "HELPS", "LEVEL", "HURTS")}
+            row["lookup_against_a"] = {}
+            for k in LOOKUP_ARMS:
+                d = A.paired(data_l, k, "a", sel, rng_l, n)
+                row["lookup_against_a"][k] = {"d": d, "verdict": A.verdict(d, "HELPS", "LEVEL", "HURTS")}
+            row["lookup_controls"] = {}
+            for p, carms in ctrl.items():
+                row["lookup_controls"][p] = {}
+                for name, ka, kb, _what in LOOKUP:
+                    if kb in LOOKUP_ARMS:
+                        continue
+                    d = A.paired({prefix: (sched, ph, {ka: look[ka], kb: carms[kb]})}, ka, kb, sel, rng_c, n)
+                    row["lookup_controls"][p][name] = {"d": d, "verdict": A.verdict(d, "HELPS", "LEVEL", "HURTS")}
         for name, ka, kb, _what in DRIVE_READINGS:
             d = A.paired(data, ka, kb, sel, rng, n)
             row["readings"][name] = {"d": d, "verdict": A.verdict(d, "HELPS", "LEVEL", "HURTS")}
@@ -533,8 +740,8 @@ def _m(x):
     return "--" if x is None else f"{x[0]:.2f} +- {x[1]:.2f}"
 
 
-def drive_report(prefix, reuse=(), root=None, out=print, n=2000):
-    r = drive_session(prefix, reuse, root, n=n)
+def drive_report(prefix, reuse=(), root=None, out=print, n=2000, controls=()):
+    r = drive_session(prefix, reuse, root, n=n, controls=controls)
     out(f"T282 the network tier with the remote cache on a drive (400 GB behind the cache server), session {prefix} -- ONE SESSION: "
         f"every SE below is WITHIN THE RUN (the 25-request block bootstrap) and carries no run-to-run variation; the words are "
         f"DESCRIBED at 2 such SE, none is a registered verdict")
@@ -548,20 +755,38 @@ def drive_report(prefix, reuse=(), root=None, out=print, n=2000):
                                            for name, ka, kb, _what in DRIVE_READINGS))
         out("               against always load: " + " | ".join(f"{k} - a {_d(row['against_a'][k]['d'])} -> {row['against_a'][k]['verdict']}"
                                                                 for k in DRIVE_ARMS[:-1]))
+        if "lookup" in row:                                  # 12-10 (T284): only in a session that ran one of the lookup's arms
+            out("               added 12-10 (the lookup in one exchange: p = u, q = c, y = v with it; r = p + the skip): "
+                + "  ".join(f"{k} {_m(row['lookup_means'][k])}" for k in LOOKUP_ARMS if row["lookup_means"][k] is not None) + " | "
+                + " | ".join(f"{ka} - {kb} {_d(row['lookup'][name]['d'])} -> {row['lookup'][name]['verdict']}" for name, ka, kb, _what in LOOKUP)
+                + " | against always load: " + " | ".join(f"{k} - a {_d(row['lookup_against_a'][k]['d'])} -> {row['lookup_against_a'][k]['verdict']}"
+                                                          for k in LOOKUP_ARMS))
+            for p, rows in row["lookup_controls"].items():
+                out(f"               against the controls of ANOTHER session ({p}; not run side by side: the SE is within-run and does not carry "
+                    f"the run-to-run variation): " + " | ".join(f"{ka} - {kb}[{p}] {_d(rows[name]['d'])} -> {rows[name]['verdict']}"
+                                                                for name, ka, kb, _what in LOOKUP if name in rows))
+    ran = [k for k in LOOKUP_ARMS if serve_log(arm_name(prefix, k), root) or S1.ttft_by_index(arm_name(prefix, k), root)]
     out("  per arm: the hit share, the cache server, the drive guard")
     per, pre = {}, {}
-    for k in DRIVE_ARMS:
+    for k in DRIVE_ARMS + tuple(ran):
         arm = arm_name(prefix, k)
         if not serve_log(arm, root) and not S1.ttft_by_index(arm, root):
             out(f"    {k}: RUNNING (no log yet)")
             continue
         per[k] = drive_arm_lines(k, arm, root, out)
     out("  the preload, per arm:")
-    for k in DRIVE_ARMS[:-1]:
+    for k in DRIVE_ARMS[:-1] + tuple(ran):
         x = preload_lines(k, arm_name(prefix, k), root, out)
         if x is not None:
             pre[k] = x
-    return {"one_session": True, "session": prefix, "reused_recompute_from": list(reuse), "readings": r, "arms": per, "preload": pre}
+    res = {"one_session": True, "session": prefix, "reused_recompute_from": list(reuse), "readings": r, "arms": per, "preload": pre}
+    look = lookup_section([(k, arm_name(prefix, k)) for k in LOOKUP_COST_ARMS]
+                          + [(f"{k}[{p}]", arm_name(p, k)) for p in controls for k in ("u", "c", "v")], root, out)
+    if look:
+        res["lookup"] = look
+    if controls:
+        res["controls_from"] = list(controls)
+    return res
 
 
 def drive_pilot(prefix, root=None, out=print):
@@ -598,7 +823,13 @@ def main(argv=None):
                     if x.startswith("--"):
                         break
                     reuse.append(x)
-            r = drive_report(a[1], reuse)
+            ctl = []
+            if "--controls" in rest:
+                for x in rest[rest.index("--controls") + 1:]:
+                    if x.startswith("--"):
+                        break
+                    ctl.append(x)
+            r = drive_report(a[1], reuse, controls=ctl)
         if js:
             with open(js, "w") as fh:
                 json.dump(r, fh, indent=1, default=str)

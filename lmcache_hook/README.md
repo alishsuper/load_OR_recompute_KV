@@ -45,6 +45,19 @@ alone. The path's state is the self flag as decision 1 last stepped it; the rate
 under 60 s old, else the calibrated quiet rate while the flag reads quiet, and while it reads busy the last slow read held (else
 `RLKV_SCHED_NET_SELF_FRAC` of the quiet rate). Refused beside `RLKV_SCHED_NET_TWIN` and `RLKV_PREFETCH_NET_TWIN_GATE`.
 
+Added 12-10 (under construction, T284; off by default), the lookup on the remote tier in one round trip (`rlkv_net_lookup.py`).
+The preload's lookup at arrival is on the scheduler's path, and on LMCache's `lm://` backend it is one EXIST a chunk, each a round
+trip on the worker's one data socket behind whatever transfer is on it (measured: about 100 ms a request on average, stalls of
+seconds). `RLKV_PREFETCH_NET_BATCH_LOOKUP=1` makes the worker answer the arrival lookup's remote part from ONE exchange with our
+cache server -- the `EXISTS` query on its control port (the remote URL's host, its port + 1; `RLKV_PREFETCH_NET_BATCH_ADDR`
+names another), on a connection of the worker's own -- and return what LMCache's own loop returns, the keys present before the
+first miss. Any error (no connection, no reply within `RLKV_PREFETCH_NET_BATCH_TIMEOUT_MS`, 300; a server without the query)
+falls back to LMCache's own path and is counted. `RLKV_SCHED_NET_BATCH_LOOKUP=1` does the same for the admission-time lookup.
+`RLKV_PREFETCH_NET_LOOKUP_SKIP=1` (needs the twin's switch or the self flag active) sends no arrival lookup at all while the
+path reads busy and not even one chunk fits 80 % of the request's predicted wait at the rate one worker can expect on the busy
+path; a skipped request has no preload, and decision 1 at its admission is unchanged. All three need `RLKV_PREFETCH_NET=1`
+active. The registration: `docs/notes/network_lookup_one_round_trip_2026-12-10.md`.
+
 ## The current implementation
 
 Decision 1 with the cheaper side channel and quiet-drive pricing (T260) and no test reads on a busy drive (T267), plus decision
