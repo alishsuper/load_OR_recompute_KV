@@ -123,3 +123,31 @@ admission, not finished at admission, never started; the mean delay; the store p
 - **A smaller CPU tier changes more than the pinned room:** the tier is also LMCache's store buffer and its hot cache, so h2
   against h4 is not a reading here; only j against h at the same tier is.
 - **The co-tenant is synthetic** (memory copies on 44 of 48 cores), **there is no SSD-busy phase, and it is one model.**
+
+## RESULT of the tight pair (12-10 10:58; sessions lm_jt1 forward, lm_jt2 reverse; arms h2, j2; 4 of 4 runs banked, every check passed)
+Mean TTFT, s (`tools/analysis/analyze_just_in_time_preload.py`):
+
+| | h2 at arrival, session 1 / 2 | j2 just in time, session 1 / 2 |
+|---|---|---|
+| whole run | 18.69 / 18.51 | 17.38 / 17.42 |
+| quiet | 10.42 / 10.42 | 9.95 / 9.86 |
+| CPU busy | 26.97 / 26.60 | 24.81 / 24.98 |
+| pinned memory, a worker, mean | 0.75 / 0.74 GiB | 0.36 / 0.35 GiB |
+| pinned MB x s a request | 1,373 / 1,351 | 619 / 617 |
+| no room (pf_no_room), a worker | 1,104 / 1,075 | 424 / 410 |
+| hits in CPU memory at admission | 33 / 34 % | 53 / 54 % |
+
+- **R1 (the tight tier, TTFT): HELPS.** j2 - h2 = -1.20 +- 0.14 s over the whole run, pooled (-1.31 +- 0.21 and -1.09 +- 0.18 by
+  session: the same sign in both); quiet -0.51 +- 0.17, CPU busy -1.88 +- 0.20. The claim "just in time keeps TTFT where memory is
+  tight" stands, and more: it lowers it.
+- **R2 at 2 GB (pinned memory): FREES.** j2 holds 45 % and 46 % of h2's pinned MB x s a request in the two sessions; the peak is the
+  1.00 GiB budget in both arms.
+- R2 at 4 GB and R3 (the registered tier): NOT RUN YET (the 4 GB pair is a later start).
+- Mechanism: a preload held until just before its request's admission occupies the pinned budget for a shorter time, so far fewer are
+  refused for room (1,104 -> 424 a worker) and more hits are in CPU memory at admission (33-34 % -> 53-54 % of the preloaded requests).
+  The cost: per session ~260 preloads never started (their request was admitted first; mean hold 13 s) and 62 were not finished at
+  admission, against 10-13 unfinished at arrival. The gain is net of those.
+- The replay (step 26) predicted the memory saving and no TTFT change at 4 GB; it did not simulate 2 GB. Where the budget binds, the
+  saving turns into TTFT.
+- Limits: one model; a synthetic CPU co-tenant; no SSD-busy phase; the 2 GB tier also halves LMCache's store buffer (the store path
+  never waited for room).
