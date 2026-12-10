@@ -45,6 +45,18 @@ skip gate. ADDED 12-09 (the registration's addendum; run after the other cells o
                          guard's summary (median / worst read of a chunk, the largest write backlog). Always recompute is not
                          run on the drive (it never loads): with --reuse-recompute its mean from the named stage 3 sessions is
                          shown, labelled reused, and no difference against it is tested
+  T285 (12-10), decision 2 fetches what fits (docs/notes/network_decision2_fetches_what_fits_2026-12-10.md; the gate's third mode):
+  --fit-session PREFIX [--controls P [P ...]] [--reuse-recompute P [P ...]]
+                         ONE SESSION on the drive store, everything DESCRIBED: arms f (v with the twin's gate in fit mode), g (d
+                         with the gate without the twin in fit mode), h (f + the arrival lookup in one exchange) i (g + the same) and whichever
+                         of v u d c a p q y the session ran; an arm it did not run is taken from the first --controls session that has
+                         it and labelled as not run side by side. Per phase type and the whole run: each arm's mean with its
+                         within-run SE, then f - v (does it beat all-or-nothing), f - u (does deciding how much to fetch beat
+                         always fetching), g - d, g - c, g - f, h - f, i - g, and with the
+                         lookup in one exchange h - p, h - y, i - q, by request index, HELPS / LEVEL / HURTS at 2 SE. Per arm:
+                         the hits recomputed at admission, in CPU memory at admission whole / in part / not at all; the fit's
+                         counters (kept whole, cut to a prefix with the chunks kept of asked, nothing fits, cut again at the
+                         start) and the requests whose two workers were given, or kept, different numbers
 Phase of a request = its index // phase_reqs into the arm's schedule (the driver switches on completions). A request's preload
 is read from the engine's log: the workers' lines RLKV-PF-NET (queued / refused / dropped), RLKV-PF-NET-W (the fetch's end) and
 RLKV-PF-NET-ADM (its state at the request's admission), and the rule's decision line (hC / hS: the hit's chunks in CPU memory /
@@ -96,6 +108,29 @@ PF_W = re.compile(r"RLKV-PF-NET-W req=cmpl-rlkv(\d+)-\S+ keys=(\d+) got=(\d+) pi
 PF_A = re.compile(r"RLKV-PF-NET-ADM req=cmpl-rlkv(\d+)-\S+ state=(\w+) pinned=(\d+) of=(\d+)")
 STAT = re.compile(r"\b(pf_[a-z_0-9]+|sched_net_twin_[a-z]+|sched_net_self_[a-z_]+|sched_probe)=(-?\d+)")
 RANK = {"queued": 0, "loading": 1, "partial": 2, "done": 3}       # a request's state at admission = its slowest worker's
+# T285 (12-10): decision 2 fetches what fits -- the worker's queue / refusal line in fit mode, and its second cut at the start
+PF_C = re.compile(r"RLKV-PF-NET req=cmpl-rlkv(\d+)-\S+ act=(?:queue|skip) .*?fit=(\w+) k=(\S+) kept=(\d+) of=(\d+)")
+PF_R = re.compile(r"RLKV-PF-NET req=cmpl-rlkv(\d+)-\S+ act=recut .*?keys=(\d+) of=(\d+)")
+ADMIT = re.compile(r" admit_ms=(\d+)")
+FIT_ARMS = ("f", "g", "h", "i")
+FIT_BASE = ("v", "u", "d", "c", "a", "p", "q", "y")
+FIT_WHAT = {"f": "v with the twin's gate in fit mode (decision 1 + decision 2 with the twin, decision 2 fetching what fits)",
+            "g": "d with the gate without the twin in fit mode", "h": "f + the arrival lookup in one exchange",
+            "i": "g + the arrival lookup in one exchange (no twin)", "p": "u + the arrival lookup in one exchange",
+            "q": "c + the arrival lookup in one exchange", "y": "v + the arrival lookup in one exchange",
+            "v": "decision 1 + decision 2 (all or nothing), both using the twin", "u": "decision 1 using the twin + always preload",
+            "d": "decision 1 + decision 2 (all or nothing), own measurements", "c": "decision 1 + always preload", "a": "always load"}
+FIT_READINGS = (("f_v", "f", "v", "does fetching what fits beat all-or-nothing, with the twin"),
+                ("f_u", "f", "u", "does deciding how much to fetch beat always fetching, with the twin"),
+                ("g_d", "g", "d", "does fetching what fits beat all-or-nothing, without the twin"),
+                ("g_c", "g", "c", "does deciding how much to fetch beat always fetching, without the twin"),
+                ("g_f", "g", "f", "fetching what fits: without against with the twin"),
+                ("h_f", "h", "f", "the arrival lookup in one exchange, on top of the fit"),
+                ("i_g", "i", "g", "the arrival lookup in one exchange, on top of the fit, without the twin"),
+                ("h_p", "h", "p", "with the lookup in one exchange: does deciding how much to fetch beat always fetching, with the twin"),
+                ("i_q", "i", "q", "with the lookup in one exchange: does deciding how much to fetch beat always fetching, without the twin"),
+                ("h_y", "h", "y", "with the lookup in one exchange: does fetching what fits beat all-or-nothing, with the twin"),
+                ("i_h", "i", "h", "fetching what fits with the lookup in one exchange: without against with the twin"))
 
 
 def arm_name(prefix, k):
@@ -153,12 +188,24 @@ def requests(text):
         m = PF_A.search(ln)
         if m:
             d = r(m.group(1)); s = m.group(2)
+            w = PROC.match(ln); w = w.group(1) if w else "?"     # T285: what THIS worker held at the request's admission
+            d.setdefault("pins", {})[w] = max(d.get("pins", {}).get(w, 0), int(m.group(3)))
             if s in RANK and (d["adm"] is None or RANK[s] < RANK[d["adm"]]):
                 d["adm"] = s
+            continue
+        m = PF_C.search(ln)                                   # T285: the cut a worker made of the scheduler's number (the line is also read below)
+        if m:
+            r(m.group(1)).setdefault("fit", []).append((m.group(2), m.group(3), int(m.group(4)), int(m.group(5))))
+        m = PF_R.search(ln)
+        if m:
+            r(m.group(1)).setdefault("recut", []).append((int(m.group(2)), int(m.group(3))))
             continue
         m = PF_Q.search(ln)
         if m:
             d = r(m.group(1)); act, why = m.group(2), m.group(3) or ""
+            w = PROC.match(ln); w = w.group(1) if w else "?"     # T285: which worker queued it, which refused or dropped it
+            if act in ("queue", "skip", "drop"):
+                d.setdefault("by_queued" if act == "queue" else "by_refused", set()).add(w)
             if act == "queue":
                 d["queued"] += 1
             elif act == "drop":
@@ -169,6 +216,8 @@ def requests(text):
         m = DEC.search(ln)
         if m:
             d = r(m.group(1)); d["hits"], d["hc"], d["hs"], d["cls"] = int(m.group(2)), int(m.group(3)), int(m.group(4)), m.group(5)
+            a = ADMIT.search(ln)                              # T285: the wait before admission, for the time after it
+            d["admit_ms"] = int(a.group(1)) if a else None
     return out
 
 
@@ -196,7 +245,7 @@ def preload_table(arm, root=None):
                "in_flight_at_admission": sum(1 for d in queued if d["adm"] == "loading"),
                "not_started_at_admission": sum(1 for d in queued if d["adm"] == "queued"),
                "abandoned": sum(1 for d in sel if "admitted" in d["ends"] or d["dropped"]),
-               "gate_refused": sum(1 for d in sel if d["why"].get("skip") or d["why"].get("busy_at_arrival")),
+               "gate_refused": sum(1 for d in sel if d["why"].get("skip") or d["why"].get("busy_at_arrival") or d["why"].get("nothing_fits")),
                "gate_dropped": sum(1 for d in sel if d["dropped"]),
                "no_estimate": sum(1 for d in sel if d["why"].get("no_wait") or d["why"].get("no_rate")),
                "cpu_room_refused": sum(1 for d in sel if d["why"].get("cpu_room")),
@@ -209,8 +258,77 @@ def preload_table(arm, root=None):
                "bytes": sum(d["bytes"] for d in sel), "seconds": sum(d["ms"] for d in sel) / 1000.0}
         row["finished_after"] = row["in_flight_at_admission"] + row["not_started_at_admission"]   # not finished when the request was admitted
         row["share_hits_cpu"] = (row["hits_all_cpu"] / row["hits"]) if row["hits"] else None
+        row.update(fit_row(sel, hit))                         # T285: the hits in part / not at all in CPU memory, and the fit's cuts
         out[key] = row
     return out
+
+
+def fit_row(sel, hit):
+    """T285, one phase type's requests: where the hits were at admission beyond "whole in CPU memory" (in part: a CPU prefix and a
+    remote rest; none: nothing in CPU memory), and -- an arm in fit mode -- what the workers did with the scheduler's number: requests
+    with a worker's preload cut to a prefix (and the chunks kept of asked, summed over the workers), kept whole on every worker,
+    with nothing fetched on a worker, without a number, cut again at the start; uneven_k: requests whose workers were GIVEN
+    different numbers (the rule says none); uneven_kept: requests whose workers kept different numbers of chunks."""
+    fits = [d for d in sel if d.get("fit")]
+    cut = [(w, k, kept, of) for d in fits for (w, k, kept, of) in d["fit"] if w == "cut"]
+    return {"hits_part_cpu": sum(1 for d in hit if d["hc"] > 0 and d["hs"] > 0), "hits_no_cpu": sum(1 for d in hit if d["hc"] == 0 and d["hs"] > 0),
+            "chunks_cpu_of_part": sum(d["hc"] for d in hit if d["hc"] > 0 and d["hs"] > 0),
+            "chunks_of_part": sum(d["hc"] + d["hs"] for d in hit if d["hc"] > 0 and d["hs"] > 0),
+            "fit_mode": bool(fits), "fit_requests": len(fits),
+            "fit_cut": sum(1 for d in fits if any(x[0] == "cut" for x in d["fit"])), "fit_kept": sum(x[2] for x in cut), "fit_asked": sum(x[3] for x in cut),
+            "fit_whole": sum(1 for d in fits if all(x[0] == "whole" for x in d["fit"])),
+            "fit_none": sum(1 for d in fits if any(x[0] == "none" for x in d["fit"])),
+            "fit_blind": sum(1 for d in fits if any(x[0] == "blind" for x in d["fit"])),
+            "fit_recut": sum(1 for d in sel if d.get("recut")), "fit_recut_chunks": sum(of - k for d in sel for (k, of) in d.get("recut", ())),
+            "fit_uneven_k": sum(1 for d in fits if len({x[1] for x in d["fit"]}) > 1),
+            "fit_uneven_kept": sum(1 for d in fits if len({x[2] for x in d["fit"]}) > 1)}
+
+
+def workers_of(reqs):
+    """T285: the workers that wrote any preload line in the arm (each GPU worker preloads its own half of a hit)."""
+    out = set()
+    for d in reqs.values():
+        out |= set(d.get("pins", ())) | d.get("by_queued", set()) | d.get("by_refused", set())
+    return {w for w in out if not w.startswith("EngineCore")} or out     # the scheduler's own refusal (no wait estimate) is no worker's
+
+
+def one_sided(arm, root=None):
+    """T285: {phase type or 'whole': counts} of what one worker did and the other did not, from the arm's log and its TTFTs.
+    refused_some / refused_all: requests whose preload was refused or dropped by some but not all workers / by every worker;
+    chunks: the chunks held at admission by one worker and not by another (the largest worker's count less the smallest's, a
+    worker with no preload for the request holding none), summed; cpu_both / cpu_not_both: hits the rule priced as whole in CPU
+    memory where every worker held that many chunks / where some worker held fewer, each as (requests, mean seconds from
+    admission to the first token); None for a mean without requests, and for everything without a log or with one worker."""
+    text = serve_log(arm, root)
+    if not text:
+        return None
+    reqs = requests(text); ws = workers_of(reqs)
+    if len(ws) < 2:
+        return None
+    sched, ph, _ = A.schedule_of(arm, root)
+    ttft = S1.ttft_by_index(arm, root)
+    out = {}
+    for key in KEYS:
+        sel = [(i, d) for i, d in reqs.items() if key == "whole" or A.phase(i, sched, ph) == key]
+        row = {"refused_some": 0, "refused_all": 0, "chunks": 0}
+        both, notb = [], []
+        for i, d in sel:
+            ref, que = d.get("by_refused", set()) & ws, d.get("by_queued", set()) & ws
+            if d.get("by_refused"):                           # no worker's name on it: the scheduler sent no lookup, so no worker fetched
+                row["refused_all" if (not ref or len(ref) >= len(ws)) and not que else "refused_some"] += 1
+            pins = [d.get("pins", {}).get(w, 0) for w in ws]
+            if d.get("pins"):
+                row["chunks"] += max(pins) - min(pins)
+            if d.get("cls") == "cpu" and d.get("hs") == 0 and d.get("hc") and (ref or que) and d.get("admit_ms") is not None and i in ttft:
+                (both if min(pins) >= d["hc"] else notb).append(ttft[i] - d["admit_ms"] / 1000.0)
+        row["cpu_both"] = (len(both), st.mean(both) if both else None); row["cpu_not_both"] = (len(notb), st.mean(notb) if notb else None)
+        out[key] = row
+    return out
+
+
+def _cut_note(r):
+    """T285: beside "the gate refused", in an arm whose workers cut (fit mode); nothing in any other arm."""
+    return f", cut to a prefix {r['fit_cut']} ({r['fit_kept']} of {r['fit_asked']} chunks kept)" if r.get("fit_mode") else ""
 
 
 def hook_counters(arm, root=None):
@@ -479,7 +597,7 @@ def preload_lines(label, arm, root=None, out=print):
             f"loaded {r['loaded']}, recomputed {r['recomputed']} | preloads: a remote part while waiting {r['remote_waiting']}, queued {r['queued']}, "
             f"started {r['started']}, finished before admission {r['finished_before']} (+ {r['partial_before']} in part), after {r['finished_after']} "
             f"(in flight {r['in_flight_at_admission']}, not started {r['not_started_at_admission']}), abandoned {r['abandoned']}; the gate refused "
-            f"{r['gate_refused']}, dropped at the start {r['gate_dropped']}, no estimate {r['no_estimate']}, the CPU tier's room {r['cpu_room_refused']}; "
+            f"{r['gate_refused']}{_cut_note(r)}, dropped at the start {r['gate_dropped']}, no estimate {r['no_estimate']}, the CPU tier's room {r['cpu_room_refused']}; "
             f"of the queued, in CPU memory at admission {r['queued_all_cpu_at_admission']} of {r['queued_decided']} "
             f"({r['cpu_seen_unfinished']} of them with a worker's half unfinished: the rule read the other rank); "
             f"{r['bytes'] / 1e9:.2f} GB in {r['seconds']:.1f} s")
@@ -809,8 +927,145 @@ def drive_pilot(prefix, root=None, out=print):
     return {"u": row}
 
 
+# ---------------------------------------------------------------------------------------------- T285: decision 2 fetches what fits
+def fit_counters(arm, root=None):
+    """The fit's own counters over the arm (the scheduler's are its own; the workers' are summed: each worker cuts its own half)."""
+    stats = proc_stats(serve_log(arm, root))
+    s = lambda k: counter(stats, k, "sum")  # noqa: E731
+    m = lambda k: counter(stats, k, "max")  # noqa: E731
+    return {"set": any("pf_net_fit_checks" in d for d in stats.values()), "mode": m("pf_net_gate"), "checks": m("pf_net_fit_checks"),
+            "sent_none": m("pf_net_fit_sent_none"), "sent_zero": m("pf_net_fit_sent_zero"), "books": m("pf_net_fit_books"),
+            "cut": s("pf_net_fit_cut"), "asked": s("pf_net_fit_asked"), "kept": s("pf_net_fit_kept"), "whole": s("pf_net_fit_whole"),
+            "none": s("pf_net_fit_none"), "blind": s("pf_net_fit_blind"), "recut": s("pf_net_fit_recut"), "recut_keys": s("pf_net_fit_recut_keys")}
+
+
+def fit_lines(label, arm, root=None, out=print):
+    """T285, one arm: per phase type the hits at admission -- recomputed, in CPU memory whole / in part / not at all, loaded from the
+    remote tier -- and, for an arm in fit mode, the cuts (by request, from the workers' lines) and the fit's counters."""
+    tab = preload_table(arm, root)
+    if tab is None:
+        return None
+    for key in KEYS:
+        r = tab[key]
+        out(f"    {label} {NAME[key]:11s}: hits {r['hits']}: recomputed at admission {r['recomputed']}; in CPU memory at admission whole "
+            f"{r['hits_all_cpu']} / in part {r['hits_part_cpu']} ({r['chunks_cpu_of_part']} of their {r['chunks_of_part']} chunks) / not at all "
+            f"{r['hits_no_cpu']}; loaded from the remote tier {r['loaded']}"
+            + (f" | the fit, by request: kept whole {r['fit_whole']}, cut to a prefix {r['fit_cut']} ({r['fit_kept']} of {r['fit_asked']} chunks kept, "
+               f"summed over the workers), nothing fits {r['fit_none']}, without a number {r['fit_blind']}, cut again at the start {r['fit_recut']} "
+               f"({r['fit_recut_chunks']} chunk(s) fewer); the two workers given different numbers {r['fit_uneven_k']}, keeping different "
+               f"numbers of chunks {r['fit_uneven_kept']}" if r["fit_mode"] else ""))
+    side = one_sided(arm, root)
+    if side:
+        for key in KEYS:
+            x = side[key]
+            out(f"    {label} {NAME[key]:11s}: one worker and not the other: preloads refused or dropped by one worker only {x['refused_some']} "
+                f"(by every worker {x['refused_all']}); chunks held at admission by one worker and not the other {x['chunks']}; hits priced as whole in "
+                f"CPU memory: every worker held them {x['cpu_both'][0]} ({_f(x['cpu_both'][1])} s from admission to the first token), a worker did "
+                f"not {x['cpu_not_both'][0]} ({_f(x['cpu_not_both'][1])} s)")
+    c = fit_counters(arm, root)
+    if c["set"]:
+        out(f"    {label} the fit's counters: the scheduler computed a number at {c['checks']} waiting arrival(s) from {c['books']} worker book(s) "
+            f"(none sent, no chunk measured yet: {c['sent_none']}; zero sent: {c['sent_zero']}); the workers (summed): kept whole {c['whole']}, "
+            f"cut {c['cut']} ({c['kept']} of {c['asked']} chunks kept), nothing fits {c['none']}, without a number {c['blind']}, cut again at "
+            f"the start {c['recut']} ({c['recut_keys']} chunk(s) fewer)")
+    return {"phases": {k: {x: tab[k][x] for x in tab[k] if x.startswith(("fit_", "hits", "chunks_")) or x in ("recomputed", "loaded")} for k in KEYS},
+            "counters": c, "one_sided": side}
+
+
+def fit_session(prefix, controls=(), reuse=(), root=None, seed=0, n=2000):
+    """{'sources': {arm: the session its numbers come from}, 'rows': {phase type or 'whole': {'means', 'readings', 'recompute'}}} for
+    ONE session of the fit's arms. An arm of FIT_BASE the session did not run is taken from the first of `controls` that ran it: the
+    difference is still by request index, but the two arms did not run side by side -- the SE is within-run and carries no
+    run-to-run variation (stage 3: the host's share of the busy link varies between runs by more than that SE)."""
+    sched, ph = None, 200
+    for p in (prefix,) + tuple(controls):                     # the session's own schedule; before its first arm starts, a control's
+        for k in FIT_ARMS + FIT_BASE:
+            sched, ph, _ = A.schedule_of(arm_name(p, k), root)
+            if sched:
+                break
+        if sched:
+            break
+    arms, src = {}, {}
+    for k in FIT_ARMS + FIT_BASE:
+        arms[k] = S1.ttft_by_index(arm_name(prefix, k), root)
+        if arms[k]:
+            src[k] = prefix
+        elif k in FIT_BASE:
+            for p in controls:
+                t = S1.ttft_by_index(arm_name(p, k), root)
+                if t:
+                    arms[k], src[k] = t, p
+                    break
+    data = {prefix: (sched, ph, arms)}
+    old = [load_session(p, root) for p in reuse]
+    rng = random.Random(seed + 5)
+    rows = {}
+    for key in KEYS:
+        sel = (lambda i, s, ph: True) if key == "whole" else (lambda i, s, ph, key=key: A.phase(i, s, ph) == key)
+        row = {"means": {k: (mean_se(arms[k], sel, sched, ph, rng, n) if arms[k] else None) for k in FIT_ARMS + FIT_BASE}, "readings": {}}
+        for name, ka, kb, _what in FIT_READINGS:
+            d = A.paired(data, ka, kb, sel, rng, n) if (arms[ka] and arms[kb]) else None
+            row["readings"][name] = {"d": d, "verdict": A.verdict(d, "HELPS", "LEVEL", "HURTS"), "side_by_side": src.get(ka) == src.get(kb)}
+        vals = [v for (s, p2, o) in old for i, v in o["n"].items() if sel(i, s, p2)]
+        row["recompute"] = (st.mean(vals), len(vals)) if vals else None
+        rows[key] = row
+    return {"sources": src, "rows": rows}
+
+
+def fit_report(prefix, controls=(), reuse=(), root=None, out=print, n=2000):
+    r = fit_session(prefix, controls, reuse, root, n=n)
+    src, rows = r["sources"], r["rows"]
+    out(f"T285 decision 2 fetches what fits (the network tier, the remote cache on a drive), session {prefix} -- ONE SESSION: every SE below "
+        f"is WITHIN THE RUN (the 25-request block bootstrap) and carries no run-to-run variation; the words are DESCRIBED at 2 such SE, "
+        f"none is a registered verdict")
+    shown = [k for k in FIT_ARMS + FIT_BASE if k in src]
+    out("  arms: " + "; ".join(f"{k} {FIT_WHAT[k]}" + ("" if src[k] == prefix else f" [from {src[k]}: NOT run side by side]") for k in shown)
+        + ("" if shown else "RUNNING (no arm has a result yet)"))
+    for key, row in rows.items():
+        out(f"  {NAME[key]:11s}: " + "  ".join(f"{k} {_m(row['means'][k])}" for k in shown)
+            + (f"  | n (reused from stage 3) {row['recompute'][0]:.2f}" if row["recompute"] else ""))
+        if any(ka in src and kb in src for _n, ka, kb, _w in FIT_READINGS):
+            out("               " + " | ".join(
+                f"{ka} - {kb} {_d(row['readings'][name]['d'])} -> {row['readings'][name]['verdict']}" + ("" if row["readings"][name]["side_by_side"] else " (not side by side)")
+                for name, ka, kb, _what in FIT_READINGS if ka in src and kb in src))
+    out("  the readings: " + "; ".join(f"{ka} - {kb}: {what}" for _n, ka, kb, what in FIT_READINGS if ka in src and kb in src))
+    out("  per arm, the hits at admission and the fit (an arm from another session is read from that session's log):")
+    per, pre = {}, {}
+    for k in shown:
+        if k == "a":
+            continue
+        x = fit_lines(k, arm_name(src[k], k), root, out)
+        if x is not None:
+            per[k] = x
+    out("  the preload, per arm of this session:")
+    for k in shown:
+        if src[k] == prefix and k != "a":
+            x = preload_lines(k, arm_name(prefix, k), root, out)
+            if x is not None:
+                pre[k] = x
+    return {"one_session": True, "session": prefix, "controls_from": {k: v for k, v in src.items() if v != prefix},
+            "reused_recompute_from": list(reuse), "readings": rows, "arms": per, "preload": pre}
+
+
+def _names_after(rest, flag):
+    out = []
+    if flag in rest:
+        for x in rest[rest.index(flag) + 1:]:
+            if x.startswith("--"):
+                break
+            out.append(x)
+    return out
+
+
 def main(argv=None):
     a = list(sys.argv[1:] if argv is None else argv)
+    if a[:1] == ["--fit-session"] and len(a) >= 2 and not a[1].startswith("--"):      # T285
+        js = a[a.index("--json") + 1] if "--json" in a and a.index("--json") + 1 < len(a) else None
+        r = fit_report(a[1], _names_after(a[2:], "--controls"), _names_after(a[2:], "--reuse-recompute"))
+        if js:
+            with open(js, "w") as fh:
+                json.dump(r, fh, indent=1, default=str)
+        return 0
     if a[:1] in (["--drive-session"], ["--drive-pilot"]) and len(a) >= 2 and not a[1].startswith("--"):
         js = a[a.index("--json") + 1] if "--json" in a and a.index("--json") + 1 < len(a) else None
         if a[0] == "--drive-pilot":

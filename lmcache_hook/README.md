@@ -45,6 +45,20 @@ alone. The path's state is the self flag as decision 1 last stepped it; the rate
 under 60 s old, else the calibrated quiet rate while the flag reads quiet, and while it reads busy the last slow read held (else
 `RLKV_SCHED_NET_SELF_FRAC` of the quiet rate). Refused beside `RLKV_SCHED_NET_TWIN` and `RLKV_PREFETCH_NET_TWIN_GATE`.
 
+Added 12-10 (T285, under construction), a third mode of either gate -- decision 2 FETCHES WHAT FITS (`rlkv_net_fit.py`):
+`RLKV_PREFETCH_NET_TWIN_GATE=fit` (with the twin) and `RLKV_PREFETCH_NET_SELF_GATE=fit` (without). Instead of refusing a hit that
+does not fit its wait, the scheduler computes at arrival, once for every GPU worker, the number of chunks K whose transfer fits
+80 % of the predicted wait: `K = min over the workers of max { n : (backlog + n x chunk) / rate <= 0.8 x wait }`, each worker's
+backlog (its preloads queued or in flight, each charged at the chunks it kept), chunk size and rate samples read from a small file
+the worker rewrites when its backlog changes, the rate being the deadline gate's own function on that worker's numbers. K rides
+last in the lookup id (`|k=`), so both workers fetch the SAME prefix -- the first K remote chunks of the hit, in order: LMCache's
+lookup at admission counts the chunks present before the first miss, CPU memory first, so a prefix in CPU memory is a shorter
+CPU hit and decision 1 prices only the rest. A hit that fits is fetched whole exactly as in `deadline` mode; K = 0 fetches
+nothing; a queued preload is cut again (not dropped) at its start when the path turned busy meanwhile. The guard, the pinned
+budget (a cut preload takes what it fetches) and the stop at admission are unchanged. Why: in stage 4 each worker took the
+all-or-nothing decision alone, and 214 of 275 refused requests were refused by one worker only -- the other fetched a half no
+decision could use. The registration (a draft): `docs/notes/network_decision2_fetches_what_fits_2026-12-10.md`.
+
 ### The preload started just in time (under test, T283; off by default)
 
 The preload above starts when the request ARRIVES, and its bytes stay pinned in CPU memory until the request is admitted -- 18-20 s
@@ -85,5 +99,5 @@ registration names.
 | `rlkv_lmcache_gate.py` | a congestion gate for LMCache's disk tier; in the current runs only its measure mode (`RLKV_LMCACHE_GATE_MODE=measure`), which times the finished-load wait decision 1 prices |
 | `rlkv_defer.py`, `rlkv_abandon.py` | earlier designs kept off by default: deferring an admission whose preload has not finished (T170), stopping an SSD load half-way (T273; not used) |
 
-The tests are in `tests/` (`test_sched_rule*.py`, `test_prefetch_*.py`, `test_network_preload_hook.py`, `test_lmcache_gate.py`, ...); a commit that changes this
+The tests are in `tests/` (`test_sched_rule*.py`, `test_prefetch_*.py`, `test_network_preload_hook.py`, `test_rlkv_net_fit.py`, `test_lmcache_gate.py`, ...); a commit that changes this
 folder runs the full suite.

@@ -38,6 +38,13 @@
 #   p, q and r need a cache server that answers the batched query (kv_server_ctl.py exists): one started before 12-10 does not,
 #   and the arm is refused before its engine starts.
 # PILOT (RLKV_T281_MODE=pilot): arms t, u, v, b once, 600 requests, phases q,t,o,q of 150.
+#   ADDED 12-10 (T285, decision 2 fetches what fits; registration docs/notes/network_decision2_fetches_what_fits_2026-12-10.md) -- run
+#   only when RLKV_T281_FIT_ARMS names them (letters of "f g h i"), after every cell above; no arm above is changed:
+#   f  v with the twin's gate in FIT mode (RLKV_PREFETCH_NET_TWIN_GATE=fit): instead of refusing a hit that does not fit its wait,
+#      the scheduler computes once, for both workers, how many chunks fit, and each worker fetches that prefix
+#   g  d with the gate without the twin in FIT mode (RLKV_PREFETCH_NET_SELF_GATE=fit): the same on the host's own measurements
+#   h  f + the arrival lookup in ONE exchange with the cache server (T284's switch: as y is to v)
+#   i  g + the same (no twin: as q is to c)
 #
 # NO SSD WRITER: this experiment writes nothing to the tier drive, so logs/DRIVE_HOLD (the drive keeper's stop for SSD-writer runs)
 # does NOT stop it; logs/ARM_ALERT and logs/T281_HOLD do.
@@ -124,7 +131,7 @@ case "$SCHED_BATCH" in 0|1) ;; *) say "ABORT: RLKV_T281_SCHED_BATCH must be 0 or
 SB_ENV=${SCHED_BATCH/#0/}; SB_ENV=${SB_ENV/#1/ RLKV_SCHED_NET_BATCH_LOOKUP=1}
 LOOKUP_ENV="RLKV_PREFETCH_NET_BATCH_LOOKUP=1$SB_ENV"
 SKIP_ENV="RLKV_PREFETCH_NET_LOOKUP_SKIP=1 $GATE_ENV"                                                      # the skip's fit test uses the gate's share of the wait and its window
-arm_env() { case "$1" in T) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $REMOTE_ENV";; U) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV $REMOTE_ENV";; V) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV RLKV_PREFETCH_NET_TWIN_GATE=deadline $GATE_ENV $REMOTE_ENV";; K) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV RLKV_PREFETCH_NET_TWIN_GATE=skip $REMOTE_ENV";; B) echo "$ENV_B $REMOTE_ENV";; C) echo "$ENV_B $PF_ENV $REMOTE_ENV";; D) echo "$ENV_B $PF_ENV RLKV_PREFETCH_NET_SELF_GATE=deadline $GATE_ENV $REMOTE_ENV";; N) echo "$ENV_N";; A) echo "$ENV_A";; P) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV $LOOKUP_ENV $REMOTE_ENV";; Q) echo "$ENV_B $PF_ENV $LOOKUP_ENV $REMOTE_ENV";; R) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV $LOOKUP_ENV $SKIP_ENV $REMOTE_ENV";; Y) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV RLKV_PREFETCH_NET_TWIN_GATE=deadline $GATE_ENV $LOOKUP_ENV $REMOTE_ENV";; esac; }
+arm_env() { case "$1" in T) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $REMOTE_ENV";; U) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV $REMOTE_ENV";; V) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV RLKV_PREFETCH_NET_TWIN_GATE=deadline $GATE_ENV $REMOTE_ENV";; K) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV RLKV_PREFETCH_NET_TWIN_GATE=skip $REMOTE_ENV";; B) echo "$ENV_B $REMOTE_ENV";; C) echo "$ENV_B $PF_ENV $REMOTE_ENV";; D) echo "$ENV_B $PF_ENV RLKV_PREFETCH_NET_SELF_GATE=deadline $GATE_ENV $REMOTE_ENV";; N) echo "$ENV_N";; A) echo "$ENV_A";; F) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV RLKV_PREFETCH_NET_TWIN_GATE=fit $GATE_ENV $REMOTE_ENV";; G) echo "$ENV_B $PF_ENV RLKV_PREFETCH_NET_SELF_GATE=fit $GATE_ENV $REMOTE_ENV";; H) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV RLKV_PREFETCH_NET_TWIN_GATE=fit $GATE_ENV $LOOKUP_ENV $REMOTE_ENV";; I) echo "$ENV_B $PF_ENV RLKV_PREFETCH_NET_SELF_GATE=fit $GATE_ENV $LOOKUP_ENV $REMOTE_ENV";; P) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV $LOOKUP_ENV $REMOTE_ENV";; Q) echo "$ENV_B $PF_ENV $LOOKUP_ENV $REMOTE_ENV";; R) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV $LOOKUP_ENV $SKIP_ENV $REMOTE_ENV";; Y) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV RLKV_PREFETCH_NET_TWIN_GATE=deadline $GATE_ENV $LOOKUP_ENV $REMOTE_ENV";; esac; }
 
 # ---- treatment preflight (no engine): every arm announces what its name says
 banners() { env $1 RLKV_SCHED_KEY=preflight LMCACHE_LOCAL_CPU=True LMCACHE_MAX_LOCAL_CPU_SIZE=$LM_CPU_GB PYTHONPATH="$PWD/lmcache_hook" CUDA_VISIBLE_DEVICES="" .venv_lmcache/bin/python3 -c "pass" 2>&1; }
@@ -195,11 +202,45 @@ say "  the lookup's arms (T284, run only when named): p: u + the arrival lookup 
 # lookup would fall back to LMCache's per-key path: the arm would be its twin under the fix's name). Asked before the cell's engine
 # starts; a refusal is not retried -- the user restarts the cache server (the sudo step) and the session is resumed.
 lookup_server_ok() { # ARM KIND -> 0 when the kind needs no batched query, or the server answers it
-  case "$2" in P|Q|R|Y) ;; *) return 0;; esac
+  case "$2" in P|Q|R|Y|H|I) ;; *) return 0;; esac              # (T285: h and i batch their arrival lookup too)
   ctl exists >> "$LOG" 2>&1 && return 0
   say "ABORT $1: the KV server at $KV_HOST:$KV_CTL does not answer the batched existence query (EXISTS on its control port) -- it was started before the query existed; the user restarts it (sudo bash experiments/network_tier/setup_twin_topology.sh cache-server memory [CAP_GB] | disk <dir> <cap-gb>), then this session is resumed; $1 is not run"
   return 1
 }
+
+# ---- T285 (12-10): the fit's arms announce what their names say -- f what v announces and g what d announces, with the gate's
+# banner in FIT mode in the deadline banner's place; each differs from the arm it changes in the gate's mode ONLY
+FIT_KINDS="F G H I"
+for K in $FIT_KINDS; do
+  E=$(arm_env $K preflight); OUT=$(banners "$E"); RC=$(remote_of "$E")
+  # v's (f, h) and d's (g) eleven columns, then: the twin's gate in fit mode | the gate without the twin in fit mode
+  case $K in F|H) WANT="1 1 1 1 1 1 0 0 1 0 0 1 0";; G|I) WANT="1 0 0 1 1 1 0 0 1 1 0 0 1";; esac
+  GOT="$(has "SCHED NET TIER ACTIVE") $(has "busy flag /sys/class/net/$GPU_IF") $(has "SCHED NET TWIN ACTIVE mode=flag") $(has "SCHED RULE ACTIVE") $(has "PREFETCH AT ARRIVAL ACTIVE.*pinned at most 2.0 GB of the 4 GB tier") $(has "PREFETCH NET ACTIVE") $(has "PREFETCH NET TWIN GATE ACTIVE mode=deadline") $(has "PREFETCH NET TWIN GATE ACTIVE mode=skip") $(has "PREFETCH CPU ROOM ACTIVE hold_s=30") $(has "SCHED NET SELF FLAG ACTIVE k=2 frac=0.50 quiet_mbps=$QUIET_MBPS probe_s=15 ") $(has "PREFETCH NET SELF GATE ACTIVE mode=deadline") $(has "PREFETCH NET TWIN GATE ACTIVE mode=fit -- decision 2 fetches what fits.*fits 0.80 of the request's predicted wait") $(has "PREFETCH NET SELF GATE ACTIVE mode=fit -- decision 2 fetches what fits.*fits 0.80 of the request's predicted wait")"
+  BAD=$(echo "$OUT" | grep -cE "PREFETCH NET (TWIN GATE |SELF GATE )?NOT ACTIVE|PREFETCH AT ARRIVAL INERT|SCHED NET TWIN NOT ACTIVE|SCHED NET SELF FLAG NOT ACTIVE|PREFETCH (LEVERS|RATE RULE|OUTCOME GATE|DRIVE GATE|WHOLE HIT|DEFER) [A-Zv0-9 ]*ACTIVE|SCHED OFFLINE ESTIMATE ACTIVE|SCHED COIN MODE ACTIVE")
+  say "  preflight $K: the banners of the arm it changes, then the twin's gate in fit mode, the gate without the twin in fit mode: want '$WANT' got '$GOT'; banners that must be absent: $BAD; LMCache config = $RC"
+  [ "$GOT" = "$WANT" ] && [ "$BAD" = 0 ] || PRE_OK=0
+  [ "$(has "SCHED CPU PART COUNTED ON EVERY RANK")" = "$EVERY_RANK" ] || { say "  preflight $K: the every-rank banner is not $EVERY_RANK"; PRE_OK=0; }
+  case "$RC" in "lm://$KV_HOST:$KV_PORT None "*) case "$RC" in *" $K_TOKENS") PRE_OK=0;; esac;; *) say "  preflight $K: the remote tier is not the only tier below CPU memory"; PRE_OK=0;; esac
+done
+DIFF_VF=$(comm -3 <(arm_env V x | tr ' ' '\n' | sort) <(arm_env F x | tr ' ' '\n' | sort) | tr -d '\t' | tr '\n' ' ')
+[ "$DIFF_VF" = "RLKV_PREFETCH_NET_TWIN_GATE=deadline RLKV_PREFETCH_NET_TWIN_GATE=fit " ] || { say "  preflight: v and f differ in '$DIFF_VF'"; PRE_OK=0; }
+DIFF_DG=$(comm -3 <(arm_env D x | tr ' ' '\n' | sort) <(arm_env G x | tr ' ' '\n' | sort) | tr -d '\t' | tr '\n' ' ')
+[ "$DIFF_DG" = "RLKV_PREFETCH_NET_SELF_GATE=deadline RLKV_PREFETCH_NET_SELF_GATE=fit " ] || { say "  preflight: d and g differ in '$DIFF_DG'"; PRE_OK=0; }
+case "$(arm_env G x)" in *NET_TWIN*|*NET_DEV*|*TWIN_GATE*) say "  preflight: arm g carries a twin or a port variable"; PRE_OK=0;; esac
+DIFF_FH=$(comm -3 <(arm_env F x | tr ' ' '\n' | sort) <(arm_env H x | tr ' ' '\n' | sort) | tr -d '\t' | tr '\n' ' ')
+[ "$DIFF_FH" = "$(echo $LOOKUP_ENV | tr ' ' '\n' | sort | tr '\n' ' ')" ] || { say "  preflight: f and h differ in '$DIFF_FH'"; PRE_OK=0; }
+DIFF_GI=$(comm -3 <(arm_env G x | tr ' ' '\n' | sort) <(arm_env I x | tr ' ' '\n' | sort) | tr -d '\t' | tr '\n' ' ')
+[ "$DIFF_GI" = "$(echo $LOOKUP_ENV | tr ' ' '\n' | sort | tr '\n' ' ')" ] || { say "  preflight: g and i differ in '$DIFF_GI'"; PRE_OK=0; }
+case "$(arm_env I x)" in *NET_TWIN*|*NET_DEV*|*TWIN_GATE*) say "  preflight: arm i carries a twin or a port variable"; PRE_OK=0;; esac
+for K in H I; do
+  OUT=$(banners "$(arm_env $K preflight)")
+  [ "$(has "PREFETCH NET BATCH LOOKUP ACTIVE timeout_ms=300 ctl=$KV_HOST:$KV_CTL ")" = 1 ] || { say "  preflight $K: the arrival lookup in one exchange is not announced"; PRE_OK=0; }
+done
+for K in T U V B C D K N A; do
+  case "$(arm_env $K preflight)" in *GATE=fit*) say "  preflight: arm $K carries the fit's mode"; PRE_OK=0;; esac
+done
+[ "$PRE_OK" = 1 ] || { say "ABORT: the treatment preflight FAILED for the fit's arms -- an arm would not run as its name says"; exit 1; }
+say "  the fit's arms (T285, run only when named): f: v with the twin's gate in fit mode; g: d with the gate without the twin in fit mode; h: f + the arrival lookup in one exchange; i: g + the same"
 
 hard_teardown() {
   tools/run/reap_engine.sh >> "$LOG" 2>&1 || true
@@ -310,6 +351,10 @@ else
   NREQ=2000; PH=200; SCHEDULE="q,t,q,o,q,t,q,o,q,o"; LIST="${LMP}vt_s16b4|T ${LMP}vu_s16b4|U ${LMP}vv_s16b4|V ${LMP}vb_s16b4|B ${LMP}vc_s16b4|C ${LMP}vd_s16b4|D ${LMP}vn_s16b4|N ${LMP}va_s16b4|A"
 fi
 [ "${RLKV_T281_SKIP_ARM:-0}" = 1 ] && LIST="$LIST ${LMP}vk_s16b4|K"      # only once the registration names the skip gate
+# T285 (12-10): the fit's arms, only when named (letters of "f g h i"), after every cell above
+for K in ${RLKV_T281_FIT_ARMS:-}; do
+  case " $FIT_KINDS " in *" $(echo "$K" | tr a-z A-Z) "*) LIST="$LIST ${LMP}v${K}_s16b4|$(echo "$K" | tr a-z A-Z)";; *) say "ABORT: RLKV_T281_FIT_ARMS takes the letters $(echo $FIT_KINDS | tr A-Z a-z), not '$K'"; exit 1;; esac
+done
 # T284 (12-10): the lookup's arms, only when named (letters of "p q r y"), after every cell above; and RLKV_T281_ONLY_ARMS keeps only the
 # named cells of the list, in the order it names them (so a pair runs side by side). Both unset: the list above, unchanged.
 for K in ${RLKV_T281_LOOKUP_ARMS:-}; do

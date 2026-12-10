@@ -338,6 +338,21 @@ _net = {"backlog": 0, "chunk": None, "fg": 0, "fg_end": None, "started": False, 
 _net_cv = threading.Condition()            # guards _net["fg"] / _net["fg_end"]: the lookups and admission-time loads in flight on the connection
 _net_pin_lock = threading.Lock()           # a chunk is pinned for a request, or the request's admission takes its pins: never both at once
 _net_twin_cache = {"key": None, "rec": None, "t": None}
+# T285 (12-10): DECISION 2 FETCHES WHAT FITS -- a third mode of either gate, "fit" (rlkv_net_fit.py has the rule and the case). The
+# scheduler computes at arrival, once for every worker, how many chunks of the hit fit the predicted wait (net_fit_at_arrival) and
+# sends the number last in the lookup id ("|k="); each worker fetches that prefix (_net_fit_cut), re-cuts it at its start if the
+# path turned busy meanwhile (_net_fit_recut), and publishes its backlog, chunk size and rate samples for the scheduler
+# (_net_fit_book). NET_FIT: the switch that would act names the mode (whether it acts is net_gate_mode()). Unset, or "deadline" /
+# "skip": nothing below runs, and the stats line and banners are those of every arm before.
+import rlkv_net_fit as NF  # noqa: E402
+NET_GATE_MODES = NET_GATE_MODES + (NF.FIT,)
+NET_SELF_GATE_MODES = NET_SELF_GATE_MODES + (NF.FIT,)
+NET_FIT = NET_GATE == NF.FIT or (not NET_GATE and NET_SELF_GATE == NF.FIT)
+FIT_KEYS = ("pf_net_fit_checks", "pf_net_fit_sent_none", "pf_net_fit_sent_zero", "pf_net_fit_cut", "pf_net_fit_asked", "pf_net_fit_kept",
+            "pf_net_fit_whole", "pf_net_fit_none", "pf_net_fit_blind", "pf_net_fit_recut", "pf_net_fit_recut_keys", "pf_net_fit_books")
+if NET_FIT:                                 # only with the mode named: 4 = fit with the twin, 5 = fit without it
+    stats["pf_net_gate"] = 4 if NET_GATE == NF.FIT else 5
+    stats.update({_k: 0 for _k in FIT_KEYS})
 # T283, worker: the preloads held until their just-in-time start, by start time; the accounting's clock and integrals.
 _jit_heap = []                             # (start time, seq, the deadline queue's item, under the throughput rule?)
 _jit_cv = threading.Condition()            # guards _jit_heap; never held together with _lock
@@ -421,12 +436,13 @@ def net_lid(lid, quiet):
 
 def _strip_n(body):
     """T281: a lookup id without the gate's flag (the ids of every arm before carry none and pass unchanged)."""
+    body = NF.strip_k(body)                               # T285: the number of chunks to fetch rides behind the flag
     return body.rsplit(NSEP, 1)[0] if NSEP in body else body
 
 
 def parse_lid_n(lid):
     """T281: the busy flag a prefetch lookup id carries for the twin gate (1 quiet, 0 busy), or None when it carries none."""
-    body = str(lid)
+    body = NF.strip_k(lid)                                # T285
     if NSEP not in body:
         return None
     try:
@@ -984,6 +1000,8 @@ def at_arrival(sched, request):
                 _emit("RLKV-PF-NET req=%s act=skip why=%s" % (rid, "busy_at_arrival" if (mode == "skip" and gate_q is False) else "no_wait"))
                 return None
             lid = net_lid(make_lid(rid, pred, p_us, q), gate_q)
+            if mode == NF.FIT:                            # T285: how many chunks fit the wait, once for every worker
+                lid = NF.with_k(lid, net_fit_at_arrival(rid, gate_q, pred))
     if NET_LSKIP and net_lookup_skip(rid, max(ahead, 0), pred):   # T284: a busy path and not one chunk fits the wait -- no lookup
         return None
     t0 = time.monotonic()
@@ -1207,6 +1225,8 @@ def after_prefetch_lookup(engine, lid, hits):
     disk_keys = list(mapping.get(DISK_NAME, []) or [])
     with _lock:
         stats["pf_lookups"] += 1; stats["pf_disk_keys"] += len(disk_keys)
+    if NET_FIT:                                           # T285: this worker's numbers for the scheduler's next arrival
+        _net_fit_book()
     if NET_ON:                                            # T281: the hit's remote chunks (behind its CPU prefix) go to the remote promoter
         remote_keys = list(mapping.get(REMOTE_NAME, []) or [])
         if remote_keys and disk_keys:                     # a disk part in front: the remote part cannot extend the CPU prefix
@@ -1644,7 +1664,7 @@ def net_gate_at_arrival(mode, pred, ahead, flag=None):
         with _lock:
             stats["pf_net_gate_skip"] += 1
         return quiet, pred, False
-    if mode == "deadline" and pred is None:
+    if mode in ("deadline", NF.FIT) and pred is None:
         pred = predicted_wait_s(ahead, admission_rate())
         if pred is None:
             with _lock:
@@ -1861,6 +1881,12 @@ def _net_start(engine, lid, rid, pred_s, keys, q):
     chunk = net_chunk_bytes(); est = len(keys) * (chunk or 0)
     deadline = None if pred_s is None else now + pred_s
     note = ""
+    asked = len(keys)
+    if mode == NF.FIT:                                    # T285: the first K chunks, K the scheduler's number for every worker
+        keys, note = _net_fit_cut(engine, lid, rid, keys, q, pred_s, chunk)
+        if not keys:
+            return 0
+        est = len(keys) * (chunk or 0)
     if mode == "deadline":
         try:
             rate, src, _rec = _net_gate_now(q, now)
@@ -1899,15 +1925,18 @@ def _net_start(engine, lid, rid, pred_s, keys, q):
             _emit("RLKV-PF-NET req=%s act=skip why=%s keys=%d est_mb=%d%s" % (rid, why[len("pf_net_gate_"):], len(keys), est // 2 ** 20, note))
             return 0
     with _lock:
-        _pending[rid] = {"state": "queued", "keys": [], "bytes": 0, "t": now, "net": True, "n": len(keys), "deadline": deadline, "whole": False}
+        _pending[rid] = {"state": "queued", "keys": [], "bytes": 0, "t": now, "net": True, "n": asked, "deadline": deadline, "whole": False,
+                         "cut": len(keys) < asked}
         _net["backlog"] += est
         stats["pf_net_backlog_max_bytes"] = max(stats["pf_net_backlog_max_bytes"], _net["backlog"])
         stats["pf_net_queued"] += 1
         _seq[0] += 1
         seq = _seq[0]
     _start_net_promoter()
-    _npq.put((deadline if (mode == "deadline" and deadline is not None) else now, seq, engine, lid, rid, list(keys), est, q))
+    _npq.put((deadline if (mode in ("deadline", NF.FIT) and deadline is not None) else now, seq, engine, lid, rid, list(keys), est, q))
     _emit("RLKV-PF-NET req=%s act=queue keys=%d est_mb=%d%s" % (rid, len(keys), est // 2 ** 20, note))
+    if mode == NF.FIT:
+        _net_fit_book()
     return len(keys)
 
 
@@ -1979,7 +2008,7 @@ def net_promote(engine, lid, rid, keys, budget=None):
         with _lock:
             ent = _pending.get(rid)
             if ent is not None and ent["state"] != "admitted":
-                ent.update(state="done", t=time.time(), whole=(end == "done"))
+                ent.update(state="done", t=time.time(), whole=(end == "done" and not ent.get("cut")))
                 stats["pf_net_done" if end == "done" else "pf_net_partial"] += 1
             else:                                         # admitted while it loaded: the admission took the pins; the entry goes
                 _pending.pop(rid, None)
@@ -2024,6 +2053,9 @@ def net_serve_one(item, now=None):
                     drop = net_self_gate_drop(q, _src, rate, S.NET_SELF_FRAC * float(S.DEVQ_RS_MBPS) * 1e6, fits)
                 else:
                     drop = net_gate_drop(mode, q, rec, S.twin_busy, fits)
+                if mode == NF.FIT:                        # T285: the path turned busy while it was queued -- cut again, not dropped
+                    turned = drop if net_gate_self() else net_gate_drop("deadline", q, rec, S.twin_busy, False)
+                    keys, est, drop = _net_fit_recut(rid, keys, est, turned, rate, deadline, now)
             except Exception:  # noqa: BLE001 -- an unreadable path drops nothing
                 drop = False
             if drop:
@@ -2037,6 +2069,127 @@ def net_serve_one(item, now=None):
     finally:
         with _lock:
             _net["backlog"] = max(0, _net["backlog"] - est)
+        if NET_FIT:
+            _net_fit_book()
+
+
+# ------------------------------------------------------------------------------------- T285: decision 2 fetches what fits
+def _net_fit_rate(q, book, now):
+    """Scheduler: (rate, its source) one worker can expect now, from that worker's own numbers in its book -- the deadline gate's
+    own function: net_self_gate_rate without the twin, net_gate_rate (the twin's fresh record, the workers that share the path) with it."""
+    import rlkv_sched_rule as S
+    quiet_bps = float(S.DEVQ_RS_MBPS) * 1e6
+    if net_gate_self():
+        return net_self_gate_rate(q, book.get("r_s_bps"), book.get("s_ts"), book.get("r_s_last_bps"), now, quiet_bps, S.NET_SELF_FRAC, S.NOW_STALE_S)
+    rec = S.twin_read(S.NET_TWIN, _net_twin_cache, now)
+    return net_gate_rate(q, rec, book.get("r_s_bps"), book.get("s_ts"), now, quiet_bps, S.twin_workers(now), S.NOW_STALE_S, S.twin_rate, S.twin_busy)
+
+
+def net_fit_at_arrival(rid, quiet, pred, now=None):
+    """Scheduler, fit mode, one waiting request: K, the number of chunks every worker fetches, or None (no worker has measured a
+    chunk yet: the hit is fetched whole). K = min over the workers' books of the largest n with (backlog + n x chunk) / rate within
+    FIT_FRAC of the predicted wait (NF.decide; the rate is _net_fit_rate on that worker's numbers and the flag just read). Never
+    raises into an arrival: on any error no number is sent."""
+    now = time.time() if now is None else now
+    q = None if quiet is None else (1 if quiet else 0)
+    try:
+        import rlkv_sched_rule as S
+        books = NF.read_books(S.DIR, S.KEY, now)
+        k, det = NF.decide(books, pred, FIT_FRAC, lambda b: _net_fit_rate(q, b, now))
+    except Exception:  # noqa: BLE001
+        with _lock:
+            stats["pf_errors"] += 1
+        return None
+    with _lock:
+        stats["pf_net_fit_checks"] += 1; stats["pf_net_fit_books"] = len(books)
+        if k is None:
+            stats["pf_net_fit_sent_none"] += 1
+        else:
+            stats["pf_net_gate_rate_mbps"] = -1 if not det["rate"] else int(det["rate"] / 1e6)
+            if k == 0:
+                stats["pf_net_fit_sent_zero"] += 1
+            if not det["rate"]:
+                stats["pf_net_gate_no_rate"] += 1
+            elif det["src"] == "left":
+                stats["pf_net_gate_left_priced"] += 1
+            elif ("pf_net_gate_%s_priced" % det["src"]) in stats:
+                stats["pf_net_gate_%s_priced" % det["src"]] += 1
+    if k is None:
+        _emit("RLKV-PF-NET-FIT req=%s k=- why=no_chunk_measured books=%d pred_ms=%d q=%s" % (rid, len(books), int(pred * 1e3), "-" if q is None else q))
+    else:
+        _emit("RLKV-PF-NET-FIT req=%s k=%d pred_ms=%d q=%s rate_mbps=%s src=%s backlog_mb=%d chunk_mb=%.1f rank=%s books=%d"
+              % (rid, k, int(pred * 1e3), "-" if q is None else q, "-" if not det["rate"] else int(det["rate"] / 1e6), det["src"],
+                 det["backlog"] // 2 ** 20, det["chunk"] / 2 ** 20, det["rank"], len(books)))
+    return k
+
+
+def _net_fit_cut(engine, lid, rid, keys, q, pred_s, chunk):
+    """Worker, fit mode, at the prefetch lookup: (the chunks to fetch -- the first K of the hit's remote chunks, in order -- or [] when
+    nothing is fetched, the note for the log line). K is the scheduler's number from the lookup id, the same on every worker; no
+    number = whole (no worker had measured a chunk). Every outcome is counted; a refusal releases the lookup's pins."""
+    asked = len(keys); k = NF.parse_k(lid)
+    n, what = NF.cut(asked, k)
+    with _lock:
+        stats["pf_fit_checked"] += 1
+        if what == "none":
+            stats["pf_net_gate_skip"] += 1; stats["pf_net_fit_none"] += 1
+        else:
+            if what == "blind":
+                stats["pf_net_gate_blind"] += 1; stats["pf_net_fit_blind"] += 1
+            else:
+                stats["pf_net_gate_fit"] += 1
+                if q == 0:
+                    stats["pf_net_gate_fit_busy"] += 1
+                if what == "cut":
+                    stats["pf_net_fit_cut"] += 1; stats["pf_net_fit_asked"] += asked; stats["pf_net_fit_kept"] += n
+                else:
+                    stats["pf_net_fit_whole"] += 1
+    note = " q=%s fit=%s k=%s kept=%d of=%d pred_ms=%s" % ("-" if q is None else q, what, "-" if k is None else k, n, asked,
+                                                         "-" if pred_s is None else int(pred_s * 1e3))
+    if n <= 0:
+        _unpin_lookup(engine, lid)
+        _emit("RLKV-PF-NET req=%s act=skip why=nothing_fits keys=%d est_mb=%d%s" % (rid, asked, asked * (chunk or 0) // 2 ** 20, note))
+        return [], note
+    return list(keys[:n]), note
+
+
+def _net_fit_recut(rid, keys, est, turned, rate, deadline, now):
+    """Worker, fit mode, a queued preload at its start: (keys, est, drop?). Only when the path TURNED busy while it was queued
+    (`turned`: the deadline gate's own drop condition -- weighed on a quiet path, and a fresh busy record of the twin / a fresh slow
+    read of this worker) is it weighed again: the chunks that still fit the time left before its predicted admission at the busy
+    rate, nothing queued ahead charged (it is the next to start). Fewer than it holds: cut to that prefix, its backlog charge
+    lowered at once. None: dropped. This cut is the worker's own -- it can only shorten what the scheduler gave both workers."""
+    if not turned or deadline is None:
+        return keys, est, False
+    chunk = net_chunk_bytes()
+    if not chunk or not rate:
+        return keys, est, False
+    n = NF.fit_chunks(chunk, rate, max(0.0, deadline - now), 0, 1.0)
+    if n >= len(keys):
+        return keys, est, False
+    new_est = n * chunk if est else 0
+    with _lock:
+        stats["pf_net_fit_recut"] += 1; stats["pf_net_fit_recut_keys"] += len(keys) - n
+        _net["backlog"] = max(0, _net["backlog"] - (est - new_est))
+        ent = _pending.get(rid)
+        if ent is not None and n > 0:
+            ent["cut"] = True
+    if n > 0:
+        _emit("RLKV-PF-NET req=%s act=recut why=busy_at_start keys=%d of=%d rate_mbps=%d left_ms=%d"
+              % (rid, n, len(keys), int(rate / 1e6), int(max(0.0, deadline - now) * 1e3)))
+    return (list(keys[:n]) if n > 0 else keys), new_est, n <= 0
+
+
+def _net_fit_book():
+    """Worker, fit mode: this rank's backlog, one chunk's bytes and its rate samples, for the scheduler's next arrival (the numbers
+    the deadline gate reads on the worker itself). Written when the backlog changes: a preload queued, a preload over. Never raises."""
+    try:
+        import rlkv_sched_rule as S
+        with _lock:
+            backlog = _net["backlog"]
+        NF.write_book(S.DIR, S.KEY, S._rank(), backlog, net_chunk_bytes(), S.held_rate("S"), S._rates_ts.get("S"), S._rates_last.get("S"))
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def _net_loop():
@@ -2120,7 +2273,7 @@ def install_prefetch() -> bool:
                         _emit("RLKV-PF arrival hook failed: %r" % (exc,))
                 return r
             Scheduler.add_request = add_request
-            if LEVERS or (NET_ON and (NET_GATE == "deadline" or NET_SELF_GATE == "deadline")) or NET_LSKIP:   # T281: the deadline gate needs the admission rate too (T284: and the lookup skip)
+            if LEVERS or (NET_ON and (NET_GATE in ("deadline", NF.FIT) or NET_SELF_GATE in ("deadline", NF.FIT))) or NET_LSKIP:   # T281: the deadline gate needs the admission rate too (T284: and the lookup skip)
                 real_schedule = Scheduler.schedule
 
                 def schedule(self, *a, **kw):
@@ -2306,7 +2459,11 @@ def install_prefetch() -> bool:
                   "pinned until admission, like a promoted disk chunk; one chunk in flight a worker on its one connection, the promoter "
                   "waits up to %g s before each chunk for the lookups and admission-time loads in flight (and %g ms after the last); a "
                   "preload stops between chunks at its request's admission (T281)" % (REMOTE_NAME, NET_YIELD_S, NET_LINGER_S * 1e3))
-            if NET_GATE and net_gate_mode():
+            if NET_GATE == NF.FIT and net_gate_mode():    # T285
+                _emit("RLKV: PREFETCH NET TWIN GATE ACTIVE mode=fit -- %s (T285)"
+                      % (NF.BANNER % (FIT_FRAC, "the calibrated quiet rate while decision 1's busy flag reads quiet; while busy that worker's "
+                                                "own fresh rate, else no more than the twin's left bandwidth over the workers")))
+            elif NET_GATE and net_gate_mode():
                 _emit("RLKV: PREFETCH NET TWIN GATE ACTIVE mode=%s -- %s (T281)"
                       % (NET_GATE, "no preload starts while decision 1's busy flag (the twin's fresh record, the interface's counters "
                                    "without one) reads busy" if NET_GATE == "skip" else
@@ -2315,9 +2472,14 @@ def install_prefetch() -> bool:
                          "flag reads quiet; while busy the worker's own fresh rate, else no more than the twin's left bandwidth over "
                          "the workers" % FIT_FRAC))
             elif NET_GATE:
-                _emit("RLKV: PREFETCH NET TWIN GATE NOT ACTIVE -- RLKV_PREFETCH_NET_TWIN_GATE=%s needs skip or deadline, and "
+                _emit("RLKV: PREFETCH NET TWIN GATE NOT ACTIVE -- RLKV_PREFETCH_NET_TWIN_GATE=%s needs skip, deadline or fit, and "
                       "RLKV_SCHED_NET_TWIN active (with RLKV_SCHED_NET_TIER=1, RLKV_SCHED_DEVQ=1, RLKV_SCHED_NET_DEV) (T281)" % NET_GATE)
-            if NET_SELF_GATE and net_gate_self():         # 12-09: the deadline gate without the twin (arm d)
+            if NET_SELF_GATE == NF.FIT and net_gate_self():   # T285
+                _emit("RLKV: PREFETCH NET SELF GATE ACTIVE mode=fit -- %s; no twin and no port counter is read (T285)"
+                      % (NF.BANNER % (FIT_FRAC, "from the host's own measurements alone: that worker's own rate while its last remote read "
+                                                "is fresh; else the calibrated quiet rate while the rule's self flag reads quiet; while it "
+                                                "reads busy the last slow read held, else the slow threshold")))
+            elif NET_SELF_GATE and net_gate_self():       # 12-09: the deadline gate without the twin (arm d)
                 try:
                     import rlkv_sched_rule as S
                     _sf, _sq, _ss = S.NET_SELF_FRAC, float(S.DEVQ_RS_MBPS), S.NOW_STALE_S
@@ -2332,7 +2494,7 @@ def install_prefetch() -> bool:
             elif NET_SELF_GATE:
                 _emit("RLKV: PREFETCH NET SELF GATE NOT ACTIVE -- RLKV_PREFETCH_NET_SELF_GATE=%s needs deadline and RLKV_SCHED_NET_SELF_FLAG "
                       "active (with RLKV_SCHED_NET_TIER=1, RLKV_SCHED_DEVQ=1), and is refused beside RLKV_SCHED_NET_TWIN and "
-                      "RLKV_PREFETCH_NET_TWIN_GATE (one source for the path's state) (T281)" % NET_SELF_GATE)
+                      "RLKV_PREFETCH_NET_TWIN_GATE (one source for the path's state); fit needs the same (T281)" % NET_SELF_GATE)
         elif NET:
             _emit("RLKV: PREFETCH NET NOT ACTIVE -- RLKV_PREFETCH_NET=1 needs RLKV_SCHED_NET_TIER=1 (the rule must price the remote "
                   "slot); the remote chunks are not preloaded (T281)")

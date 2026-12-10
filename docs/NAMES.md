@@ -58,6 +58,10 @@ Run logs, go / hold markers (`logs/T275_GO`), systemd units (`rlkv-t262-<arm>`) 
 | `docs/notes/network_cache_on_a_drive_2026-12-09.md` | T282 | (new, 12-09) |
 | `tests/test_network_cache_on_a_drive.py` | T282 | (new, 12-09) |
 | `tests/test_kv_drive_guard.py` | T282 | (new, 12-09) |
+| `lmcache_hook/rlkv_net_fit.py` | T285 | (new, 12-10: decision 2 fetches what fits -- the gate's third mode) |
+| `docs/notes/network_decision2_fetches_what_fits_2026-12-10.md` | T285 | (new, 12-10) |
+| `tests/test_rlkv_net_fit.py` | T285 | (new, 12-10: the hook's side) |
+| `tests/test_network_decision2_fetches_what_fits.py` | T285 | (new, 12-10: the arms, the checks, the reader, the documents) |
 | `experiments/just_in_time_preload/run_just_in_time_preload.sh` | T283 | (new, 12-09) |
 | `experiments/just_in_time_preload/launch_just_in_time_preload.sh` | T283 | (new, 12-09) |
 | `tools/analysis/analyze_just_in_time_preload.py` | T283 | (new, 12-09) |

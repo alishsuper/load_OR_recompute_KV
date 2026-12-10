@@ -727,7 +727,7 @@ def _judge(arm, text, n, lmcache=False):
                     # its request's wait on the busy path is the treatment acting, so the refusals and the fits are a NOTE.
                     g = {k: (_max_counter(text, "pf_net_gate_" + k) or 0) for k in (
                         "checks", "quiet", "busy", "fallback", "skip", "drop", "no_wait", "no_rate", "blind", "fit", "fit_busy", "left_priced")}
-                    deadline = "PREFETCH NET TWIN GATE ACTIVE mode=deadline" in text
+                    deadline = "PREFETCH NET TWIN GATE ACTIVE mode=deadline" in text or "PREFETCH NET TWIN GATE ACTIVE mode=fit" in text   # T285: fit weighs every arrival like deadline
                     busy_seen = (_max_counter(text, "sched_net_twin_busy") or 0) >= 30
                     (ok if "SCHED NET TWIN ACTIVE" in text else fail)("the twin gate rides on the twin's banner (its flag is decision 1's)")
                     if n >= 300 or ended:
@@ -749,6 +749,32 @@ def _judge(arm, text, n, lmcache=False):
                                  f"priced at the twin's left bandwidth {g['left_priced']}")
                 elif "PREFETCH NET TWIN GATE NOT ACTIVE" in text:
                     fail("the twin gate is NOT ACTIVE: RLKV_PREFETCH_NET_TWIN_GATE without the twin or with an unknown mode -- the arm is the ungated preload under the gate's name")
+                if "GATE ACTIVE mode=fit" in text:
+                    # T285 (12-10): decision 2 fetches what fits, keyed on either gate's banner in fit mode. The scheduler must have
+                    # computed the number at arrival (pf_net_fit_checks) and the workers must have RECEIVED one: with every preload
+                    # "blind" (no number in the id) the workers' books never reached the scheduler and the arm is the ungated preload
+                    # under the fit's name. Once the path has read busy at 50 waiting arrivals (the gate's own flag, pf_net_gate_busy)
+                    # a preload must have been CUT to a prefix -- none is a NOTE below that, a FAIL above it, and at the arm's end a
+                    # FAIL from 20: the arm would be the all-or-nothing gate or the ungated preload. The preloads started are the
+                    # check above this one.
+                    f = {k: (_max_counter(text, "pf_net_fit_" + k) or 0) for k in (
+                        "checks", "sent_none", "sent_zero", "cut", "asked", "kept", "whole", "none", "blind", "recut", "recut_keys")}
+                    fbusy = _max_counter(text, "pf_net_gate_busy") or 0
+                    if n >= 300 or ended:
+                        (ok if f["checks"] > 0 else fail)(
+                            f"the fit is computed at arrival, once for every worker: pf_net_fit_checks={f['checks']} (no number sent, no chunk "
+                            f"measured yet: {f['sent_none']}; zero sent: {f['sent_zero']})" + ("" if f["checks"] > 0 else " -- the fit is not on the arrival path"))
+                        numbered = f["whole"] + f["cut"] + f["none"]
+                        (ok if numbered > 0 else fail)(
+                            f"the workers received the scheduler's number: {numbered} hit(s) (kept whole {f['whole']}, cut to a prefix {f['cut']}, "
+                            f"nothing fits {f['none']}; without a number {f['blind']})"
+                            + ("" if numbered > 0 else " -- every preload ran without a number: the workers' books did not reach the scheduler, the arm is the ungated preload"))
+                        need = 20 if ended else 50
+                        (ok if f["cut"] > 0 else (fail if fbusy >= need else note))(
+                            f"preloads cut to a prefix: {f['cut']} ({f['kept']} of {f['asked']} chunks kept); nothing fits {f['none']}; cut again at "
+                            f"their start {f['recut']} ({f['recut_keys']} chunk(s) fewer); the path read busy at {fbusy} waiting arrival(s)"
+                            + ("" if f["cut"] > 0 else (" -- the path was busy and no hit was cut: the arm is not the fit" if fbusy >= need
+                                                         else " -- the path has not been busy for long yet; judged once it has")))
                 if self_gated:
                     # T281 (12-09), arm d: the deadline gate on the host's own measurements, keyed on its banner. It rides on the self
                     # flag's banner and must read no twin; it must have been consulted at arrival (pf_net_gate_checks, the scheduler's)

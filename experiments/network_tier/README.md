@@ -255,6 +255,41 @@ checks and holds, the launcher's refusals, the reader on synthetic logs, the doc
 stop rule on synthetic sample sequences -- one slow sample is not a stop -- the device's counters, the stop's files, a live
 loop against a fake server).
 
+## Decision 2 fetches what fits (T285) -- a prefix instead of all or nothing, one decision for both workers
+
+In stage 4 the all-or-nothing gate (v) was slower than always preloading (u). Each GPU worker took the decision alone: 214 of
+the 275 refused requests were refused by one worker only, the other fetched a half that no decision could use, and a refused
+request had nothing in CPU memory at its admission. The gate's third mode, `fit` (`RLKV_PREFETCH_NET_TWIN_GATE=fit`,
+`RLKV_PREFETCH_NET_SELF_GATE=fit`; `lmcache_hook/rlkv_net_fit.py`), has the scheduler compute at arrival, once for both workers,
+how many chunks fit the predicted wait, and each worker fetches that prefix.
+
+| arm | what it is |
+|---|---|
+| f | v with the twin's gate in fit mode (decision 1 + decision 2 with the twin, decision 2 fetching what fits) |
+| g | d with the gate without the twin in fit mode |
+| h | f + the arrival lookup in one exchange with the cache server (only on a tree that has that switch) |
+| i | g + the same (no twin) |
+
+They are cells of the two runners above, run only when named: `RLKV_T282_ARMS` on the drive (the session then runs its cells in
+the order named, so each fit arm can sit between the arms it is read against), `RLKV_T281_FIT_ARMS` in stage 3's runner. The
+runner's preflight asks each for its banners and compares its environment with the arm it changes (the gate's mode only). The
+effect checks: preloads started; the workers received the scheduler's number; once the path has been busy, a preload cut to a
+prefix. The launcher refuses them while the registration reads DRAFT.
+
+```bash
+# the cache server on the drive and the topology as for stage 4 (steps 0-2 above); the registration made BINDING first
+touch logs/T282_GO
+RLKV_T282_MODE=full RLKV_T282_SESSIONS="tz1 forward" RLKV_T282_ARMS="v f u d g c" setsid nohup bash experiments/network_tier/launch_network_cache_on_a_drive.sh > /dev/null 2>&1 &
+.venv/bin/python3 tools/analysis/analyze_network_preload.py --fit-session lm_tz1 --reuse-recompute lm_tx1 lm_tx2
+# only the fit's arms in a session of their own, read against stage 4's (another day: printed "not side by side"):
+#   RLKV_T282_ARMS="f g" ...;  analyze_network_preload.py --fit-session lm_tz1 --controls lm_ty1 --reuse-recompute lm_tx1 lm_tx2
+```
+
+The registration (a DRAFT): `docs/notes/network_decision2_fetches_what_fits_2026-12-10.md`. Tests: `tests/test_rlkv_net_fit.py`
+(the rule, the number in the lookup id, the workers' files, the cut and the second cut, the older modes untouched, and on
+LMCache's real storage manager against a real server on localhost: a prefix in CPU memory is a shorter CPU hit) and
+`tests/test_network_decision2_fetches_what_fits.py` (the arms, the preflight, the effect checks, the reader, the documents).
+
 ## The lookup in one round trip (T284, stage 3b) -- built 12-10, a DRAFT registration, nothing run
 
 With the remote preload on, every waiting arrival is looked up on the remote cache on the scheduler's path. LMCache's `lm://`
