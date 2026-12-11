@@ -121,3 +121,21 @@ link), none on the better fetch path. Readings, per request by index, the 25-req
 - Secondary: e - s and l - w (decision 2 against always preload), with section 6's words. e - s repeats lm_ud1 / lm_ud2.
 - Described: by phase type and session; each arm's own fetch rate on the busy path beside its TTFT (in lm_tz1 / lm_tz2 the two
   went together, r = -0.91 over 16 busy phases, so a difference that goes with the link share is reported as such).
+
+## RESULT of the final check (12-12 06:50; lm_vb1 forward, lm_vb2 reverse; arms s, e, w, l; 8 of 8 runs banked, every effect check passed)
+Mean TTFT over the run, s, session 1 / session 2 / both: s 13.17 / 12.98 / 13.08; e 12.82 / 13.20 / 13.01; w 13.16 / 12.86 / 13.01;
+l 12.27 / 13.25 / 12.76. Per request by index, the 25-request block bootstrap over both sessions' blocks:
+
+| reading | whole run, both | session 1 | session 2 | quiet | steady busy | on-off |
+|---|---|---|---|---|---|---|
+| s - w (the twin, always preload) | +0.07 +- 0.27 | +0.01 | +0.13 | +0.29 +- 0.14 | -0.31 +- 1.25 | -0.05 +- 0.22 |
+| e - l (the twin, decision 2) | +0.25 +- 0.24 | +0.54 | -0.04 | +0.07 +- 0.07 | +1.52 +- 1.14 | -0.30 +- 0.22 |
+| e - s (decision 2, with the twin) | -0.07 +- 0.25 | -0.35 | +0.22 | -0.16 +- 0.10 | -0.12 +- 1.17 | +0.13 +- 0.24 |
+| l - w (decision 2, without) | -0.25 +- 0.25 | -0.89 | +0.39 | +0.06 +- 0.08 | -1.96 +- 1.19 | +0.38 +- 0.21 |
+
+- **"The twin helps": FAILS for always preload and for decision 2** (neither below -2 SE). **"It costs nothing": STANDS** for both over
+  the run; in the quiet phases s - w reads +0.29 +- 0.14 in both sessions (described, not a claim).
+- **Decision 2 against always preload: FAILS with the twin and without** (the sessions disagree in sign); no cost.
+- lm_vb1's l - w (-0.89 +- 0.41, from the steady-busy phases, -5.46 +- 1.54) did not repeat in lm_vb2 (+0.39; steady busy +1.53):
+  the steady-busy phases moved by up to 4.6 s between identical arms of the two sessions, as in stage 3 and lm_tz1 / lm_tz2.
+- On the better fetch path all four arms are within 0.32 s of each other over the run (12.76-13.08 s).
