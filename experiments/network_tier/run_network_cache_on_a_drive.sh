@@ -24,6 +24,17 @@
 #   f  v with the twin's gate in fit mode          g  d with the gate without the twin in fit mode
 #   h  f + the arrival lookup in one exchange (T284's switch)      i  g + the same (no twin)
 # PILOT (RLKV_T282_MODE=pilot): arm u only, 300 requests, phases q,t,q of 100 -- the drive and the hit share before the session.
+# ADDED 12-11 (CPU-busy phases; docs/notes/network_cpu_busy_phases_2026-12-11.md) -- only with RLKV_T282_SCHEDULE=cpu (unset or
+# "link": the schedule above, and nothing below is run): the full session's ten phases of 200 become q,t,q,c,q,x,q,c,q,x --
+#   c  the CPU busy: the dynamic run's other job (tools/cotenants/cpu_cotenant.py, nproc - 4 = 44 workers copying 256 MB each),
+#      started and stopped by the same driver (tools/cotenants/cotenant_schedule.sh) as that run's letter c
+#   x  the middle link steadily busy (the letter t's traffic) AND the CPU busy
+# The dynamic run's job is not pinned: its 44 workers float over all 48 cores. Here the cache server (cores 44-47) stands for
+# ANOTHER machine, so the job is kept off its cores: taskset -c 0-43 (RLKV_T282_CPU_CORES; refused when the list meets the cache
+# server's own cores). Before the first arm: the job's selftest, the driver's letter, another user's work on the CPU (60 s, as
+# the dynamic run; again before every arm), and a 15 s check WITHOUT an engine that the job and the link's traffic run together --
+# the box at least 85 % busy, the middle link at 600 MB/s or more, the twin and the cache server still answering. In the arm the
+# reader's effect check (stage 3's, called by the library) also asks that the job ran in its phases and in no other.
 #
 # THIS RUNNER WRITES TO THE TIER DRIVE, through the cache server (every stored chunk is a file under the store's directory). So:
 #   * the cache server must already run its DISK store there, with the registered cap and reads that bypass the page cache (the
@@ -43,6 +54,10 @@
 SUFFIX=${1:?suffix, e.g. ty1}; ORDER=${2:-forward}; DMODE=${RLKV_T282_MODE:-full}
 case "$ORDER" in forward|reverse) ;; *) echo "order must be forward or reverse"; exit 2;; esac
 case "$DMODE" in pilot|full) ;; *) echo "RLKV_T282_MODE must be pilot or full"; exit 2;; esac
+SCHED_OPT=${RLKV_T282_SCHEDULE:-link}                            # 12-11: "cpu" = the ten phases with the CPU-busy ones (the header)
+[ "$SCHED_OPT" = link ] || [ "$SCHED_OPT" = cpu ] || { echo "RLKV_T282_SCHEDULE must be link or cpu, not '$SCHED_OPT'"; exit 2; }
+CPU_CORES=${RLKV_T282_CPU_CORES:-0-$(( $(nproc) - 5 ))}          # the CPU job's cores (the cpu schedule only): every core but the cache server's last four
+[ -n "$CPU_CORES" ] && [ -z "$(echo "$CPU_CORES" | tr -d '0-9,-')" ] || { echo "RLKV_T282_CPU_CORES must be a core list like 0-43, not '$CPU_CORES'"; exit 2; }
 TIER_ROOT=${RLKV_T282_TIER_ROOT:-/mnt/tier}
 case "$TIER_ROOT" in /mnt/tier|/tmp/?*) ;; *) echo "RLKV_T282_TIER_ROOT is for the tests: /mnt/tier or a directory under /tmp, not '$TIER_ROOT'"; exit 2;; esac
 STORE_DIR=${RLKV_T282_STORE_DIR:-$TIER_ROOT/kv_cache_store}; CAP_GB=${RLKV_T282_CAP_GB:-400}; CLEAR_WAIT_S=${RLKV_T282_CLEAR_WAIT_S:-900}
@@ -142,9 +157,86 @@ else
 fi
 store_ready "the session's start" || { alert "the store was not ready at the session's start" STORE_NOT_READY; exit 1; }
 
+# ---- 12-11, the cpu schedule only: the dynamic run's CPU job beside the network run (the header; nothing here runs otherwise)
+CPU_WORKERS=$(( $(nproc) - 4 )); CPU_BUF_MB=256; CPU_CHECK_S=15; CPU_MIN_BUSY=85; LINK_MIN_MBPS=600; FOREIGN_S=60
+[ "$TIER_ROOT" = /mnt/tier ] || FOREIGN_S=1
+CPUJOB_CMD="taskset -c $CPU_CORES .venv/bin/python3 tools/cotenants/cpu_cotenant.py --workers $CPU_WORKERS --buf-mb $CPU_BUF_MB"
+cores_apart() {   # CORES KV_CTL -- 0 when the cache server (the process whose command line names kv_server.py and this control port) is pinned off CORES
+  python3 -c 'import os, sys
+def cores(s):
+    out = set()
+    for part in s.split(","):
+        a, _, b = part.partition("-"); out |= set(range(int(a), int(b or a) + 1))
+    return out
+mine, port, found = cores(sys.argv[1]), sys.argv[2], []
+for d in os.listdir("/proc"):
+    if not d.isdigit():
+        continue
+    try:
+        with open("/proc/%s/cmdline" % d, "rb") as fh:
+            a = fh.read().decode(errors="replace").split("\0")
+        if not any(x.endswith("kv_server.py") for x in a) or "--ctl-port" not in a or a[a.index("--ctl-port") + 1] != port:
+            continue
+        with open("/proc/%s/status" % d) as fh:
+            found.append((d, [ln.split(":")[1].strip() for ln in fh if ln.startswith("Cpus_allowed_list")][0]))
+    except (OSError, IndexError, ValueError):
+        continue
+if not found:
+    print("no process runs kv_server.py with --ctl-port %s: its cores cannot be read" % port); sys.exit(1)
+bad = [(p, c) for p, c in found if cores(c) & mine]
+if bad:
+    print("the cache server (pid %s) may run on cores %s, which meet the CPU job cores %s" % (bad[0][0], bad[0][1], sys.argv[1])); sys.exit(1)
+print("the cache server (pid %s) is pinned to cores %s, apart from the CPU job cores %s" % (found[0][0], found[0][1], sys.argv[1]))' "$1" "$2" 2>&1
+}
+foreign_ok() {   # WHAT -- the dynamic run's check: another user's process above 50 % of a CPU for FOREIGN_S seconds stops the session
+  .venv/bin/python3 tools/cotenants/cpu_cotenant.py foreign --secs "$FOREIGN_S" --pct 50 >> "$LOG" 2>&1 && return 0
+  say "OTHER USER'S WORK on the CPU before $1 -- the CPU job is not started; logs/T282_HOLD set (the user decides)"
+  touch logs/T282_HOLD; echo "T282_OTHER_USER $1 $(date '+%m-%d %H:%M') another user's process is using the CPU; the CPU job was not started (see $LOG)" > logs/ARM_ALERT
+  return 1
+}
+busy_now() { local U N S I W Q SQ ST; read -r _ U N S I W Q SQ ST _ < /proc/stat; echo "$((U+N+S+I+W+Q+SQ+ST)) $((I+W))"; }
+cpu_link_check() {   # no engine: the CPU job and the middle link's traffic together for CPU_CHECK_S seconds -- do they still run as registered?
+  local CP A B R0 R1 MB PCT BAD="" CK=/dev/shm/rlkv_twin_cpu_check_$SUFFIX.json
+  echo "on $FLOWS" > "$TRAFFIC_CMD.$$.tmp" && mv "$TRAFFIC_CMD.$$.tmp" "$TRAFFIC_CMD" || { say "ABORT: the traffic agent's control file could not be written for the CPU-and-link check"; return 1; }
+  $CPUJOB_CMD --secs $((CPU_CHECK_S + 12)) > "logs/cpu_link_check_${SUFFIX}.log" 2>&1 &
+  CP=$!; sleep 8
+  A=$(busy_now); R0=$(cat "/sys/class/net/$MID_IF/statistics/rx_bytes"); touch "$TRAFFIC_CMD"; sleep "$CPU_CHECK_S"
+  B=$(busy_now); R1=$(cat "/sys/class/net/$MID_IF/statistics/rx_bytes")
+  timeout 5 python3 experiments/network_tier/twin_poller.py --api "$TWIN_API" --path "$TWIN_PATH" --out "$CK" --once >/dev/null 2>&1 || BAD="$BAD the twin gave no state for the path within 5 s;"
+  rm -f "$CK"
+  timeout 5 python3 experiments/network_tier/kv_server_ctl.py ping --host $KV_HOST --port $KV_CTL >/dev/null 2>&1 || BAD="$BAD the cache server did not answer within 5 s;"
+  traffic_off; kill -TERM "$CP" 2>/dev/null; wait "$CP" 2>/dev/null
+  set -- $A $B; PCT=$(( 100 - 100 * ($4 - $2) / ($3 - $1) )); MB=$(( (R1 - R0) / CPU_CHECK_S / 1000000 ))
+  grep -q "^CPUJOB START t=[0-9]* workers=$CPU_WORKERS buf_mb=$CPU_BUF_MB" "logs/cpu_link_check_${SUFFIX}.log" || BAD="$BAD the CPU job did not start its $CPU_WORKERS workers;"
+  [ "$PCT" -ge "$CPU_MIN_BUSY" ] || BAD="$BAD the box was $PCT % busy, under $CPU_MIN_BUSY %;"
+  [ "$MB" -ge "$LINK_MIN_MBPS" ] || BAD="$BAD the middle link carried $MB MB/s beside the CPU job, under $LINK_MIN_MBPS (the traffic generator is starved: RLKV_T282_CPU_CORES can keep the job off its cores too);"
+  say "  the CPU job and the link's traffic together for $CPU_CHECK_S s, no engine: the box $PCT % busy, the middle link $MB MB/s${BAD:+ -- FAILED:$BAD}"
+  [ -z "$BAD" ]
+}
+if [ "$SCHED_OPT" = cpu ]; then
+  [ "$DMODE" = full ] || { say "ABORT: the CPU-busy schedule (RLKV_T282_SCHEDULE=cpu) is the full session's; the pilot keeps its own"; exit 1; }
+  grep -q 'x) WANT_C=1' tools/cotenants/cotenant_schedule.sh 2>/dev/null && [ -f tools/cotenants/cpu_cotenant.py ] && grep -q "^def cpu_effect" tools/analysis/analyze_network_preload.py 2>/dev/null \
+    || { say "ABORT: the CPU-busy schedule needs the driver's letter x, the CPU job and the reader's check of it on the tree"; exit 1; }
+  APART=$(cores_apart "$CPU_CORES" "$KV_CTL") || { say "ABORT: the CPU job must stay off the cache server's cores: $APART -- set RLKV_T282_CPU_CORES, or pin the cache server (the setup's KV_CORES)"; exit 1; }
+  CPU_SELF=$(taskset -c "$CPU_CORES" .venv/bin/python3 tools/cotenants/cpu_cotenant.py --workers 1 --buf-mb 16 --secs 2 2>&1)   # the dynamic run's selftest, on this run's cores
+  echo "$CPU_SELF" | grep -q "^CPUJOB START t=[0-9]* workers=1 buf_mb=16" && echo "$CPU_SELF" | grep -qE "^CPUJOB t=[0-9]+ workers=1 gb_s=[1-9]" && echo "$CPU_SELF" | grep -q "^CPUJOB END" \
+    || { say "ABORT: the CPU job's selftest did not copy on cores $CPU_CORES: $(echo "$CPU_SELF" | tail -1)"; exit 1; }
+  say "the CPU-busy schedule: the dynamic run's CPU job, $CPU_WORKERS workers x $CPU_BUF_MB MB on cores $CPU_CORES (nproc $(nproc)); $APART; its selftest: $(echo "$CPU_SELF" | grep -E '^CPUJOB t=' | tail -1)"
+  export RLKV_COTENANT_CPUJOB="$CPUJOB_CMD"                      # the driver's CPU job for its letters c and x (the library starts the driver)
+  foreign_ok "the session's first arm" || exit 1
+  if [ "$TIER_ROOT" = /mnt/tier ]; then
+    cpu_link_check || { alert "the CPU job and the link's traffic did not run together as registered -- no arm is started" CPU_LINK_CHECK; exit 1; }
+  else
+    say "NOTE: the CPU-and-link check is not run in a test tree (no topology)"
+  fi
+else
+  unset RLKV_COTENANT_CPUJOB                                     # no schedule but the cpu one starts a CPU job
+fi
+
 run_cell() { # ARM KIND NREQ SCHEDULE PHASE_REQS -- the store emptied and checked, the drive guard beside the arm, then stage 3's lm_run
   local ARM=$1 RC SUM
   [ -s "results/prefetch_ceiling/$ARM.json" ] && { say "$ARM already banked -- skipping (resume)"; return 0; }
+  if [ "$SCHED_OPT" = cpu ]; then foreign_ok "$ARM" || return 3; fi    # 12-11: the CPU job would slow another user's work
   store_ready "$ARM" || { alert "the store was not ready for $ARM -- the session stops" STORE_NOT_READY; return 3; }
   # 12-10 (T284): the lookup's arms ask the cache server which keys it holds in one exchange -- a server started before it had that
   # query would answer none, and the arm would be its twin under another name: asked here, and the session stops (the user's restart)
@@ -175,6 +267,7 @@ if [ "$DMODE" = pilot ]; then
 else
   NREQ=2000; PH=200; SCHEDULE="q,t,q,o,q,t,q,o,q,o"; LIST="${LMP}vv_s16b4|V ${LMP}vd_s16b4|D ${LMP}vu_s16b4|U ${LMP}vc_s16b4|C ${LMP}va_s16b4|A"
 fi
+[ "$SCHED_OPT" = cpu ] && SCHEDULE="q,t,q,c,q,x,q,c,q,x"         # 12-11: quiet, link busy, quiet, CPU busy, quiet, link + CPU, quiet, CPU busy, quiet, link + CPU
 # 12-09 (the user, after stage 3's dive: "three rows first"): RLKV_T282_ARMS names the letters of the full list to run, in the list's own
 # order (default: all five). The decision-2 rows v and d were level with always preloading in every stage 3 run; they are added back
 # (a second start of the same session: banked cells are skipped) if the pilot shows the preload reaching its pinned budget.
@@ -234,6 +327,9 @@ if [ "$DMODE" = pilot ]; then
   .venv/bin/python3 tools/analysis/analyze_network_preload.py --drive-pilot "$LMP" >> "$LOG" 2>&1 || say "pilot summary PENDING -- tools/analysis/analyze_network_preload.py"
 else
   .venv/bin/python3 tools/analysis/analyze_network_preload.py --drive-session "$LMP" >> "$LOG" 2>&1 || say "analysis PENDING -- tools/analysis/analyze_network_preload.py"
+  if [ "$SCHED_OPT" = cpu ]; then                                # 12-11: this schedule's pairs (h - p, i - q) by its phase types
+    .venv/bin/python3 tools/analysis/analyze_network_preload.py --fit-session "$LMP" >> "$LOG" 2>&1 || say "analysis PENDING -- tools/analysis/analyze_network_preload.py --fit-session"
+  fi
 fi
 echo "=== T282 COMPLETE $DMODE $SUFFIX ($ARMS)$([ "$STOPPED" = 1 ] && echo ' STOPPED EARLY') ===" >> "$LOG"
 [ "$STOPPED" = 0 ]

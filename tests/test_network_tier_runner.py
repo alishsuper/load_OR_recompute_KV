@@ -73,7 +73,7 @@ class TheDriversLinkPhases(unittest.TestCase):
         self.assertNotIn("NET", log)
 
     def test_bad_letters_and_flow_counts_are_refused(self):
-        r = subprocess.run(["bash", DRIVER, self.feed, self.log, os.path.join(self.tmp, "w"), "q,x"], capture_output=True, text=True, env=CLEAN_ENV)
+        r = subprocess.run(["bash", DRIVER, self.feed, self.log, os.path.join(self.tmp, "w"), "q,z"], capture_output=True, text=True, env=CLEAN_ENV)
         self.assertEqual(r.returncode, 2); self.assertIn("q, s, c, b, n, m", r.stdout)
         r = subprocess.run(["bash", DRIVER, self.feed, self.log, os.path.join(self.tmp, "w"), "n"], capture_output=True, text=True,
                            env=dict(CLEAN_ENV, RLKV_COTENANT_NET_FLOWS="0"))

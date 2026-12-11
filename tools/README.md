@@ -51,7 +51,7 @@ The SSD tier: which drive the tier is on (`tier_ident.sh`, `drive_ident.py`), it
 
 ## `cotenants/`
 
-The other jobs: the writer on the tier's drive and its probe (`cotenant_probe.py`), the phase drivers that switch the writer and the CPU job on and off during a run (`cotenant_phases.sh`, `cotenant_schedule.sh`; the latter also drives the link's traffic: letters n, m for the one-link network tier, t, o for the twin topology's middle link, through the traffic agent's control file), and the CPU job (`cpu_cotenant.py`).
+The other jobs: the writer on the tier's drive and its probe (`cotenant_probe.py`), the phase drivers that switch the writer and the CPU job on and off during a run (`cotenant_phases.sh`, `cotenant_schedule.sh`; the latter also drives the link's traffic: letters n, m for the one-link network tier, t, o for the twin topology's middle link, through the traffic agent's control file, and the letter `x` for that link steadily busy together with the CPU job), and the CPU job (`cpu_cotenant.py`).
 
 `cotenant_phases.sh`  `cotenant_probe.py`  `cotenant_probe.sh`  `cotenant_schedule.sh`  `cpu_cotenant.py`  `data_loader_cotenant.py` (a real data loader as the CPU job: a tokenizer on N cores, the CPU job's line format)
 

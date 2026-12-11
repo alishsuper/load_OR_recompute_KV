@@ -290,6 +290,38 @@ The registration (a DRAFT): `docs/notes/network_decision2_fetches_what_fits_2026
 LMCache's real storage manager against a real server on localhost: a prefix in CPU memory is a shorter CPU hit) and
 `tests/test_network_decision2_fetches_what_fits.py` (the arms, the preflight, the effect checks, the reader, the documents).
 
+## CPU-busy phases on the network tier (T287) -- built 12-11, a DRAFT registration, nothing run
+
+The network runs had no phase with the CPU busy; the local run whose load changes has, and decision 2 led there. One option of
+the drive-store runner adds them: `RLKV_T282_SCHEDULE=cpu` turns the full session's ten phases of 200 into
+`q,t,q,c,q,x,q,c,q,x` -- c the CPU busy (that run's own job, `tools/cotenants/cpu_cotenant.py`, 44 workers copying 256 MB each,
+started and stopped by the same driver), x the middle link steadily busy AND the CPU busy (a new letter of
+`tools/cotenants/cotenant_schedule.sh`). Unset (or `link`) nothing changes: the schedule, the arms and every earlier session
+read as before.
+
+- **The cores.** That job is not pinned in the local run. Here the cache server (cores 44-47) stands for another machine, so
+  the job runs under `taskset -c 0-43` (`RLKV_T282_CPU_CORES`); the runner reads the cache server's affinity from the process
+  and refuses a list that meets it.
+- **Before the first arm:** the job's selftest; another user's work on the CPU (60 s; a hold and an alert, again before every
+  arm); and 15 s of the job and the link's traffic together with no engine -- the box at least 85 % busy, the middle link at
+  600 MB/s or more, the twin and the cache server answering -- or no arm starts.
+- **In the arm** the reader's effect check (stage 3's, `--effect` / `--effect-live`) also asks that the job started in its
+  phases and in no other, did not die, kept the box at least 85 % busy while it ran, and that the box was under 30 % busy
+  while it did not.
+- **The reader** (`--fit-session`, `--drive-session`) reads such a session by its own phase types: quiet / steady busy / CPU
+  busy / link + CPU / whole run, with the same paired block bootstrap.
+
+```bash
+# the cache server on the drive and the topology as for stage 4; the registration made BINDING first
+touch logs/T282_GO
+RLKV_T282_MODE=full RLKV_T282_SCHEDULE=cpu RLKV_T282_SESSIONS="uc1 forward" RLKV_T282_ARMS="p h q i" setsid nohup bash experiments/network_tier/launch_network_cache_on_a_drive.sh > /dev/null 2>&1 &
+.venv/bin/python3 tools/analysis/analyze_network_preload.py --fit-session lm_uc1
+```
+
+The registration (a DRAFT): `docs/notes/network_cpu_busy_phases_2026-12-11.md` -- with the case read before building: the fit
+gate without the twin (arm i) prices with the worker's own end-to-end rate and so sees a busy CPU; the gate with the twin (arm
+h) prices a path the twin reads quiet at the calibrated 540 MB/s and does not. Tests: `tests/test_network_cpu_busy_phases.py`.
+
 ## The lookup in one round trip (T284, stage 3b) -- built 12-10, a DRAFT registration, nothing run
 
 With the remote preload on, every waiting arrival is looked up on the remote cache on the scheduler's path. LMCache's `lm://`

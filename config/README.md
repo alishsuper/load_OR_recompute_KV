@@ -83,3 +83,10 @@ measured rates and waits, the two prices); decision 2's preloads are the `RLKV-P
 
 Older switches (the gated timing choice, the drive gates, the CPU-room check, the outcome gate) stay in the hook, off by default;
 their tasks' notes under `outdated_code/` describe them.
+
+### A runner setting that changes what an arm meets (not a hook switch)
+
+`RLKV_T282_SCHEDULE=cpu` (`experiments/network_tier/run_network_cache_on_a_drive.sh`; unset or `link`: the schedule
+q,t,q,o,q,t,q,o,q,o as before) runs the full session on q,t,q,c,q,x,q,c,q,x: c = another job busy on the CPU (44 workers copying
+memory, under `taskset -c 0-43`, `RLKV_T282_CPU_CORES`), x = the middle link steadily busy and that job together. No hook switch
+differs between the two schedules; the arms' environments are the ones above. `experiments/network_tier/README.md`.

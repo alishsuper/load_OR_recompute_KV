@@ -369,7 +369,7 @@ class TheDriversMiddleLinkLetters(unittest.TestCase):
         def run(schedule, **env):
             return subprocess.run(["bash", DRIVER, self.feed, self.log, os.path.join(self.tmp, "w"), schedule], capture_output=True,
                                   text=True, env=dict(CLEAN_ENV, RLKV_COTENANT_TWIN_CMD=self.cmd, **env))
-        r = run("q,x"); self.assertEqual(r.returncode, 2); self.assertIn("q, s, c, b, n, m, t, o", r.stdout)
+        r = run("q,z"); self.assertEqual(r.returncode, 2); self.assertIn("q, s, c, b, n, m, t, o", r.stdout)   # (12-11: x is a letter now)
         self.assertEqual(run("t", RLKV_COTENANT_TWIN_FLOWS="0").returncode, 2)
         for bad in ("20", "20 x", "0 20", "20 20 20", "2.5 20"):
             self.assertEqual(run("o", RLKV_COTENANT_TWIN_ONOFF=bad).returncode, 2, bad)

@@ -12,6 +12,9 @@
 # launch gate's room and drive checks apply (tools/guards/chain_gate.sh), and logs/ARM_ALERT stops it. The store is emptied
 # 12-10 (T285): RLKV_T282_ARMS may name the fit's arms (f g h i: decision 2 fetches what fits) beside the five; then the registration
 # docs/notes/network_decision2_fetches_what_fits_2026-12-10.md must read BINDING too, and the fit must be on the tree.
+# 12-11 (CPU-busy phases): RLKV_T282_SCHEDULE=cpu gives the runner's ten phases with the CPU-busy ones (q,t,q,c,q,x,q,c,q,x); then the
+# registration docs/notes/network_cpu_busy_phases_2026-12-11.md must read BINDING, the co-tenant driver must know the letter x and
+# the reader the CPU job's check, and every cell RLKV_T282_ARMS names must be unused. RLKV_T282_CPU_CORES as the runner's.
 # (CLEAR) before the gate reads the drive's room. RLKV_T282_SESSIONS="suffix order|..." (default "ty1 forward"; the pilot:
 # "typ1 forward"); RLKV_T282_STORE_DIR / RLKV_T282_CAP_GB as the runner's (registered: /mnt/tier/kv_cache_store, 400).
 MAIN=$(cd "$(dirname "$0")/../.." && pwd)   # the launcher sits in experiments/<what>/
@@ -105,6 +108,17 @@ grep -q '"store": "disk"\|store="disk"' experiments/network_tier/kv_disk_store.p
 grep -q -- "--drive-session" tools/analysis/analyze_network_preload.py 2>/dev/null || stop "the reader has no --drive-session (tools/analysis/analyze_network_preload.py)"
 [ -f "$NOTE" ] || stop "the registration $NOTE is not on the tree"
 [ -d "$HOME/.cache/huggingface/hub/models--unsloth--Llama-3.1-8B-Instruct/snapshots" ] || stop "Llama-3.1-8B is not in the Hugging Face cache"
+CPU_NOTE=docs/notes/network_cpu_busy_phases_2026-12-11.md
+case "${RLKV_T282_SCHEDULE:-link}" in                             # 12-11: the schedule with CPU-busy phases only on its own binding registration
+  link) ;;
+  cpu) [ "$MODE" = full ] || stop "RLKV_T282_SCHEDULE=cpu is the full session's schedule, not the pilot's"
+    grep -q 'x) WANT_C=1' tools/cotenants/cotenant_schedule.sh 2>/dev/null || stop "the co-tenant driver has no link-and-CPU phase (letter x)"
+    [ -f tools/cotenants/cpu_cotenant.py ] || stop "the CPU job tools/cotenants/cpu_cotenant.py is not on the tree"
+    grep -q "^def cpu_effect" tools/analysis/analyze_network_preload.py 2>/dev/null || stop "the reader has no check of the CPU job (tools/analysis/analyze_network_preload.py)"
+    grep -q 'SCHED_OPT=${RLKV_T282_SCHEDULE:-link}' "$RUNNER" 2>/dev/null || stop "$RUNNER has no CPU-busy schedule"
+    head -5 "$CPU_NOTE" 2>/dev/null | grep -q "Status: BINDING" || stop "$CPU_NOTE does not read 'Status: BINDING' -- RLKV_T282_SCHEDULE=cpu";;
+  *) stop "RLKV_T282_SCHEDULE must be link or cpu, not '${RLKV_T282_SCHEDULE}'";;
+esac
 FIT_NOTE=docs/notes/network_decision2_fetches_what_fits_2026-12-10.md
 case " ${RLKV_T282_ARMS:-} " in *" f "*|*" g "*|*" h "*|*" i "*)      # T285: the fit's arms only on their own binding registration
   grep -q "GATE ACTIVE mode=fit" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "the gate's fit mode (RLKV_PREFETCH_NET_TWIN_GATE=fit, T285) is not on the tree"
@@ -123,6 +137,14 @@ for SESSION in "${SESSIONS[@]}"; do
     case " ${RLKV_T282_ARMS:-} " in *" $K "*) [ -f "results/prefetch_ceiling/lm_${SFX}v${K}_s16b4.json" ] && [ ! -f logs/T282_RESUME ] && stop "results/prefetch_ceiling/lm_${SFX}v${K}_s16b4.json exists -- the session name is taken (logs/T282_RESUME to resume)";; esac
   done
 done
+if [ "${RLKV_T282_SCHEDULE:-link}" = cpu ]; then                  # 12-11: every cell the session names must be unused (p and q too)
+  for SESSION in "${SESSIONS[@]}"; do
+    set -- $SESSION; SFX=$1
+    for K in ${RLKV_T282_ARMS:-v d u c a}; do
+      [ -f "results/prefetch_ceiling/lm_${SFX}v${K}_s16b4.json" ] && [ ! -f logs/T282_RESUME ] && stop "results/prefetch_ceiling/lm_${SFX}v${K}_s16b4.json exists -- the session name is taken (logs/T282_RESUME to resume)"
+    done
+  done
+fi
 # the store emptied BEFORE the gate reads the drive's room (a full store takes minutes: wait for it), then required empty
 ctl clear --timeout "$CLEAR_WAIT_S" >> "$LOG" 2>&1 || stop "the cache server did not clear its store (waited up to $CLEAR_WAIT_S s)"
 ctl stats 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin); sys.exit(0 if all(d.get(k) == 0 for k in ('keys', 'bytes', 'files', 'disk_bytes')) else 1)" \

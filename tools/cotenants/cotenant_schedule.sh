@@ -20,11 +20,16 @@
 # phase K", and "TWINNET AGENT SILENT ..." if the agent's status has not taken the command 5 s after it was written.
 # RLKV_COTENANT_TWIN_FLOWS (default 8), RLKV_COTENANT_TWIN_ONOFF (default "20 20"), RLKV_COTENANT_TWIN_CMD (default
 # /dev/shm/rlkv_twin_traffic.cmd), RLKV_COTENANT_TWIN_STATUS (default /dev/shm/rlkv_twin_traffic.status).
+# 12-11 (the network tier with CPU-busy phases) -- one more letter for the twin topology:
+#     x  the middle link steadily busy AND the CPU busy ("on N" to the agent, and the CPU job of the letter c)
+# c in such a schedule is the CPU job alone (the agent is told "off"). The log lines are the letters' own ("TWINNET ON ...", "CPU
+# ON|OFF ..."); a job that stays on across a boundary is not restarted (c then x: the CPU job runs on, the traffic starts). A
+# schedule without x runs exactly as before.
 #
 #   usage: tools/cotenants/cotenant_schedule.sh FEED LOG DIR SCHEDULE [PHASE_REQS=200] [MAX_GB=430] [CPU_WORKERS=nproc-4]
 FEED=${1:?feed}; LOG=${2:?log}; DIR=${3:?writer dir}; SCHEDULE=${4:?schedule}; PH=${5:-200}; MAXGB=${6:-430}; NW=${7:-$(( $(nproc) - 4 ))}
 case "$DIR" in /mnt/tier/*|/tmp/*|/home/*) ;; *) echo "refusing writer dir '$DIR'"; exit 2;; esac
-case "$SCHEDULE" in *[!qscbnmto,]*|""|,*|*,) echo "SCHEDULE must be a comma list of q, s, c, b, n, m, t, o -- not '$SCHEDULE'"; exit 2;; esac
+case "$SCHEDULE" in *[!qscbnmtox,]*|""|,*|*,) echo "SCHEDULE must be a comma list of q, s, c, b, n, m, t, o, x -- not '$SCHEDULE'"; exit 2;; esac
 case "$PH" in *[!0-9]*|""|0) echo "PHASE_REQS must be a positive number, not '$PH'"; exit 2;; esac
 IFS=, read -r -a PHASES <<< "$SCHEDULE"
 WRITER=${RLKV_COTENANT_WRITER:-".venv/bin/python3 tools/cotenants/cotenant_probe.py writer"}                      # tests supply fakes
@@ -32,7 +37,7 @@ CPUJOB=${RLKV_COTENANT_CPUJOB:-".venv/bin/python3 tools/cotenants/cpu_cotenant.p
 NF=${RLKV_COTENANT_NET_FLOWS:-8}; NHOST=${RLKV_COTENANT_NET_HOST:-10.77.0.2}                                        # T279
 NETJOB=${RLKV_COTENANT_NETJOB:-"taskset -c 0-$(( $(nproc) - 5 )) iperf3 -c $NHOST -R -P $NF -t 86400"}           # T279: off the server's cores
 case "$SCHEDULE" in *[nm]*) case "$NF" in *[!0-9]*|""|0) echo "RLKV_COTENANT_NET_FLOWS must be a positive number, not '$NF'"; exit 2;; esac;; esac
-TWIN=0; case "$SCHEDULE" in *[to]*) TWIN=1;; esac                                                                   # T280
+TWIN=0; case "$SCHEDULE" in *[tox]*) TWIN=1;; esac                                                                   # T280
 TF=${RLKV_COTENANT_TWIN_FLOWS:-8}; TONOFF=${RLKV_COTENANT_TWIN_ONOFF:-20 20}
 TCMD=${RLKV_COTENANT_TWIN_CMD:-/dev/shm/rlkv_twin_traffic.cmd}; TSTATUS=${RLKV_COTENANT_TWIN_STATUS:-/dev/shm/rlkv_twin_traffic.status}
 if [ "$TWIN" = 1 ]; then
@@ -62,7 +67,7 @@ say "DRIVER START schedule=$SCHEDULE phase_reqs=$PH max_gb_per_start=$MAXGB cpu_
 while true; do
   N=$(wc -l < "$FEED" 2>/dev/null || echo 0); N=${N:-0}
   K=$(( N / PH )); L=q; [ "$K" -lt "${#PHASES[@]}" ] && L=${PHASES[$K]}
-  WANT_W=0; WANT_C=0; WANT_N=0; case "$L" in s) WANT_W=1;; c) WANT_C=1;; b) WANT_W=1; WANT_C=1;; n) WANT_N=1;; m) WANT_N=1; WANT_C=1;; esac
+  WANT_W=0; WANT_C=0; WANT_N=0; case "$L" in s) WANT_W=1;; c) WANT_C=1;; b) WANT_W=1; WANT_C=1;; n) WANT_N=1;; m) WANT_N=1; WANT_C=1;; x) WANT_C=1;; esac
   if [ -n "$WPID" ] && ! kill -0 "$WPID" 2>/dev/null; then
     wait "$WPID" 2>/dev/null; WPID=""; CAPPED_PHASE=$K
     say "WRITER STOPPED BY ITSELF at feed $N phase $K after $(( $(date +%s) - WSTART )) s (its cap) -- not restarted in this phase"; say "SSD OFF at feed $N phase $K (its cap)"
@@ -85,10 +90,10 @@ while true; do
   elif [ "$WANT_N" = 0 ] && [ -n "$NPID" ]; then stop_n; say "NET OFF at feed $N phase $K"
   fi
   if [ "$TWIN" = 1 ]; then                                                                                    # T280: the middle link, through the agent
-    case "$L" in t) TW="on $TF";; o) TW="onoff $TF $TONOFF";; *) TW=off;; esac
+    case "$L" in t|x) TW="on $TF";; o) TW="onoff $TF $TONOFF";; *) TW=off;; esac
     if [ "$TW" != "$TNOW" ]; then
       twin_cmd "$TW" || say "TWINNET COMMAND NOT WRITTEN at feed $N phase $K ($TCMD)"
-      case "$L" in t) say "TWINNET ON at feed $N phase $K ($TF flows, steady)";;
+      case "$L" in t|x) say "TWINNET ON at feed $N phase $K ($TF flows, steady)";;
                    o) say "TWINNET ONOFF at feed $N phase $K ($TF flows, $TONOFF s on / off)";;
                    *) [ -n "$TNOW" ] && say "TWINNET OFF at feed $N phase $K";; esac
       TNOW=$TW; TSINCE=$(date +%s); TSAID=0

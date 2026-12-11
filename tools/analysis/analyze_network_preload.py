@@ -99,7 +99,20 @@ ADDED = (("d_v", "d", "v", "both decisions: without against with the twin"),
          ("d_b", "d", "b", "both decisions against decision 1 alone, without the twin"))
 FIXED = ("n", "a")
 KEYS = ("q", "t", "o", "whole")
-NAME = A.NAME
+# 12-11 (the network tier with CPU-busy phases): a schedule with the co-tenant driver's letters c (the CPU busy: the dynamic run's
+# job, 44 workers copying memory) or x (the middle link steadily busy AND the CPU busy) is read by ITS phase types; every other
+# schedule is read by KEYS, as before
+CPU_LETTERS = ("c", "x")
+NAME = dict(A.NAME, c="CPU busy", x="link + CPU")
+CPU_MAX_QUIET = 30.0                     # the whole box under this (%) on average while no CPU job runs (the network runs without one: 10-11 %, no 5 s sample above 16 %)
+
+
+def keys_of(sched):
+    """The phase types a session is read by: KEYS, or -- for a schedule with a CPU-busy letter -- the types the schedule has, in
+    the order quiet, link busy, on-off, CPU busy, link + CPU, then the whole run."""
+    if not sched or not any(c in CPU_LETTERS for c in sched):
+        return KEYS
+    return tuple(k for k in ("q", "t", "o", "c", "x") if k in sched) + ("whole",)
 MIN_TWIN_OK = A.MIN_TWIN_OK
 PROC = re.compile(r"^\(?([A-Za-z_0-9]+ pid=\d+)\)?")
 DEC = re.compile(r"RLKV-DEC req=cmpl-rlkv(\d+)-\S+ .*?hits=(\d+) hC=(\d+) hS=(\d+) .*?class=(\w+)")
@@ -229,7 +242,7 @@ def preload_table(arm, root=None):
     sched, ph, _ = A.schedule_of(arm, root)
     reqs = requests(text)
     out = {}
-    for key in KEYS:
+    for key in keys_of(sched):
         sel = [d for i, d in reqs.items() if key == "whole" or A.phase(i, sched, ph) == key]
         hit = [d for d in sel if d["hits"] is not None and (d["hc"] + d["hs"]) > 0]
         wanted = [d for d in sel if d["queued"] or d["refused"] or d["dropped"]]            # a remote part some worker saw while it waited
@@ -308,7 +321,7 @@ def one_sided(arm, root=None):
     sched, ph, _ = A.schedule_of(arm, root)
     ttft = S1.ttft_by_index(arm, root)
     out = {}
-    for key in KEYS:
+    for key in keys_of(sched):
         sel = [(i, d) for i, d in reqs.items() if key == "whole" or A.phase(i, sched, ph) == key]
         row = {"refused_some": 0, "refused_all": 0, "chunks": 0}
         both, notb = [], []
@@ -391,7 +404,7 @@ def lookup_cost(arm, root=None):
         if m:
             skipped.add(int(m.group(1)))
     out = {}
-    for key in KEYS:
+    for key in keys_of(sched):
         v = sorted(x for i, x in ms.items() if key == "whole" or A.phase(i, sched, ph) == key)
         out[key] = {"n": len(v), "mean_ms": st.mean(v) if v else None, "median_ms": v[len(v) // 2] if v else None, "max_ms": v[-1] if v else None,
                     "total_s": sum(v) / 1000.0, "skipped": sum(1 for i in skipped if key == "whole" or A.phase(i, sched, ph) == key)}
@@ -414,7 +427,7 @@ def busy_phases(arm, root=None):
     starts = [e["t"] for e in ev if str(e.get("why", "")).startswith("command") and str(e.get("cmd", "")) != "off"]   # "command-only": it arrived with the traffic already on
     spans = list(zip(starts, starts[1:] + [float("inf")]))
     rates = A.mid_rates(arm, root)
-    busy = [j for j, c in enumerate(sched) if c != "q"]
+    busy = [j for j, c in enumerate(sched) if c in ("t", "o", "x")]   # the phases with traffic on the middle link (12-11: c has none)
     out = []
     for (t0, t1), j in zip(spans, busy):
         on = [(mid, own) for a, b, mid, own in rates if a >= t0 and b <= t1 and A.state_at(ev, a) in ("steady", "on")
@@ -445,11 +458,11 @@ def lookup_lines(label, arm, root=None, out=print):
     out(f"    {label} the arrival lookup on the scheduler's path: "
         + "; ".join(f"{NAME[k]} {cost[k]['n']} lookups, mean {_f(cost[k]['mean_ms'], 1)} ms, median {_f(cost[k]['median_ms'], 1)} ms, longest "
                     f"{_f(cost[k]['max_ms'], 0)} ms, {cost[k]['total_s']:.1f} s in all" + (f", {cost[k]['skipped']} not sent" if c["lskip_set"] else "")
-                    for k in KEYS))
+                    for k in cost))
     tab = preload_table(arm, root) or {}
     if tab:
         out(f"    {label} hits at admission: " + "; ".join(f"{NAME[k]} {tab[k]['hits']} hit(s), loaded {tab[k]['loaded']}, recomputed {tab[k]['recomputed']}, "
-                                                        f"in CPU memory {tab[k]['hits_all_cpu']}" for k in KEYS))
+                                                        f"in CPU memory {tab[k]['hits_all_cpu']}" for k in tab))
     if c["bl_set"]:
         out(f"    {label} in one exchange (the workers, each for its own half): {c['bl_lookups']} batched lookup(s), {c['bl_keys']} key(s) asked, "
             f"{c['bl_found']} found, {c['bl_hits']} before the first miss; the exchange mean {_f(c['bl_ms_mean'], 2)} ms, longest "
@@ -483,7 +496,46 @@ def effect(arm, live=False, root=None):
         if share is None or share < MIN_TWIN_OK:
             reasons.append("the twin's poller answered in %s of its records (< %.0f %%)"
                            % ("none" if share is None else "%.0f %%" % (100 * share), 100 * MIN_TWIN_OK))
+    reasons += cpu_effect(arm, live=live, root=root)
     return not reasons, reasons
+
+
+def cpu_effect(arm, live=False, root=None):
+    """12-11, a schedule with CPU-busy phases (letters c, x): the reasons the CPU job did NOT run as the schedule says -- [] when it
+    did, and [] for every schedule without such a letter. The dynamic run's checks (analyze_changing_load_pilot.other_jobs: the job
+    started in exactly the phases that want it and in no other, it did not die, the driver ended, no writer started, the whole box
+    at least its CPU_MIN, 85 %, busy while it ran), and two of this experiment's: every start carried the driver's worker count, and
+    the box was under CPU_MAX_QUIET % busy on average while no CPU job ran."""
+    sched, _ph, txt = A.schedule_of(arm, root)
+    if not sched or not any(c in CPU_LETTERS for c in sched):
+        return []
+    import analyze_changing_load_pilot as R  # noqa: E402 -- the dynamic run's reader: its check of the other jobs against a schedule
+    try:
+        with open(A.lg(root, f"cpu_busy_{arm}.csv"), errors="replace") as fh:
+            cpu_csv = fh.read()
+    except OSError:
+        cpu_csv = ""
+    as_cpu = tuple("c" if c in CPU_LETTERS else "q" for c in sched)           # the CPU job's phases, in the dynamic run's letters
+    oj = R.other_jobs(txt, cpu_csv, live=live, schedule=as_cpu)
+    reasons = list(oj["bad"])
+    m = re.search(r"DRIVER START .*?cpu_workers=(\d+)", txt)
+    got = re.findall(r"CPUJOB START t=\d+ workers=(\d+)", txt)
+    if m and any(w != m.group(1) for w in got):
+        reasons.append(f"a CPU job started with {sorted(set(got))} workers, the driver's count is {m.group(1)}")
+    if not live and not got:
+        reasons.append("no CPU job wrote its START line")
+    starts = [int(x) for x in re.findall(r"CPUJOB START t=(\d+)", txt)]; ends = [int(x) for x in re.findall(r"CPUJOB END t=(\d+)", txt)]
+    spans = list(zip(starts, ends + [float("inf")] * (len(starts) - len(ends))))
+    rows = []
+    for line in cpu_csv.splitlines()[1:]:
+        try:
+            t, u = line.split(","); rows.append((int(t), float(u)))
+        except ValueError:
+            pass
+    outside = [u for t, u in rows if not any(a - 10 <= t <= b + 10 for a, b in spans)]
+    if len(outside) >= 12 and st.mean(outside) >= CPU_MAX_QUIET:
+        reasons.append(f"CPU {st.mean(outside):.0f} % busy on average while no CPU job ran, registered under {CPU_MAX_QUIET:.0f} %")
+    return reasons
 
 
 # ---------------------------------------------------------------------------------------------- the readings
@@ -591,7 +643,7 @@ def preload_lines(label, arm, root=None, out=print):
     tab = preload_table(arm, root)
     if tab is None:
         return None
-    for key in KEYS:
+    for key in tab:
         r = tab[key]
         out(f"    {label} {NAME[key]:11s}: hits {r['hits']}, in CPU memory at admission {r['hits_all_cpu']} ({_pct(r['hits_all_cpu'], r['hits'])}); "
             f"loaded {r['loaded']}, recomputed {r['recomputed']} | preloads: a remote part while waiting {r['remote_waiting']}, queued {r['queued']}, "
@@ -821,7 +873,7 @@ def drive_session(prefix, reuse=(), root=None, seed=0, n=2000, controls=()):
     ctrl = {p: load_session(p, root)[2] for p in controls}
     rng_c = random.Random(seed + 3)
     out = {}
-    for key in KEYS:
+    for key in keys_of(sched):
         sel = (lambda i, s, ph: True) if key == "whole" else (lambda i, s, ph, key=key: A.phase(i, s, ph) == key)
         row = {"means": {k: mean_se(arms[k], sel, sched, ph, rng, n) for k in DRIVE_ARMS}, "readings": {}, "against_a": {}}
         if any(look.values()):
@@ -945,7 +997,7 @@ def fit_lines(label, arm, root=None, out=print):
     tab = preload_table(arm, root)
     if tab is None:
         return None
-    for key in KEYS:
+    for key in tab:
         r = tab[key]
         out(f"    {label} {NAME[key]:11s}: hits {r['hits']}: recomputed at admission {r['recomputed']}; in CPU memory at admission whole "
             f"{r['hits_all_cpu']} / in part {r['hits_part_cpu']} ({r['chunks_cpu_of_part']} of their {r['chunks_of_part']} chunks) / not at all "
@@ -956,7 +1008,7 @@ def fit_lines(label, arm, root=None, out=print):
                f"numbers of chunks {r['fit_uneven_kept']}" if r["fit_mode"] else ""))
     side = one_sided(arm, root)
     if side:
-        for key in KEYS:
+        for key in side:
             x = side[key]
             out(f"    {label} {NAME[key]:11s}: one worker and not the other: preloads refused or dropped by one worker only {x['refused_some']} "
                 f"(by every worker {x['refused_all']}); chunks held at admission by one worker and not the other {x['chunks']}; hits priced as whole in "
@@ -968,7 +1020,7 @@ def fit_lines(label, arm, root=None, out=print):
             f"(none sent, no chunk measured yet: {c['sent_none']}; zero sent: {c['sent_zero']}); the workers (summed): kept whole {c['whole']}, "
             f"cut {c['cut']} ({c['kept']} of {c['asked']} chunks kept), nothing fits {c['none']}, without a number {c['blind']}, cut again at "
             f"the start {c['recut']} ({c['recut_keys']} chunk(s) fewer)")
-    return {"phases": {k: {x: tab[k][x] for x in tab[k] if x.startswith(("fit_", "hits", "chunks_")) or x in ("recomputed", "loaded")} for k in KEYS},
+    return {"phases": {k: {x: tab[k][x] for x in tab[k] if x.startswith(("fit_", "hits", "chunks_")) or x in ("recomputed", "loaded")} for k in tab},
             "counters": c, "one_sided": side}
 
 
@@ -1000,7 +1052,7 @@ def fit_session(prefix, controls=(), reuse=(), root=None, seed=0, n=2000):
     old = [load_session(p, root) for p in reuse]
     rng = random.Random(seed + 5)
     rows = {}
-    for key in KEYS:
+    for key in keys_of(sched):
         sel = (lambda i, s, ph: True) if key == "whole" else (lambda i, s, ph, key=key: A.phase(i, s, ph) == key)
         row = {"means": {k: (mean_se(arms[k], sel, sched, ph, rng, n) if arms[k] else None) for k in FIT_ARMS + FIT_BASE}, "readings": {}}
         for name, ka, kb, _what in FIT_READINGS:

@@ -62,6 +62,8 @@ Run logs, go / hold markers (`logs/T275_GO`), systemd units (`rlkv-t262-<arm>`) 
 | `docs/notes/network_decision2_fetches_what_fits_2026-12-10.md` | T285 | (new, 12-10) |
 | `tests/test_rlkv_net_fit.py` | T285 | (new, 12-10: the hook's side) |
 | `tests/test_network_decision2_fetches_what_fits.py` | T285 | (new, 12-10: the arms, the checks, the reader, the documents) |
+| `docs/notes/network_cpu_busy_phases_2026-12-11.md` | T287 | (new, 12-11: CPU-busy phases on the network tier -- `RLKV_T282_SCHEDULE=cpu` of `run_network_cache_on_a_drive.sh`, the letter x of `tools/cotenants/cotenant_schedule.sh`) |
+| `tests/test_network_cpu_busy_phases.py` | T287 | (new, 12-11: the driver's letter, the schedule, the checks of the CPU job, the reader's phase types, the documents) |
 | `experiments/just_in_time_preload/run_just_in_time_preload.sh` | T283 | (new, 12-09) |
 | `experiments/just_in_time_preload/launch_just_in_time_preload.sh` | T283 | (new, 12-09) |
 | `tools/analysis/analyze_just_in_time_preload.py` | T283 | (new, 12-09) |

@@ -236,7 +236,7 @@ def effect(arm, live=False, root=None):
     rows = S1.feed_rows(arm, root)
     reached = min(len(sched), rows // ph + (1 if live else 0))
     seen = {int(k): kind for kind, k in TW_ON.findall(txt)}
-    want = {"t": "ON", "o": "ONOFF"}
+    want = {"t": "ON", "o": "ONOFF", "x": "ON"}              # 12-11: x = the middle link steadily busy and the CPU busy
     for k in range(reached):
         if sched[k] in want and seen.get(k) != want[sched[k]] and (not live or k < reached - 1 or rows % ph > 5):
             reasons.append(f"phase {k} ({sched[k]}) has no TWINNET {want[sched[k]]}")
@@ -245,7 +245,7 @@ def effect(arm, live=False, root=None):
             reasons.append(f"TWINNET {kind} in phase {k}, which is not such a phase")
     if not live:
         by = rates_by_state(arm, root); ev = traffic_events(arm, root)
-        if any(s == "t" for s in sched[:reached]):
+        if any(s in ("t", "x") for s in sched[:reached]):
             v = by["steady"]["mid"]
             if not v or st.median(v) < MIN_BUSY_MBPS:
                 reasons.append(f"the middle link carried a median {st.median(v) if v else 0:.0f} MB/s in its steady-busy phases (< {MIN_BUSY_MBPS:.0f})")
