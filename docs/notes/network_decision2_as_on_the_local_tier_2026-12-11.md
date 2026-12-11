@@ -109,3 +109,15 @@ index, the 25-request block bootstrap over both sessions' blocks:
   the sessions (20.02 / 24.86).
 - The tail: 879 / 949 tails queued, 310 / 284 turns, 1,894 / 2,006 chunks fetched (both workers).
 - The drive: four runs, no error, the guard stopped nothing. Limits as section 8.
+
+## The final check, as registered (2026-12-11, before any arm of it)
+Two sessions on the default schedule: lm_vb1 forward (s, e, w, l) and lm_vb2 reverse (l, w, e, s); w and l are s and e without the
+twin. Everything else as section 5. Why, after e - s read LEVEL: whether the TWIN helps has only unregistered or older readings
+(always preload: -0.13 +- 0.12 s in stage 4, -0.51 +- 0.19 s in lm_tz1 / lm_tz2, the latter going with a larger share of the
+link), none on the better fetch path. Readings, per request by index, the 25-request block bootstrap over both sessions' blocks:
+- **Primary: s - w** (the twin's worth to always preload) **and e - l** (to decision 2), whole run. "The twin helps" **fails if** the
+  difference is not below -2 SE over both sessions, or if the sessions disagree in sign. "It costs nothing" **fails if** it reads
+  above +2 SE.
+- Secondary: e - s and l - w (decision 2 against always preload), with section 6's words. e - s repeats lm_ud1 / lm_ud2.
+- Described: by phase type and session; each arm's own fetch rate on the busy path beside its TTFT (in lm_tz1 / lm_tz2 the two
+  went together, r = -0.91 over 16 busy phases, so a difference that goes with the link share is reported as such).
