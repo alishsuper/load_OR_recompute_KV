@@ -1,6 +1,6 @@
 # The network tier with CPU-busy phases: does deciding how much to fetch win when the CPU is scarce? (T287) -- REGISTRATION
 
-**Status: DRAFT (2026-12-11; built, nothing run. It turns BINDING with the user's word, before the first arm; the launcher refuses the schedule until then.)**
+**Status: BINDING (2026-12-11 10:50; the user approved the run on 12-11: "i like the plan above"). One session first, lm_uc1 forward, arms in the order q, i, p, h (the pair without the twin first: the case below says it is the pair that can move); a second session lm_uc2 in reverse order only if a difference reads beyond its bar. No arm had run when this line was written.**
 
 ## 1. The question
 On the network tier with the remote cache on a drive (stage 4, `docs/notes/network_cache_on_a_drive_2026-12-09.md`) decision 2
