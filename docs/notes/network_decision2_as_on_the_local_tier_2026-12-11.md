@@ -89,3 +89,23 @@ chunk; a tail in an arm without its banner fails.
   memory full ends and is not taken up again.
 - The twin sees the host's own fetches: more of them can make it read the path busy more often.
 - **First live run** of the lookup at admission in one exchange, of the wait for room and of the tail.
+
+## RESULT of the registered sessions (12-11 18:25; lm_ud1 forward, lm_ud2 reverse; arms s, e; 4 of 4 runs banked, every effect check passed)
+Mean TTFT over the run, s, session 1 / session 2 / both: s 12.42 / 13.44 / 12.93; e 12.59 / 12.96 / 12.78. e - s per request by
+index, the 25-request block bootstrap over both sessions' blocks:
+
+| reading | whole run, both | session 1 | session 2 | quiet | steady busy | on-off |
+|---|---|---|---|---|---|---|
+| e - s | -0.15 +- 0.24 | +0.17 +- 0.23 | -0.47 +- 0.42 | -0.05 +- 0.11 | -1.70 +- 1.02 | +0.71 +- 0.28 |
+
+- **"Decision 2 beats always preload on the same path, with the twin": FAILS** (not below -2 SE, and the sessions disagree in sign).
+  **"It costs nothing against always preload": STANDS.** As expected before the run: LEVEL.
+- **Both arms beside T285's p and h (not side by side):** 12.93 and 12.78 s against 13.53 and 13.57 s. The admission-time lookup
+  in one exchange held the engine 6 ms a decision (about 95 ms before), with no fallback; no fetch ended for pinned room.
+- **Where e loses: the on-off phases**, +0.71 +- 0.28 s, the same sign in both sessions. Not a late twin: in lm_ud1 92 of e's 107
+  cuts in those phases were made while the competing traffic was ON (15 while it was off). The fit prices the whole wait (12-13 s)
+  at the speed of the moment, and the path frees within 20 s. e recomputes 213 / 215 hits a run at admission against 113 / 121.
+- **Where e leads: the steady-busy phases**, -1.70 +- 1.02 s (both sessions negative, under 2 SE): s varied by 4.8 s there between
+  the sessions (20.02 / 24.86).
+- The tail: 879 / 949 tails queued, 310 / 284 turns, 1,894 / 2,006 chunks fetched (both workers).
+- The drive: four runs, no error, the guard stopped nothing. Limits as section 8.
