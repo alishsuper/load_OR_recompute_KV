@@ -138,7 +138,34 @@ fi
 # RECURSION GUARD. tests/test_chain_gate_reclaimable.py INVOKES this gate, so without this the suite would run a
 # test that runs the gate that runs the suite. The marker is exported into the suite's own environment, so any
 # nested invocation -- from a test today or one written next month -- skips it instead of forking a second suite.
+#
+# 12-11 (the user's decision): THE SUITE IS NOT RUN TWICE ON THE SAME CODE. The pre-commit hook runs this same suite for a
+# serving-path commit, and a launch right after one repeated it -- an hour of idle GPU by now. Whoever sees it pass (the hook, or
+# this gate) records the pass under the git TREE hash it ran on, outside the work tree (tools/guards/suite_pass_record.sh, where
+# the key and the one allowance are argued). Here: a clean tree, and a record younger than 24 h for HEAD's tree -> one line
+# saying what is reused, and no run. The one widening: a record whose tree differs from HEAD's ONLY by banked arm files added
+# under results/prefetch_ceiling/ and by docs/notes/*.md -- the arm-file keeper's commits and a registration turned BINDING move
+# the tree between every pass and the next launch, and move no byte an arm loads. That case is logged in its own words ("reused
+# across N data/notes-only commits: <paths>"); RLKV_GATE_SUITE_REUSE_STRICT=1 turns it off (identical tree only) and
+# RLKV_GATE_SUITE_REUSE=0 turns the whole reuse off (the suite always runs). In EVERY other case -- a dirty tree, no record, an
+# old one, a helper that is missing or fails -- the suite runs exactly as before. A red or timed-out suite records nothing (both
+# exit above the recording line), and nothing is recorded for a tree that was dirty before the suite or moved under it.
+# RLKV_GATE_SKIP_SUITE keeps its meaning: no run, no reuse, no record.
+RUN_SUITE=0; PASS_REC=tools/guards/suite_pass_record.sh; PASS_KEY=""
 if [ "${RLKV_GATE_SKIP_SUITE:-0}" != 1 ] && [ "${RLKV_IN_GATE_SUITE:-0}" != 1 ]; then
+  RUN_SUITE=1
+  if [ -x "$PASS_REC" ]; then
+    REUSE="reuse is off (RLKV_GATE_SUITE_REUSE=0)"
+    if [ "${RLKV_GATE_SUITE_REUSE:-1}" != 0 ] && REUSE=$("$PASS_REC" find 2>&1) && [ -n "$REUSE" ]; then
+      RUN_SUITE=0
+      say "suite NOT run again before launching $NEXT -- $(echo "$REUSE" | head -1)"
+    else
+      say "no recorded pass to reuse: $(echo "${REUSE:-the helper said nothing}" | head -1 | cut -c1-300)"
+      PASS_KEY=$("$PASS_REC" head-key 2>/dev/null) || PASS_KEY=""      # empty for a dirty tree: its pass is never recorded
+    fi
+  fi
+fi
+if [ "$RUN_SUITE" = 1 ]; then
   say "running the full suite before launching $NEXT (an arm is about to run for hours on this code)"
   # 10-25: the limit was 1200 s and the suite had grown to 1,163 s green (06:42); at 09:54 it cut T193's suite off at exactly 1,200 s
   # with no FAIL / ERROR line, and the refusal read as RED with "no module named". Now: a limit with room (RLKV_GATE_SUITE_TIMEOUT,
@@ -160,6 +187,12 @@ if [ "${RLKV_GATE_SKIP_SUITE:-0}" != 1 ] && [ "${RLKV_IN_GATE_SUITE:-0}" != 1 ];
     exit 1
   fi
   say "suite green: $(echo "$SUITE" | grep -oE 'Ran [0-9]+ tests[^)]*' | tail -1)"
+  # the pass is recorded only for the tree it ran on: clean before the suite (PASS_KEY) and the same clean tree after it
+  if [ -n "$PASS_KEY" ] && [ "$("$PASS_REC" head-key 2>/dev/null)" = "$PASS_KEY" ] && "$PASS_REC" write "$PASS_KEY" gate "$(echo "$SUITE" | tail -5)" > /dev/null 2>&1; then
+    say "pass recorded for tree $(echo "$PASS_KEY" | cut -c1-12) (a launch on the same code within 24 h does not run the suite again)"
+  else
+    say "pass NOT recorded (the tree was dirty before the suite, moved under it, or the record could not be written)"
+  fi
 fi
 say "GATE PASSED for $NEXT $ARG (tier ${FREE}G free + ${RECLAIM}G reclaimable = ${ROOM}G)"
 exit 0
