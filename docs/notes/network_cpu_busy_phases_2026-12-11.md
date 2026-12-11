@@ -128,3 +128,9 @@ Mean TTFT, s, and h - p per request by index (the 25-request block bootstrap); D
   hits with a remote part), so a remote load is priced at the constant 540 MB/s: 0.44 s predicted, 2.1 s measured (median; p90
   4.7 s; 181 / 187 loads), where recomputing a 3,328-token hit at the p of those phases (about 364 us) takes about 1.2 s. Pricing at
   the slower of the twin's quiet rate and the host's own fresh rate would see it. Not built.
+
+## The second session, as registered (before any arm of it)
+lm_uc2, reverse (h, then p), as section 5 proposes after lm_uc1; the same arms and schedule, the twin only. lm_uc1 chose the
+reading, so lm_uc2 is read ALONE as its confirmation: "where the link and the CPU are both busy, deciding how much to fetch
+beats always fetching" **fails if** h - p in lm_uc2's link + CPU phases is not below -2 SE. The pooled reading over both sessions
+and the other phase types are described.
