@@ -1,6 +1,6 @@
 # The network tier: decision 2 as on the local tier -- does it beat always preload when both have the better fetch path? (T288) -- REGISTRATION
 
-**Status: DRAFT (2026-12-11). Built and tested; no arm of it has run. Binding once the session names in section 5 are confirmed.**
+**Status: BINDING (2026-12-11; the user approved the run on 12-11 and set it ahead of the CPU-busy session, with the twin only). Sessions lm_ud1 forward (s, e) and lm_ud2 reverse (e, s) as in section 5. No arm had run when this line was written.**
 
 ## 1. The question
 On the local tier the rule's decision 2 led always preload by 2.33 +- 0.50 s of mean TTFT (the dynamic run, lm_dx1 / lm_dx2). On

@@ -1,6 +1,6 @@
 # The network tier with CPU-busy phases: does deciding how much to fetch win when the CPU is scarce? (T287) -- REGISTRATION
 
-**Status: BINDING (2026-12-11 10:50; the user approved the run on 12-11: "i like the plan above"). One session first, lm_uc1 forward, arms in the order q, i, p, h (the pair without the twin first: the case below says it is the pair that can move); a second session lm_uc2 in reverse order only if a difference reads beyond its bar. No arm had run when this line was written.**
+**Status: BINDING (2026-12-11 10:50, amended the same day before any arm had run: the user decided that the sessions before the final one run with the twin only). One session, lm_uc1 forward, arms p then h; the pair without the twin (q, i) does not run in it, so the reading i - q and every line about it below is NOT registered for this session. The case below expects h - p LEVEL in the CPU-busy phases. A second session lm_uc2 in reverse order only if h - p reads beyond its bar.**
 
 ## 1. The question
 On the network tier with the remote cache on a drive (stage 4, `docs/notes/network_cache_on_a_drive_2026-12-09.md`) decision 2
