@@ -12,7 +12,7 @@ clean-up moved 61 tools, 137 scripts and 94 tests of finished tasks there; the 1
 |---|---|---|
 | `analysis/` | Readers and verdicts | 41 |
 | `figures/` | The drawing library `fig_1109 | 12 |
-| `guards/` | What watches a live run, from outside the runners | 15 |
+| `guards/` | What watches a live run, from outside the runners | 16 |
 | `hooks/` | The tracked pre-commit hook (`pre-commit`; `install | 6 |
 | `drive/` | The SSD tier | 12 |
 | `cotenants/` | The other jobs | 6 |
@@ -33,13 +33,23 @@ The drawing library `fig_1109.py` (`Svg`, `head`, `fit`, `card`, `footer`, ...) 
 
 ## `guards/`
 
-What watches a live run, from outside the runners: the keepers (`scripts/keepers_up.sh` and `scripts/guards_up.sh` start them at boot), the gates a launcher passes before an arm (`chain_gate.sh` runs the full suite) and the in-arm gates (effect, drive, GPU), the launcher and engine-start watchdogs, and the git health check. `kv_drive_guard.py` is started by one runner beside each of its arms (the network tier with the remote cache on a drive): it watches the cache server's disk store and the device under it, and stops the arm on an error, slow reads, a growing write backlog or a store with no room.
+What watches a live run, from outside the runners: the keepers (`scripts/keepers_up.sh` and `scripts/guards_up.sh` start them at boot), the gates a launcher passes before an arm (`chain_gate.sh` runs the full suite, unless that suite already passed on the same code: see below) and the in-arm gates (effect, drive, GPU), the launcher and engine-start watchdogs, and the git health check. `kv_drive_guard.py` is started by one runner beside each of its arms (the network tier with the remote cache on a drive): it watches the cache server's disk store and the device under it, and stops the arm on an error, slow reads, a growing write backlog or a store with no room.
 
-`arm_file_keeper.sh`  `chain_gate.sh`  `drive_gate.py`  `drive_keeper.sh`  `effect_gate.py`  `effect_keeper.sh`  `engine_start_watchdog.sh`  `git_health.sh`  `gpu_gate.py`  `gpu_keeper.sh`  `kv_drive_guard.py`  `launcher_watchdog.sh`  `profile_keeper.sh`  `trim_keeper.sh`  `write_budget_keeper.sh`
+`arm_file_keeper.sh`  `chain_gate.sh`  `drive_gate.py`  `drive_keeper.sh`  `effect_gate.py`  `effect_keeper.sh`  `engine_start_watchdog.sh`  `git_health.sh`  `gpu_gate.py`  `gpu_keeper.sh`  `kv_drive_guard.py`  `launcher_watchdog.sh`  `profile_keeper.sh`  `suite_pass_record.sh`  `trim_keeper.sh`  `write_budget_keeper.sh`
+
+**The full suite is not run twice on the same code (12-11).** The pre-commit hook runs the full suite for a serving-path commit and the launch gate ran it again before the launch that followed (an hour of idle GPU). `suite_pass_record.sh` keeps a record of every pass of the full suite, written by the hook and by the gate, under the git tree hash the suite ran on, in the common git dir (`<git-common-dir>/rlkv_suite_pass/<tree>`: shared by every worktree, never inside a work tree). The hook records the tree of the index, and only when the working tree equals it; the gate records HEAD's tree, and only when the tree is clean before and after the suite. A red or timed-out suite records nothing.
+
+| the gate finds | what it does |
+|---|---|
+| a clean tree and a record younger than 24 h for HEAD's tree | logs `suite NOT run again ... the full suite already passed on exactly this code: tree <hash> passed <when> in the <hook or gate>` and does not run the suite |
+| a clean tree and a young record whose tree differs from HEAD's only by arm files added under `results/prefetch_ceiling/` (what `arm_file_keeper.sh` commits) and by `docs/notes/*.md` | the same, logged as `reused across N data/notes-only commits: <paths>`; `RLKV_GATE_SUITE_REUSE_STRICT=1` turns this case off |
+| anything else: a modified, staged or stray untracked file, any other path in the difference, a deleted or modified result file, a record older than 24 h, no record | runs the suite as before and records its pass |
+
+`RLKV_GATE_SUITE_REUSE=0` runs the suite whatever is recorded; `RLKV_GATE_SKIP_SUITE=1` is still the hand dry run (no run, no reuse, no record). A record covers tracked files only: the suite also reads logs and ignored inputs, and a worktree seeded with fewer of them skips tests, so the reuse line carries where the suite ran and its last line (`OK (skipped=N)`). Tests: `tests/test_suite_pass_record.py`.
 
 ## `hooks/`
 
-The tracked pre-commit hook (`pre-commit`; `install.sh` copies it into git's hooks folder) and the guards it runs: a script that is executing is not rewritten, the serving path does not change mid-run, no huge files, and the fast invariants before the suite.
+The tracked pre-commit hook (`pre-commit`; `install.sh` copies it into git's hooks folder) and the guards it runs: a script that is executing is not rewritten, the serving path does not change mid-run, no huge files, and the fast invariants before the suite. After a full-suite pass it records the pass for the launch gate (`guards/`, above). The installed copy is shared by every worktree: run `install.sh` after a change to `pre-commit` reaches main.
 
 `install.sh`  `large_file_guard.sh`  `mid_run_commit_guard.sh`  `pre-commit`  `precommit_fast.sh`  `running_script_guard.sh`
 

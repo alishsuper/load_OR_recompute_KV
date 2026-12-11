@@ -61,6 +61,11 @@ done
 if [ "$NEEDFULL" = 1 ]; then
   echo "PRE-COMMIT: serving-path change -- running the FULL suite (an arm will load these files)"
   SEL="discover -s tests -p test_*.py"
+  # 12-11: a pass of the FULL suite is recorded for the launch gate, which then does not run the same suite again on the same
+  # code (tools/guards/suite_pass_record.sh). The key is the tree of the INDEX -- the tree this commit will carry -- and it is
+  # taken only when the working tree the suite runs on equals that index. An older tree without the helper records nothing.
+  PASS_REC=tools/guards/suite_pass_record.sh; PASS_KEY=""
+  [ -x "$PASS_REC" ] && { PASS_KEY=$("$PASS_REC" index-key 2>/dev/null) || PASS_KEY=""; }
 else
   SEL=""
   for f in $allstaged; do
@@ -89,5 +94,14 @@ if [ "$staged_before" != "$staged_after" ]; then
   echo "    git status --porcelain"
   echo "  and re-stage; then find the test (it will be one that runs 'git add' or 'git commit' in a tmpdir)."
   exit 1
+fi
+# THE RECORD IS WRITTEN HERE and nowhere above: after the suite passed (a red or timed-out one left at `exit 1`), after the index
+# was found untouched, and only if the index and the working tree are still the tree the key was taken from.
+if [ "$NEEDFULL" = 1 ] && [ -x "${PASS_REC:-}" ]; then
+  if [ -n "$PASS_KEY" ] && [ "$("$PASS_REC" index-key 2>/dev/null)" = "$PASS_KEY" ] && "$PASS_REC" write "$PASS_KEY" hook "$(echo "$out" | tail -5)" > /dev/null 2>&1; then
+    echo "PRE-COMMIT: full-suite pass recorded for tree $(echo "$PASS_KEY" | cut -c1-12) -- the launch gate does not run the suite again on this code for 24 h"
+  else
+    echo "PRE-COMMIT: full-suite pass NOT recorded ($("$PASS_REC" index-key 2>&1 | head -1 | cut -c1-160)) -- the launch gate runs the suite itself"
+  fi
 fi
 echo "$out" | tail -1
