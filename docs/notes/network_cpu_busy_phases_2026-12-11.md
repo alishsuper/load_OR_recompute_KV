@@ -105,3 +105,26 @@ outside its noise in a CPU phase type.
 - **A phase is counted in completed requests**, so a CPU-busy phase lasts longer in time than a quiet one.
 - **New on its first live run:** the driver's letter x, the job under taskset beside the network run, the check before the
   first arm, the reader's check of the job and its phase types.
+
+## RESULT of the session (12-11 21:55; lm_uc1 forward, arms p, h; 2 of 2 runs banked, every effect check passed; the pair without the twin did not run)
+Mean TTFT, s, and h - p per request by index (the 25-request block bootstrap); DESCRIBED, one session:
+
+| phase type | p | h | h - p |
+|---|---|---|---|
+| quiet | 11.28 | 11.43 | +0.16 +- 0.13 LEVEL |
+| link busy (one phase) | 23.26 | 24.95 | +1.68 +- 0.90 LEVEL |
+| CPU busy | 40.77 | 41.04 | +0.27 +- 0.81 LEVEL |
+| link + CPU | 41.68 | 38.20 | -3.48 +- 1.07 HELPS |
+| whole run | 24.45 | 24.06 | -0.40 +- 0.34 LEVEL |
+
+- **"With the CPU busy, deciding how much to fetch beats always fetching", the twin's pair: FAILS** as written (the CPU-busy phases
+  are not below -2 SE). **"It costs nothing": STANDS.**
+- **Where both the link and the CPU are busy h leads by 3.48 +- 1.07 s**, beyond the 1.0 s of one session's noise and in both such
+  phases (-2.5, -4.5 s). There the twin reads the path busy, so h uses its own measured rate: it fetched 137 GB against p's 155.
+  By the rule of section 5 a reverse session (h, p) is PROPOSED.
+- **The premise stands, and by more than expected:** a preloaded chunk's rate falls from 310-370 MB/s in the quiet phases to 57-64
+  with the CPU busy -- with the link FREE -- and the wait before admission grows from 8-15 s to 27-47 s.
+- **The twin's blind spot, in both arms' decision 1:** in the CPU-busy phases the twin reads the path quiet (flag busy at 1 % of the
+  hits with a remote part), so a remote load is priced at the constant 540 MB/s: 0.44 s predicted, 2.1 s measured (median; p90
+  4.7 s; 181 / 187 loads), where recomputing a 3,328-token hit at the p of those phases (about 364 us) takes about 1.2 s. Pricing at
+  the slower of the twin's quiet rate and the host's own fresh rate would see it. Not built.
