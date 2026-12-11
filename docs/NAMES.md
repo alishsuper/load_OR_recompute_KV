@@ -74,6 +74,12 @@ Run logs, go / hold markers (`logs/T275_GO`), systemd units (`rlkv-t262-<arm>`) 
 | `docs/notes/network_lookup_one_round_trip_2026-12-10.md` | T284 | (new, 12-10; arms p q r of `run_network_preload.sh` / `run_network_cache_on_a_drive.sh`, read by `analyze_network_preload.py`) |
 | `tests/test_rlkv_net_lookup.py` | T284 | (new, 12-10: the hook and the cache server's batched query, against real servers on localhost) |
 | `tests/test_network_lookup_one_round_trip.py` | T284 | (new, 12-10: the arms, the effect checks, the reader, the documents) |
+| `docs/notes/network_preload_waits_for_room_2026-12-11.md` | T286 | (new, 12-11: the remote fetch waits for pinned room -- the switch is in `lmcache_hook/rlkv_prefetch.py`; arms m x z j of `run_network_preload.sh` / `run_network_cache_on_a_drive.sh`, read by `analyze_network_preload.py --room-session`) |
+| `tests/test_network_preload_waits_for_room.py` | T286 | (new, 12-11: the hook's side) |
+| `tests/test_network_preload_waits_for_room_experiment.py` | T286 | (new, 12-11: the arms, the checks, the reader, the documents) |
+| `docs/notes/network_decision2_as_on_the_local_tier_2026-12-11.md` | T288 | (new, 12-11: decision 2 as on the local tier -- the fit's tail is in `lmcache_hook/rlkv_prefetch.py`; arms s w e l of `run_network_preload.sh` / `run_network_cache_on_a_drive.sh`, read by `analyze_network_preload.py --port-session`) |
+| `tests/test_network_decision2_as_on_the_local_tier.py` | T288 | (new, 12-11: the hook's side) |
+| `tests/test_network_decision2_as_on_the_local_tier_experiment.py` | T288 | (new, 12-11: the arms, the checks, the reader, the documents) |
 
 ## Tools (readers)
 

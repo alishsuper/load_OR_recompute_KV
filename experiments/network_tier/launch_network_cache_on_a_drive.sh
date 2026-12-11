@@ -15,6 +15,10 @@
 # 12-11 (CPU-busy phases): RLKV_T282_SCHEDULE=cpu gives the runner's ten phases with the CPU-busy ones (q,t,q,c,q,x,q,c,q,x); then the
 # registration docs/notes/network_cpu_busy_phases_2026-12-11.md must read BINDING, the co-tenant driver must know the letter x and
 # the reader the CPU job's check, and every cell RLKV_T282_ARMS names must be unused. RLKV_T282_CPU_CORES as the runner's.
+# 12-11 (T286): RLKV_T282_ARMS may name the arms whose remote fetches wait for pinned room (m x; z j also need the fit's registration);
+# then docs/notes/network_preload_waits_for_room_2026-12-11.md must read BINDING, and the wait must be on the tree.
+# 12-11 (T288): RLKV_T282_ARMS may name the arms of decision 2 as on the local tier (s w e l); then
+# docs/notes/network_decision2_as_on_the_local_tier_2026-12-11.md must read BINDING and the three switches must be on the tree.
 # (CLEAR) before the gate reads the drive's room. RLKV_T282_SESSIONS="suffix order|..." (default "ty1 forward"; the pilot:
 # "typ1 forward"); RLKV_T282_STORE_DIR / RLKV_T282_CAP_GB as the runner's (registered: /mnt/tier/kv_cache_store, 400).
 MAIN=$(cd "$(dirname "$0")/../.." && pwd)   # the launcher sits in experiments/<what>/
@@ -126,12 +130,40 @@ case " ${RLKV_T282_ARMS:-} " in *" f "*|*" g "*|*" h "*|*" i "*)      # T285: th
   grep -q -- "--fit-session" tools/analysis/analyze_network_preload.py 2>/dev/null || stop "the reader has no --fit-session (tools/analysis/analyze_network_preload.py)"
   head -5 "$FIT_NOTE" 2>/dev/null | grep -q "Status: BINDING" || stop "$FIT_NOTE does not read 'Status: BINDING' -- RLKV_T282_ARMS names an arm of the fit (f g h i)";;
 esac
+ROOM_NOTE=docs/notes/network_preload_waits_for_room_2026-12-11.md
+case " ${RLKV_T282_ARMS:-} " in *" m "*|*" x "*|*" z "*|*" j "*)      # T286: the arms that wait for pinned room only on their own binding registration
+  grep -q "PREFETCH NET ROOM WAIT ACTIVE" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "the wait for pinned room (RLKV_PREFETCH_NET_ROOM_WAIT, T286) is not on the tree"
+  grep -q "PREFETCH NET BATCH LOOKUP" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "the arrival lookup in one exchange (RLKV_PREFETCH_NET_BATCH_LOOKUP, T284) is not on the tree"
+  grep -q -- "--room-session" tools/analysis/analyze_network_preload.py 2>/dev/null || stop "the reader has no --room-session (tools/analysis/analyze_network_preload.py)"
+  head -5 "$ROOM_NOTE" 2>/dev/null | grep -q "Status: BINDING" || stop "$ROOM_NOTE does not read 'Status: BINDING' -- RLKV_T282_ARMS names an arm that waits for pinned room (m x z j)";;
+esac
+PORT_NOTE=docs/notes/network_decision2_as_on_the_local_tier_2026-12-11.md
+case " ${RLKV_T282_ARMS:-} " in *" s "*|*" w "*|*" e "*|*" l "*)      # T288: decision 2 as on the local tier only on its own binding registration
+  grep -q "PREFETCH NET ROOM WAIT ACTIVE" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "the wait for pinned room (RLKV_PREFETCH_NET_ROOM_WAIT, T286) is not on the tree"
+  grep -q "PREFETCH NET FIT TAIL ACTIVE" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "the fit's tail (RLKV_PREFETCH_NET_FIT_TAIL, T288) is not on the tree"
+  grep -q "SCHED NET BATCH LOOKUP" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "the admission-time lookup in one exchange (RLKV_SCHED_NET_BATCH_LOOKUP, T284) is not on the tree"
+  grep -q "GATE ACTIVE mode=fit" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "the gate's fit mode (T285) is not on the tree"
+  grep -q -- "--port-session" tools/analysis/analyze_network_preload.py 2>/dev/null || stop "the reader has no --port-session (tools/analysis/analyze_network_preload.py)"
+  head -5 "$PORT_NOTE" 2>/dev/null | grep -q "Status: BINDING" || stop "$PORT_NOTE does not read 'Status: BINDING' -- RLKV_T282_ARMS names an arm of decision 2 as on the local tier (s w e l)";;
+esac
+case " ${RLKV_T282_ARMS:-} " in *" z "*|*" j "*)                          # ... and z, j are the fit's arms too
+  grep -q "GATE ACTIVE mode=fit" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "the gate's fit mode (T285) is not on the tree -- RLKV_T282_ARMS names z or j"
+  head -5 "$FIT_NOTE" 2>/dev/null | grep -q "Status: BINDING" || stop "$FIT_NOTE does not read 'Status: BINDING' -- RLKV_T282_ARMS names z or j (the fit + the wait for pinned room)";;
+esac
 IFS="|" read -r -a SESSIONS <<< "$SESSIONS_STR"
 for SESSION in "${SESSIONS[@]}"; do
   set -- $SESSION; SFX=$1
   [ -n "$SFX" ] || stop "session '$SESSION' has no suffix"
   for K in v d u c a; do
     [ -f "results/prefetch_ceiling/lm_${SFX}v${K}_s16b4.json" ] && [ ! -f logs/T282_RESUME ] && stop "results/prefetch_ceiling/lm_${SFX}v${K}_s16b4.json exists -- the session name is taken (logs/T282_RESUME to resume)"
+  done
+  for K in s w e l p q; do                                       # T288: the cells of decision 2 as on the local tier and their controls, when the session names them
+    case " ${RLKV_T282_ARMS:-} " in *" s "*|*" w "*|*" e "*|*" l "*) ;; *) continue;; esac
+    case " ${RLKV_T282_ARMS:-} " in *" $K "*) [ -f "results/prefetch_ceiling/lm_${SFX}v${K}_s16b4.json" ] && [ ! -f logs/T282_RESUME ] && stop "results/prefetch_ceiling/lm_${SFX}v${K}_s16b4.json exists -- the session name is taken (logs/T282_RESUME to resume)";; esac
+  done
+  for K in m x z j p q; do                                       # T286: the cells that wait for pinned room and their controls, when the session names them
+    case " ${RLKV_T282_ARMS:-} " in *" m "*|*" x "*|*" z "*|*" j "*) ;; *) continue;; esac
+    case " ${RLKV_T282_ARMS:-} " in *" $K "*) [ -f "results/prefetch_ceiling/lm_${SFX}v${K}_s16b4.json" ] && [ ! -f logs/T282_RESUME ] && stop "results/prefetch_ceiling/lm_${SFX}v${K}_s16b4.json exists -- the session name is taken (logs/T282_RESUME to resume)";; esac
   done
   for K in f g h i; do                                           # T285: the fit's cells, when the session names them
     case " ${RLKV_T282_ARMS:-} " in *" $K "*) [ -f "results/prefetch_ceiling/lm_${SFX}v${K}_s16b4.json" ] && [ ! -f logs/T282_RESUME ] && stop "results/prefetch_ceiling/lm_${SFX}v${K}_s16b4.json exists -- the session name is taken (logs/T282_RESUME to resume)";; esac

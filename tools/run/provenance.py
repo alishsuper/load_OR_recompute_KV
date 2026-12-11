@@ -229,6 +229,8 @@ def stamp(extra_env=()):
                 "RLKV_PREFETCH_NET", "RLKV_PREFETCH_NET_TWIN_GATE", "RLKV_PREFETCH_NET_SELF_GATE", "RLKV_PREFETCH_NET_YIELD_S", "RLKV_PREFETCH_NET_LINGER_MS",   # 12-08 T281: the preload from the remote tier
                 "RLKV_PREFETCH_JIT", "RLKV_PREFETCH_JIT_MARGIN_S", "RLKV_PREFETCH_PIN_ACCT",   # 12-09 T283: the preload started just in time; the pinned-memory accounting
                 "RLKV_PREFETCH_NET_BATCH_LOOKUP", "RLKV_SCHED_NET_BATCH_LOOKUP", "RLKV_PREFETCH_NET_LOOKUP_SKIP", "RLKV_PREFETCH_NET_BATCH_TIMEOUT_MS", "RLKV_PREFETCH_NET_BATCH_ADDR",   # 12-10 T284: the lookup on the remote tier in one round trip
+                "RLKV_PREFETCH_NET_ROOM_WAIT", "RLKV_PREFETCH_NET_ROOM_WAIT_S",   # 12-11 T286: the remote fetch waits for pinned room
+                "RLKV_PREFETCH_NET_FIT_TAIL",   # 12-11 T288: what the fit cut off is fetched behind every first-pass preload
                 "RLKV_PREFETCH_RATE_RULE", "RLKV_PREFETCH_RR_DEVQ", "RLKV_PREFETCH_RR_WINDOW_S", "RLKV_PREFETCH_RR_STALE_S", "RLKV_PREFETCH_RR_MIN",   # 11-10 T239: the throughput rule
                 "RLKV_SCHED_RATE_NOW", "RLKV_SCHED_NOW_WINDOW_S", "RLKV_SCHED_NOW_STALE_S", "RLKV_SCHED_NOW_MIN", "RLKV_SCHED_PROBE_BUDGET_MS",   # 11-10 T239: decision 1's current rate
                 "RLKV_PREFETCH_READ_BATCH",   # 11-10 T239: the rule re-prices between batches (read by the hook since T170, never stamped)

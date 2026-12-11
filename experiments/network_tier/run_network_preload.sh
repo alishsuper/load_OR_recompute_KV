@@ -45,6 +45,18 @@
 #   g  d with the gate without the twin in FIT mode (RLKV_PREFETCH_NET_SELF_GATE=fit): the same on the host's own measurements
 #   h  f + the arrival lookup in ONE exchange with the cache server (T284's switch: as y is to v)
 #   i  g + the same (no twin: as q is to c)
+#   ADDED 12-11 (T286, the remote fetch waits for pinned room; registration docs/notes/network_preload_waits_for_room_2026-12-11.md)
+#   -- defined and preflighted here, run by the runner of the cache on a drive when its arm option names them; no arm above is changed:
+#   m  p + RLKV_PREFETCH_NET_ROOM_WAIT=1: a fetch that finds the pinned budget full waits for room instead of ending (with the twin)
+#   x  q + the same (no twin)
+#   z  h + the same (what fits AND when: T285's fit with the twin, the lookup in one exchange, the wait for room)
+#   j  i + the same (no twin)
+#   ADDED 12-11 (T288, decision 2 as on the local tier; registration docs/notes/network_decision2_as_on_the_local_tier_2026-12-11.md) -- defined and
+#   preflighted here, run by the runner of the cache on a drive when its arm option names them; no arm above is changed:
+#   s  m + the ADMISSION-time lookup in one exchange (RLKV_SCHED_NET_BATCH_LOOKUP=1): always preload on the better path (with the twin)
+#   w  x + the same (no twin)
+#   e  z + the same + the fit's tail (RLKV_PREFETCH_NET_FIT_TAIL=1): decision 1 + decision 2 as improved (with the twin)
+#   l  j + the same two (no twin)
 #
 # NO SSD WRITER: this experiment writes nothing to the tier drive, so logs/DRIVE_HOLD (the drive keeper's stop for SSD-writer runs)
 # does NOT stop it; logs/ARM_ALERT and logs/T281_HOLD do.
@@ -130,8 +142,11 @@ SCHED_BATCH=${RLKV_T281_SCHED_BATCH:-0}
 case "$SCHED_BATCH" in 0|1) ;; *) say "ABORT: RLKV_T281_SCHED_BATCH must be 0 or 1, not '$SCHED_BATCH'"; exit 1;; esac
 SB_ENV=${SCHED_BATCH/#0/}; SB_ENV=${SB_ENV/#1/ RLKV_SCHED_NET_BATCH_LOOKUP=1}
 LOOKUP_ENV="RLKV_PREFETCH_NET_BATCH_LOOKUP=1$SB_ENV"
+ROOM_ENV="RLKV_PREFETCH_NET_ROOM_WAIT=1"                                                                 # T286 (12-11): a remote fetch waits for pinned room (m = p, x = q, z = h, j = i, each + this)
+ADM_ENV="RLKV_SCHED_NET_BATCH_LOOKUP=1"; [ "$SCHED_BATCH" = 1 ] && ADM_ENV=""                             # T288 (12-11): the admission-time lookup in one exchange (s = m, w = x, e = z, l = j, each + this; with RLKV_T281_SCHED_BATCH=1 the lookup's own variable already carries it)
+TAIL_ENV="RLKV_PREFETCH_NET_FIT_TAIL=1"                                                                  # T288: what the fit cut off is fetched behind every first-pass preload (e and l only)
 SKIP_ENV="RLKV_PREFETCH_NET_LOOKUP_SKIP=1 $GATE_ENV"                                                      # the skip's fit test uses the gate's share of the wait and its window
-arm_env() { case "$1" in T) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $REMOTE_ENV";; U) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV $REMOTE_ENV";; V) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV RLKV_PREFETCH_NET_TWIN_GATE=deadline $GATE_ENV $REMOTE_ENV";; K) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV RLKV_PREFETCH_NET_TWIN_GATE=skip $REMOTE_ENV";; B) echo "$ENV_B $REMOTE_ENV";; C) echo "$ENV_B $PF_ENV $REMOTE_ENV";; D) echo "$ENV_B $PF_ENV RLKV_PREFETCH_NET_SELF_GATE=deadline $GATE_ENV $REMOTE_ENV";; N) echo "$ENV_N";; A) echo "$ENV_A";; F) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV RLKV_PREFETCH_NET_TWIN_GATE=fit $GATE_ENV $REMOTE_ENV";; G) echo "$ENV_B $PF_ENV RLKV_PREFETCH_NET_SELF_GATE=fit $GATE_ENV $REMOTE_ENV";; H) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV RLKV_PREFETCH_NET_TWIN_GATE=fit $GATE_ENV $LOOKUP_ENV $REMOTE_ENV";; I) echo "$ENV_B $PF_ENV RLKV_PREFETCH_NET_SELF_GATE=fit $GATE_ENV $LOOKUP_ENV $REMOTE_ENV";; P) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV $LOOKUP_ENV $REMOTE_ENV";; Q) echo "$ENV_B $PF_ENV $LOOKUP_ENV $REMOTE_ENV";; R) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV $LOOKUP_ENV $SKIP_ENV $REMOTE_ENV";; Y) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV RLKV_PREFETCH_NET_TWIN_GATE=deadline $GATE_ENV $LOOKUP_ENV $REMOTE_ENV";; esac; }
+arm_env() { case "$1" in T) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $REMOTE_ENV";; U) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV $REMOTE_ENV";; V) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV RLKV_PREFETCH_NET_TWIN_GATE=deadline $GATE_ENV $REMOTE_ENV";; K) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV RLKV_PREFETCH_NET_TWIN_GATE=skip $REMOTE_ENV";; B) echo "$ENV_B $REMOTE_ENV";; C) echo "$ENV_B $PF_ENV $REMOTE_ENV";; D) echo "$ENV_B $PF_ENV RLKV_PREFETCH_NET_SELF_GATE=deadline $GATE_ENV $REMOTE_ENV";; N) echo "$ENV_N";; A) echo "$ENV_A";; F) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV RLKV_PREFETCH_NET_TWIN_GATE=fit $GATE_ENV $REMOTE_ENV";; G) echo "$ENV_B $PF_ENV RLKV_PREFETCH_NET_SELF_GATE=fit $GATE_ENV $REMOTE_ENV";; H) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV RLKV_PREFETCH_NET_TWIN_GATE=fit $GATE_ENV $LOOKUP_ENV $REMOTE_ENV";; I) echo "$ENV_B $PF_ENV RLKV_PREFETCH_NET_SELF_GATE=fit $GATE_ENV $LOOKUP_ENV $REMOTE_ENV";; P) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV $LOOKUP_ENV $REMOTE_ENV";; Q) echo "$ENV_B $PF_ENV $LOOKUP_ENV $REMOTE_ENV";; R) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV $LOOKUP_ENV $SKIP_ENV $REMOTE_ENV";; Y) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV RLKV_PREFETCH_NET_TWIN_GATE=deadline $GATE_ENV $LOOKUP_ENV $REMOTE_ENV";; M) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV $LOOKUP_ENV $ROOM_ENV $REMOTE_ENV";; X) echo "$ENV_B $PF_ENV $LOOKUP_ENV $ROOM_ENV $REMOTE_ENV";; Z) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV RLKV_PREFETCH_NET_TWIN_GATE=fit $GATE_ENV $LOOKUP_ENV $ROOM_ENV $REMOTE_ENV";; J) echo "$ENV_B $PF_ENV RLKV_PREFETCH_NET_SELF_GATE=fit $GATE_ENV $LOOKUP_ENV $ROOM_ENV $REMOTE_ENV";; S) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV $LOOKUP_ENV $ROOM_ENV $ADM_ENV $REMOTE_ENV";; W) echo "$ENV_B $PF_ENV $LOOKUP_ENV $ROOM_ENV $ADM_ENV $REMOTE_ENV";; E) echo "$ENV_T RLKV_SCHED_NET_TWIN=$(twin_file "$2") $PF_ENV RLKV_PREFETCH_NET_TWIN_GATE=fit $GATE_ENV $LOOKUP_ENV $ROOM_ENV $ADM_ENV $TAIL_ENV $REMOTE_ENV";; L) echo "$ENV_B $PF_ENV RLKV_PREFETCH_NET_SELF_GATE=fit $GATE_ENV $LOOKUP_ENV $ROOM_ENV $ADM_ENV $TAIL_ENV $REMOTE_ENV";; esac; }
 
 # ---- treatment preflight (no engine): every arm announces what its name says
 banners() { env $1 RLKV_SCHED_KEY=preflight LMCACHE_LOCAL_CPU=True LMCACHE_MAX_LOCAL_CPU_SIZE=$LM_CPU_GB PYTHONPATH="$PWD/lmcache_hook" CUDA_VISIBLE_DEVICES="" .venv_lmcache/bin/python3 -c "pass" 2>&1; }
@@ -202,11 +217,76 @@ say "  the lookup's arms (T284, run only when named): p: u + the arrival lookup 
 # lookup would fall back to LMCache's per-key path: the arm would be its twin under the fix's name). Asked before the cell's engine
 # starts; a refusal is not retried -- the user restarts the cache server (the sudo step) and the session is resumed.
 lookup_server_ok() { # ARM KIND -> 0 when the kind needs no batched query, or the server answers it
-  case "$2" in P|Q|R|Y|H|I) ;; *) return 0;; esac              # (T285: h and i batch their arrival lookup too)
+  case "$2" in P|Q|R|Y|H|I|M|X|Z|J|S|W|E|L) ;; *) return 0;; esac              # (T285: h and i batch their arrival lookup too)
   ctl exists >> "$LOG" 2>&1 && return 0
   say "ABORT $1: the KV server at $KV_HOST:$KV_CTL does not answer the batched existence query (EXISTS on its control port) -- it was started before the query existed; the user restarts it (sudo bash experiments/network_tier/setup_twin_topology.sh cache-server memory [CAP_GB] | disk <dir> <cap-gb>), then this session is resumed; $1 is not run"
   return 1
 }
+
+# ---- T286 (12-11): the arms whose remote fetches WAIT for pinned room announce what the arm each extends announces, plus the wait's
+# banner; each differs from that arm in the wait's switch ONLY; no other arm carries the switch
+ROOM_KINDS="M X Z J"
+for K in $ROOM_KINDS; do
+  E=$(arm_env $K preflight); OUT=$(banners "$E"); RC=$(remote_of "$E")
+  # p's (m), q's (x), h's (z) and i's (j) columns: the eleven of every arm, then the twin's gate in fit mode | the gate without the twin in fit mode
+  case $K in M) WANT="1 1 1 1 1 1 0 0 1 0 0 0 0";; X) WANT="1 0 0 1 1 1 0 0 1 1 0 0 0";; Z) WANT="1 1 1 1 1 1 0 0 1 0 0 1 0";; J) WANT="1 0 0 1 1 1 0 0 1 1 0 0 1";; esac
+  GOT="$(has "SCHED NET TIER ACTIVE") $(has "busy flag /sys/class/net/$GPU_IF") $(has "SCHED NET TWIN ACTIVE mode=flag") $(has "SCHED RULE ACTIVE") $(has "PREFETCH AT ARRIVAL ACTIVE.*pinned at most 2.0 GB of the 4 GB tier") $(has "PREFETCH NET ACTIVE") $(has "PREFETCH NET TWIN GATE ACTIVE mode=deadline") $(has "PREFETCH NET TWIN GATE ACTIVE mode=skip") $(has "PREFETCH CPU ROOM ACTIVE hold_s=30") $(has "SCHED NET SELF FLAG ACTIVE k=2 frac=0.50 quiet_mbps=$QUIET_MBPS probe_s=15 ") $(has "PREFETCH NET SELF GATE ACTIVE mode=deadline") $(has "PREFETCH NET TWIN GATE ACTIVE mode=fit -- decision 2 fetches what fits") $(has "PREFETCH NET SELF GATE ACTIVE mode=fit -- decision 2 fetches what fits")"
+  # the wait for pinned room, 30 s at most | the arrival lookup in one exchange (every one of these arms carries it)
+  GOT_R="$(has "PREFETCH NET ROOM WAIT ACTIVE max_s=30 ") $(has "PREFETCH NET BATCH LOOKUP ACTIVE timeout_ms=300 ctl=$KV_HOST:$KV_CTL ")"
+  BAD=$(echo "$OUT" | grep -cE "PREFETCH NET (TWIN GATE |SELF GATE |ROOM WAIT |BATCH LOOKUP |LOOKUP SKIP )?NOT ACTIVE|PREFETCH AT ARRIVAL INERT|SCHED NET TWIN NOT ACTIVE|SCHED NET SELF FLAG NOT ACTIVE|PREFETCH (LEVERS|RATE RULE|OUTCOME GATE|DRIVE GATE|WHOLE HIT|DEFER|JUST IN TIME) [A-Zv0-9 ]*ACTIVE|SCHED OFFLINE ESTIMATE ACTIVE|SCHED COIN MODE ACTIVE")
+  say "  preflight $K: the banners of the arm it extends want '$WANT' got '$GOT'; the wait for pinned room and the lookup in one exchange want '1 1' got '$GOT_R'; banners that must be absent: $BAD; LMCache config = $RC"
+  [ "$GOT" = "$WANT" ] && [ "$GOT_R" = "1 1" ] && [ "$BAD" = 0 ] || PRE_OK=0
+  [ "$(has "SCHED CPU PART COUNTED ON EVERY RANK")" = "$EVERY_RANK" ] || { say "  preflight $K: the every-rank banner is not $EVERY_RANK"; PRE_OK=0; }
+  case "$RC" in "lm://$KV_HOST:$KV_PORT None "*) case "$RC" in *" $K_TOKENS") PRE_OK=0;; esac;; *) say "  preflight $K: the remote tier is not the only tier below CPU memory"; PRE_OK=0;; esac
+done
+for PAIR in "P M" "Q X" "H Z" "I J"; do
+  RA=${PAIR% *}; RB=${PAIR#* }
+  DIFF_R=$(comm -3 <(arm_env $RA x | tr ' ' '\n' | sort) <(arm_env $RB x | tr ' ' '\n' | sort) | tr -d '\t' | tr '\n' ' ')
+  [ "$DIFF_R" = "$ROOM_ENV " ] || { say "  preflight: $RA and $RB differ in '$DIFF_R' (want the wait's switch alone)"; PRE_OK=0; }
+done
+case "$(arm_env X x) $(arm_env J x)" in *NET_TWIN*|*NET_DEV*|*TWIN_GATE*) say "  preflight: arm x or j carries a twin or a port variable"; PRE_OK=0;; esac
+for K in T U V B C D K N A P Q R Y F G H I; do
+  case "$(arm_env $K preflight)" in *ROOM_WAIT*) say "  preflight: arm $K carries the wait's switch"; PRE_OK=0;; esac
+done
+[ "$PRE_OK" = 1 ] || { say "ABORT: the treatment preflight FAILED for the arms that wait for pinned room -- an arm would not run as its name says"; exit 1; }
+say "  the arms whose remote fetches wait for pinned room (T286, run only when named): m: p + the wait; x: q + the wait; z: h + the wait; j: i + the wait"
+
+# ---- T288 (12-11): decision 2 as on the local tier. s and w announce what m and x announce plus the ADMISSION-time lookup in one
+# exchange; e and l what z and j announce plus that lookup and the fit's tail. Each differs from the arm it extends in those
+# switches ONLY; the pair of a row (s e, w l) differs in decision 2 only (the gate in fit mode, its two settings, the tail); no
+# other arm carries the tail
+PORT_KINDS="S W E L"
+for K in $PORT_KINDS; do
+  E=$(arm_env $K preflight); OUT=$(banners "$E"); RC=$(remote_of "$E")
+  # m's (s), x's (w), z's (e) and j's (l) columns: the eleven of every arm, then the twin's gate in fit mode | the gate without the twin in fit mode
+  case $K in S) WANT="1 1 1 1 1 1 0 0 1 0 0 0 0"; WANT_P="1 1 1 0";; W) WANT="1 0 0 1 1 1 0 0 1 1 0 0 0"; WANT_P="1 1 1 0";; E) WANT="1 1 1 1 1 1 0 0 1 0 0 1 0"; WANT_P="1 1 1 1";; L) WANT="1 0 0 1 1 1 0 0 1 1 0 0 1"; WANT_P="1 1 1 1";; esac
+  GOT="$(has "SCHED NET TIER ACTIVE") $(has "busy flag /sys/class/net/$GPU_IF") $(has "SCHED NET TWIN ACTIVE mode=flag") $(has "SCHED RULE ACTIVE") $(has "PREFETCH AT ARRIVAL ACTIVE.*pinned at most 2.0 GB of the 4 GB tier") $(has "PREFETCH NET ACTIVE") $(has "PREFETCH NET TWIN GATE ACTIVE mode=deadline") $(has "PREFETCH NET TWIN GATE ACTIVE mode=skip") $(has "PREFETCH CPU ROOM ACTIVE hold_s=30") $(has "SCHED NET SELF FLAG ACTIVE k=2 frac=0.50 quiet_mbps=$QUIET_MBPS probe_s=15 ") $(has "PREFETCH NET SELF GATE ACTIVE mode=deadline") $(has "PREFETCH NET TWIN GATE ACTIVE mode=fit -- decision 2 fetches what fits") $(has "PREFETCH NET SELF GATE ACTIVE mode=fit -- decision 2 fetches what fits")"
+  # the wait for pinned room | the arrival lookup in one exchange | the admission-time lookup in one exchange | the fit's tail (e, l only)
+  GOT_P="$(has "PREFETCH NET ROOM WAIT ACTIVE max_s=30 ") $(has "RLKV: PREFETCH NET BATCH LOOKUP ACTIVE timeout_ms=300 ctl=$KV_HOST:$KV_CTL ") $(has "RLKV: SCHED NET BATCH LOOKUP ACTIVE timeout_ms=300 ctl=$KV_HOST:$KV_CTL ") $(has "PREFETCH NET FIT TAIL ACTIVE")"
+  BAD=$(echo "$OUT" | grep -cE "PREFETCH NET (TWIN GATE |SELF GATE |ROOM WAIT |BATCH LOOKUP |LOOKUP SKIP |FIT TAIL )?NOT ACTIVE|SCHED NET BATCH LOOKUP NOT ACTIVE|PREFETCH AT ARRIVAL INERT|SCHED NET TWIN NOT ACTIVE|SCHED NET SELF FLAG NOT ACTIVE|PREFETCH (LEVERS|RATE RULE|OUTCOME GATE|DRIVE GATE|WHOLE HIT|DEFER|JUST IN TIME) [A-Zv0-9 ]*ACTIVE|SCHED OFFLINE ESTIMATE ACTIVE|SCHED COIN MODE ACTIVE")
+  say "  preflight $K: the banners of the arm it extends want '$WANT' got '$GOT'; the wait for room, the two lookups in one exchange and the fit's tail want '$WANT_P' got '$GOT_P'; banners that must be absent: $BAD; LMCache config = $RC"
+  [ "$GOT" = "$WANT" ] && [ "$GOT_P" = "$WANT_P" ] && [ "$BAD" = 0 ] || PRE_OK=0
+  [ "$(has "SCHED CPU PART COUNTED ON EVERY RANK")" = "$EVERY_RANK" ] || { say "  preflight $K: the every-rank banner is not $EVERY_RANK"; PRE_OK=0; }
+  case "$RC" in "lm://$KV_HOST:$KV_PORT None "*) case "$RC" in *" $K_TOKENS") PRE_OK=0;; esac;; *) say "  preflight $K: the remote tier is not the only tier below CPU memory"; PRE_OK=0;; esac
+done
+for PAIR in "M S" "X W" "Z E" "J L"; do
+  RA=${PAIR% *}; RB=${PAIR#* }
+  case $RB in S|W) WANT_D="${ADM_ENV:+$ADM_ENV }";; *) WANT_D="$TAIL_ENV ${ADM_ENV:+$ADM_ENV }";; esac
+  DIFF_P=$(comm -3 <(arm_env $RA x | tr ' ' '\n' | sort) <(arm_env $RB x | tr ' ' '\n' | sort) | tr -d '\t' | tr '\n' ' ')
+  [ "$DIFF_P" = "$WANT_D" ] || { say "  preflight: $RA and $RB differ in '$DIFF_P' (want '$WANT_D')"; PRE_OK=0; }
+done
+for PAIR in "S E|RLKV_PREFETCH_NET_TWIN_GATE=fit" "W L|RLKV_PREFETCH_NET_SELF_GATE=fit"; do            # a row's pair: decision 2 alone
+  RA=${PAIR%% *}; RB=${PAIR#* }; RB=${RB%%|*}
+  WANT_D=$(echo "${PAIR#*|} $GATE_ENV $TAIL_ENV" | tr ' ' '\n' | sort | tr '\n' ' ')
+  DIFF_P=$(comm -3 <(arm_env $RA x | tr ' ' '\n' | sort) <(arm_env $RB x | tr ' ' '\n' | sort) | tr -d '\t' | tr '\n' ' ')
+  [ "$DIFF_P" = "$WANT_D" ] || { say "  preflight: $RA and $RB differ in '$DIFF_P' (want decision 2 alone: '$WANT_D')"; PRE_OK=0; }
+done
+case "$(arm_env W x) $(arm_env L x)" in *NET_TWIN*|*NET_DEV*|*TWIN_GATE*) say "  preflight: arm w or l carries a twin or a port variable"; PRE_OK=0;; esac
+for K in T U V B C D K N A P Q R Y F G H I M X Z J S W; do
+  case "$(arm_env $K preflight)" in *FIT_TAIL*) say "  preflight: arm $K carries the tail's switch"; PRE_OK=0;; esac
+done
+[ "$PRE_OK" = 1 ] || { say "ABORT: the treatment preflight FAILED for the arms of decision 2 as on the local tier -- an arm would not run as its name says"; exit 1; }
+say "  decision 2 as on the local tier (T288, run only when named): s: m + the admission-time lookup in one exchange; w: x + the same; e: z + the same + the fit's tail; l: j + the same two"
 
 # ---- T285 (12-10): the fit's arms announce what their names say -- f what v announces and g what d announces, with the gate's
 # banner in FIT mode in the deadline banner's place; each differs from the arm it changes in the gate's mode ONLY

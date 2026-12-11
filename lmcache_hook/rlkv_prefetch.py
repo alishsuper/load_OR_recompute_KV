@@ -97,6 +97,24 @@ RLKV_PREFETCH_NET_LOOKUP_SKIP=1 (needs the twin's switch or the self flag active
 path reads busy and not even ONE chunk fits FIT_FRAC of the predicted wait at the rate one worker can expect on the busy path
 (the twin: the fresh record's left bandwidth over the workers, never above the quiet rate; the self flag: its last slow sample
 held, else F x the quiet rate); an unknown wait, chunk size or rate skips nothing. A skipped request has no preload.
+T286 (2026-12-11, step 29): THE REMOTE FETCH WAITS FOR PINNED ROOM, on RLKV_PREFETCH_NET_ROOM_WAIT=1 with the remote preload active
+(unset: every arm before unchanged, stats and banners included). A remote fetch that finds the pinned budget full ENDS as built
+(end=no_room), and so does every queued fetch the promoter takes up while the budget stays full; those requests are never taken up
+again. Stage 4's always-preload runs lost 208-340 fetches a run to it (3,072-5,157 chunks, quiet and on-off phases). The fetches run
+in admission order (admission order is arrival order, and so is the promoter's queue), so the pins that fill the budget belong to
+requests admitted SOONER than the one in hand: with the switch the promoter WAITS -- until room returns (an admission took pins
+off, or the sweep did), the request in hand is itself admitted, or RLKV_PREFETCH_NET_ROOM_WAIT_S (30) passed, which ends the fetch
+as before. Nothing is forecast: no wait, no rate. The case from the logs: docs/notes/network_preload_waits_for_room_2026-12-11.md.
+T288 (2026-12-11, step 29): THE FIT'S TAIL, on RLKV_PREFETCH_NET_FIT_TAIL=1 with the gate in fit mode (unset: every arm before
+unchanged, stats and banners included). The fit decides at arrival how many chunks K fit the wait and the rest of the hit is
+never fetched -- also when the path turns out free (the quiet half of an on-off phase, a rate left from a busy phase, a wait
+longer than predicted): 5 % of the chunks asked in quiet phases, 15 % in on-off phases (lm_tz1 / lm_tz2). With the switch the
+chunks past K are a TAIL: queued behind EVERY first-pass preload of the worker (a key above every deadline), fetched a chunk at
+a time only while no first-pass preload is queued, the request still waits and the pinned budget has room; it never waits for
+room, is not in the backlog the scheduler reads (K for the next arrival is unchanged), and continues exactly where the worker's
+prefix ended (a prefix cut short for room or by a chunk that did not come is continued from there; one with a hole gets no tail,
+nor does a request whose preload was dropped at its start). So decision 2 orders the fetches -- every request's
+fitting prefix first, the same on both workers -- and no longer forbids the rest. The case: docs/notes/network_decision2_as_on_the_local_tier_2026-12-11.md.
 
 NOTHING HERE REORDERS, DELAYS OR DROPS A REQUEST. It reads the queue, moves bytes between two tiers of OUR cache while the
 request waits, and leaves the decision to the rule. Default off: RLKV_PREFETCH_AT_ARRIVAL unset installs nothing, and the
@@ -358,6 +376,34 @@ _jit_heap = []                             # (start time, seq, the deadline queu
 _jit_cv = threading.Condition()            # guards _jit_heap; never held together with _lock
 _jit_started = [False]
 _acct = {"t": None, "t0": None, "pin": 0.0, "hold": 0.0}   # last tick, first tick (wall time); byte-seconds pinned, pinned + in flight
+# T286 (12-11): the remote fetch WAITS for pinned room instead of ending (decision 2's "when" on the network tier). NET_ROOM: the
+# switch; it acts only with the remote preload active (NET_ROOM_ON). NET_ROOM_MAX_S: the longest one wait (then the fetch ends
+# no_room, as built); NET_ROOM_POLL_S: the longest the waiting promoter goes without looking at the pinned total (an admission
+# that took pins off wakes it at once through _room_cv; the sweep does not, hence the bound). Unset (default): nothing below runs,
+# and the stats line and banners are those of every arm before.
+NET_ROOM = os.environ.get("RLKV_PREFETCH_NET_ROOM_WAIT", "0") == "1"
+NET_ROOM_MAX_S = float(os.environ.get("RLKV_PREFETCH_NET_ROOM_WAIT_S", "30") or 30)
+NET_ROOM_POLL_S = 0.05
+NET_ROOM_ON = NET_ON and NET_ROOM
+_room_cv = threading.Condition()           # the promoter waits on it for pinned room; taken alone or BEFORE _lock, never inside it
+ROOM_KEYS = ("pf_net_room_waits", "pf_net_room_got", "pf_net_room_admitted", "pf_net_room_timeouts", "pf_net_room_wait_ms",
+             "pf_net_room_wait_max_ms", "pf_net_room_fetches", "pf_net_room_done")
+if NET_ROOM:                                # only with the switch set, so the stats line is unchanged without it
+    stats["pf_net_room_on"] = int(NET_ROOM_ON)
+    stats.update({_k: 0 for _k in ROOM_KEYS})
+# T288 (12-11): the fit's tail -- the chunks past the scheduler's K, fetched behind every first-pass preload. NET_TAIL: the switch;
+# it acts only with the remote preload active and the gate in fit mode (NET_TAIL_ON). NET_TAIL_BASE: added to a tail's key in the
+# promoter's queue, so every first-pass preload (keyed by its deadline, a wall time) is served before any tail. Unset (default):
+# nothing below runs, and the stats line and banners are those of every arm before.
+NET_TAIL = os.environ.get("RLKV_PREFETCH_NET_FIT_TAIL", "0") == "1"
+NET_TAIL_ON = NET_ON and NET_TAIL and NET_FIT
+NET_TAIL_BASE = 1e12
+TAIL_ENDS = ("done", "admitted", "no_room", "preempted", "fail")
+TAIL_KEYS = ("pf_net_tail_queued", "pf_net_tail_started", "pf_net_tail_keys", "pf_net_tail_bytes", "pf_net_tail_ms", "pf_net_tail_stale",
+             "pf_net_tail_gap", "pf_net_tail_nothing", "pf_net_tail_only_admitted") + tuple("pf_net_tail_end_" + _e for _e in TAIL_ENDS)
+if NET_TAIL:                                # only with the switch set, so the stats line is unchanged without it
+    stats["pf_net_tail_on"] = int(NET_TAIL_ON)
+    stats.update({_k: 0 for _k in TAIL_KEYS})
 
 
 def _emit(msg):
@@ -1848,6 +1894,9 @@ def _net_before_admission(engine, rid):
             if state in ("queued", "loading"):
                 ent["state"] = "admitted"; ent["keys"] = []; ent["bytes"] = 0
                 stats["pf_net_admit_" + state] += 1
+            elif ent.get("tail_only"):                    # T288: nothing was fetched on the first pass (K = 0); the tail's pins go as any
+                _pending.pop(rid, None)
+                stats["pf_net_tail_only_admitted"] += 1
             else:
                 _pending.pop(rid, None)
                 stats["pf_unpinned_at_admission"] += 1; stats["pf_net_admit_done"] += 1
@@ -1859,6 +1908,9 @@ def _net_before_admission(engine, rid):
             cpu.unpin(key)
         except Exception:  # noqa: BLE001
             pass
+    if NET_ROOM_ON:                                       # T286: a promoter waiting for pinned room looks again now
+        with _room_cv:
+            _room_cv.notify_all()
     _emit("RLKV-PF-NET-ADM req=%s state=%s pinned=%d of=%d bytes=%d"
           % (rid, ("done" if whole else "partial") if state == "done" else state, len(keys), total, nbytes))
     return len(keys)
@@ -1883,8 +1935,11 @@ def _net_start(engine, lid, rid, pred_s, keys, q):
     note = ""
     asked = len(keys)
     if mode == NF.FIT:                                    # T285: the first K chunks, K the scheduler's number for every worker
+        all_keys = list(keys) if NET_TAIL_ON else None
         keys, note = _net_fit_cut(engine, lid, rid, keys, q, pred_s, chunk)
         if not keys:
+            if NET_TAIL_ON:                               # T288: nothing fits now -- the whole hit is a tail
+                _net_tail_queue(engine, lid, rid, all_keys, deadline, now, q, True)
             return 0
         est = len(keys) * (chunk or 0)
     if mode == "deadline":
@@ -1935,9 +1990,147 @@ def _net_start(engine, lid, rid, pred_s, keys, q):
     _start_net_promoter()
     _npq.put((deadline if (mode in ("deadline", NF.FIT) and deadline is not None) else now, seq, engine, lid, rid, list(keys), est, q))
     _emit("RLKV-PF-NET req=%s act=queue keys=%d est_mb=%d%s" % (rid, len(keys), est // 2 ** 20, note))
+    if NET_TAIL_ON and mode == NF.FIT and len(keys) < asked:      # T288: the chunks past K, behind every first-pass preload
+        _net_tail_queue(engine, lid, rid, all_keys, deadline, now, q, False)
     if mode == NF.FIT:
         _net_fit_book()
     return len(keys)
+
+
+def _net_tail_queue(engine, lid, rid, all_keys, deadline, now, q, alone):
+    """T288, worker, fit mode: queue the TAIL of a hit the fit cut -- its item carries ALL the hit's remote chunks and a key above
+    every first-pass preload's (NET_TAIL_BASE + its deadline), no backlog charge. `alone`: the fit kept nothing (K = 0), so the
+    request has no entry yet; it gets one that holds no chunk, marked so that its admission is not counted as a first-pass preload."""
+    with _lock:
+        if alone:
+            _pending.setdefault(rid, {"state": "done", "keys": [], "bytes": 0, "t": now, "net": True, "n": len(all_keys), "deadline": deadline,
+                                      "whole": False, "cut": True, "tail_only": True})   # an entry the request already has is kept: its pins are in it
+        stats["pf_net_tail_queued"] += 1
+        _seq[0] += 1
+        seq = _seq[0]
+    _start_net_promoter()
+    _npq.put((NET_TAIL_BASE + (deadline if deadline is not None else now), seq, engine, lid, rid, list(all_keys), 0, q))
+    _emit("RLKV-PF-NET req=%s act=tail keys=%d alone=%d" % (rid, len(all_keys), int(alone)))
+
+
+def _net_tail_preempted():
+    """T288: a first-pass preload is queued on this worker -- the tail in hand stops before its next chunk."""
+    with _npq.mutex:
+        return bool(_npq.queue) and _npq.queue[0][0] < NET_TAIL_BASE
+
+
+def net_serve_tail(item, budget=None):
+    """T288, the promoter thread, one queued TAIL: fetch the hit's chunks past what this worker already pinned for the request, one
+    at a time, pinned until its admission like the prefix's. Before every chunk: the request still waits (else end=admitted), the
+    pinned budget has room (else end=no_room; a tail never waits for room), no first-pass preload is queued (else end=preempted and
+    the tail goes back in the queue), and the guard (net_wait_idle). It starts only on an entry whose first pass is over and whose
+    pinned chunks are exactly the hit's first ones (a hole: no tail). Returns the chunks pinned."""
+    when, _seq_, engine, lid, rid, all_keys, _est, q = item
+    budget = budget_bytes() if budget is None else budget
+    cpu, _disk = _backends(engine); remote = _remote(engine)
+    with _lock:
+        ent = _pending.get(rid)
+        why = None
+        if cpu is None or remote is None or ent is None or not ent.get("net") or ent["state"] != "done":
+            why = "pf_net_tail_stale"                     # admitted meanwhile, dropped at its start, expired
+        else:
+            have = list(ent["keys"])
+            if have != list(all_keys[:len(have)]):
+                why = "pf_net_tail_gap"
+            elif len(have) >= len(all_keys):
+                why = "pf_net_tail_nothing"
+        if why is not None:
+            stats[why] += 1
+            return 0
+        rest = list(all_keys[len(have):])
+        stats["pf_net_tail_started"] += 1
+    t0 = time.monotonic(); got, got_bytes, npin, end = 0, 0, 0, "done"
+
+    def gone():
+        with _lock:
+            cur = _pending.get(rid)
+            return cur is not ent or cur["state"] != "done"
+    for key in rest:
+        est = _net["chunk"] or 0
+        with _lock:
+            room = stats["pf_pinned_bytes"] + est
+        if gone():
+            end = "admitted"; break
+        if room > budget:
+            end = "no_room"; break
+        if _net_tail_preempted():
+            end = "preempted"; break
+        net_wait_idle()
+        if gone():
+            end = "admitted"; break
+        t_get = time.monotonic()
+        obj = remote.get_blocking(key)
+        dt = time.monotonic() - t_get
+        if obj is None:
+            end = "fail"; break
+        size = _obj_bytes(obj)
+        if size > 0:
+            _net["chunk"] = size
+        _note_rule(size, dt)                              # a fresh sample of the path, as any preload's chunk
+        cpu.submit_put_task(key, obj)
+        with _net_pin_lock:                               # pinned for the request, or its admission has taken the pins: never both
+            live = not gone()
+            if live and cpu.pin(key):
+                npin += 1
+                with _lock:
+                    ent["keys"].append(key); ent["bytes"] += size; ent["t"] = time.time()
+                    ent["read_bytes"] = ent.get("read_bytes", 0) + size
+                    stats["pf_pinned_bytes"] += size
+        obj.ref_count_down()
+        got += 1; got_bytes += size
+        if not live:
+            end = "admitted"; break
+    ms = int((time.monotonic() - t0) * 1e3)
+    with _lock:
+        if end == "done" and _pending.get(rid) is ent and len(ent["keys"]) >= len(all_keys):
+            ent["whole"] = True; ent["cut"] = False       # the hit is whole in CPU memory on this worker
+        stats["pf_net_tail_keys"] += got; stats["pf_net_tail_bytes"] += got_bytes; stats["pf_net_tail_ms"] += ms
+        stats["pf_net_tail_end_" + end] += 1
+        if end == "preempted":
+            _seq[0] += 1
+            seq = _seq[0]
+    if end == "preempted":                                # back behind the first pass; the next turn starts where this one stopped
+        _npq.put((when, seq, engine, lid, rid, all_keys, 0, q))
+    _emit("RLKV-PF-NET-TAIL req=%s keys=%d got=%d pinned=%d bytes=%d ms=%d end=%s pinned_total_gb=%.2f"
+          % (rid, len(rest), got, npin, got_bytes, ms, end, stats["pf_pinned_bytes"] / 1024 ** 3))
+    return npin
+
+
+def net_room_wait(rid, est, budget, max_s=None, poll_s=None):
+    """T286, the promoter thread, a chunk that finds the pinned budget full: wait until the chunk has room ("room": an admission or
+    the sweep took pins off), the request in hand is admitted or its entry is gone ("admitted"), or `max_s` passed ("timeout": the
+    caller ends the fetch no_room, as built). It waits on _room_cv -- an admission that took pins off notifies it -- and looks at
+    the pinned total at least every `poll_s`; the module's lock is held for the look only, and the promoter fetches nothing
+    meanwhile (any other queued request is admitted later and needs the same room). Returns (why, the seconds waited); every
+    wait is counted."""
+    max_s = NET_ROOM_MAX_S if max_s is None else max_s
+    poll_s = NET_ROOM_POLL_S if poll_s is None else poll_s
+    t0 = time.monotonic(); why = "timeout"
+    with _room_cv:
+        while True:
+            with _lock:
+                ent = _pending.get(rid)
+                gone = ent is None or ent["state"] == "admitted"
+                fits = stats["pf_pinned_bytes"] + est <= budget
+            if gone:
+                why = "admitted"; break
+            if fits:
+                why = "room"; break
+            left = max_s - (time.monotonic() - t0)
+            if left <= 0:
+                break
+            _room_cv.wait(min(left, poll_s))
+    dt = time.monotonic() - t0
+    with _lock:
+        stats["pf_net_room_waits"] += 1; stats["pf_net_room_wait_ms"] += int(dt * 1e3)
+        stats["pf_net_room_wait_max_ms"] = max(stats["pf_net_room_wait_max_ms"], int(dt * 1e3))
+        stats["pf_net_room_" + {"room": "got", "admitted": "admitted", "timeout": "timeouts"}[why]] += 1
+    return why, dt
 
 
 def net_promote(engine, lid, rid, keys, budget=None):
@@ -1947,6 +2140,7 @@ def net_promote(engine, lid, rid, keys, budget=None):
     budget = budget_bytes() if budget is None else budget
     cpu, _disk = _backends(engine); remote = _remote(engine)
     t0 = time.monotonic(); got, got_bytes, end, pinned = 0, 0, "done", []
+    room_s, room_n = 0.0, 0                               # T286: this fetch's waits for pinned room
     try:
         if cpu is None or remote is None:
             with _lock:
@@ -1968,6 +2162,12 @@ def net_promote(engine, lid, rid, keys, budget=None):
                 room = stats["pf_pinned_bytes"] + est
             if gone:
                 end = "admitted"; break
+            if room > budget and NET_ROOM_ON and len(pinned) * est + est <= budget:   # T286: wait for the room instead of ending
+                why, waited = net_room_wait(rid, est, budget)             # (never for a hit that alone exceeds the budget: its own pins leave only at its admission)
+                room_s += waited; room_n += 1
+                if why == "admitted":
+                    end = "admitted"; break
+                room = budget if why == "room" else room
             if room > budget:
                 with _lock:
                     stats["pf_no_room"] += 1
@@ -2018,10 +2218,15 @@ def net_promote(engine, lid, rid, keys, budget=None):
             stats["pf_promoted_keys"] += got; stats["pf_promote_bytes"] += got_bytes; stats["pf_promote_ms"] += ms
             stats["pf_net_keys"] += got; stats["pf_net_bytes"] += got_bytes; stats["pf_net_ms"] += ms
             stats["pf_net_chunk_bytes"] = _net["chunk"] or 0
+            if room_n:                                    # T286: fetches that waited for room, and those of them that then finished
+                stats["pf_net_room_fetches"] += 1
+                if end == "done":
+                    stats["pf_net_room_done"] += 1
         if got and end == "done":
-            note_full(got_bytes, time.monotonic() - t0)
-        _emit("RLKV-PF-NET-W req=%s keys=%d got=%d pinned=%d bytes=%d ms=%d end=%s pinned_total_gb=%.2f"
-              % (rid, len(keys), got, len(pinned), got_bytes, ms, end, stats["pf_pinned_bytes"] / 1024 ** 3))
+            note_full(got_bytes, time.monotonic() - t0 - room_s)
+        _emit("RLKV-PF-NET-W req=%s keys=%d got=%d pinned=%d bytes=%d ms=%d end=%s pinned_total_gb=%.2f%s"
+              % (rid, len(keys), got, len(pinned), got_bytes, ms, end, stats["pf_pinned_bytes"] / 1024 ** 3,
+                 " room_waits=%d room_ms=%d" % (room_n, int(room_s * 1e3)) if NET_ROOM_ON else ""))
         return pinned
     finally:
         _unpin_lookup(engine, lid)                        # the prefetch lookup's own pins (its CPU prefix; a remote key has none)
@@ -2030,6 +2235,14 @@ def net_promote(engine, lid, rid, keys, budget=None):
 def net_serve_one(item, now=None):
     """One queued remote preload: gone if its request was admitted meanwhile, dropped if the gate closed on it, else fetched."""
     _when, _seq_, engine, lid, rid, keys, est, q = item
+    if NET_TAIL_ON and _when >= NET_TAIL_BASE:            # T288: a tail, not a first-pass preload
+        try:
+            net_serve_tail(item)
+        except Exception as exc:  # noqa: BLE001 -- a failed tail must never break the worker; the entry and its pins stay for the admission
+            with _lock:
+                stats["pf_errors"] += 1
+            _emit("RLKV-PF-NET-TAIL failed for %s: %r" % (rid, exc))
+        return []
     now = time.time() if now is None else now
     try:
         with _lock:
@@ -2544,6 +2757,22 @@ def install_prefetch() -> bool:
             elif NL.SKIP:
                 _emit("RLKV: PREFETCH NET LOOKUP SKIP NOT ACTIVE -- RLKV_PREFETCH_NET_LOOKUP_SKIP=1 needs the remote preload active and a "
                       "source of the path's state: RLKV_SCHED_NET_TWIN active, or RLKV_SCHED_NET_SELF_FLAG active (T284)")
+        if NET_ROOM_ON:
+            _emit("RLKV: PREFETCH NET ROOM WAIT ACTIVE max_s=%g -- a fetch from the remote tier that finds the pinned budget full waits "
+                  "for room instead of ending: until an admission (or the sweep) took pins off, its own request is admitted, or %g s "
+                  "passed (then it ends no_room, as before); the promoter fetches nothing meanwhile; no wait and no rate is forecast "
+                  "(T286)" % (NET_ROOM_MAX_S, NET_ROOM_MAX_S))
+        elif NET_ROOM:
+            _emit("RLKV: PREFETCH NET ROOM WAIT NOT ACTIVE -- RLKV_PREFETCH_NET_ROOM_WAIT=1 needs the remote preload active "
+                  "(RLKV_PREFETCH_NET=1 with RLKV_SCHED_NET_TIER=1); a fetch that finds no pinned room ends, as before (T286)")
+        if NET_TAIL_ON:
+            _emit("RLKV: PREFETCH NET FIT TAIL ACTIVE -- the chunks of a hit past the number that fits (K) are queued behind every "
+                  "first-pass preload of the worker and fetched a chunk at a time while none is queued, the request still waits and "
+                  "the pinned budget has room; a tail never waits for room and is not in the backlog the scheduler reads (T288)")
+        elif NET_TAIL:
+            _emit("RLKV: PREFETCH NET FIT TAIL NOT ACTIVE -- RLKV_PREFETCH_NET_FIT_TAIL=1 needs the remote preload active and its gate in "
+                  "fit mode (RLKV_PREFETCH_NET_TWIN_GATE=fit or RLKV_PREFETCH_NET_SELF_GATE=fit); what the gate cuts off is not fetched, "
+                  "as before (T288)")
         if READ_BATCH > 0:
             _emit("RLKV: PREFETCH READ BATCHES ACTIVE k=%d stop_at_admission=%d -- a preload is read %d chunk(s) at a time%s (T170)"
                   % (READ_BATCH, int(STOP_AT_ADMISSION), READ_BATCH,

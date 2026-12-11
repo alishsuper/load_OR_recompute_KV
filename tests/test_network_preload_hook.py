@@ -656,7 +656,10 @@ class TheSafetyProperty(unittest.TestCase):
         code = "\n".join(l for l in body.splitlines() if not l.lstrip().startswith("#"))
         for word in ("time.sleep(", "busy_loop=True", "batched_get", ".sort(", "while True:\n        pass"):
             self.assertNotIn(word, code, word)
-        self.assertEqual(code.count("remote.get_blocking(key)"), 1, "one chunk, one call, awaited before the next")
+        self.assertEqual(code.count("remote.get_blocking(key)"), 2, "one chunk, one call, awaited before the next: the preload's, and the fit's tail's (T288, the same thread)")
+        for fn in ("def net_promote(", "def net_serve_tail("):
+            one = code[code.index(fn):]; one = one[:one.index("\ndef ")]
+            self.assertEqual(one.count("remote.get_blocking(key)"), 1, fn)
         self.assertIn('threading.Thread(target=_net_loop, name="rlkv-prefetch-net", daemon=True)', code)
         self.assertEqual(code.count("threading.Thread("), 1, "ONE promoter for the remote tier: one chunk in flight a worker")
 

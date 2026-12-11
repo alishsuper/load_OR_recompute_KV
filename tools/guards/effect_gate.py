@@ -844,6 +844,68 @@ def _judge(arm, text, n, lmcache=False):
             elif "PREFETCH NET LOOKUP SKIP NOT ACTIVE" in text:
                 fail("the lookup skip is NOT ACTIVE: RLKV_PREFETCH_NET_LOOKUP_SKIP without the remote preload or without a source of the path's "
                      "state (the twin's switch or the self flag) -- the arm is not the treatment it is named for")
+            # T286 (12-11): the remote fetch waits for pinned room, keyed on its banner. An arm that announces the wait must COUNT its
+            # waits, and by its end must have waited at least once: stage 4's always-preload runs found the pinned budget full
+            # 208-340 times a run, and an arm that never found it full is always preload under the wait's name (a NOTE while the
+            # arm runs: the budget fills in the quiet and on-off phases). With the wait on, a fetch ends for room only by the wait's
+            # cap: more such ends (pf_no_room) than capped waits means a fetch ended without waiting.
+            if "PREFETCH NET ROOM WAIT ACTIVE" in text:
+                (ok if "PREFETCH NET ACTIVE" in text else fail)("the wait for pinned room rides on the remote preload's banner")
+                rw = {k: _max_counter(text, "pf_net_room_" + k) for k in ("waits", "got", "admitted", "timeouts", "wait_ms", "wait_max_ms", "fetches", "done")}
+                if rw["waits"] is None or rw["timeouts"] is None:
+                    fail("the counters of the wait for pinned room (pf_net_room_waits, pf_net_room_timeouts) are not in the stats line -- the "
+                         "switch is announced but nothing counts what it did")
+                elif n >= 300 or ended:
+                    no_room = _max_counter(text, "pf_no_room") or 0
+                    msg = (f"remote fetches wait for pinned room: pf_net_room_waits={rw['waits']} (room returned {rw['got'] or 0}, ended by the "
+                           f"request's own admission {rw['admitted'] or 0}, by the cap {rw['timeouts']}; {(rw['wait_ms'] or 0) / 1000.0:.1f} s waited, "
+                           f"longest {(rw['wait_max_ms'] or 0) / 1000.0:.1f} s); fetches that waited {rw['fetches'] or 0}, of them finished whole "
+                           f"{rw['done'] or 0}; fetches ended for room pf_no_room={no_room}")
+                    if rw["waits"] > 0:
+                        ok(msg)
+                    else:
+                        (fail if ended else note)(msg + (" -- the pinned budget was never found full: the arm is always preload under the wait's name"
+                                                         if ended else " -- the pinned budget has not been found full yet; judged at the end of the arm"))
+                    if no_room > rw["timeouts"]:
+                        fail(f"pf_no_room={no_room} exceeds the waits ended by the cap ({rw['timeouts']}): a fetch ended for room without waiting -- "
+                             f"the wait is not in the fetch's path")
+            elif "PREFETCH NET ROOM WAIT NOT ACTIVE" in text:
+                fail("the wait for pinned room is NOT ACTIVE: RLKV_PREFETCH_NET_ROOM_WAIT without the remote preload -- the arm is not the "
+                     "treatment it is named for")
+            elif (_max_counter(text, "pf_net_room_waits") or 0) > 0:
+                fail(f"an arm without the banner of the wait for pinned room shows pf_net_room_waits={_max_counter(text, 'pf_net_room_waits')}: "
+                     f"the wait ran in an arm that is not named for it")
+            # T288 (12-11): the fit's tail, keyed on its banner. An arm that announces it must COUNT its tails and, by its end, must have
+            # queued at least one (a fit that never cut a hit has none: a NOTE while the arm runs); a tail that ran must have fetched
+            # a chunk by the end, or the arm is the fit without its tail under the tail's name. It acts only with the gate in fit mode.
+            if "PREFETCH NET FIT TAIL ACTIVE" in text:
+                (ok if "PREFETCH NET ACTIVE" in text and "GATE ACTIVE mode=fit" in text else fail)(
+                    "the fit's tail rides on the remote preload's banner and on the gate's in fit mode")
+                tl = {k: _max_counter(text, "pf_net_tail_" + k) for k in ("queued", "started", "keys", "bytes", "ms", "stale", "gap", "end_done",
+                                                                        "end_admitted", "end_no_room", "end_preempted", "end_fail")}
+                if tl["queued"] is None or tl["keys"] is None:
+                    fail("the counters of the fit's tail (pf_net_tail_queued, pf_net_tail_keys) are not in the stats line -- the switch is "
+                         "announced but nothing counts what it did")
+                elif n >= 300 or ended:
+                    msg = (f"the fit's tails (one worker's): pf_net_tail_queued={tl['queued']}, taken up {tl['started'] or 0} time(s), "
+                           f"{tl['keys']} chunk(s) fetched ({(tl['bytes'] or 0) / 1e9:.1f} GB in {(tl['ms'] or 0) / 1000.0:.1f} s); the turns ended: the "
+                           f"hit's last chunk {tl['end_done'] or 0}, admitted {tl['end_admitted'] or 0}, no pinned room {tl['end_no_room'] or 0}, a "
+                           f"first-pass preload came {tl['end_preempted'] or 0}, a chunk did not come {tl['end_fail'] or 0}; its request admitted "
+                           f"or dropped before its turn {tl['stale'] or 0}")
+                    if tl["queued"] > 0 and (tl["keys"] > 0 or not (tl["started"] or 0)):
+                        ok(msg)
+                    elif tl["queued"] > 0:
+                        (fail if ended else note)(msg + (" -- every tail that ran fetched nothing: the arm is the fit without its tail" if ended else
+                                                         " -- the tails that ran have fetched nothing yet; judged at the end of the arm"))
+                    else:
+                        (fail if ended else note)(msg + (" -- the fit cut no hit, so no tail was queued: the arm is always preload under the tail's name"
+                                                         if ended else " -- no tail queued yet; judged at the end of the arm"))
+            elif "PREFETCH NET FIT TAIL NOT ACTIVE" in text:
+                fail("the fit's tail is NOT ACTIVE: RLKV_PREFETCH_NET_FIT_TAIL without the remote preload or without its gate in fit mode -- "
+                     "the arm is not the treatment it is named for")
+            elif (_max_counter(text, "pf_net_tail_queued") or 0) > 0 or (_max_counter(text, "pf_net_tail_started") or 0) > 0:
+                fail(f"an arm without the banner of the fit's tail shows pf_net_tail_queued={_max_counter(text, 'pf_net_tail_queued') or 0}, "
+                     f"pf_net_tail_started={_max_counter(text, 'pf_net_tail_started') or 0}: the tail ran in an arm that is not named for it")
             if "PREFETCH LEVERS ACTIVE" in text:
                 # T152: the three levers act through two counters the plain prefetch never moves -- the scheduler's admission rate
                 # (no rate, no lookup) and the worker's fit of each hit to its predicted wait. Present but not acting = T150 renamed.

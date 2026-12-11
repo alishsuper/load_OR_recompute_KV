@@ -1,0 +1,91 @@
+# The network tier: decision 2 as on the local tier -- does it beat always preload when both have the better fetch path? (T288) -- REGISTRATION
+
+**Status: DRAFT (2026-12-11). Built and tested; no arm of it has run. Binding once the session names in section 5 are confirmed.**
+
+## 1. The question
+On the local tier the rule's decision 2 led always preload by 2.33 +- 0.50 s of mean TTFT (the dynamic run, lm_dx1 / lm_dx2). On
+the network tier decision 2 (fetch the number of chunks that fits, T285) is level with it: +0.04 +- 0.13 s with the twin over two
+sessions. The user's question: bring over what made decision 2 win on the local tier. **With the same fetch path on both sides,
+does decision 1 + decision 2 beat decision 1 + always preload, both using the twin (e - s)?**
+
+## 2. The case from the logs (read-only, before anything was built; lm_dx1 / lm_dx2, lm_tz1 / lm_tz2)
+- **Where the local lead came from.** 84 % of it (1.95 of 2.33 s) came from NOT preloading into a busy drive: always preload's
+  fetches slowed the loads at admission, 0.9-1.1 s a request that nothing had priced. That is what the fit already does on the
+  network. The local rule's deadline queue, its re-check at the start and its re-pricing acted on almost nothing (about 0 s).
+- **Where the network run still loses time.** (A) LMCache's own lookup at admission holds the engine 160-190 ms a decision,
+  254-324 s a run -- about as much as all the loads at admission; asked of the remote tier one chunk at a time on the worker's one
+  data connection. (B) 418-540 fetches a run end because the pinned memory is full. (C) The fit decides K once, at arrival, and
+  what it cuts is never fetched, also when the path turns out free: 53-79 requests cut or given nothing in the quiet phases,
+  92-97 in the on-off ones, while the fetching thread is idle half of the time in the quiet phases.
+- **A and B are the fetch path, not a decision:** always preload can use both just as well, so both arms carry them. **C is the
+  only change that is a decision**, and the only one that separates the two arms.
+- **Bounds from the logs** (a closed-loop work model; at most): A 1.4-1.8 s, B 0.4-0.7 s, for either arm; C at most 0.5 s, and
+  what decision 2 loses there today is 0.12 s. Not built: a second connection a worker (a larger gain, but taken from the other
+  flows on the link), a different order of the fetches (they already run in admission order), several chunks an exchange.
+
+## 3. What changes
+1. **The lookup at admission in one exchange** (`RLKV_SCHED_NET_BATCH_LOOKUP=1`, T284; it has never been in a run): the worker
+   asks the cache server which of the hit's chunks it holds in one question, on a connection of its own. Both arms.
+2. **A fetch that finds the pinned memory full waits for room** (`RLKV_PREFETCH_NET_ROOM_WAIT=1`, T286) instead of ending, until
+   an earlier request is admitted, its own is, or 30 s passed. Both arms.
+3. **The fit's tail** (`RLKV_PREFETCH_NET_FIT_TAIL=1`, T288, decision 2 only): the chunks past K are queued behind every
+   first-pass preload and fetched one at a time while nothing else is queued, the request still waits and the pinned memory has
+   room. So decision 2 orders the fetches -- every request's fitting prefix first -- and no longer forbids the rest. A tail stops
+   before its next chunk when a first-pass preload arrives and goes on later where it stopped; it is not in the number the
+   next arrival's K is computed from.
+
+## 4. Arms
+| arm | policy | settings |
+|---|---|---|
+| s | decision 1 (the twin) + always preload | T286's arm m + the lookup at admission in one exchange (= T285's p + changes 1 and 2) |
+| **e** | decision 1 + decision 2, both using the twin | T286's arm z + the same + the tail (= T285's h + changes 1, 2 and 3) |
+| w, l | s and e without the twin | built and checked; **not run in these sessions** |
+
+e and s differ in decision 2 alone: the gate in fit mode, its share of the wait and its window, and the tail. The runner's
+preflight compares the two environments before the first engine.
+
+## 5. Sessions
+Two, back to back, the default schedule (q t q o q t q o q o, 200 requests a phase, 2,000 an arm): lm_ud1 forward (s, e), lm_ud2
+reverse (e, s). Setup: stage 4's and T285's, unchanged (three switches, the 400 GB store behind the cache server, Llama-3.1-8B at
+TP 2, 8 competing flows).
+
+```bash
+RLKV_T282_MODE=full RLKV_T282_SESSIONS="ud1 forward|ud2 reverse" RLKV_T282_ARMS="s e" bash experiments/network_tier/launch_network_cache_on_a_drive.sh
+.venv/bin/python3 tools/analysis/analyze_network_preload.py --port-session lm_ud1 lm_ud2
+```
+
+## 6. Readings
+Per request by index, the 25-request block bootstrap over both sessions' blocks; HELPS / LEVEL / HURTS at 2 SE.
+- **Primary: e - s on the whole run over both sessions.** "Decision 2 beats always preload on the same path, with the twin"
+  **fails if** e - s is not below -2 SE, or if the two sessions disagree in sign.
+- "It costs nothing against always preload" **fails if** e - s reads above +2 SE.
+- Described only: e - s by phase type and by session; s and e against T285's p and h (another day, not side by side); the
+  mechanism (tails queued and fetched, waits for room, the lookup at admission, the hits whole / in part / not in CPU memory at
+  admission, the hits recomputed, the chunks only one worker held).
+- l - w (the pair without the twin) is **not run in these sessions** and nothing is claimed of it.
+
+**Expected, written before the run.** e - s about -0.1 +- 0.13 s: LEVEL is the likely word (T285's +0.04, moved by the tail alone;
+one session's SE was 0.16-0.33 s). Both arms faster than T285's p and h (13.5 s): by up to about 0.5 s from change 2; change 1
+is bounded at 1.4-1.8 s, but T284's fix of the lookup at ARRIVAL removed a similar time and moved nothing, because that time was
+not inside the engine's step. The tail should raise the hits whole in CPU memory at admission in the quiet and on-off phases.
+
+## 7. Checks (`tools/guards/effect_gate.py`; a failed arm is ended and reported, not retried)
+T285's and T286's, and: an arm with the lookup at admission in one exchange has answered lookups that way, and its fallbacks to
+LMCache's path stay fewer than its answers; an arm with the tail has queued at least one by its end and, if any ran, fetched a
+chunk; a tail in an arm without its banner fails.
+
+## 8. Limits
+- One model, two sessions, an emulated network on one machine; stage 4's limits stand.
+- **The comparison tests one thing: the tail and the fit against always preload.** Changes 1 and 2 are on both sides; what they
+  are worth themselves is not tested here (no arm without them runs beside s).
+- **A tail can leave the two workers with different numbers of chunks.** K is the same on both, but each worker fetches its own
+  tail. Decision 1 reads one worker's split, so a hit one worker holds whole can be priced as in CPU memory while the other
+  loads its half over the link. It costs no correctness, and little time: in lm_tz1 / lm_tz2 such hits took 0.3-0.5 s longer from
+  admission to the first token, 117-121 of them a run in p and 71-74 in h (chunks held by one worker only: 4,784-5,459 and
+  2,369-2,796) -- a tail that brought e to p's count would cost about 0.01-0.02 s a request. The reader counts it.
+- A tail's chunk on the wire delays a first-pass preload that arrives meanwhile by up to that one chunk (about 40 ms quiet, up to
+  0.4 s on a full link), and its pinned chunks leave less room for later requests' fetches, as always preload's do.
+- A request whose preload was dropped at its start, or whose pinned chunks have a hole, gets no tail; a tail that finds the pinned
+  memory full ends and is not taken up again.
+- The twin sees the host's own fetches: more of them can make it read the path busy more often.
+- **First live run** of the lookup at admission in one exchange, of the wait for room and of the tail.

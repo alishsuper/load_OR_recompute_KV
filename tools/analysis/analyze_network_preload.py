@@ -57,6 +57,29 @@ skip gate. ADDED 12-09 (the registration's addendum; run after the other cells o
                          the hits recomputed at admission, in CPU memory at admission whole / in part / not at all; the fit's
                          counters (kept whole, cut to a prefix with the chunks kept of asked, nothing fits, cut again at the
                          start) and the requests whose two workers were given, or kept, different numbers
+  T286 (12-11), the remote fetch waits for pinned room (docs/notes/network_preload_waits_for_room_2026-12-11.md):
+  --room-session PREFIX [PREFIX ...]
+                         the drive store; arms m (p + the wait for pinned room: decision 1 with the twin), x (q + the wait: no twin)
+                         and, when run, z (h + the wait) and j (i + the wait), beside their controls p q h i IN THE SAME SESSIONS.
+                         Per phase type and the whole run: each arm's mean; then m - p, x - q, x - m, z - h, z - p, j - i, j - q by
+                         request index, POOLED over the named sessions (the 25-request block bootstrap over all their blocks),
+                         HELPS / LEVEL / HURTS at 2 SE, with each session's own difference beside it and whether the sessions
+                         share the sign. Then the mechanism, per arm and session: the wait's counters (waits, how each ended,
+                         seconds, the fetches that waited and then finished whole), the fetches ended for room, the store
+                         path's waits for room; and per phase type the requests with a preload whole in CPU memory on every
+                         worker at admission, cut by the budget, still loading, and those a fetch of which waited
+  T288 (12-11), decision 2 as on the local tier (docs/notes/network_decision2_as_on_the_local_tier_2026-12-11.md):
+  --port-session PREFIX [PREFIX ...]
+                         the drive store; arms s (always preload on the better path: the lookup at admission in one exchange, the
+                         fetch waits for pinned room) and e (s + decision 2: fetches what fits, the rest behind every first-pass
+                         preload), with the twin; w and l the same two without it; p and q when the session ran them. Per phase
+                         type (the session's own: the default schedule's or the CPU-busy one's) and the whole run: the means; then
+                         e - s and l - w (decision 2 on the same path: the registered pair), s - p, w - q, e - p, l - q, s - w, e - l
+                         by request index, POOLED over the named sessions (the 25-request block bootstrap over all their blocks),
+                         HELPS / LEVEL / HURTS at 2 SE, each session's own beside it. Then per arm and session: the tail's counters,
+                         the waits for pinned room, the lookup at admission (one exchange's mean, the fallbacks, the rule's own
+                         reading of it per decision), and per phase type the hits whole / in part / not in CPU memory at admission,
+                         the hits recomputed, the chunks one worker held at admission and the other did not
 Phase of a request = its index // phase_reqs into the arm's schedule (the driver switches on completions). A request's preload
 is read from the engine's log: the workers' lines RLKV-PF-NET (queued / refused / dropped), RLKV-PF-NET-W (the fetch's end) and
 RLKV-PF-NET-ADM (its state at the request's admission), and the rule's decision line (hC / hS: the hit's chunks in CPU memory /
@@ -1109,8 +1132,329 @@ def _names_after(rest, flag):
     return out
 
 
+# ------------------------------------------------------------------------------- T286: the remote fetch waits for pinned room
+ROOM_ARMS = ("m", "x", "z", "j")
+ROOM_BASE = ("p", "q", "h", "i")
+ROOM_WHAT = {"m": "p + the wait for pinned room (decision 1 using the twin; a fetch that finds the pinned budget full waits instead of ending)",
+             "x": "q + the wait for pinned room (no twin)", "z": "h + the wait for pinned room (fetches what fits, and waits for room; the twin)",
+             "j": "i + the wait for pinned room (no twin)", "p": "decision 1 using the twin + always preload, the arrival lookup in one exchange",
+             "q": "decision 1 + always preload, the arrival lookup in one exchange (no twin)",
+             "h": "decision 2 fetches what fits, with the twin, the arrival lookup in one exchange", "i": "the same without the twin"}
+ROOM_READINGS = (("m_p", "m", "p", "does waiting for pinned room beat always preload, with the twin"),
+                 ("x_q", "x", "q", "does waiting for pinned room beat always preload, without the twin"),
+                 ("x_m", "x", "m", "waiting for pinned room: without against with the twin"),
+                 ("z_h", "z", "h", "the wait for pinned room on top of fetching what fits, with the twin"),
+                 ("z_p", "z", "p", "what fits and when, against always preload, with the twin"),
+                 ("j_i", "j", "i", "the wait for pinned room on top of fetching what fits, without the twin"),
+                 ("j_q", "j", "q", "what fits and when, against always preload, without the twin"))
+PF_RW = re.compile(r"RLKV-PF-NET-W req=cmpl-rlkv(\d+)-\S+ keys=(\d+) got=(\d+) .*? end=(\w+) .*?room_waits=(\d+) room_ms=(\d+)")
+ROOM_COUNTERS = ("waits", "got", "admitted", "timeouts", "wait_ms", "fetches", "done")
+
+
+def room_counters(arm, root=None):
+    """The wait's own counters over the arm, summed over the workers (each waits for its own budget); 'set' only when the engine
+    carried the switch; no_room / cpu_stalls / cpu_room_refused are every arm's."""
+    stats = proc_stats(serve_log(arm, root))
+    s = lambda k: counter(stats, k, "sum")  # noqa: E731
+    out = {k: s("pf_net_room_" + k) for k in ROOM_COUNTERS}
+    out.update({"set": any("pf_net_room_on" in d for d in stats.values()), "on": counter(stats, "pf_net_room_on", "max"),
+                "wait_max_ms": counter(stats, "pf_net_room_wait_max_ms", "max"), "no_room": s("pf_no_room"), "cpu_stalls": s("pf_cpu_stalls"),
+                "cpu_room_refused": s("pf_skip_cpu_room")})
+    return out
+
+
+def room_waited(text):
+    """{request index: {'waits', 'ms', 'ends'}} -- the requests a fetch of which waited for pinned room (the workers' fetch lines)."""
+    out = {}
+    for ln in text.splitlines():
+        if "room_waits=" not in ln:
+            continue
+        m = PF_RW.search(ln)
+        if m and int(m.group(5)) > 0:
+            d = out.setdefault(int(m.group(1)), {"waits": 0, "ms": 0, "ends": []})
+            d["waits"] += int(m.group(5)); d["ms"] += int(m.group(6)); d["ends"].append(m.group(4))
+    return out
+
+
+def room_table(arm, root=None):
+    """{phase type or 'whole': counts} of the arm's requests with a preload -- whole in CPU memory on every worker at admission, cut
+    by the budget (a fetch ended for room), still loading, not started -- and of those a fetch of which waited for room; None
+    without a serve log."""
+    text = serve_log(arm, root)
+    if not text:
+        return None
+    sched, ph, _ = A.schedule_of(arm, root)
+    reqs = requests(text); waited = room_waited(text)
+    out = {}
+    for key in KEYS:
+        sel = {i: d for i, d in reqs.items() if (key == "whole" or A.phase(i, sched, ph) == key)}
+        queued = {i: d for i, d in sel.items() if d["queued"]}
+        w = [i for i in queued if i in waited]
+        hit = [d for d in sel.values() if d["hits"] is not None and (d["hc"] + d["hs"]) > 0]
+        out[key] = {"preloaded": len(queued), "whole": sum(1 for d in queued.values() if d["adm"] == "done"),
+                    "cut_by_budget": sum(1 for d in queued.values() if d["adm"] == "partial" or "no_room" in d["ends"]),
+                    "loading": sum(1 for d in queued.values() if d["adm"] == "loading"), "not_started": sum(1 for d in queued.values() if d["adm"] == "queued"),
+                    "waited": len(w), "waited_s": sum(waited[i]["ms"] for i in w) / 1000.0,
+                    "waited_whole": sum(1 for i in w if queued[i]["adm"] == "done"),
+                    "hits": len(hit), "hits_all_cpu": sum(1 for d in hit if d["hs"] == 0)}
+    return out
+
+
+def room_session(prefixes, root=None, seed=0, n=2000):
+    """{'sessions': [...], 'arms': {arm: [the sessions that ran it]}, 'rows': {phase type or 'whole': {'means': {arm: mean | None},
+    'by_session': {session: {arm: (mean, SE, requests) | None}}, 'readings': {name: {'d', 'verdict', 'by_session', 'same_sign'}}}}}.
+    Every difference is by request index within a session; the pooled SE is the 25-request block bootstrap over all the named
+    sessions' blocks (stage 2's paired()), a session's own over its own blocks."""
+    data = {}
+    for p in prefixes:
+        sched, ph = None, 200
+        for k in ROOM_ARMS + ROOM_BASE:
+            sched, ph, _ = A.schedule_of(arm_name(p, k), root)
+            if sched:
+                break
+        data[p] = (sched, ph, {k: S1.ttft_by_index(arm_name(p, k), root) for k in ROOM_ARMS + ROOM_BASE})
+    ran = {k: [p for p in prefixes if data[p][2][k]] for k in ROOM_ARMS + ROOM_BASE}
+    rng = random.Random(seed + 6)
+    rows = {}
+    for key in KEYS:
+        sel = (lambda i, s, ph: True) if key == "whole" else (lambda i, s, ph, key=key: A.phase(i, s, ph) == key)
+        means = {}
+        for k in ROOM_ARMS + ROOM_BASE:
+            vals = [v for (s, ph, arms) in data.values() for i, v in arms[k].items() if sel(i, s, ph)]
+            means[k] = st.mean(vals) if vals else None
+        row = {"means": means, "by_session": {p: {k: (mean_se(arms[k], sel, s, ph, rng, n) if arms[k] else None) for k in ROOM_ARMS + ROOM_BASE}
+                                              for p, (s, ph, arms) in data.items()}, "readings": {}}
+        for name, ka, kb, _what in ROOM_READINGS:
+            d = A.paired(data, ka, kb, sel, rng, n)
+            each = {p: A.paired({p: data[p]}, ka, kb, sel, rng, n) for p in prefixes}
+            got = [e[0] for e in each.values() if e is not None]
+            row["readings"][name] = {"d": d, "verdict": A.verdict(d, "HELPS", "LEVEL", "HURTS"), "by_session": each,
+                                     "same_sign": (True if (all(g < 0 for g in got) or all(g > 0 for g in got)) else
+                                                   (False if (any(g < 0 for g in got) and any(g > 0 for g in got)) else None)) if len(got) >= 2 else None}
+        rows[key] = row
+    return {"sessions": list(prefixes), "arms": ran, "rows": rows}
+
+
+def room_lines(label, arm, root=None, out=print):
+    """One arm of one session: the wait's counters and, per phase type, where its preloads stood at admission."""
+    tab = room_table(arm, root)
+    if tab is None:
+        return None
+    c = room_counters(arm, root)
+    out(f"    {label} " + (f"the wait for pinned room (workers summed): waited {c['waits']} time(s) -- room returned {c['got']}, ended by the request's own "
+                           f"admission {c['admitted']}, by the cap {c['timeouts']}; {c['wait_ms'] / 1000.0:.1f} s in all, longest {c['wait_max_ms'] / 1000.0:.1f} s; "
+                           f"fetches that waited {c['fetches']}, of them finished whole {c['done']}; " if c["set"] else "no wait for pinned room in this arm; ")
+        + f"fetches ended for room (pf_no_room) {c['no_room']}; the store path's waits for room {c['cpu_stalls']}, preloads refused for them {c['cpu_room_refused']}")
+    for key in KEYS:
+        r = tab[key]
+        out(f"    {label} {NAME[key]:11s}: requests with a preload {r['preloaded']}: whole in CPU memory on every worker at admission {r['whole']} "
+            f"({_pct(r['whole'], r['preloaded'])}), cut by the budget {r['cut_by_budget']}, still loading {r['loading']}, not started {r['not_started']}; "
+            f"hits the rule saw whole in CPU memory {r['hits_all_cpu']} of {r['hits']} ({_pct(r['hits_all_cpu'], r['hits'])})"
+            + (f"; a fetch waited for room in {r['waited']} ({r['waited_s']:.1f} s), {r['waited_whole']} of them whole at admission" if c["set"] else ""))
+    return {"counters": c, "phases": tab}
+
+
+def room_report(prefixes, root=None, out=print, n=2000):
+    r = room_session(prefixes, root, n=n)
+    ran, rows = r["arms"], r["rows"]
+    shown = [k for k in ROOM_ARMS + ROOM_BASE if ran[k]]
+    out(f"T286 the remote fetch waits for pinned room (the network tier, the remote cache on a drive), session(s) {' '.join(prefixes)}: "
+        f"differences by request index within a session, pooled over the sessions with the 25-request block bootstrap over all their "
+        f"blocks; HELPS / LEVEL / HURTS at 2 such SE (the registration's bars decide what a word is worth)")
+    out("  arms: " + ("; ".join(f"{k} {ROOM_WHAT[k]}" + ("" if len(ran[k]) == len(prefixes) else f" [only in {' '.join(ran[k])}]") for k in shown)
+                      if shown else "RUNNING (no arm has a result yet)"))
+    for key, row in rows.items():
+        out(f"  {NAME[key]:11s}: " + "  ".join(f"{k} {row['means'][k]:.2f}" for k in shown)
+            + ("" if len(prefixes) < 2 else "   (by session: " + " / ".join(" ".join(f"{k} {_m(row['by_session'][p][k])}" for k in shown) for p in prefixes) + ")"))
+        for name, ka, kb, _what in ROOM_READINGS:
+            x = row["readings"][name]
+            if not (ran[ka] and ran[kb]):
+                continue
+            out(f"               {ka} - {kb} {_d(x['d'])} -> {x['verdict']}"
+                + ("" if len(prefixes) < 2 else " (by session " + " / ".join(_d(x["by_session"][p]) for p in prefixes)
+                   + (": the same sign)" if x["same_sign"] else (": the sessions DISAGREE in sign)" if x["same_sign"] is False else ")"))))
+    out("  the readings: " + "; ".join(f"{ka} - {kb}: {what}" for _n, ka, kb, what in ROOM_READINGS if ran[ka] and ran[kb]))
+    out("  the mechanism, per arm and session (a control shows what the budget ended; an arm with the wait shows what waited instead):")
+    mech = {}
+    for p in prefixes:
+        for k in shown:
+            if p in ran[k]:
+                x = room_lines(f"{k} {p}", arm_name(p, k), root, out)
+                if x is not None:
+                    mech.setdefault(p, {})[k] = x
+    return {"sessions": list(prefixes), "arms": ran, "readings": rows, "mechanism": mech}
+
+
+# ------------------------------------------------------------------------------- T288: decision 2 as on the local tier
+PORT_ARMS = ("s", "e", "w", "l")
+PORT_BASE = ("p", "q")
+PORT_TAIL = ("e", "l")                   # the arms that carry the fit's tail
+PORT_WHAT = {"s": "decision 1 using the twin + always preload, on the better path (the lookup at admission in one exchange, a fetch waits for pinned room)",
+             "e": "s + decision 2: the number of chunks that fits first, the rest behind every first-pass preload",
+             "w": "s without the twin", "l": "e without the twin",
+             "p": "decision 1 using the twin + always preload, the path as it was (the arrival lookup in one exchange)", "q": "p without the twin"}
+PORT_READINGS = (("e_s", "e", "s", "does decision 2 beat always preload on the same path, with the twin"),
+                 ("l_w", "l", "w", "does decision 2 beat always preload on the same path, without the twin"),
+                 ("s_p", "s", "p", "the better path, always preload, with the twin"),
+                 ("w_q", "w", "q", "the better path, always preload, without the twin"),
+                 ("e_p", "e", "p", "decision 2 on the better path against always preload on the path as it was, with the twin"),
+                 ("l_q", "l", "q", "the same without the twin"),
+                 ("s_w", "s", "w", "the twin, always preload on the better path"),
+                 ("e_l", "e", "l", "the twin, decision 2 on the better path"))
+DEC_RTT = re.compile(r"RLKV-DEC req=cmpl-rlkv(\d+)-\S+ .*? rtt_us=(\d+)")
+TAIL_COUNTERS = ("queued", "started", "keys", "bytes", "ms", "stale", "gap", "nothing", "only_admitted", "end_done", "end_admitted", "end_no_room",
+                 "end_preempted", "end_fail")
+
+
+def tail_counters(arm, root=None):
+    """The fit's tail over the arm, summed over the workers; 'set' only when the engine carried the switch."""
+    stats = proc_stats(serve_log(arm, root))
+    out = {k: counter(stats, "pf_net_tail_" + k, "sum") for k in TAIL_COUNTERS}
+    out.update({"set": any("pf_net_tail_on" in d for d in stats.values()), "on": counter(stats, "pf_net_tail_on", "max")})
+    return out
+
+
+def admission_rtt(arm, root=None):
+    """{phase type or 'whole': (decisions, the mean ms LMCache's own lookup took before decision 1 -- the rule's line, rtt_us)}."""
+    sched, ph, _ = A.schedule_of(arm, root)
+    rtt = {}
+    for m in DEC_RTT.finditer(serve_log(arm, root)):
+        rtt[int(m.group(1))] = int(m.group(2)) / 1000.0        # a request's last decision
+    out = {}
+    for key in keys_of(sched):
+        v = [x for i, x in rtt.items() if key == "whole" or A.phase(i, sched, ph) == key]
+        out[key] = (len(v), st.mean(v) if v else None)
+    return out
+
+
+def port_session(prefixes, root=None, seed=0, n=2000):
+    """As room_session(), for the arms of decision 2 as on the local tier: {'sessions', 'arms': {arm: [sessions]}, 'rows': {phase type or
+    'whole': {'means', 'by_session', 'readings': {name: {'d', 'verdict', 'by_session', 'same_sign'}}}}}; the phase types are the
+    sessions' own (keys_of)."""
+    data, keys = {}, []
+    for p in prefixes:
+        sched, ph = None, 200
+        for k in PORT_ARMS + PORT_BASE:
+            sched, ph, _ = A.schedule_of(arm_name(p, k), root)
+            if sched:
+                break
+        data[p] = (sched, ph, {k: S1.ttft_by_index(arm_name(p, k), root) for k in PORT_ARMS + PORT_BASE})
+        keys += [k for k in keys_of(sched) if k not in keys and k != "whole"]
+    ran = {k: [p for p in prefixes if data[p][2][k]] for k in PORT_ARMS + PORT_BASE}
+    rng = random.Random(seed + 8)
+    rows = {}
+    for key in [k for k in ("q", "t", "o", "c", "x") if k in keys] + ["whole"]:
+        sel = (lambda i, s, ph: True) if key == "whole" else (lambda i, s, ph, key=key: A.phase(i, s, ph) == key)
+        means = {}
+        for k in PORT_ARMS + PORT_BASE:
+            vals = [v for (s, ph, arms) in data.values() for i, v in arms[k].items() if sel(i, s, ph)]
+            means[k] = st.mean(vals) if vals else None
+        row = {"means": means, "by_session": {p: {k: (mean_se(arms[k], sel, s, ph, rng, n) if arms[k] else None) for k in PORT_ARMS + PORT_BASE}
+                                              for p, (s, ph, arms) in data.items()}, "readings": {}}
+        for name, ka, kb, _what in PORT_READINGS:
+            both = {p: data[p] for p in prefixes if data[p][2][ka] and data[p][2][kb]}      # the sessions that ran the pair
+            d = A.paired(both, ka, kb, sel, rng, n) if both else None
+            each = {p: A.paired({p: both[p]}, ka, kb, sel, rng, n) if p in both else None for p in prefixes}
+            got = [e[0] for e in each.values() if e is not None]
+            row["readings"][name] = {"d": d, "verdict": A.verdict(d, "HELPS", "LEVEL", "HURTS"), "by_session": each,
+                                     "same_sign": (all(g < 0 for g in got) or all(g > 0 for g in got)) if len(got) >= 2 else None}
+        rows[key] = row
+    return {"sessions": list(prefixes), "arms": ran, "rows": rows}
+
+
+def port_lines(k, p, arm, root=None, out=print):
+    """One arm of one session: the tail, the waits for room, the lookup at admission; then per phase type the hits at admission."""
+    tab = preload_table(arm, root)
+    if tab is None:
+        return None
+    t, room, h, rtt, one = tail_counters(arm, root), room_counters(arm, root), hook_counters(arm, root), admission_rtt(arm, root), one_sided(arm, root) or {}
+    label = f"{k} {p}"
+    if t["set"]:
+        out(f"    {label} the fit's tail (workers summed): queued {t['queued']}, taken up {t['started']} time(s), {t['keys']} chunk(s) fetched "
+            f"({t['bytes'] / 1e9:.1f} GB in {t['ms'] / 1000.0:.0f} s); the turns ended: the hit's last chunk {t['end_done']}, admitted {t['end_admitted']}, no "
+            f"pinned room {t['end_no_room']}, a first-pass preload came {t['end_preempted']}, a chunk did not come {t['end_fail']}; its request admitted or "
+            f"dropped before its turn {t['stale']}" + ("" if k in PORT_TAIL else " -- UNEXPECTED: this arm must carry no tail"))
+    elif k in PORT_TAIL:
+        out(f"    {label} NO TAIL in this arm's log -- it should carry one")
+    out(f"    {label} " + (f"waits for pinned room {room['waits']} ({room['wait_ms'] / 1000.0:.0f} s; room returned {room['got']}, ended by the admission "
+                           f"{room['admitted']}, by the cap {room['timeouts']})" if room["set"] else "no wait for pinned room in this arm")
+        + f"; fetches ended for room {room['no_room']}; the lookup at admission: "
+        + (f"{h['abl_lookups']} answered in one exchange, mean {h['abl_ms_mean']:.1f} ms (longest {h['abl_ms_max']:.0f}), fallbacks {h['abl_fallbacks']} "
+           f"({h['abl_errors']} failed exchange(s))" if h["abl_set"] and h["abl_lookups"] else
+           (f"NONE answered in one exchange, fallbacks {h['abl_fallbacks']}" if h["abl_set"] else "LMCache's own path"))
+        + (f"; as the rule timed it {rtt['whole'][1]:.0f} ms a decision ({rtt['whole'][0] * rtt['whole'][1] / 1000.0:.0f} s in all)" if rtt["whole"][1] is not None else "")
+        + (f"; chunks held at admission by one worker and not the other {one['whole']['chunks']}" if one else ""))
+    for key, r in tab.items():
+        out(f"    {label} {NAME[key]:11s}: hits {r['hits']}: in CPU memory at admission whole {r['hits_all_cpu']} ({_pct(r['hits_all_cpu'], r['hits'])}), "
+            f"in part {r['hits_part_cpu']}, none {r['hits_no_cpu']}; recomputed at admission {r['recomputed']} ({_pct(r['recomputed'], r['hits'])})"
+            + (f"; the lookup at admission {rtt[key][1]:.0f} ms" if rtt.get(key) and rtt[key][1] is not None else "")
+            + (f"; one worker only {one[key]['chunks']} chunk(s)" if key in one else ""))
+    return {"tail": t, "room": room, "admission_lookup": {x: h[x] for x in ("abl_set", "abl_lookups", "abl_ms_mean", "abl_ms_max", "abl_fallbacks", "abl_errors")},
+            "admission_rtt": rtt, "one_sided": one, "phases": tab}
+
+
+def port_report(prefixes, root=None, out=print, n=2000):
+    r = port_session(prefixes, root, n=n)
+    ran, rows = r["arms"], r["rows"]
+    shown = [k for k in PORT_ARMS + PORT_BASE if ran[k]]
+    out(f"T288 decision 2 as on the local tier (the network tier, the remote cache on a drive), session(s) {' '.join(prefixes)}: differences by "
+        f"request index within a session, pooled over the sessions with the 25-request block bootstrap over all their blocks (no "
+        f"session-to-session variation in it); HELPS / LEVEL / HURTS at 2 such SE; the registered readings are e - s and l - w on the whole run")
+    out("  arms: " + ("; ".join(f"{k} {PORT_WHAT[k]}" + ("" if len(ran[k]) == len(prefixes) else f" [only in {' '.join(ran[k])}]") for k in shown)
+                      if shown else "RUNNING (no arm has a result yet)"))
+    for key, row in rows.items():
+        out(f"  {NAME[key]:11s}: " + "  ".join(f"{k} {row['means'][k]:.2f}" if row["means"][k] is not None else f"{k} -" for k in shown)
+            + ("" if len(prefixes) < 2 else "   (by session: " + " / ".join(" ".join(f"{k} {_m(row['by_session'][p][k])}" for k in shown) for p in prefixes) + ")"))
+        for name, ka, kb, _what in PORT_READINGS:
+            x = row["readings"][name]
+            if not (ran[ka] and ran[kb]):
+                continue
+            out(f"               {ka} - {kb} {_d(x['d'])} -> {x['verdict']}"
+                + ("" if len(prefixes) < 2 else " (by session " + " / ".join(_d(x["by_session"][p]) for p in prefixes)
+                   + (": the same sign)" if x["same_sign"] else (": the sessions DISAGREE in sign)" if x["same_sign"] is False else ")"))))
+    out("  the readings: " + "; ".join(f"{ka} - {kb}: {what}" for _n, ka, kb, what in PORT_READINGS if ran[ka] and ran[kb]))
+    claims = {}
+    for name, ka, kb, row_name in (("e_s", "e", "s", "with the twin"), ("l_w", "l", "w", "without the twin")):
+        x = rows["whole"]["readings"][name]
+        if x["d"] is None:
+            continue
+        dm, se, _n = x["d"]
+        claims[name] = {"beats": dm < -2 * se and x["same_sign"] is not False, "costs_nothing": dm <= 2 * se, "two_sessions": x["same_sign"] is not None}
+        out(f"  the claim \"decision 2 beats always preload on the same path\", {row_name}: {'STANDS' if claims[name]['beats'] else 'FAILS'} ({ka} - {kb} {_d(x['d'])}, "
+            f"the bar {-2 * se:.2f} s" + (f"; the sessions {'agree' if x['same_sign'] else 'DISAGREE'} in sign" if x["same_sign"] is not None else "; ONE session so far: no registered verdict")
+            + f"); \"it costs nothing against always preload\": {'STANDS' if claims[name]['costs_nothing'] else 'FAILS'}")
+    out("  the mechanism, per arm and session:")
+    mech = {}
+    for p in prefixes:
+        for k in shown:
+            if p in ran[k]:
+                x = port_lines(k, p, arm_name(p, k), root, out)
+                if x is not None:
+                    mech.setdefault(p, {})[k] = x
+    return {"sessions": list(prefixes), "arms": ran, "readings": rows, "claims": claims, "mechanism": mech}
+
+
 def main(argv=None):
     a = list(sys.argv[1:] if argv is None else argv)
+    if a[:1] == ["--room-session"] and len(a) >= 2 and not a[1].startswith("--"):     # T286
+        js = a[a.index("--json") + 1] if "--json" in a and a.index("--json") + 1 < len(a) else None
+        names = []
+        for x in a[1:]:
+            if x.startswith("--"):
+                break
+            names.append(x)
+        r = room_report(names)
+        if js:
+            with open(js, "w") as fh:
+                json.dump(r, fh, indent=1, default=str)
+        return 0
+    if a[:1] == ["--port-session"] and len(a) >= 2 and not a[1].startswith("--"):     # T288
+        js = a[a.index("--json") + 1] if "--json" in a and a.index("--json") + 1 < len(a) else None
+        r = port_report(_names_after(a, "--port-session"))
+        if js:
+            with open(js, "w") as fh:
+                json.dump(r, fh, indent=1, default=str)
+        return 0
     if a[:1] == ["--fit-session"] and len(a) >= 2 and not a[1].startswith("--"):      # T285
         js = a[a.index("--json") + 1] if "--json" in a and a.index("--json") + 1 < len(a) else None
         r = fit_report(a[1], _names_after(a[2:], "--controls"), _names_after(a[2:], "--reuse-recompute"))

@@ -361,3 +361,57 @@ The registration (a DRAFT: the sessions and the pilot are the main session's to 
 hook on LMCache's real classes against real servers on localhost, both stores: the same answer as the per-key path for a prefix
 fully present, partly present and absent; the fallback; the skip) and `tests/test_network_lookup_one_round_trip.py` (the arms,
 the effect checks, the reader, the documents).
+
+## The remote fetch waits for pinned room (T286) -- decision 2's "when" on the network tier
+
+The log case came first (stage 4's four always-preload runs; the registration's section 2). Order has nothing to give: the
+fetches already run in admission order. A start held for the clock (the local tier's just-in-time start) does worse here than
+the wait below in every run replayed: the wait forecast at arrival is off by 3 s on average. What the logs support is
+narrower -- the pinned budget (2 GiB a worker)
+ends 208-340 fetches a run where the path is free, and the pins that fill it belong to requests admitted sooner. With
+`RLKV_PREFETCH_NET_ROOM_WAIT=1` such a fetch waits for room instead of ending.
+
+| arm | what it is |
+|---|---|
+| m | p + the wait for pinned room (decision 1 using the twin + always preload, the arrival lookup in one exchange) |
+| x | q + the same (no twin) |
+| z | h + the same (T285's fit with the twin: what fits AND when) |
+| j | i + the same (no twin) |
+
+They are cells of the drive runner, run only when `RLKV_T282_ARMS` names them, in the order named (each beside its control).
+The library's preflight asks each for the banners of the arm it extends plus the wait's, and compares the two environments (the
+wait's switch only). The effect checks: the wait's counters are in the stats line; by the arm's end a fetch has waited; no
+fetch ended for room without waiting. The launcher refuses them while the registration reads DRAFT (z and j also need the
+fit's registration).
+
+```bash
+# the cache server on the drive and the topology as for stage 4 (steps 0-2 above); the registration made BINDING first
+touch logs/T282_GO
+RLKV_T282_MODE=full RLKV_T282_SESSIONS="ua1 forward|ua2 reverse" RLKV_T282_ARMS="p m q x" setsid nohup bash experiments/network_tier/launch_network_cache_on_a_drive.sh > /dev/null 2>&1 &
+.venv/bin/python3 tools/analysis/analyze_network_preload.py --room-session lm_ua1 lm_ua2
+```
+
+The registration (a DRAFT): `docs/notes/network_preload_waits_for_room_2026-12-11.md`. Tests:
+`tests/test_network_preload_waits_for_room.py` (the hook: unset, every older arm's stats line and banners are what they were;
+the wait, its three ends, its counters, its lock order) and `tests/test_network_preload_waits_for_room_experiment.py` (the arms,
+the preflight on the real hook, the lists, the launcher's refusals, the effect checks, the reader, the documents).
+
+## Decision 2 as on the local tier (T288)
+
+Both arms get the better fetch path -- the lookup at admission in one exchange (T284's second switch) and the fetch that waits
+for pinned room (T286) -- and decision 2 gets the fit's tail: the chunks the fit cut off are fetched behind every other preload.
+The case from the logs and the bars: `docs/notes/network_decision2_as_on_the_local_tier_2026-12-11.md`.
+
+| arm | what it is |
+|---|---|
+| s | m + the lookup at admission in one exchange (decision 1 using the twin + always preload) |
+| e | z + the same + the fit's tail (decision 1 + decision 2, both using the twin) |
+| w, l | s and e without the twin (built, not in the registered sessions) |
+
+```bash
+RLKV_T282_MODE=full RLKV_T282_SESSIONS="ud1 forward|ud2 reverse" RLKV_T282_ARMS="s e" setsid nohup bash experiments/network_tier/launch_network_cache_on_a_drive.sh > /dev/null 2>&1 &
+.venv/bin/python3 tools/analysis/analyze_network_preload.py --port-session lm_ud1 lm_ud2
+```
+
+Tests: `tests/test_network_decision2_as_on_the_local_tier.py` (the hook) and
+`tests/test_network_decision2_as_on_the_local_tier_experiment.py` (the arms, the launcher, the effect checks, the reader).

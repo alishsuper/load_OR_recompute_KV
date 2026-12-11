@@ -23,6 +23,16 @@
 # RLKV_T282_ARMS names them, in the order it names every cell (so a pair runs side by side: "v f u"):
 #   f  v with the twin's gate in fit mode          g  d with the gate without the twin in fit mode
 #   h  f + the arrival lookup in one exchange (T284's switch)      i  g + the same (no twin)
+# ADDED 12-11 (T286, the remote fetch waits for pinned room; docs/notes/network_preload_waits_for_room_2026-12-11.md) -- run only
+# when RLKV_T282_ARMS names them, in the order it names every cell ("p m q x": each beside its control):
+#   m  p + the wait for pinned room (RLKV_PREFETCH_NET_ROOM_WAIT=1)      x  q + the same (no twin)
+#   z  h + the same (what fits and when)                                 j  i + the same (no twin)
+# ADDED 12-11 (T288, decision 2 as on the local tier; docs/notes/network_decision2_as_on_the_local_tier_2026-12-11.md) -- run only when
+# RLKV_T282_ARMS names them, in the order it names every cell ("p e q l": decision 2 as improved beside always preload as it ran;
+# "s e w l": beside always preload on the same better path):
+#   e  decision 1 + decision 2 as improved, with the twin: z + the admission-time lookup in one exchange + the fit's tail
+#   l  the same without the twin: j + the same two
+#   s  always preload on the better path, with the twin: m + the admission-time lookup in one exchange      w  x + the same (no twin)
 # PILOT (RLKV_T282_MODE=pilot): arm u only, 300 requests, phases q,t,q of 100 -- the drive and the hit share before the session.
 # ADDED 12-11 (CPU-busy phases; docs/notes/network_cpu_busy_phases_2026-12-11.md) -- only with RLKV_T282_SCHEDULE=cpu (unset or
 # "link": the schedule above, and nothing below is run): the full session's ten phases of 200 become q,t,q,c,q,x,q,c,q,x --
@@ -241,6 +251,8 @@ run_cell() { # ARM KIND NREQ SCHEDULE PHASE_REQS -- the store emptied and checke
   # 12-10 (T284): the lookup's arms ask the cache server which keys it holds in one exchange -- a server started before it had that
   # query would answer none, and the arm would be its twin under another name: asked here, and the session stops (the user's restart)
   case "$2" in P|Q|R|Y) ctl exists >> "$LOG" 2>&1 || { alert "the cache server does not answer the batched existence query $ARM needs (it was started before the query existed) -- $SETUP_DISK; the session stops" NO_BATCHED_QUERY; return 3; };; esac
+  case "$2" in M|X|Z|J) ctl exists >> "$LOG" 2>&1 || { alert "the cache server does not answer the batched existence query $ARM needs (it was started before the query existed) -- $SETUP_DISK; the session stops" NO_BATCHED_QUERY; return 3; };; esac   # T286: m x z j batch their arrival lookup too
+  case "$2" in S|W|E|L) ctl exists >> "$LOG" 2>&1 || { alert "the cache server does not answer the batched existence query $ARM needs (it was started before the query existed) -- $SETUP_DISK; the session stops" NO_BATCHED_QUERY; return 3; };; esac   # T288: s w e l batch their arrival lookup and their admission-time lookup
   case "$2" in H|I) ctl exists >> "$LOG" 2>&1 || { alert "the cache server does not answer the batched existence query $ARM needs (it was started before the query existed) -- $SETUP_DISK; the session stops" NO_BATCHED_QUERY; return 3; };; esac   # T285: h and i batch their arrival lookup too
   rm -f "logs/kv_drive_guard_${ARM}.csv" "logs/kv_drive_guard_${ARM}.abort" "logs/.substrate_void_${ARM}"
   python3 tools/guards/kv_drive_guard.py "$ARM" --dir "$STORE_DIR" --host $KV_HOST --port $KV_CTL --interval $GUARD_IV >> logs/kv_drive_guard.out 2>&1 &
@@ -276,6 +288,14 @@ T282_ARMS=${RLKV_T282_ARMS:-v d u c a}
 # checked and added below; a session that names one runs its cells in the order RLKV_T282_ARMS names them
 FIT_NAMED=""; FIT_REST=""; for K in $T282_ARMS; do case " $(echo $FIT_KINDS | tr A-Z a-z) " in *" $K "*) FIT_NAMED="$FIT_NAMED $K";; *) FIT_REST="$FIT_REST $K";; esac; done
 [ -z "$FIT_NAMED" ] || { T282_ARMS=${FIT_REST# }; [ "$DMODE" != pilot ] || { say "ABORT: the fit's arms ($FIT_NAMED ) are not run in the pilot"; exit 1; }; }
+# 12-11 (T286): the letters of the arms whose fetches wait for pinned room (the library's ROOM_KINDS) may be named here too; they are
+# taken out before the five letters are checked and added below; a session that names one runs its cells in the order named
+ROOM_NAMED=""; ROOM_REST=""; for K in $T282_ARMS; do case " $(echo $ROOM_KINDS | tr A-Z a-z) " in *" $K "*) ROOM_NAMED="$ROOM_NAMED $K";; *) ROOM_REST="$ROOM_REST $K";; esac; done
+[ -z "$ROOM_NAMED" ] || { T282_ARMS=${ROOM_REST# }; [ "$DMODE" != pilot ] || { say "ABORT: the arms that wait for pinned room ($ROOM_NAMED ) are not run in the pilot"; exit 1; }; }
+# 12-11 (T288): the letters of decision 2 as on the local tier (the library's PORT_KINDS: s w e l) may be named here too; taken out
+# before the five letters are checked and added below; a session that names one runs its cells in the order named
+PORT_NAMED=""; PORT_REST=""; for K in $T282_ARMS; do case " $(echo $PORT_KINDS | tr A-Z a-z) " in *" $K "*) PORT_NAMED="$PORT_NAMED $K";; *) PORT_REST="$PORT_REST $K";; esac; done
+[ -z "$PORT_NAMED" ] || { T282_ARMS=${PORT_REST# }; [ "$DMODE" != pilot ] || { say "ABORT: the arms of decision 2 as on the local tier ($PORT_NAMED ) are not run in the pilot"; exit 1; }; }
 # 12-10 (T284): the lookup's letters (p q r y) may be named here too; they are taken out before the five letters are checked, added
 # below, and the session then runs its cells in the order RLKV_T282_ARMS names them
 LK_ARMS=""; BASE_ARMS=""; for K in $T282_ARMS; do case $K in p|q|r|y) LK_ARMS="$LK_ARMS $K";; *) BASE_ARMS="$BASE_ARMS $K";; esac; done
@@ -283,7 +303,7 @@ LK_ARMS=""; BASE_ARMS=""; for K in $T282_ARMS; do case $K in p|q|r|y) LK_ARMS="$
 if [ "$DMODE" != pilot ]; then
   for K in $T282_ARMS; do case $K in v|d|u|c|a) ;; *) say "ABORT: RLKV_T282_ARMS takes the letters v d u c a, not '$K'"; exit 1;; esac; done
   KEPT=""; for C in $LIST; do K=${C%%_s16b4*}; K=${K: -1}; case " $T282_ARMS " in *" $K "*) KEPT="$KEPT $C";; esac; done
-  LIST=${KEPT# }; [ -n "$FIT_NAMED$LIST$LK_ARMS" ] || { say "ABORT: RLKV_T282_ARMS leaves no arm to run"; exit 1; }
+  LIST=${KEPT# }; [ -n "$PORT_NAMED$ROOM_NAMED$FIT_NAMED$LIST$LK_ARMS" ] || { say "ABORT: RLKV_T282_ARMS leaves no arm to run"; exit 1; }
 fi
 for K in $FIT_NAMED; do LIST="${LIST:+$LIST }${LMP}v${K}_s16b4|$(echo "$K" | tr a-z A-Z)"; done   # T285: the fit's cells
 if [ -n "$FIT_NAMED" ]; then                                    # ... and the session in the order its cells were named
@@ -291,6 +311,8 @@ if [ -n "$FIT_NAMED" ]; then                                    # ... and the se
   for C in $LIST; do case " $KEPT " in *" $C "*) ;; *) KEPT="$KEPT $C";; esac; done
   LIST=${KEPT# }
 fi
+for K in $ROOM_NAMED; do LIST="${LIST:+$LIST }${LMP}v${K}_s16b4|$(echo "$K" | tr a-z A-Z)"; done   # T286: the cells that wait for pinned room
+for K in $PORT_NAMED; do LIST="${LIST:+$LIST }${LMP}v${K}_s16b4|$(echo "$K" | tr a-z A-Z)"; done   # T288: the cells of decision 2 as on the local tier
 [ "$DMODE" = pilot ] && [ -n "$LK_ARMS" ] && { case " $T282_ARMS " in *" u "*) ;; *) LIST="";; esac; }   # a pilot that names the lookup's letters runs u only if it names u
 # 12-10 (T284, the lookup in one round trip; docs/notes/network_lookup_one_round_trip_2026-12-10.md): RLKV_T282_LOOKUP_ARMS adds
 # stage 3's lookup arms (letters of "p q r y": p = u, q = c, r = p, y = v, each with the lookup's switches -- the library's arm_env) after
@@ -300,6 +322,8 @@ for K in $LK_ARMS ${RLKV_T282_LOOKUP_ARMS:-}; do
   case $K in p|q|r|y) C="${LMP}v${K}_s16b4|$(echo "$K" | tr a-z A-Z)"; case " $LIST " in *" $C "*) ;; *) LIST="${LIST:+$LIST }$C";; esac;; *) say "ABORT: RLKV_T282_LOOKUP_ARMS takes the letters p q r y, not '$K'"; exit 1;; esac
 done
 ARM_ORDER=${RLKV_T282_ARM_ORDER:-}; [ -n "$ARM_ORDER" ] || [ -z "$LK_ARMS" ] || ARM_ORDER=$RLKV_T282_ARMS
+[ -n "$ARM_ORDER" ] || [ -z "$ROOM_NAMED" ] || ARM_ORDER=$RLKV_T282_ARMS                                # T286: ... and so does a session that names one of these
+[ -n "$ARM_ORDER" ] || [ -z "$PORT_NAMED" ] || ARM_ORDER=$RLKV_T282_ARMS                                # T288: ... or one of these
 if [ -n "$ARM_ORDER" ]; then
   KEPT=""
   for K in $ARM_ORDER; do
@@ -327,6 +351,9 @@ if [ "$DMODE" = pilot ]; then
   .venv/bin/python3 tools/analysis/analyze_network_preload.py --drive-pilot "$LMP" >> "$LOG" 2>&1 || say "pilot summary PENDING -- tools/analysis/analyze_network_preload.py"
 else
   .venv/bin/python3 tools/analysis/analyze_network_preload.py --drive-session "$LMP" >> "$LOG" 2>&1 || say "analysis PENDING -- tools/analysis/analyze_network_preload.py"
+  if [ -n "$PORT_NAMED" ]; then                                  # T288: decision 2 as improved against always preload, by phase type
+    .venv/bin/python3 tools/analysis/analyze_network_preload.py --port-session "$LMP" >> "$LOG" 2>&1 || say "analysis PENDING -- tools/analysis/analyze_network_preload.py --port-session"
+  fi
   if [ "$SCHED_OPT" = cpu ]; then                                # 12-11: this schedule's pairs (h - p, i - q) by its phase types
     .venv/bin/python3 tools/analysis/analyze_network_preload.py --fit-session "$LMP" >> "$LOG" 2>&1 || say "analysis PENDING -- tools/analysis/analyze_network_preload.py --fit-session"
   fi

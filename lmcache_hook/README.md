@@ -84,6 +84,26 @@ path reads busy and not even one chunk fits 80 % of the request's predicted wait
 path; a skipped request has no preload, and decision 1 at its admission is unchanged. All three need `RLKV_PREFETCH_NET=1`
 active. The registration: `docs/notes/network_lookup_one_round_trip_2026-12-10.md`.
 
+Added 12-11 (under construction, T286; off by default), the remote fetch WAITS for pinned room. The preloaded chunks are pinned
+in CPU memory until their request is admitted, at most half of the CPU tier a worker (2 GiB of 4 GB). As built, a fetch that
+finds that budget full ends (`end=no_room`), and so does every queued fetch the promoter takes up while it stays full; those
+requests are not taken up again (stage 4's always-preload runs: 208-340 fetches a run, 3,072-5,157 chunks, in the quiet and
+on-off phases). The fetches run in admission order -- admission order is arrival order, and so is the promoter's queue -- so the
+pins that fill the budget belong to requests admitted sooner. With `RLKV_PREFETCH_NET_ROOM_WAIT=1` (needs `RLKV_PREFETCH_NET=1`
+active) the promoter waits instead: until an admission (or the sweep) took pins off, the request in hand is itself admitted, or
+`RLKV_PREFETCH_NET_ROOM_WAIT_S` (30) passed, which ends the fetch as before. It fetches nothing meanwhile and forecasts nothing
+(no wait, no rate): the logs of stage 4 say a start held for the clock -- the just-in-time start of the local tier, which stays
+refused beside the remote preload -- does worse here than this wait in every run replayed (the wait forecast at arrival is
+off by 3 s on average, and a start held past its request's admission is a preload that does not happen). The
+registration (a draft): `docs/notes/network_preload_waits_for_room_2026-12-11.md`.
+
+Added 12-11 (under construction, T288; off by default), the fit's TAIL. The fit (T285) decides at arrival how many chunks K fit the
+wait, and what it cuts off is never fetched, also when the path turns out free. With `RLKV_PREFETCH_NET_FIT_TAIL=1` (the remote
+preload's gate in fit mode) the chunks past K are queued behind every first-pass preload of the worker and fetched one at a time
+while none is queued, the request still waits and the pinned budget has room; a tail stops when a first-pass preload arrives
+and goes on later where it stopped, and it is not in the backlog the scheduler reads. So decision 2 orders the fetches and no
+longer forbids the rest. The registration: `docs/notes/network_decision2_as_on_the_local_tier_2026-12-11.md`.
+
 ## The current implementation
 
 Decision 1 with the cheaper side channel and quiet-drive pricing (T260) and no test reads on a busy drive (T267), plus decision
