@@ -156,3 +156,30 @@ first, then by phase type, and by session beside it:
 - Expected from the logs before the run (section on the case): the direct gain is bounded under about 0.2 s a request; LEVEL
   against always preload is a likely outcome and would be reported as such.
 A cell that fails its effect checks is not banked and is reported; a drive alert stops the session and nothing restarts.
+
+## RESULT of the registered sessions (12-11 10:04; lm_tz1 forward, lm_tz2 reverse; arms p, h, q, i; 8 of 8 runs banked, every effect check passed)
+Mean TTFT over the run, s, session 1 / session 2 / both: p 13.45 / 13.61 / 13.53; h 13.76 / 13.39 / 13.57; q 13.99 / 14.08 /
+14.03; i 13.85 / 13.55 / 13.70. Differences per request by index, the 25-request block bootstrap over both sessions' blocks:
+
+| reading | whole run, both | session 1 | session 2 | quiet | steady busy | on-off |
+|---|---|---|---|---|---|---|
+| h - p (with the twin) | +0.04 +- 0.13 | +0.30 +- 0.17 | -0.22 +- 0.22 | +0.04 +- 0.09 | -0.36 +- 0.45 | +0.32 +- 0.28 |
+| i - q (without) | -0.34 +- 0.21 | -0.14 +- 0.33 | -0.53 +- 0.27 | +0.24 +- 0.08 | -2.62 +- 0.88 | +0.22 +- 0.19 |
+| p - q (the twin, always preload) | -0.51 +- 0.19 | -0.54 +- 0.28 | -0.48 +- 0.25 | +0.11 +- 0.09 | -2.98 +- 0.64 | +0.12 +- 0.27 |
+| h - i (the twin, decision 2) | -0.13 +- 0.12 | -0.09 +- 0.18 | -0.16 +- 0.16 | -0.09 +- 0.10 | -0.72 +- 0.39 | +0.22 +- 0.23 |
+
+- **"Decision 2 fetching what fits beats always preload": FAILS as registered, with the twin and without.** With the twin the
+  difference is level and the sessions disagree in sign; without it both sessions are below zero but the difference over both is
+  1.6 SE, short of the 2 SE registered. **"It costs nothing against always preload": STANDS** (neither reads above +2 SE).
+- Against stage 4 (no fix; not side by side): decision 2's gap to always preload went from +0.98 +- 0.15 s with the twin and
+  +0.28 +- 0.15 s without to level in both.
+- By phase type without the twin: 2.6 +- 0.9 s ahead where the path is steadily full, 0.24 +- 0.08 s behind where it is quiet.
+- Not registered, described only: with the lookup in one exchange, always preload with the twin leads always preload without it
+  by 0.51 +- 0.19 s over the run in both sessions (steadily full: 2.98 +- 0.64 s); in stage 4, without the lookup's fix, the same
+  pair read 0.13 +- 0.12 s.
+- The mechanism (lm_tz1 h): the workers given one number -- requests refused or dropped by one worker only 1 (stage 4's v: 214);
+  1,180 requests kept whole, 168 cut to a prefix, 121 with nothing fetched. The lookup at arrival: 2.4 ms a request on average,
+  no fallback (stage 4: about 145 ms). The lookup's fix alone did not move always preload's TTFT (p 13.45 / 13.61 against u
+  13.59 / 13.41, not side by side).
+- The drive: eight runs, no error, the guard stopped nothing.
+- Limits: as stage 4 (one model, an emulated network on one machine); no all-or-nothing arm in these sessions.
