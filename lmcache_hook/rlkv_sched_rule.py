@@ -267,6 +267,22 @@ NET_TWIN_UTIL = float(os.environ.get("RLKV_SCHED_NET_TWIN_UTIL", "0.5") or 0.5)
 NET_TWIN_MODE = (os.environ.get("RLKV_SCHED_NET_TWIN_MODE", "flag") or "flag").strip().lower()
 NET_TWIN_ON = bool(NET_TWIN) and NET_TIER and DEVQ and bool(NET_DEV) and NET_TWIN_MODE in ("flag", "rate")
 NET_TWIN_WORKERS_DEFAULT = 2             # the GPU workers sharing the path when no rank file says how many (this box: TP = 2)
+# T289 (12-12) THE SLOWER OF THE TWIN'S VIEW AND THE HOST'S OWN RATE. The twin sees the link and nothing else. With another job on 44 of
+# 48 CPU cores (session lm_uc1, docs/notes/network_cpu_busy_phases_2026-12-11.md) a remote read fell from 310-370 MB/s to 57-64 with the
+# link free: the twin read quiet, a load was priced at the calibrated 540 MB/s -- 0.44 s predicted, 2.9 measured, where recomputing
+# cost 1.2 -- and 179 / 185 of them ran a run. With NET_TWIN_OWN = 1 (needs the twin active and RATE_NOW), while the flag reads quiet the
+# remote part is priced at the smaller of that rate and the worker's OWN FRESH RATE: the FASTEST of its remote reads (loads, probes,
+# preload chunks) that ended in the last NET_TWIN_OWN_S seconds, at least NOW_MIN of them. The fastest and not the mean (the published
+# rate): a worker has one connection, so one read waits behind a store or another read -- slow, and no news of the path -- while a busy
+# CPU (or a busy drive behind the cache server) slows every read; and one fast read says at once that it is over. 30 s because the
+# link's busy spells of the on-off traffic last 20: a window longer than a spell always holds reads of the free path. Replayed on the
+# banked runs (the case in docs/notes/network_twin_and_own_rate_2026-12-12.md): 166 / 174 of the CPU-busy phases' loads changed, every
+# one slower than its recompute, and none in the quiet and link-only phases, where the mean would have changed 19-38 a run, wrongly.
+# The worker publishes it beside its rates (decision 1) and in its book (decision 2, rlkv_prefetch.net_gate_rate). No fresh own rate:
+# exactly as without the switch. Busy flag: exactly as without it. Unset (default): nothing is computed or published.
+NET_TWIN_OWN = os.environ.get("RLKV_SCHED_NET_TWIN_OWN", "0") == "1"
+NET_TWIN_OWN_S = float(os.environ.get("RLKV_SCHED_NET_TWIN_OWN_WINDOW_S", "30") or 30)
+NET_TWIN_OWN_ON = NET_TWIN_OWN and NET_TWIN_ON and RATE_NOW
 # T281 (12-08) THE BUSY FLAG FROM THE RULE'S OWN REMOTE LOADS (step 29, stage 3: "the smarter blind rule", the hardest fair baseline
 # against the twin). Stage 2's blind arm measured its slow loads (down to ~45 MB/s a worker) and still priced 93 of 107 remote hits at the
 # quiet rate and loaded: a slow sample is trusted only while the busy flag reads busy, and its flag came from its own port, which never
@@ -326,6 +342,9 @@ if NET_SELF:                             # T281: only with the switch set, so th
 if NET_TWIN:                             # T280: only with the switch set, so the stats line is unchanged without it
     stats.update({"sched_net_twin_reads": 0, "sched_net_twin_busy": 0, "sched_net_twin_stale": 0, "sched_net_twin_priced": 0,
                   "sched_net_twin_errors": 0})
+if NET_TWIN_OWN:                         # T289: only with the switch set, so the stats line is unchanged without it
+    stats.update({"sched_net_own_checks": 0, "sched_net_own_none": 0, "sched_net_own_used": 0, "sched_net_own_changed": 0,
+                  "sched_net_own_last_mbps": 0})
 _stash = {"adapter": None, "num_computed": 0, "min_retrieve_saved": None, "arrival": None, "keep_orig": None}
 _p = {"last_t": None, "ema_us": None, "ema_step_us": None, "reqs": {}, "n": 0, "step_wall_ema": None, "loaded": {}, "skipped": 0,
       "small": 0, "sample_last_us": None, "sample_max_us": None}
@@ -580,6 +599,8 @@ def publish(rank):
     rec = {"ts": time.time(), "rank": rank, "r_c_bps": _rates["C"], "r_s_bps": held_rate("S"),
            "bytes_per_chunk": _rates["bytes_per_chunk"], "wait_s_s": _gate_wait_s(), "s_ts": _rates_ts["S"],
            "r_s_last_bps": _rates_last["S"], "t0_s_s": _t0["S"] if READ_AFFINE else 0.0, "lookups": _lookups}
+    if NET_TWIN_OWN_ON:
+        rec["own_fast"] = own_fastest()               # T289: the worker's own fresh rate, for the scheduler's price on a quiet flag
     if _publish_extra is not None:
         try:
             rec.update(_publish_extra())              # T170: the worker's unfinished preloads (rlkv_defer), beside the rates
@@ -636,6 +657,8 @@ def read_split(lookup_id, now=None):
                 rates = {"r_c_bps": rec.get("r_c_bps"), "r_s_bps": rec.get("r_s_bps"),
                          "bytes_per_chunk": rec.get("bytes_per_chunk"), "wait_s_s": rec.get("wait_s_s"), "s_ts": rec.get("s_ts"),
                          "r_s_last_bps": rec.get("r_s_last_bps"), "t0_s_s": rec.get("t0_s_s") or 0.0}
+                if NET_TWIN_OWN_ON:                                # T289: the same worker's own fresh rate
+                    rates["own_fast"] = rec.get("own_fast")
         if best is not None:
             if CPU_EVERY_RANK:                                     # T274: the CPU part only where every rank holds it
                 rates["one_rank_split"] = (best[1], best[2], len(ents))
@@ -880,6 +903,34 @@ def twin_workers(now):
     except Exception:  # noqa: BLE001
         n = 0
     return n if n >= 1 else NET_TWIN_WORKERS_DEFAULT
+
+
+def own_fastest(now=None, reads=None, window=None, min_reads=None):
+    """T289, worker: [the fastest of the remote reads that ended in the last `window` seconds (bytes / s), the newest one's end] --
+    None with fewer than `min_reads` of them. `reads` as _now_reads: (the wall time at a read's end, bytes, seconds), in order."""
+    now = time.time() if now is None else now
+    window = NET_TWIN_OWN_S if window is None else window
+    min_reads = NOW_MIN if min_reads is None else min_reads
+    best, newest, n = None, None, 0
+    for t, b, s in reversed(list(_now_reads) if reads is None else reads):
+        if now - t > window:
+            break
+        n += 1
+        r = b / s
+        best = r if best is None or r > best else best
+        newest = t if newest is None else newest
+    return [best, newest] if n >= min_reads else None
+
+
+def own_fresh(rec, now, window=None):
+    """T289: the own rate of a published record ([bytes / s, the newest read's end]) when that read ended at most `window` seconds
+    before `now`; None for a missing, unreadable or older one."""
+    window = NET_TWIN_OWN_S if window is None else window
+    try:
+        bps, ts = float(rec[0]), float(rec[1])
+    except (TypeError, ValueError, IndexError, KeyError):
+        return None
+    return bps if bps > 0 and now - ts <= window else None
 
 
 def _twin_count(key, n=1):
@@ -1246,6 +1297,7 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
         hits_w, h_c, h_s, rates = rec
         one_rank = rates.pop("one_rank_split", None)               # T274: the one rank's counts, when counted on every rank
         devq_note = ""
+        own_rs = None                                              # T289: the quiet price the host's own rate replaced, when it did
         if DEVQ and DEVQ_DEV:                                      # T260 (B): a quiet drive's SSD part is priced as a quiet drive's
             _devq_start()
             twin_rec = _twin_apply() if NET_TWIN_ON else None      # T280: a new record of the twin steps the flag before it is read
@@ -1273,6 +1325,17 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
                     devq_note += " twin=%s" % ("-" if tb is None else int(tb))
                 except Exception:  # noqa: BLE001 -- the twin must never break a decision
                     _twin_count("sched_net_twin_errors"); devq_note += " twin=-"
+            if NET_TWIN_OWN_ON and quiet and h_s:                  # T289: the slower of the quiet path's rate and the host's own fresh one
+                own = own_fresh(rates.get("own_fast"), time.time())
+                if own is not None and own < float(rates.get("r_s_bps") or 0):
+                    own_rs = float(rates["r_s_bps"]); rates = dict(rates, r_s_bps=own)
+                devq_note += " own_mbps=%s" % ("-" if own is None else int(own / 1e6))
+                with _lock:
+                    stats["sched_net_own_checks"] += 1
+                    if own is None:
+                        stats["sched_net_own_none"] += 1
+                    elif own_rs is not None:
+                        stats["sched_net_own_used"] += 1; stats["sched_net_own_last_mbps"] = int(own / 1e6)
             with _lock:
                 if onset:
                     stats["sched_devq_onset"] += 1
@@ -1316,6 +1379,12 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
                 stats["sched_offline_decisions"] += 1
         cut, cls, tie, t_load, t_rec = decide(hits_beyond, h_c, h_s, CHUNK, rates.get("bytes_per_chunk") or 0,
                                               p_us, rates.get("r_c_bps") or 0, rates.get("r_s_bps") or 0, wait_s, t0_s=t0_s)
+        if own_rs is not None:                                     # T289: is it another choice than the quiet price's?
+            was = decide(hits_beyond, h_c, h_s, CHUNK, rates.get("bytes_per_chunk") or 0, p_us, rates.get("r_c_bps") or 0, own_rs, wait_s, t0_s=t0_s)[1]
+            bg += " own_used=1" + (" own_was=%s" % was if was != cls else "")
+            if was != cls:
+                with _lock:
+                    stats["sched_net_own_changed"] += 1
         decision = cls
         coin = ""
         if COIN > 0:
@@ -1838,6 +1907,15 @@ def install_sched_rule() -> bool:
         else:
             _emit("RLKV: SCHED NET TWIN NOT ACTIVE -- RLKV_SCHED_NET_TWIN needs RLKV_SCHED_NET_TIER=1, RLKV_SCHED_DEVQ=1, "
                   "RLKV_SCHED_NET_DEV (the fallback source) and RLKV_SCHED_NET_TWIN_MODE flag or rate (got %r) (T280)" % NET_TWIN_MODE)
+    if wrapped and NET_TWIN_OWN:                                              # T289
+        if NET_TWIN_OWN_ON:
+            _emit("RLKV: SCHED NET TWIN AND OWN RATE ACTIVE window_s=%g min_reads=%d quiet_mbps=%g -- while the busy flag reads quiet the "
+                  "remote part is priced at the slower of the quiet path's rate and the worker's own fresh rate, the fastest of its "
+                  "remote reads in the last %g s (at least %d): a link the twin reads free does not price a slow CPU or a slow drive "
+                  "behind it as fast (T289)" % (NET_TWIN_OWN_S, NOW_MIN, DEVQ_RS_MBPS, NET_TWIN_OWN_S, NOW_MIN))
+        else:
+            _emit("RLKV: SCHED NET TWIN AND OWN RATE NOT ACTIVE -- RLKV_SCHED_NET_TWIN_OWN=1 needs RLKV_SCHED_NET_TWIN active and "
+                  "RLKV_SCHED_RATE_NOW=1 (the worker's current reads) (T289)")
     if wrapped and KEEP_DECLINE:                                              # T277
         _emit("RLKV: SCHED KEEP DECLINE ACTIVE -- a request the rule declined stays declined when vLLM asks again and LMCache answers "
               "from its lookup cache: min_retrieve_tokens is raised for that call and restored after it (T277)")

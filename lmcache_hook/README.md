@@ -104,6 +104,15 @@ while none is queued, the request still waits and the pinned budget has room; a 
 and goes on later where it stopped, and it is not in the backlog the scheduler reads. So decision 2 orders the fetches and no
 longer forbids the rest. The registration: `docs/notes/network_decision2_as_on_the_local_tier_2026-12-11.md`.
 
+Added 12-12 (under construction, T289; off by default), the slower of the twin's view and the host's OWN RATE. The twin sees the link
+and nothing else: with another job on the CPU a remote read took nine times as long as the constant it was priced at, the link free
+and the twin reading quiet. With `RLKV_SCHED_NET_TWIN_OWN=1` (needs the twin active and `RLKV_SCHED_RATE_NOW=1`), while the busy flag
+reads quiet, decision 1 and decision 2's gate price the remote tier at the slower of the quiet path's rate and the worker's own fresh
+rate -- the fastest of its remote reads that ended in the last `RLKV_SCHED_NET_TWIN_OWN_WINDOW_S` (30 s), at least two: one slow read
+may have waited behind a store on the worker's one connection, a busy CPU slows them all, and one fast read says it is over. The
+worker publishes it with its rates and in its book; no fresh rate, or a busy flag: as before. The registration (a draft):
+`docs/notes/network_twin_and_own_rate_2026-12-12.md`.
+
 ## The current implementation
 
 Decision 1 with the cheaper side channel and quiet-drive pricing (T260) and no test reads on a busy drive (T267), plus decision

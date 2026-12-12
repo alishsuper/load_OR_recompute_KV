@@ -19,6 +19,8 @@
 # then docs/notes/network_preload_waits_for_room_2026-12-11.md must read BINDING, and the wait must be on the tree.
 # 12-11 (T288): RLKV_T282_ARMS may name the arms of decision 2 as on the local tier (s w e l); then
 # docs/notes/network_decision2_as_on_the_local_tier_2026-12-11.md must read BINDING and the three switches must be on the tree.
+# 12-12 (T289): RLKV_T282_ARMS may name the arms of the twin and the host's own rate (so eo); then
+# docs/notes/network_twin_and_own_rate_2026-12-12.md must read BINDING and the switch must be on the tree. The store is emptied
 # (CLEAR) before the gate reads the drive's room. RLKV_T282_SESSIONS="suffix order|..." (default "ty1 forward"; the pilot:
 # "typ1 forward"); RLKV_T282_STORE_DIR / RLKV_T282_CAP_GB as the runner's (registered: /mnt/tier/kv_cache_store, 400).
 MAIN=$(cd "$(dirname "$0")/../.." && pwd)   # the launcher sits in experiments/<what>/
@@ -146,6 +148,13 @@ case " ${RLKV_T282_ARMS:-} " in *" s "*|*" w "*|*" e "*|*" l "*)      # T288: de
   grep -q -- "--port-session" tools/analysis/analyze_network_preload.py 2>/dev/null || stop "the reader has no --port-session (tools/analysis/analyze_network_preload.py)"
   head -5 "$PORT_NOTE" 2>/dev/null | grep -q "Status: BINDING" || stop "$PORT_NOTE does not read 'Status: BINDING' -- RLKV_T282_ARMS names an arm of decision 2 as on the local tier (s w e l)";;
 esac
+OWN_NOTE=docs/notes/network_twin_and_own_rate_2026-12-12.md
+case " ${RLKV_T282_ARMS:-} " in *" so "*|*" eo "*)                        # T289: the arms of the host's own rate only on their own binding registration
+  grep -q "SCHED NET TWIN AND OWN RATE ACTIVE" lmcache_hook/rlkv_sched_rule.py 2>/dev/null || stop "the twin's view and the host's own rate (RLKV_SCHED_NET_TWIN_OWN, T289) is not on the tree"
+  grep -q '^OWN_KINDS="SO EO"$' "$LIB" 2>/dev/null || stop "$LIB does not know the arms so and eo (T289)"
+  grep -q "^def own_report" tools/analysis/analyze_network_preload.py 2>/dev/null || stop "the reader has no reading of the host's own rate (tools/analysis/analyze_network_preload.py --port-session)"
+  head -5 "$OWN_NOTE" 2>/dev/null | grep -q "Status: BINDING" || stop "$OWN_NOTE does not read 'Status: BINDING' -- RLKV_T282_ARMS names an arm of the host's own rate (so eo)";;
+esac
 case " ${RLKV_T282_ARMS:-} " in *" z "*|*" j "*)                          # ... and z, j are the fit's arms too
   grep -q "GATE ACTIVE mode=fit" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "the gate's fit mode (T285) is not on the tree -- RLKV_T282_ARMS names z or j"
   head -5 "$FIT_NOTE" 2>/dev/null | grep -q "Status: BINDING" || stop "$FIT_NOTE does not read 'Status: BINDING' -- RLKV_T282_ARMS names z or j (the fit + the wait for pinned room)";;
@@ -163,6 +172,10 @@ for SESSION in "${SESSIONS[@]}"; do
   done
   for K in m x z j p q; do                                       # T286: the cells that wait for pinned room and their controls, when the session names them
     case " ${RLKV_T282_ARMS:-} " in *" m "*|*" x "*|*" z "*|*" j "*) ;; *) continue;; esac
+    case " ${RLKV_T282_ARMS:-} " in *" $K "*) [ -f "results/prefetch_ceiling/lm_${SFX}v${K}_s16b4.json" ] && [ ! -f logs/T282_RESUME ] && stop "results/prefetch_ceiling/lm_${SFX}v${K}_s16b4.json exists -- the session name is taken (logs/T282_RESUME to resume)";; esac
+  done
+  for K in so eo s e; do                                         # T289: the cells of the host's own rate and their controls, when the session names them
+    case " ${RLKV_T282_ARMS:-} " in *" so "*|*" eo "*) ;; *) continue;; esac
     case " ${RLKV_T282_ARMS:-} " in *" $K "*) [ -f "results/prefetch_ceiling/lm_${SFX}v${K}_s16b4.json" ] && [ ! -f logs/T282_RESUME ] && stop "results/prefetch_ceiling/lm_${SFX}v${K}_s16b4.json exists -- the session name is taken (logs/T282_RESUME to resume)";; esac
   done
   for K in f g h i; do                                           # T285: the fit's cells, when the session names them

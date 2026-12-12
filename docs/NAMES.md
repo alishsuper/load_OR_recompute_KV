@@ -80,6 +80,9 @@ Run logs, go / hold markers (`logs/T275_GO`), systemd units (`rlkv-t262-<arm>`) 
 | `docs/notes/network_decision2_as_on_the_local_tier_2026-12-11.md` | T288 | (new, 12-11: decision 2 as on the local tier -- the fit's tail is in `lmcache_hook/rlkv_prefetch.py`; arms s w e l of `run_network_preload.sh` / `run_network_cache_on_a_drive.sh`, read by `analyze_network_preload.py --port-session`) |
 | `tests/test_network_decision2_as_on_the_local_tier.py` | T288 | (new, 12-11: the hook's side) |
 | `tests/test_network_decision2_as_on_the_local_tier_experiment.py` | T288 | (new, 12-11: the arms, the checks, the reader, the documents) |
+| `docs/notes/network_twin_and_own_rate_2026-12-12.md` | T289 | (new, 12-12: the slower of the twin's view and the host's own rate -- `RLKV_SCHED_NET_TWIN_OWN` in `lmcache_hook/rlkv_sched_rule.py` and `rlkv_prefetch.py`; arms so eo of `run_network_preload.sh` / `run_network_cache_on_a_drive.sh`, read by `analyze_network_preload.py --port-session`) |
+| `tests/test_network_twin_and_own_rate.py` | T289 | (new, 12-12: the hook's side) |
+| `tests/test_network_twin_and_own_rate_experiment.py` | T289 | (new, 12-12: the arms, the checks, the reader, the documents) |
 
 ## Tools (readers)
 

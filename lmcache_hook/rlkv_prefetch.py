@@ -406,6 +406,14 @@ if NET_TAIL:                                # only with the switch set, so the s
     stats.update({_k: 0 for _k in TAIL_KEYS})
 
 
+# T289 (12-12): decision 2's gate prices a path the flag reads quiet at the slower of the calibrated quiet rate and the worker's own fresh
+# rate (RLKV_SCHED_NET_TWIN_OWN, rlkv_sched_rule's switch: its comment has the case). The count is in the stats line only with the switch
+# set; the source's name is "ownq", so the gate's own counting line (pf_net_gate_<source>_priced) finds it.
+NET_TWIN_OWN = os.environ.get("RLKV_SCHED_NET_TWIN_OWN", "0") == "1"
+if NET_TWIN_OWN:
+    stats["pf_net_gate_ownq_priced"] = 0
+
+
 def _emit(msg):
     try:
         print(msg, flush=True)
@@ -1719,8 +1727,10 @@ def net_gate_at_arrival(mode, pred, ahead, flag=None):
     return quiet, pred, True
 
 
-def net_gate_rate(q, rec, own_bps, own_ts, now, quiet_bps, workers, stale_s, twin_rate, twin_busy):
+def net_gate_rate(q, rec, own_bps, own_ts, now, quiet_bps, workers, stale_s, twin_rate, twin_busy, own_fast=None):
     """Deadline mode: the rate ONE worker can expect for a preload now -> (bytes / s or None, 'quiet' | 'own' | 'left' | 'none').
+    own_fast (T289, None without its switch): the worker's own fresh rate, the fastest of its recent remote reads -- on a path that
+    reads quiet it is the price, source 'ownq', when it is below the quiet rate.
     Busy or quiet is the scheduler's flag q (decision 1's: 1 quiet, 0 busy); without one, the fresh record's own reading; with neither,
     busy. Quiet: the calibrated quiet path's rate (the worker's own when none is set). Busy: decision 1's rate mode (twin_rate) -- the
     worker's own rate while its last sample is fresh (stale_s), else no more than the record's left bandwidth over the workers that
@@ -1731,7 +1741,7 @@ def net_gate_rate(q, rec, own_bps, own_ts, now, quiet_bps, workers, stale_s, twi
     own_bps = float(own_bps) if own_bps and own_bps > 0 else None
     if q == 1:
         if quiet_bps:
-            return quiet_bps, "quiet"
+            return (float(own_fast), "ownq") if own_fast and own_fast < quiet_bps else (quiet_bps, "quiet")
         return (own_bps, "own") if own_bps else (None, "none")
     rate, src = own_bps, "own"
     left = None if rec is None else rec.get("path_left_bps")
@@ -1831,7 +1841,7 @@ def _net_gate_now(q, now):
         return rate, src, None
     rec = S.twin_read(S.NET_TWIN, _net_twin_cache, now)
     rate, src = net_gate_rate(q, rec, S.held_rate("S"), S._rates_ts.get("S"), now, float(S.DEVQ_RS_MBPS) * 1e6, S.twin_workers(now),
-                              S.NOW_STALE_S, S.twin_rate, S.twin_busy)
+                              S.NOW_STALE_S, S.twin_rate, S.twin_busy, S.own_fresh(S.own_fastest(now), now) if S.NET_TWIN_OWN_ON else None)
     return rate, src, rec
 
 
@@ -1971,7 +1981,7 @@ def _net_start(engine, lid, rid, pred_s, keys, q):
                 stats["pf_net_gate_blind"] += 1
             else:
                 stats["pf_net_gate_fit"] += 1
-                if q == 0 or (q is None and src != "quiet"):
+                if q == 0 or (q is None and src not in ("quiet", "ownq")):
                     stats["pf_net_gate_fit_busy"] += 1
         note = " q=%s rate_mbps=%s src=%s pred_ms=%s backlog_mb=%d" % ("-" if q is None else q, "-" if rate is None else int(rate / 1e6), src,
                                                                     "-" if pred_s is None else int(pred_s * 1e3), backlog // 2 ** 20)
@@ -2295,7 +2305,8 @@ def _net_fit_rate(q, book, now):
     if net_gate_self():
         return net_self_gate_rate(q, book.get("r_s_bps"), book.get("s_ts"), book.get("r_s_last_bps"), now, quiet_bps, S.NET_SELF_FRAC, S.NOW_STALE_S)
     rec = S.twin_read(S.NET_TWIN, _net_twin_cache, now)
-    return net_gate_rate(q, rec, book.get("r_s_bps"), book.get("s_ts"), now, quiet_bps, S.twin_workers(now), S.NOW_STALE_S, S.twin_rate, S.twin_busy)
+    return net_gate_rate(q, rec, book.get("r_s_bps"), book.get("s_ts"), now, quiet_bps, S.twin_workers(now), S.NOW_STALE_S, S.twin_rate, S.twin_busy,
+                         S.own_fresh(book.get("own_fast"), now) if S.NET_TWIN_OWN_ON else None)      # T289: the worker's own fresh rate, from its book
 
 
 def net_fit_at_arrival(rid, quiet, pred, now=None):
@@ -2400,7 +2411,8 @@ def _net_fit_book():
         import rlkv_sched_rule as S
         with _lock:
             backlog = _net["backlog"]
-        NF.write_book(S.DIR, S.KEY, S._rank(), backlog, net_chunk_bytes(), S.held_rate("S"), S._rates_ts.get("S"), S._rates_last.get("S"))
+        NF.write_book(S.DIR, S.KEY, S._rank(), backlog, net_chunk_bytes(), S.held_rate("S"), S._rates_ts.get("S"), S._rates_last.get("S"),
+                      own_fast=S.own_fastest() if S.NET_TWIN_OWN_ON else None)                       # T289
     except Exception:  # noqa: BLE001
         pass
 

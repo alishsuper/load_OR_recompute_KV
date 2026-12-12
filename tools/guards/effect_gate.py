@@ -165,6 +165,17 @@ def shared_host(arm):
     return os.path.exists(os.path.join("logs", f"cotenant_{arm}.log"))
 
 
+def cpu_busy_phases(arm):
+    """T289: True when the arm's other-job driver was given a schedule with a CPU-busy phase (the letters c, x) -- read from the
+    driver's own start line (logs/cotenant_<arm>.log), never from the arm's name."""
+    try:
+        with open(os.path.join("logs", f"cotenant_{arm}.log"), errors="replace") as fh:
+            m = re.search(r"DRIVER START schedule=(\S+)", fh.read())
+    except OSError:
+        return False
+    return bool(m) and any(x in ("c", "x") for x in m.group(1).split(","))
+
+
 def judge(arm, text, n, lmcache=False):
     """The serve-log judgement, then (T114b, 09-23) the host profile by effect -- a wrapper, so that every early return of the
     body (the stock arm's, the pre-LMCache arms') is covered and a control arm is held to its declared profile exactly as the
@@ -584,6 +595,34 @@ def _judge(arm, text, n, lmcache=False):
                     note(f"the twin's reader caught {te} error(s) (each one read as an absent record)")
                 if "SCHED NET TWIN ACTIVE mode=rate" in text:
                     note(f"twin mode rate: {_max_counter(text, 'sched_net_twin_priced') or 0} decision(s) priced at the path's left bandwidth")
+            # T289 (12-12): the slower of the twin's view and the host's own rate, keyed on its banner. An arm that announces it must
+            # COUNT it and, by the end of a run with CPU-busy phases (the driver's schedule), must have priced at least one remote
+            # part at the host's own rate, or it was the arm without the switch under its name; in a run without such phases a
+            # zero is what the registration expects (a NOTE). How many choices it changed is the treatment's effect, noted.
+            if "SCHED NET TWIN AND OWN RATE ACTIVE" in text:
+                (ok if "SCHED NET TWIN ACTIVE" in text else fail)("the host's own rate rides on the twin's banner")
+                ow = {k: _max_counter(text, "sched_net_own_" + k) for k in ("checks", "none", "used", "changed", "last_mbps")}
+                if ow["checks"] is None or ow["used"] is None:
+                    fail("the counters of the host's own rate (sched_net_own_checks, sched_net_own_used) are not in the stats line -- the "
+                         "switch is announced but nothing counts what it did")
+                elif n >= 300 or ended:
+                    cpu_run = cpu_busy_phases(arm)
+                    msg = (f"the host's own rate: {ow['checks']} remote part(s) priced while the path read quiet, {ow['used']} of them at the "
+                           f"host's own rate (last {ow['last_mbps'] or 0} MB/s), {ow['none']} without a fresh one; the choice changed "
+                           f"{ow['changed']} time(s); decision 2's gate priced {_max_counter(text, 'pf_net_gate_ownq_priced') or 0} arrival(s) at it")
+                    if ow["used"] > 0:
+                        ok(msg)
+                    elif cpu_run:
+                        (fail if ended else note)(msg + (" -- never used in a run with CPU-busy phases: the arm is its control under the own rate's name"
+                                                         if ended else " -- not used yet; judged at the end of the arm (its schedule has CPU-busy phases)"))
+                    else:
+                        note(msg + " -- none in a run without CPU-busy phases, as expected")
+            elif "SCHED NET TWIN AND OWN RATE NOT ACTIVE" in text:
+                fail("the host's own rate is NOT ACTIVE: RLKV_SCHED_NET_TWIN_OWN without the twin active or without the worker's current "
+                     "rate -- the arm is not the treatment it is named for")
+            elif (_max_counter(text, "sched_net_own_used") or 0) > 0:
+                fail(f"an arm without the banner of the host's own rate shows sched_net_own_used={_max_counter(text, 'sched_net_own_used')}: "
+                     f"the own rate priced a decision in an arm that is not named for it")
             if "SCHED NET SELF FLAG ACTIVE" in text:
                 # T281 (12-08): the busy flag from the rule's OWN remote reads (the smarter blind rule). Keyed on the banner: the
                 # flag must have been fed (a new sample stepped it) -- none while the arm runs is a NOTE (no remote read yet), none

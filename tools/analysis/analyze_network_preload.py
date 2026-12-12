@@ -80,6 +80,15 @@ skip gate. ADDED 12-09 (the registration's addendum; run after the other cells o
                          the waits for pinned room, the lookup at admission (one exchange's mean, the fallbacks, the rule's own
                          reading of it per decision), and per phase type the hits whole / in part / not in CPU memory at admission,
                          the hits recomputed, the chunks one worker held at admission and the other did not
+  T289 (12-12), the twin and the host's own rate (docs/notes/network_twin_and_own_rate_2026-12-12.md):
+  --port-session PREFIX [PREFIX ...]
+                         when a named session ran so (s + the own rate) or eo (e + it), AFTER everything above, which stays what it
+                         was: the means of s so e eo, then so - s, eo - e (what the own rate is worth), eo - so and e - s (decision 2
+                         against always preload, with and without it) by request index, by phase type, over the CPU-busy and the
+                         link + CPU phases together and the whole run; the registered bar; then per arm and phase type the hits with a
+                         remote part: loaded, recomputed, how many were priced at the host's own rate and what the quiet price would
+                         have chosen, and the loaded ones' predicted time against the measured one (LMCache's own line, the slower
+                         worker) and the recompute's; and the arrivals decision 2 priced at it
 Phase of a request = its index // phase_reqs into the arm's schedule (the driver switches on completions). A request's preload
 is read from the engine's log: the workers' lines RLKV-PF-NET (queued / refused / dropped), RLKV-PF-NET-W (the fetch's end) and
 RLKV-PF-NET-ADM (its state at the request's admission), and the rule's decision line (hC / hS: the hit's chunks in CPU memory /
@@ -1288,7 +1297,7 @@ def room_report(prefixes, root=None, out=print, n=2000):
 # ------------------------------------------------------------------------------- T288: decision 2 as on the local tier
 PORT_ARMS = ("s", "e", "w", "l")
 PORT_BASE = ("p", "q")
-PORT_TAIL = ("e", "l")                   # the arms that carry the fit's tail
+PORT_TAIL = ("e", "l", "eo")             # the arms that carry the fit's tail (eo: T289's, read by own_report)
 PORT_WHAT = {"s": "decision 1 using the twin + always preload, on the better path (the lookup at admission in one exchange, a fetch waits for pinned room)",
              "e": "s + decision 2: the number of chunks that fits first, the rest behind every first-pass preload",
              "w": "s without the twin", "l": "e without the twin",
@@ -1431,7 +1440,196 @@ def port_report(prefixes, root=None, out=print, n=2000):
                 x = port_lines(k, p, arm_name(p, k), root, out)
                 if x is not None:
                     mech.setdefault(p, {})[k] = x
-    return {"sessions": list(prefixes), "arms": ran, "readings": rows, "claims": claims, "mechanism": mech}
+    res = {"sessions": list(prefixes), "arms": ran, "readings": rows, "claims": claims, "mechanism": mech}
+    own = own_report(prefixes, root, out, n)                 # T289: nothing at all unless one of its two arms ran
+    if own:
+        res["own_rate"] = own
+    return res
+
+
+# ------------------------------------------------------------------------------- T289: the twin and the host's own rate
+OWN_NEW = ("so", "eo")
+OWN_ARMS = ("s", "so", "e", "eo")
+OWN_WHAT = {"s": "decision 1 using the twin + always preload, on the better path", "so": "s + the own rate: while the twin reads quiet, the remote "
+            "tier at the slower of the quiet path's rate and the host's own fresh one",
+            "e": "s + decision 2 (fetches what fits first)", "eo": "e + the own rate"}
+OWN_READINGS = (("so_s", "so", "s", "what the own rate is worth, always preload"), ("eo_e", "eo", "e", "what the own rate is worth, decision 1 + decision 2"),
+                ("eo_so", "eo", "so", "does decision 2 beat always preload, both with the own rate"), ("e_s", "e", "s", "the same, both without it"))
+OWN_BOTH = "cx"                          # the CPU-busy and the link + CPU phases together
+OWN_COUNTERS = ("checks", "none", "used", "changed")
+DEC_OWN = re.compile(r"RLKV-DEC req=cmpl-rlkv(\d+)-\S+ .*?hits=\d+ hC=(\d+) hS=(\d+) p_us=(\d+) .*?rS_mbps=(\d+) .*?class=(\w+) .*?t_load_ms=(\d+) ([^\n]*)")
+RETRIEVED = re.compile(r"\[req_id=cmpl-rlkv(\d+)-\S+\] Retrieved (\d+) out of .*?cost ([\d.]+) ms")
+FIT_LINE = re.compile(r"RLKV-PF-NET-FIT req=cmpl-rlkv(\d+)-\S+ k=(\d+) .*?src=(\w+)")
+CHUNK_TOKENS = 256
+
+
+def _name(key):
+    return "CPU busy + link + CPU" if key == OWN_BOTH else NAME[key]
+
+
+def own_keys(sched):
+    """keys_of(), with the CPU-busy and the link + CPU phases together before the whole run when the schedule has both."""
+    ks = keys_of(sched)
+    return ks[:-1] + (OWN_BOTH,) + ks[-1:] if "c" in ks and "x" in ks else ks
+
+
+def _in(key, c):
+    return key == "whole" or c == key or (key == OWN_BOTH and c in CPU_LETTERS)
+
+
+def own_session(prefixes, root=None, seed=0, n=2000):
+    """As port_session(), for s so e eo: {'arms', 'rows': {phase type, OWN_BOTH or 'whole': {'means', 'readings': {name: {'d', 'verdict',
+    'by_session', 'same_sign'}}}}}; None when none of the named sessions ran so or eo. Its draws are its own: nothing above moves."""
+    data, keys = {}, []
+    for p in prefixes:
+        sched, ph = None, 200
+        for k in OWN_ARMS:
+            sched, ph, _ = A.schedule_of(arm_name(p, k), root)
+            if sched:
+                break
+        data[p] = (sched, ph, {k: S1.ttft_by_index(arm_name(p, k), root) for k in OWN_ARMS})
+        keys += [k for k in own_keys(sched) if k not in keys]
+    ran = {k: [p for p in prefixes if data[p][2][k]] for k in OWN_ARMS}
+    if not any(ran[k] for k in OWN_NEW):
+        return None
+    rng = random.Random(seed + 9)
+    rows = {}
+    for key in [k for k in ("q", "t", "o", "c", "x", OWN_BOTH, "whole") if k in keys]:
+        sel = (lambda i, s, ph: True) if key == "whole" else (lambda i, s, ph, key=key: _in(key, A.phase(i, s, ph)))
+        means = {}
+        for k in OWN_ARMS:
+            vals = [v for (s, ph, arms) in data.values() for i, v in arms[k].items() if sel(i, s, ph)]
+            means[k] = st.mean(vals) if vals else None
+        row = {"means": means, "readings": {}}
+        for name, ka, kb, _what in OWN_READINGS:
+            both = {p: data[p] for p in prefixes if data[p][2][ka] and data[p][2][kb]}
+            d = A.paired(both, ka, kb, sel, rng, n) if both else None
+            each = {p: A.paired({p: both[p]}, ka, kb, sel, rng, n) if p in both else None for p in prefixes}
+            got = [e[0] for e in each.values() if e is not None]
+            row["readings"][name] = {"d": d, "verdict": A.verdict(d, "HELPS", "LEVEL", "HURTS"), "by_session": each,
+                                     "same_sign": (all(g < 0 for g in got) or all(g > 0 for g in got)) if len(got) >= 2 else None}
+        rows[key] = row
+    return {"arms": ran, "rows": rows}
+
+
+def own_table(arm, root=None):
+    """{phase type, OWN_BOTH or 'whole': the arm's hits with a remote part at admission (each request's last decision): how many, loaded
+    ('all'), their remote part recomputed ('recompute', or 'cpu': the CPU part alone loaded), probes; priced while the flag read quiet,
+    of these at the host's own rate, and of those another choice than the quiet price's; the loaded ones with a measured time: the
+    predicted, the measured (LMCache's 'Retrieved ... cost', the slower worker) and the recompute of the remote part at the line's p, as
+    lists in ms; decision 2's arrivals by the source of the rate its number was computed at}; None without a serve log."""
+    text = serve_log(arm, root)
+    if not text:
+        return None
+    sched, ph, _ = A.schedule_of(arm, root)
+    cost, dec, fits = {}, {}, {}
+    for m in RETRIEVED.finditer(text):
+        if int(m.group(2)) > 0:
+            i = int(m.group(1)); cost[i] = max(cost.get(i, 0.0), float(m.group(3)))
+    for m in DEC_OWN.finditer(text):
+        dec[int(m.group(1))] = {"hs": int(m.group(3)), "p_us": int(m.group(4)), "cls": m.group(6), "t_load": int(m.group(7)), "rest": m.group(8)}
+    for m in FIT_LINE.finditer(text):
+        fits[int(m.group(1))] = m.group(3)
+    out = {}
+    for key in own_keys(sched):
+        sel = {i: d for i, d in dec.items() if d["hs"] > 0 and _in(key, A.phase(i, sched, ph))}
+        ld = [(i, d) for i, d in sel.items() if d["cls"] == "all"]
+        was = {}
+        for d in sel.values():
+            w = re.search(r" own_was=(\w+)", d["rest"])
+            if w:
+                was[w.group(1) + " -> " + d["cls"]] = was.get(w.group(1) + " -> " + d["cls"], 0) + 1
+        meas = [(d["t_load"], cost[i], d["hs"] * CHUNK_TOKENS * d["p_us"] / 1000.0) for i, d in ld if i in cost]
+        src = {}
+        for i, s in fits.items():
+            if _in(key, A.phase(i, sched, ph)):
+                src[s] = src.get(s, 0) + 1
+        out[key] = {"hits": len(sel), "loaded": len(ld), "recompute": sum(1 for d in sel.values() if d["cls"] == "recompute"),
+                    "cpu": sum(1 for d in sel.values() if d["cls"] == "cpu"), "probe": sum(1 for d in sel.values() if d["cls"] == "probe"),
+                    "quiet": sum(1 for d in sel.values() if " devq=1" in " " + d["rest"]), "own_used": sum(1 for d in sel.values() if " own_used=1" in d["rest"]),
+                    "own_was": was, "predicted_ms": [m[0] for m in meas], "measured_ms": [m[1] for m in meas], "recompute_ms": [m[2] for m in meas],
+                    "fit_src": src}
+    return out
+
+
+def own_counters(arm, root=None):
+    """The own rate's counters over the arm (the scheduler's alone); 'set' only when the engine carried the switch."""
+    text = serve_log(arm, root)
+    big = lambda key: max([int(x) for x in re.findall(r"\b%s=(\d+)" % key, text)], default=0)  # noqa: E731
+    out = {k: big("sched_net_own_" + k) for k in OWN_COUNTERS}
+    out.update({"set": "sched_net_own_checks=" in text, "fit": big("pf_net_gate_ownq_priced")})
+    return out
+
+
+def own_lines(k, p, arm, root=None, out=print):
+    """One arm of one session: the own rate's counters, then per phase type the hits with a remote part and what their loads took."""
+    tab = own_table(arm, root)
+    if tab is None:
+        return None
+    c = own_counters(arm, root)
+    label = f"{k} {p}"
+    if c["set"]:
+        out(f"    {label} the own rate: {c['checks']} remote part(s) priced while the path read quiet, {c['used']} at the host's own rate ({c['none']} without "
+            f"a fresh one), the choice another than the quiet price's {c['changed']} time(s); decision 2 priced {c['fit']} arrival(s) at it"
+            + ("" if k in OWN_NEW else " -- UNEXPECTED: this arm must not carry the switch"))
+    elif k in OWN_NEW:
+        out(f"    {label} NO OWN RATE in this arm's log -- it should carry one")
+    s3 = lambda v: f"{st.median(v) / 1000.0:.2f} s (mean {st.mean(v) / 1000.0:.2f}, p90 {sorted(v)[min(len(v) - 1, int(0.9 * len(v)))] / 1000.0:.2f})"  # noqa: E731
+    for key, r in tab.items():
+        out(f"    {label} {_name(key):11s}: hits with a remote part {r['hits']}: loaded {r['loaded']}, the remote part recomputed {r['recompute'] + r['cpu']} "
+            f"(the CPU part loaded {r['cpu']}), probes {r['probe']}; priced while the path read quiet {r['quiet']}, at the host's own rate {r['own_used']}"
+            + (" (" + ", ".join(f"{a} {b}" for a, b in sorted(r["own_was"].items())) + ")" if r["own_was"] else "")
+            + (f"; the loaded ones ({len(r['measured_ms'])} timed), median: predicted {s3(r['predicted_ms'])}, measured {s3(r['measured_ms'])}, recomputing "
+               f"their remote part {s3(r['recompute_ms'])}" if r["measured_ms"] else "")
+            + ("; decision 2's rate: " + ", ".join(f"{a} {b}" for a, b in sorted(r["fit_src"].items())) if r["fit_src"] else ""))
+    return {"counters": c, "phases": tab}
+
+
+def own_report(prefixes, root=None, out=print, n=2000):
+    r = own_session(prefixes, root, n=n)
+    if r is None:
+        return None
+    ran, rows = r["arms"], r["rows"]
+    shown = [k for k in OWN_ARMS if ran[k]]
+    out(f"T289 the twin and the host's own rate, session(s) {' '.join(prefixes)}: differences by request index within a session, the 25-request block "
+        f"bootstrap over all the sessions' blocks; HELPS / LEVEL / HURTS at 2 such SE")
+    out("  arms: " + "; ".join(f"{k} {OWN_WHAT[k]}" + ("" if len(ran[k]) == len(prefixes) else f" [only in {' '.join(ran[k])}]") for k in shown))
+    for key, row in rows.items():
+        out(f"  {_name(key):11s}: " + "  ".join(f"{k} {row['means'][k]:.2f}" if row["means"][k] is not None else f"{k} -" for k in shown))
+        for name, ka, kb, _what in OWN_READINGS:
+            x = row["readings"][name]
+            if ran[ka] and ran[kb]:
+                out(f"               {ka} - {kb} {_d(x['d'])} -> {x['verdict']}"
+                    + ("" if len(prefixes) < 2 else " (by session " + " / ".join(_d(x["by_session"][p]) for p in prefixes) + ")"))
+    out("  the readings: " + "; ".join(f"{ka} - {kb}: {what}" for _n, ka, kb, what in OWN_READINGS if ran[ka] and ran[kb]))
+    claims = {}
+    for name, ka, kb, what in (("so_s", "so", "s", "always preload"), ("eo_e", "eo", "e", "decision 1 + decision 2")):
+        for key in ("whole", OWN_BOTH):
+            x = rows[key]["readings"][name] if key in rows else None
+            if x is None or x["d"] is None:
+                continue
+            dm, se, _n = x["d"]
+            ok = dm < -2 * se and x["same_sign"] is not False
+            claims.setdefault(name, {})[key] = ok
+            out(f"  the claim \"the host's own rate helps\", {what}, {'the whole run' if key == 'whole' else 'the CPU-busy and the link + CPU phases'}: "
+                f"{'STANDS' if ok else 'FAILS'} ({ka} - {kb} {_d(x['d'])}, the bar {-2 * se:.2f} s"
+                + ("; ONE session so far: no registered verdict across sessions)" if x["same_sign"] is None else ("; the sessions agree in sign)" if x["same_sign"] else "; the sessions DISAGREE in sign)")))
+    out("  the mechanism of the own rate, per arm and session:")
+    mech = {}
+    for p in prefixes:
+        for k in shown:
+            if p in ran[k]:
+                x = own_lines(k, p, arm_name(p, k), root, out)
+                if x is not None:
+                    mech.setdefault(p, {})[k] = x
+    out("  the better path and the tail in the two new arms, as above for s and e:")
+    for p in prefixes:
+        for k in OWN_NEW:
+            if p in ran[k]:
+                x = port_lines(k, p, arm_name(p, k), root, out)
+                if x is not None:
+                    mech[p][k]["path"] = x
+    return {"arms": ran, "readings": rows, "claims": claims, "mechanism": mech}
 
 
 def main(argv=None):

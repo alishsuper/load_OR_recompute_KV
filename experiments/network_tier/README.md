@@ -415,3 +415,26 @@ RLKV_T282_MODE=full RLKV_T282_SESSIONS="ud1 forward|ud2 reverse" RLKV_T282_ARMS=
 
 Tests: `tests/test_network_decision2_as_on_the_local_tier.py` (the hook) and
 `tests/test_network_decision2_as_on_the_local_tier_experiment.py` (the arms, the launcher, the effect checks, the reader).
+
+## The twin and the host's own rate (T289)
+
+The twin sees the link and nothing else. With another job on the CPU (T287's CPU-busy phases) the link reads free while a remote
+read takes nine times as long as the 540 MB/s a worker it is priced at: 179 and 185 loads a run predicted at 0.4-0.5 s took 2.9, where
+recomputing costs 1.2. With `RLKV_SCHED_NET_TWIN_OWN=1`, while the twin reads the path quiet, both decisions price the remote tier at
+the slower of that rate and the worker's own fresh rate (the fastest of its remote reads in the last 30 s, at least two). The case
+and the bars: `docs/notes/network_twin_and_own_rate_2026-12-12.md` (a draft; nothing run).
+
+| arm | what it is |
+|---|---|
+| so | s + the host's own rate (decision 1 using the twin + always preload, on the better path) |
+| eo | e + the host's own rate (decision 1 + decision 2, both using the twin, on the same path) |
+
+The single letters are used up, so the arms have two: cells `lm_<session>vso_s16b4`, `lm_<session>veo_s16b4`.
+
+```bash
+RLKV_T282_MODE=full RLKV_T282_SCHEDULE=cpu RLKV_T282_SESSIONS="wd1 forward" RLKV_T282_ARMS="s so e eo" setsid nohup bash experiments/network_tier/launch_network_cache_on_a_drive.sh > /dev/null 2>&1 &
+.venv/bin/python3 tools/analysis/analyze_network_preload.py --port-session lm_wd1
+```
+
+Tests: `tests/test_network_twin_and_own_rate.py` (the hook) and `tests/test_network_twin_and_own_rate_experiment.py` (the arms, the
+launcher, the effect checks, the reader).

@@ -94,10 +94,13 @@ def book_path(directory, key, rank):
     return os.path.join(directory, BOOK % (key, rank))
 
 
-def write_book(directory, key, rank, backlog_bytes, chunk_bytes, r_s_bps, s_ts, r_s_last_bps, now=None):
-    """Worker: this rank's book, atomically (whichever thread changed the backlog: the lookup's or the promoter's). Never raises."""
+def write_book(directory, key, rank, backlog_bytes, chunk_bytes, r_s_bps, s_ts, r_s_last_bps, now=None, own_fast=None):
+    """Worker: this rank's book, atomically (whichever thread changed the backlog: the lookup's or the promoter's). Never raises.
+    own_fast (T289): the worker's own fresh rate beside the others, in the book only when there is one."""
     rec = {"t": time.time() if now is None else now, "rank": str(rank), "backlog": int(backlog_bytes or 0),
            "chunk": int(chunk_bytes) if chunk_bytes else None, "r_s_bps": r_s_bps, "s_ts": s_ts, "r_s_last_bps": r_s_last_bps}
+    if own_fast is not None:
+        rec["own_fast"] = own_fast
     p = book_path(directory, key, rank); tmp = "%s.%d.%d.tmp" % (p, os.getpid(), threading.get_ident())
     try:
         with _lock:
