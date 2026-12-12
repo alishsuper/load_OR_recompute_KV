@@ -134,3 +134,12 @@ lm_uc2, reverse (h, then p), as section 5 proposes after lm_uc1; the same arms a
 reading, so lm_uc2 is read ALONE as its confirmation: "where the link and the CPU are both busy, deciding how much to fetch
 beats always fetching" **fails if** h - p in lm_uc2's link + CPU phases is not below -2 SE. The pooled reading over both sessions
 and the other phase types are described.
+
+## RESULT of the second session (12-12 10:23; lm_uc2 reverse, h then p; 2 of 2 runs banked, every effect check passed)
+lm_uc2 alone, h - p per request by index (the 25-request block bootstrap): whole run -0.98 +- 0.28; quiet +0.15 +- 0.10; link busy
+(one phase) -2.63 +- 0.69; CPU busy +0.10 +- 0.35; **link + CPU -4.06 +- 0.91**. Mean TTFT: h 23.61, p 24.59 s.
+- **The registered confirmation PASSES:** h - p in lm_uc2's link + CPU phases is below -2 SE (-4.06 +- 0.91), as in lm_uc1 (-3.48).
+- Both sessions pooled (described): whole run -0.69 +- 0.23 (both sessions negative: -0.40, -0.98); link + CPU -3.77 +- 0.71
+  (all four such phases negative: -2.5, -4.5, -5.8, -2.3); CPU busy alone +0.19 +- 0.46; quiet +0.15 +- 0.08.
+- With the twin, deciding how much to fetch beats always fetching where the link and the CPU are both busy; where only the CPU is
+  busy the twin reads the path quiet and both arms load at a price the busy CPU makes wrong (the next registration, T289).
