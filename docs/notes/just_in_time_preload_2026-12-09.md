@@ -151,3 +151,19 @@ Mean TTFT, s (`tools/analysis/analyze_just_in_time_preload.py`):
   saving turns into TTFT.
 - Limits: one model; a synthetic CPU co-tenant; no SSD-busy phase; the 2 GB tier also halves LMCache's store buffer (the store path
   never waited for room).
+
+## RESULT of the 4 GB pair (12-13 03:58; lm_jt1 forward, lm_jt2 reverse; arms h4, j4; every effect check passed)
+`tools/analysis/analyze_just_in_time_preload.py`, both sessions:
+
+| reading | session 1 | session 2 | pooled | word |
+|---|---|---|---|---|
+| **R3, the registered tier: j4 - h4, TTFT over the run** | -0.60 +- 0.15 | -0.43 +- 0.17 | **-0.51 +- 0.12 s** | **HELPS** |
+| j4 - h4 quiet / CPU busy | | | -0.06 +- 0.14 / -0.97 +- 0.18 | |
+| **R2 at 4 GB: pinned MB x s a request, j4 / h4** | 793 / 2312 (34 %) | 794 / 2311 (34 %) | | **FREES** (bar 75 %) |
+| R1, the tight tier (j2 - h2), from the first sessions | -1.31 | -1.09 | -1.20 +- 0.14 s | HELPS |
+
+- Mean TTFT: h4 17.67 / 17.67 s, j4 17.07 / 17.24 s. Pinned memory a worker, mean: h4 1.32 GiB, j4 0.46 GiB (budget 2 GiB).
+- **Against the replay's prediction (LEVEL at 4 GB):** the just-in-time start is 0.51 s faster at the normal tier too, almost all of it
+  in the CPU-busy phases (-0.97 s). Preloads refused for no room fall from 540 to 53-62 a worker; 256-258 a run never start (the
+  request is admitted first) and 62-76 are not finished at admission -- the gain is net of those.
+- All three registered readings stand: R1 HELPS, R2 FREES at both tiers, R3 HELPS.
