@@ -683,6 +683,8 @@ async def run_bench(args: argparse.Namespace) -> BenchSummary:
     try:
         import sys as _sys, os as _os
         _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "tools"))
+        import _paths  # noqa: F401 -- 12-12: tools/ was split into subfolders on 12-04 (provenance.py is in tools/run/); without
+        # this the import failed and every arm banked from 12-05 to 12-12 stored only {"error": ...} (96 arms; restamped from logs)
         import provenance as _prov
         start_provenance = _prov.stamp()
         start_provenance["stamped_at"] = "start"
