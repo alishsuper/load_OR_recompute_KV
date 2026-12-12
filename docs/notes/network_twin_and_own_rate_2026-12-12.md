@@ -1,6 +1,6 @@
 # The network tier: the slower of the twin's view and the host's own rate -- does it help when the CPU is busy? (T289) -- REGISTRATION
 
-**Status: DRAFT (2026-12-12: built and tested without an engine; nothing has run; the user approves the session).**
+**Status: BINDING (2026-12-12; the user approved the fix and its run on 12-11). One session, lm_wd1 forward, arms s, so, e, eo on the CPU-busy schedule, read as the sections below say. No arm had run when this line was written.**
 
 ## 1. The question
 With the network twin (NDTwin) both decisions price the remote tier at one constant, the calibrated 540 MB/s a worker, for as long
