@@ -102,3 +102,21 @@ of a run with CPU-busy phases, has priced at least one remote part at it; NOT AC
 - Decision 1 reads one worker's record; the two workers' rates differ.
 - One session, one model, one kind of load on the CPU, an emulated network on one machine; T287's and T288's limits stand.
 - **First live run** of the switch; s and e on the CPU-busy schedule for the first time.
+
+## RESULT of the session (12-12 18:10; lm_wd1 forward, arms s, so, e, eo on the CPU-busy schedule; 4 of 4 runs banked, every effect check passed)
+Mean TTFT over the run, s: s 23.65, so 22.13, e 23.22, eo 22.12. Per request by index, the 25-request block bootstrap, one session:
+
+| reading | whole run | quiet | link busy (one phase) | CPU busy | link + CPU |
+|---|---|---|---|---|---|
+| so - s (the own rate, always preload) | -1.52 +- 0.41 | -0.15 +- 0.16 | -2.95 +- 2.39 | -3.53 +- 1.08 | -2.20 +- 0.90 |
+| eo - e (the own rate, decision 2) | -1.10 +- 0.52 | +0.17 +- 0.47 | -6.07 +- 3.23 | -1.70 +- 1.02 | -1.19 +- 0.74 |
+| eo - so (decision 2, with the own rate) | -0.01 +- 0.53 | +0.53 +- 0.50 | -1.14 +- 3.13 | +1.33 +- 1.13 | -2.12 +- 1.06 |
+| e - s (decision 2, the twin alone) | -0.43 +- 0.47 | +0.20 +- 0.22 | +1.96 +- 3.70 | -0.50 +- 0.36 | -3.13 +- 0.93 |
+
+- **"The own rate helps": STANDS for always preload** (-1.52 +- 0.41, 3.7 SE) **and for decision 2** (-1.10 +- 0.52, 2.1 SE), one session.
+  The mechanism: so priced 294 of 346 quiet-flag remote parts at the host's own rate and changed 240 choices (eo: 169; its gate 379).
+  The quiet phases do not move (-0.15 +- 0.16, +0.17 +- 0.47).
+- **Decision 2 against always preload with the own rate: LEVEL over the run** (-0.01 +- 0.53); where the link and the CPU are both busy
+  it leads by 2.12 +- 1.06 (2.0 SE). Without the own rate it leads there by 3.13 +- 0.93 (e - s), a third session with that sign
+  after lm_uc1 / lm_uc2 (on the earlier path).
+- Described: eo - s (both changes against the twin alone, always preload) -1.53 +- 0.43 over the run.
