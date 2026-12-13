@@ -22,9 +22,57 @@
       "vllm:cache_config_info{_block_size_resolved=\"True\",block_size=\"16\",cache_dtype=\"auto\",calculate_kv_scales=\"False\",enable_prefix_caching=\"True\",engine=\"0\",gpu_memory_utilization=\"0.9\",is_attention_free=\"False\",kv_cache_dtype_skip_layers=\"[]\",kv_cache_max_concurrency=\"8.0\",kv_cache_memory_bytes=\"4294967296\",kv_cache_size_tokens=\"65536\",kv_offloading_backend=\"native\",kv_offloading_size=\"None\",kv_sharing_fast_prefill=\"False\",mamba_block_size=\"None\",mamba_cache_dtype=\"auto\",mamba_cache_mode=\"none\",mamba_page_size_padded=\"None\",mamba_ssm_cache_dtype=\"auto\",num_cpu_blocks=\"None\",num_gpu_blocks=\"4096\",num_gpu_blocks_override=\"None\",prefix_caching_hash_algo=\"sha256\",prefix_match_unit=\"None\",replayssm_buffer_len=\"16\",skip_page_size_padded=\"None\",sliding_window=\"None\",use_replayssm=\"False\",user_specified_block_size=\"False\",user_specified_mamba_block_size=\"False\"}": 1.0
     },
     "provenance": {
-      "error": "ModuleNotFoundError(\"No module named 'provenance'\")",
-      "stamped_at": "start",
-      "bank_epoch": 1796752337.7340052
+      "wall_clock": "2026-12-09T00:52:21+0800",
+      "epoch": 1796748741.634,
+      "host": "viplab-TRX40-AORUS-XTREME",
+      "git_sha": "860e2f8a",
+      "git_dirty": false,
+      "kernel": "7.0.0-44-generic",
+      "nvidia_driver": "595.99.02",
+      "vllm": "0.26.0",
+      "config": {
+        "CONCURRENCY": "64",
+        "TENSOR_PARALLEL": "2",
+        "MAX_NUM_SEQS": "4",
+        "RLKV_SCHED_FILE": "/home/alisher/RL_KV/data/sched/stoch_a_w16.json",
+        "LMCACHE_MIN_RETRIEVE_TOKENS": "8192",
+        "RLKV_SCHED_KEY": "lm_tx1vn_s16b4",
+        "RLKV_TERM_TIMERS": "1",
+        "RLKV_TTFT_FEED": "/home/alisher/RL_KV/logs/ttft_feed_lm_tx1vn_s16b4.jsonl"
+      },
+      "tier": {
+        "dir": "/home/alisher/RL_KV/data/ssd_tier",
+        "device": "/dev/nvme0n1p2",
+        "mount": "/      rw,relatime",
+        "model": "KINGSTON SFYRD2000G",
+        "drive": "kingston"
+      },
+      "stamped_at": "rebuilt",
+      "rebuilt_at": "2026-12-13T16:46:17+0800",
+      "rebuilt_by": "tools/run/rebuild_provenance.py",
+      "sources": {
+        "epoch": "logs/lm_tx1vn_s16b4.out: 'loaded' line 2026-12-09 00:52:21,634 (the run whose 'wrote' line is 2026-12-09 01:52:17,759); an upper bound: stamp() runs just before that line (2.8-4.5 s window; 3.3-3.9 s on the validated arms)",
+        "wall_clock": "logs/lm_tx1vn_s16b4.out: 'loaded' line 2026-12-09 00:52:21,634 (the run whose 'wrote' line is 2026-12-09 01:52:17,759); an upper bound: stamp() runs just before that line (2.8-4.5 s window; 3.3-3.9 s on the validated arms)",
+        "host": "the user journal: _HOSTNAME of 'Started rlkv-*-lm_tx1vn_s16b4.scope' (the arm's engine)",
+        "git_sha": ".git/logs/HEAD of the main checkout: 'commit: arm file(s) banked: lm_tx1vb_s16b4 -- committed by tools/guard' at 12-09 00:31:23",
+        "git_dirty": "logs/arm_file_keeper.log: no 'not clean' line within +-90 s of the start (the keeper checks every 60 s; up since 12-04 17:49, logging after the start)",
+        "kernel": "the kernel log of boot 82693d0d (the boot of the arm's engine scope): 'Linux version 7.0.0-44-generic'",
+        "nvidia_driver": "the kernel log of boot 82693d0d: the NVIDIA module loaded 1 time(s) before the arm, version 595.99.02 (provenance._nvidia_driver reads the loaded module)",
+        "vllm": ".venv/lib/python3.12/site-packages/vllm-0.26.0.dist-info (installed 2026-08-06, untouched since; the client runs .venv/bin/python3)",
+        "config": "experiments/network_tier/run_network_preload.sh@860e2f8a as a side-effect-free slice (launch: logs/t281_launch.log: 12-08 19:09:31 [t281] gate passed; mode full; sessions tx1 forward|tx2 reverse; the registration: docs/notes/network_pre; args ['tx1', 'forward']; session env {'RLKV_T281_MODE': 'full'}); keys of tools/run/provenance.py@860e2f8a; cell line in the chain log: True; runner log lines re-rendered and found verbatim: (63, 177); engine banners agree; read off the chain log: ['LMV']",
+        "tier.dir": "RLKV_SSD_DIR is not in the client's environment (the runner's launch line does not set it): stamp() falls back to data/ssd_tier, resolved against the client's working directory (the main checkout) -- the drive of the ROOT filesystem, which is what stamp() would have written; this arm's KV store was remote (the cache server), not on that drive",
+        "tier.device": "findmnt now; the kernel log of boot 82693d0d (the arm's, the current one) shows nvme0n1p2 mounted once at boot and never remounted or unmounted",
+        "tier.mount": "findmnt now (same boot, no remount: see tier.device)",
+        "tier.model": "/sys/class/block and lsblk now: the arm ran in the current boot and the kernel probed its NVMe controllers once, at boot",
+        "tier.serial": "none: lsblk reports no serial for /dev/nvme0n1p2 (a partition), so stamp() wrote none either",
+        "tier.drive": "tools/drive/tier_ident.sh's rule (serial 50026B7686498AE0 of /dev/nvme0n1) against data/arm_substrate.json@860e2f8a"
+      },
+      "unknown": [
+        "tier.temp_c",
+        "tier.temp_stamp"
+      ],
+      "bank_epoch": 1796752337.7340052,
+      "original_error": "ModuleNotFoundError(\"No module named 'provenance'\")"
     }
   },
   "results": [
