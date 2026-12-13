@@ -69,7 +69,22 @@ The other jobs: the writer on the tier's drive and its probe (`cotenant_probe.py
 
 What a runner calls around an arm: is it banked already, the cool-down, engine teardown, preflights (memory, GPU, clock lock, the treatment), the provenance stamp, detectors for a wedged engine or an orphaned client, samplers, the failed-attempt archiver, and the trace workload builder.
 
-`arm_banked.sh`  `check_mem_budget.py`  `clock_lock_check.py`  `cool_down.sh`  `gpu_mem_trace.sh`  `gpu_preflight.py`  `host_state_sampler.sh`  `never_ready_check.sh`  `orphaned_client_check.sh`  `post_reboot_check.sh`  `provenance.py`  `reap_engine.sh`  `reap_shm.sh`  `serve_log_archiver.sh`  `trace_workload.py`  `treatment_preflight.py`
+`arm_banked.sh`  `check_mem_budget.py`  `clock_lock_check.py`  `cool_down.sh`  `gpu_mem_trace.sh`  `gpu_preflight.py`  `host_state_sampler.sh`  `never_ready_check.sh`  `orphaned_client_check.sh`  `post_reboot_check.sh`  `provenance.py`  `reap_engine.sh`  `reap_shm.sh`  `rebuild_provenance.py`  `serve_log_archiver.sh`  `trace_workload.py`  `treatment_preflight.py`
+
+`rebuild_provenance.py` (12-13): rebuilds the start stamp of the arms whose `import provenance` failed between the 12-04 split of
+tools/ and the fix b069fffe (100 arms banked 12-05 21:07 .. 12-12 18:10: dl1 dl2 jt1 jt2 jtp1 nt1 nt2 ntp1 tw1 tw2 twp1 tx1 tx2 txp1
+ty1 ty2 typ1 tz1 tz2 uc1 uc2 ud1 ud2 vb1 vb2 and wd1, which ran before the fix too). Each field from what the run left: the start
+from the client's log (an upper bound, 3.3-3.9 s after the true stamp), `git_sha` from the main checkout's HEAD reflog, `git_dirty`
+from the arm-file keeper's log, host / kernel / driver from the journal entry of the arm's engine scope and its boot's kernel log,
+`vllm` from the client venv, `config` from the runner AT THE ARM'S COMMIT run as a side-effect-free slice in a sandbox (its log lines
+re-rendered against the chain log, the engine's banners checked; the session's own `RLKV_T<task>_*` knobs from the launch log or
+read off chain-log lines), `tier` from the mount the client's `RLKV_SSD_DIR` resolved to -- for the network runners, which never
+set it for the client, that is stamp()'s default `data/ssd_tier` on the root filesystem's drive, written as stamp() would have.
+Marked `"stamped_at": "rebuilt"` with `sources`, `unknown` and `original_error`; nothing but `summary["provenance"]` changes (hashed
+before and after); a file whose stamp is not the broken one is refused. Dry run by default, `--write` to apply, `--validate ARM...`
+to rebuild arms WITH true stamps blind and compare. VALIDATION (14 arms: tc2 n a e s, tt1 s e, tt2 s, cl1 s u, cl2 u, jt1/jt2 h4 j4):
+every field agrees on 14 of 14 (config: the same keys, values and order) except the tier temperature (8 agree, 2 differ, 4
+ambiguous), which is therefore never written. check_pairing.py reports a rebuilt stamp as "rebuilt".
 
 `_paths.py` (this folder): every subfolder on `sys.path`.
 

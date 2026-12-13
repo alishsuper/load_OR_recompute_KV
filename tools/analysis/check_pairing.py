@@ -48,7 +48,9 @@ def _prov(path):
         return {}, "unreadable"
     p = s.get("provenance") or {}
     if p.get("epoch"):
-        return p, "stamped"
+        # 12-13: tools/run/rebuild_provenance.py rebuilt the stamps of the arms whose start stamp failed to import
+        # (12-05 .. 12-12). Their fields are real, but every report must say they were rebuilt, never "stamped".
+        return p, ("rebuilt" if p.get("stamped_at") == "rebuilt" else "stamped")
     import os
     return {"epoch": os.path.getmtime(path), "config": {}}, "inferred-from-mtime"
 
@@ -207,6 +209,7 @@ def check_comparability(path_a, path_b, flag, max_gap_h=12.0, diff_fn=None):
         flag("age_gap", "PASS", f"{gap_h:.1f} h apart ({src})")
 
     ga, gb = pa.get("git_sha"), pb.get("git_sha")
+    rebuilt = " (rebuilt stamp)" if "rebuilt" in (sa, sb) else ""
     if ga and gb:
         if ga != gb:
             # Two commits are only a different EXPERIMENT if a serving-path file differs
@@ -219,13 +222,17 @@ def check_comparability(path_a, path_b, flag, max_gap_h=12.0, diff_fn=None):
             else:
                 hit = sorted(f for f in changed if _is_serving_path(f))
                 if hit:
-                    flag("code_version", "FAIL", f"serving-path files differ between {ga} and {gb}: {', '.join(hit[:6])}")
+                    flag("code_version", "FAIL", f"serving-path files differ between {ga} and {gb}: {', '.join(hit[:6])}{rebuilt}")
                 else:
-                    flag("code_version", "NOTE", f"commits differ ({ga} vs {gb}) but only in non-serving files ({len(changed)})")
-        elif pa.get("git_dirty") or pb.get("git_dirty"):
-            flag("code_version", "WARN", f"{ga}, but the tree was dirty — not reproducible")
+                    flag("code_version", "NOTE", f"commits differ ({ga} vs {gb}) but only in non-serving files ({len(changed)}){rebuilt}")
+        # `is True`: a rebuilt stamp leaves git_dirty out when the evidence cannot settle it, and nothing but a real True
+        # may read as a dirty tree
+        elif pa.get("git_dirty") is True or pb.get("git_dirty") is True:
+            flag("code_version", "WARN", f"{ga}, but the tree was dirty — not reproducible{rebuilt}")
+        elif rebuilt and ("git_dirty" not in pa or "git_dirty" not in pb):
+            flag("code_version", "NOTE", f"{ga}, but the tree's state at the start is not known on a rebuilt stamp")
         else:
-            flag("code_version", "PASS", ga)
+            flag("code_version", "PASS", ga + rebuilt)
     else:
         flag("code_version", "NOTE", "no git SHA recorded (arm predates provenance stamping)")
 

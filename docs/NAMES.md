@@ -118,6 +118,7 @@ Run logs, go / hold markers (`logs/T275_GO`), systemd units (`rlkv-t262-<arm>`) 
 | `tools/analysis/analyze_mooncake_traces_fix.py` | T277 | (new, 12-04) |
 | `tools/analysis/analyze_real_data_loader.py` | T278 | (new, 12-05) |
 | `tools/cotenants/data_loader_cotenant.py` | T278 | (new, 12-05) |
+| `tools/run/rebuild_provenance.py` | (the 12-05 .. 12-12 stamp defect) | (new, 12-13) |
 
 ## Tests
 
@@ -148,6 +149,7 @@ Run logs, go / hold markers (`logs/T275_GO`), systemd units (`rlkv-t262-<arm>`) 
 | `tests/test_analyze_mooncake_traces_fix.py` | T277 | (new, 12-04) |
 | `tests/test_run_real_data_loader.py` | T278 | (new, 12-05) |
 | `tests/test_sched_rule_keep_decline.py` | T277 | (new, 12-04) |
+| `tests/test_rebuild_provenance.py` | (the 12-05 .. 12-12 stamp defect) | (new, 12-13) |
 
 ## Registrations (docs/notes)
 
