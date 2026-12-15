@@ -30,3 +30,7 @@ out of pinned room, and how much pinned memory does it free? Task T283; registra
   before / after admission and never started.
 - **The code under test:** `lmcache_hook/rlkv_prefetch.py` (`jit_start_at`, `_jit_queue`, `jit_release_due`, `_acct_tick`);
   `tests/test_prefetch_just_in_time.py`.
+- **The margin 6 s (T283-7, 12-15; `docs/notes/just_in_time_margin_6s_2026-12-15.md`):** arm `k4` = j4 with `RLKV_PREFETCH_JIT_MARGIN_S=6`,
+  4 GB, beside its control j4; sessions `lm_jm1` (forward: j4 k4) and `lm_jm2` (reverse):
+  `touch logs/T283_GO; RLKV_T283_SESSIONS="llama31 jm1 forward|llama31 jm2 reverse" RLKV_T283_ARMS="j4 k4" setsid nohup bash experiments/just_in_time_preload/launch_just_in_time_preload.sh &`.
+  Reader: `tools/analysis/analyze_just_in_time_preload.py --margin lm_jm1 lm_jm2`.

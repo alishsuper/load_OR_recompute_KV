@@ -147,12 +147,12 @@ class TheArmTable(unittest.TestCase):
         cells, out, rc = arm_list(arms="h4 j2")
         self.assertNotEqual(rc, 0); self.assertIn("names one arm of the 4 GB pair without the other", out); self.assertEqual(cells, [])
         cells, out, rc = arm_list(arms="h2 s")
-        self.assertNotEqual(rc, 0); self.assertIn("takes h4 j4 h2 j2, not 's'", out)
+        self.assertNotEqual(rc, 0); self.assertIn("takes h4 j4 h2 j2 k4, not 's'", out)
 
     def test_each_arms_env(self):
         self.assertIn('ACCT_ENV="RLKV_PREFETCH_PIN_ACCT=1"; JIT_ENV="RLKV_PREFETCH_JIT=1 RLKV_PREFETCH_JIT_MARGIN_S=4"', RUN)
         self.assertIn('ENV_SA="$ENV_S $ACCT_ENV"; ENV_SJ="$ENV_SA $JIT_ENV"', RUN)
-        self.assertIn('SA) E="$ENV_SA";; SJ) E="$ENV_SJ";; esac', RUN)
+        self.assertIn('SA) E="$ENV_SA";; SJ) E="$ENV_SJ";; SK) E="$ENV_SK";; esac', RUN)
         # ENV_S is the donor's (the published full system's): its building lines are kept, whole
         for l in code(DONOR):
             if l.startswith(("ENV_Q=", "NP_ENV=", "F2_ENV=", "RR_ENV=", "NOW_ENV=", "DEVQ_ENV=", "FAST_ENV=")) or "ENV_S=\"$ENV_S $FAST_ENV" in l:
@@ -260,7 +260,7 @@ class TheLauncher(unittest.TestCase):
         self.assertIn('[ "$(git rev-parse --abbrev-ref HEAD)" = "main" ] || stop', LAUNCH)
 
     def test_the_session_names_must_be_unused_unless_resumed(self):
-        self.assertIn("for K in h4 j4 h2 j2; do", LAUNCH)
+        self.assertIn("for K in h4 j4 h2 j2 k4; do", LAUNCH)
         self.assertIn('[ -f "results/prefetch_ceiling/$A.json" ] && [ ! -f logs/T283_RESUME ] && stop', LAUNCH)
 
     def test_it_waits_for_any_other_launcher_and_not_for_itself(self):
@@ -297,7 +297,7 @@ WANT_BANNERS = "".join("RLKV: %s x\n" % b for b in J.WANT)
 
 
 def fake_arm(root, prefix, k, ttft, nreq=2000, schedule=J.SCHEDULE, pin_mbs=1000.0, no_room=200, peak=None, jit=None, banner_budget=None,
-             done=400, stale=20, room_waits=0, cpu_only=500, mixed=50, disk_only=450):
+             done=400, stale=20, room_waits=0, cpu_only=500, mixed=50, disk_only=450, margin=None, never=60):
     """One banked arm in a temporary root: its result file, serve log (banners, two workers' stats, the engine core's, decision lines),
     the driver's log and the CPU sampler -- as the runner leaves them."""
     arm = J.arm_name(prefix, k)
@@ -311,9 +311,10 @@ def fake_arm(root, prefix, k, ttft, nreq=2000, schedule=J.SCHEDULE, pin_mbs=1000
           "pf_hold_mbs=%d pf_pin_peak_bytes=%d pf_hold_peak_bytes=%d pf_acct_ms=%d"
           % (no_room, stale, done, done + stale, bud, pin_mbs, pin_mbs * 1.1, bud if peak is None else peak, bud if peak is None else peak, 3600000))
     if jit:
-        t += "RLKV: PREFETCH JUST IN TIME ACTIVE margin_s=4 -- held\n"
-        st += (" pf_jit_on=1 pf_jit_margin_ms=4000 pf_jit_delayed=380 pf_jit_at_once=40 pf_jit_never=60 pf_jit_released=320 pf_jit_gone=60 "
-               "pf_jit_delay_ms_sum=4940000 pf_jit_delay_ms_max=21000 pf_jit_done_at_adm=%d pf_jit_late_at_adm=%d" % (done, stale))
+        margin = (6 if k == "k4" else 4) if margin is None else margin                    # T283-7: k4 starts with the margin 6 s
+        t += "RLKV: PREFETCH JUST IN TIME ACTIVE margin_s=%d -- held\n" % margin
+        st += (" pf_jit_on=1 pf_jit_margin_ms=%d pf_jit_delayed=380 pf_jit_at_once=40 pf_jit_never=%d pf_jit_released=320 pf_jit_gone=%d "
+               "pf_jit_delay_ms_sum=4940000 pf_jit_delay_ms_max=21000 pf_jit_done_at_adm=%d pf_jit_late_at_adm=%d" % (margin * 1000, never, never, done, stale))
     for w in (0, 1):
         t += "(Worker_TP%d pid=%d) RLKV-PF-STATS pf_on=1 pf_no_room=1 pf_acct=1 pf_budget_bytes=%d pf_pin_mbs=3\n" % (w, 10 + w, bud)   # an earlier line
         t += "(Worker_TP%d pid=%d) RLKV-PF-STATS %s\n" % (w, 10 + w, st)
@@ -504,6 +505,128 @@ class TheRegistrationAndTheIndexes(unittest.TestCase):
             low = text.lower()
             for word in ("wear", "smart ", "tbw", "reallocat", "aging", "old drive", "failing", "worn"):
                 self.assertNotIn(word, low, (name, word))
+
+
+
+# ------------------------------------------------------------------------------------------------ T283-7 (12-15): the margin 6 s
+NOTE6 = os.path.join(REPO, "docs", "notes", "just_in_time_margin_6s_2026-12-15.md")
+
+
+class TheMarginSixArm(unittest.TestCase):
+    """Arm k4 = j4 with RLKV_PREFETCH_JIT_MARGIN_S=6 at 4 GB, beside its control j4; run only when named; the default runs unchanged."""
+
+    def test_k4_runs_only_when_named_beside_its_control_j4(self):
+        self.assertEqual([c[0][7:9] for c in arm_list()[0]], ["h4", "j4", "h2", "j2"], "the default list does not run k4")
+        cells, out, rc = arm_list(arms="j4 k4")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual([(c[0][7:9], c[5], c[6]) for c in cells], [("j4", "SJ", "4"), ("k4", "SK", "4")])
+        for c in cells:
+            self.assertEqual(c[1:5], ["4", "stoch_a_w16", "hiloc4800T3L", "2000"], c)
+        self.assertEqual([c[0][7:9] for c in arm_list(arms="j4 k4", order="reverse")[0]], ["k4", "j4"])
+        self.assertEqual([c[0][7:9] for c in arm_list(arms="k4 j4")[0]], ["j4", "k4"], "the list's order, not the naming's")
+        self.assertEqual([c[0][7:9] for c in arm_list(arms="h4 j4 k4")[0]], ["h4", "j4", "k4"])
+        for bad in ("k4", "h4 k4", "k4 h2 j2"):
+            cells, out, rc = arm_list(arms=bad)
+            self.assertNotEqual(rc, 0, bad); self.assertIn("names k4 without its control j4", out); self.assertEqual(cells, [])
+
+    def test_its_env_and_its_preflight_only_when_named(self):
+        self.assertIn('JIT6_ENV="RLKV_PREFETCH_JIT=1 RLKV_PREFETCH_JIT_MARGIN_S=6"; ENV_SK="$ENV_SA $JIT6_ENV"', RUN)
+        self.assertIn('JIT_ENV="RLKV_PREFETCH_JIT=1 RLKV_PREFETCH_JIT_MARGIN_S=4"', RUN)
+        blk = RUN[RUN.index('case " ${RLKV_T283_ARMS:-} " in *" k4 "*)'):RUN.index('say "T283 preflight PASSED')]
+        for needle in ('env $ENV_SK RLKV_SCHED_KEY=preflight LMCACHE_MAX_LOCAL_CPU_SIZE=4', 'grep -c "PREFETCH JUST IN TIME ACTIVE margin_s=6 "',
+                       'grep -c "PREFETCH JUST IN TIME ACTIVE margin_s=4 "', '[ "${J4:-0}" = 0 ]', '[ "${J6:-0}" -ge 1 ]', '[ "${RR:-0}" -ge 1 ]', '[ "${QP:-0}" -ge 1 ]', '[ "${BESIDE:-0}" = 0 ]', "exit 1"):
+            self.assertIn(needle, blk, needle)
+        self.assertLess(RUN.index('case " ${RLKV_T283_ARMS:-} " in *" k4 "*)'), RUN.index("NREQ_ARM=2000;"), "before any arm is listed")
+
+    FN = RUN[RUN.index("t283_arm_check() {"):RUN.index("lm_arm() { # tag disk_on extra_env")]
+
+    def check(self, kind, margin):
+        bud = 4 * 1024 ** 3 // 2
+        text = ("RLKV: PREFETCH AT ARRIVAL ACTIVE -- Scheduler.add_request (pinned at most 2.0 GB of the 4 GB tier, released after 120 s)\n"
+                "RLKV: PREFETCH PINNED MEMORY ACCOUNTING ACTIVE budget_bytes=%d -- accounting only (T283)\n"
+                "RLKV: PREFETCH JUST IN TIME ACTIVE margin_s=%d -- a preload accepted at arrival is started later (T283)\n"
+                "(Worker_TP0 pid=5) RLKV-PF-STATS pf_on=1 pf_acct=1 pf_budget_bytes=%d pf_jit_on=1\n" % (bud, margin, bud))
+        with tempfile.NamedTemporaryFile("w", suffix=".log", delete=False) as fh:
+            fh.write(text); path = fh.name
+        try:
+            r = bash("%s\nCUR_KIND=%s; LM_CPU_GB=4\nt283_arm_check lm_zx1vxx_s16b4 %s\n" % (self.FN, kind, path))
+        finally:
+            os.unlink(path)
+        return r.returncode, r.stdout
+
+    def test_the_arm_check_wants_each_arms_own_margin(self):
+        rc, out = self.check("SK", 6); self.assertEqual(rc, 0, out); self.assertIn("as registered", out)
+        rc, out = self.check("SK", 4); self.assertNotEqual(rc, 0); self.assertIn("a margin-6 arm without its banner (margin 6 s)", out)
+        rc, out = self.check("SJ", 6); self.assertNotEqual(rc, 0); self.assertIn("a just-in-time arm without its banner (margin 4 s)", out)
+        rc, out = self.check("SJ", 4); self.assertEqual(rc, 0, out)
+
+    def test_the_launcher_runs_k4_only_in_a_full_session_on_its_binding_registration(self):
+        self.assertIn("for K in $ARMS_STR; do case $K in h4|j4|h2|j2|k4) ;;", LAUNCH)
+        self.assertIn("NOTE6=docs/notes/just_in_time_margin_6s_2026-12-15.md", LAUNCH)
+        seg = LAUNCH[LAUNCH.index('if [ "$K4" = 1 ]; then   # T283-7: the margin 6 s'):]
+        seg = seg[:seg.index("\nfi") + 3]
+        self.assertIn('[ "$MODE" = full ] || stop "the arm k4 (margin 6 s) is not run in the pilot"', seg)
+        self.assertIn('head -5 "$NOTE6" 2>/dev/null | grep -q "Status: BINDING" || stop', seg)
+        self.assertLess(LAUNCH.index('head -5 "$NOTE6"'), LAUNCH.index("tools/guards/chain_gate.sh"))
+        self.assertIn("tools/analysis/analyze_just_in_time_preload.py --margin $PRE", LAUNCH)
+        self.assertIn('*" k4 "*) .venv/bin/python3 tools/analysis/analyze_just_in_time_preload.py --margin "$LMP"', RUN)
+        r = subprocess.run(["bash", LAUNCHER_PATH], capture_output=True, text=True, timeout=30,
+                           env={"PATH": os.environ["PATH"], "RLKV_T283_ARMS": "j4 x4"}, cwd="/tmp")
+        self.assertEqual(r.returncode, 2); self.assertIn("takes h4 j4 h2 j2 k4, not 'x4'", r.stdout)
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp(prefix="jit6_reader_", dir="/tmp")
+        self.addCleanup(lambda: subprocess.run(["rm", "-rf", self.root]))
+
+    def pair(self, prefix, d=-0.3, never6=30, margin6=None):
+        fake_arm(self.root, prefix, "j4", base, pin_mbs=360, no_room=30, never=60)
+        fake_arm(self.root, prefix, "k4", lambda i: base(i) + d + 0.01 * ((i * 7) % 5 - 2), pin_mbs=490, no_room=60, never=never6, margin=margin6)
+
+    def test_the_reading_helps_fewer_never_started_and_the_memory_described(self):
+        self.pair("lm_zj1"); self.pair("lm_zj2")
+        lines = []
+        r = J.margin_report(["lm_zj1", "lm_zj2"], root=self.root, out=lines.append)
+        self.assertEqual(r["not_read"], [], r["not_read"])
+        self.assertEqual(r["m1"], "HELPS"); self.assertEqual(r["m2"], "FEWER")
+        self.assertAlmostEqual(r["pair"]["whole"][0], -0.3, places=2)
+        self.assertEqual(r["never"], [(30, 60), (30, 60)]); self.assertEqual([round(a / b, 2) for a, b in r["pin"]], [1.36, 1.36])
+        text = "\n".join(lines)
+        for needle in ("M1 THE MARGIN 6 S (k4 - j4, TTFT over the whole run): HELPS", "M2 FEWER PRELOADS NEVER STARTED", "M3 THE MEMORY IT COSTS",
+                       "k4 (just in time, margin 6 s, 4 GB; 2000 requests)", "never started 30 / 60  30 / 60"):
+            self.assertIn(needle, text, needle)
+
+    def test_level_not_fewer_running_and_not_read(self):
+        self.pair("lm_zj1", d=0.0, never6=70); self.pair("lm_zj2", d=0.0, never6=50)
+        r = J.margin_report(["lm_zj1", "lm_zj2"], root=self.root, out=lambda *_: None)
+        self.assertEqual((r["m1"], r["m2"]), ("LEVEL", "NOT FEWER"))
+        self.assertEqual(J.margin_report(["lm_zj1", "lm_zj3"], root=self.root, out=lambda *_: None)["m1"], "RUNNING")
+        self.pair("lm_zj4", margin6=4)                                                    # k4 started with the 4 s margin
+        r = J.margin_report(["lm_zj1", "lm_zj4"], root=self.root, out=lambda *_: None)
+        self.assertEqual(r["m1"], "NOT READ"); self.assertTrue(any("the just-in-time banner is missing" in x for x in r["not_read"]), r["not_read"])
+
+    def test_the_old_readings_do_not_see_k4(self):
+        self.assertEqual(J.KINDS, ("h4", "j4", "h2", "j2")); self.assertEqual(J.PAIRS, (("j4", "h4"), ("j2", "h2")))
+        self.pair("lm_zj1")
+        a = J.one_arm("lm_zj1", "k4", root=self.root)
+        self.assertEqual(a["bad"], [])
+        fake_arm(self.root, "lm_zj5", "k4", base, margin=6)
+        with open(os.path.join(self.root, "logs", "serve_lmcache_lm_zj5vk4_s16b4.log"), "a") as fh:
+            fh.write("RLKV: PREFETCH JUST IN TIME ACTIVE margin_s=4 -- both\n")
+        self.assertIn("the margin-6 arm carries the 4 s just-in-time banner", J.one_arm("lm_zj5", "k4", root=self.root)["bad"])
+
+    def test_the_registration_and_the_indexes(self):
+        t = read(NOTE6)
+        head = "\n".join(t.splitlines()[:5])
+        self.assertIn("Status: BINDING", head); self.assertIn("T283-7", head)
+        for needle in ("lm_jm1", "lm_jm2", "j4", "k4", "RLKV_PREFETCH_JIT_MARGIN_S=6", "--margin lm_jm1 lm_jm2", "M1", "M2", "M3"):
+            self.assertIn(needle, t, needle)
+        self.assertGreaterEqual(t.count("**fails if**"), 2, "M1 and M2")
+        self.assertIn("| `docs/notes/just_in_time_margin_6s_2026-12-15.md` | T283-7 |", read(os.path.join(REPO, "docs", "NAMES.md")))
+        rd = read(os.path.join(D, "README.md"))
+        self.assertIn('RLKV_T283_SESSIONS="llama31 jm1 forward|llama31 jm2 reverse" RLKV_T283_ARMS="j4 k4"', rd)
+        low = t.lower()
+        for word in ("wear", "smart ", "tbw", "reallocat", "aging", "old drive", "failing", "worn"):
+            self.assertNotIn(word, low, word)
 
 
 if __name__ == "__main__":

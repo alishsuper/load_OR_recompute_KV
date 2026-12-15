@@ -25,7 +25,9 @@ TRAILER="Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>"
 case "$MODE" in pilot) DEF="llama31 jtp1 forward"; DEF_ARMS="h2 j2";; full) DEF="llama31 jt1 forward|llama31 jt2 reverse"; DEF_ARMS="h4 j4 h2 j2";; *) echo "RLKV_T283_MODE must be pilot or full"; exit 2;; esac
 SESSIONS_STR=${RLKV_T283_SESSIONS:-$DEF}
 ARMS_STR=${RLKV_T283_ARMS:-$DEF_ARMS}
-for K in $ARMS_STR; do case $K in h4|j4|h2|j2) ;; *) echo "RLKV_T283_ARMS takes h4 j4 h2 j2, not '$K'"; exit 2;; esac; done
+for K in $ARMS_STR; do case $K in h4|j4|h2|j2|k4) ;; *) echo "RLKV_T283_ARMS takes h4 j4 h2 j2 k4, not '$K'"; exit 2;; esac; done
+NOTE6=docs/notes/just_in_time_margin_6s_2026-12-15.md   # T283-7 (12-15): the arm k4 (margin 6 s) runs only on this registration
+K4=0; case " $ARMS_STR " in *" k4 "*) K4=1;; esac
 # the user, 11-11: "be 100% careful" -- the run starts only on the user's word: held from arming unless logs/T283_GO exists
 [ -f logs/T283_GO ] || touch logs/T283_HOLD
 say "armed (mode $MODE); predecessors: any other experiment launcher (waits while one runs); logs/T283_HOLD if present; sessions $SESSIONS_STR; arms $ARMS_STR"
@@ -40,6 +42,10 @@ done
 if [ "$MODE" = full ]; then
   # the registered sessions run only on a BINDING registration (the pilot's findings written into it first)
   head -5 "$NOTE" 2>/dev/null | grep -q "Status: BINDING" || stop "$NOTE does not read 'Status: BINDING' -- the pilot comes first, then the registration is made binding"
+fi
+if [ "$K4" = 1 ]; then   # T283-7: the margin 6 s, a full session's arm on its own binding registration
+  [ "$MODE" = full ] || stop "the arm k4 (margin 6 s) is not run in the pilot"
+  head -5 "$NOTE6" 2>/dev/null | grep -q "Status: BINDING" || stop "$NOTE6 does not read 'Status: BINDING' -- the arm k4 runs only on it"
 fi
 # another experiment's launcher holds the GPUs: wait for it (its own subshells share this launcher's command line, so it is excluded by name)
 others() { pgrep -af 'bash experiments/[a-z0-9_]+/launch_[a-z0-9_]+\.s[h]' | grep -v 'launch_just_in_time_preloa[d]' | grep -q .; }
@@ -97,7 +103,7 @@ for SESSION in "${SESSIONS[@]}"; do
   set -- $SESSION; S_PHASE=$1; SFX=$2
   [ "$S_PHASE" = llama31 ] || stop "session '$SESSION': T283 is registered on llama31 only"
   [ -n "$SFX" ] || stop "session '$SESSION' has no suffix"
-  for K in h4 j4 h2 j2; do
+  for K in h4 j4 h2 j2 k4; do
     A=lm_${SFX}v${K}_s16b4
     [ -f "results/prefetch_ceiling/$A.json" ] && [ ! -f logs/T283_RESUME ] && stop "results/prefetch_ceiling/$A.json exists -- the session name is taken (logs/T283_RESUME to resume)"
   done
@@ -137,6 +143,10 @@ done
 if [ "$MODE" = full ]; then
   say "the reading: tools/analysis/analyze_just_in_time_preload.py"
   .venv/bin/python3 tools/analysis/analyze_just_in_time_preload.py >> "$LOG" 2>&1 || say "the analysis did not complete"
+  if [ "$K4" = 1 ]; then   # T283-7: k4 - j4 over the sessions just run
+    PRE=""; for SESSION in "${SESSIONS[@]}"; do set -- $SESSION; PRE="$PRE lm_$2"; done
+    .venv/bin/python3 tools/analysis/analyze_just_in_time_preload.py --margin $PRE >> "$LOG" 2>&1 || say "the margin analysis did not complete"
+  fi
 fi
 echo "=== T283 FINISHED (mode $MODE, worst runner exit $RC_ALL) ===" >> "$LOG"
 exit $RC_ALL
