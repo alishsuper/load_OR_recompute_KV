@@ -438,3 +438,45 @@ RLKV_T282_MODE=full RLKV_T282_SCHEDULE=cpu RLKV_T282_SESSIONS="wd1 forward" RLKV
 
 Tests: `tests/test_network_twin_and_own_rate.py` (the hook) and `tests/test_network_twin_and_own_rate_experiment.py` (the arms, the
 launcher, the effect checks, the reader).
+
+## The cache server's drive busy (12-15) -- built, a DRAFT registration, nothing run
+
+The twin sees the links and nothing else; the cache server's store reads from the tier drive (stage 4). With another job writing
+to that drive, a remote read is slower while the twin reads the path quiet -- T289's "same blind spot", not tested there. One more
+option of the drive-store runner: `RLKV_T282_SCHEDULE=ssd` turns the full session's ten phases of 200 into `q,t,q,s,q,y,q,s,q,y` --
+s the drive busy (the dynamic run's writer, `tools/cotenants/cotenant_probe.py writer`, `RLKV_T282_WRITERS` of them, started and
+stopped by the same driver as one start), y the middle link steadily busy AND the writer (a new letter of
+`tools/cotenants/cotenant_schedule.sh`). Arms s so e eo (T289's, unchanged; always recompute stays selectable). Unset (or `link`,
+`cpu`) nothing changes.
+
+- **No default level.** `RLKV_T282_WRITERS` (the drive's calibration) and `RLKV_T282_TIER_DRIVE` (the tier drive's registered name
+  or serial) are required; the full session also requires the drive guard's thresholds (`RLKV_KV_GUARD_SLOW_READ_MS`, `_SLOW_K`,
+  `_SLOW_N`, `_BACKLOG_BYTES`, `_BACKLOG_M`) and the writers' rate `RLKV_T282_WRITER_MIN_MBPS`, all from the pilot.
+- **The drive by name** (`tools/drive/tier_ident.sh` on the store) before anything touches it; every arm's start stamp must name
+  it (the runner sets `RLKV_SSD_DIR` to the store so the stamp reads that drive).
+- **The writer's folder** `/mnt/tier/busy_drive_writer` (`RLKV_T282_WRITER_DIR`): on the tier root, outside the store and every
+  folder the runner clears, holding only the writer's residue. Room: 400 G + the writers' footprint (`RLKV_T282_WRITER_GB`, 100 G
+  a writer) + 20 G.
+- **The writer's cores** `taskset -c 0-43` (`RLKV_T282_WRITER_CORES`), refused when they meet the cache server's.
+- **Before the first arm:** 15 s of the writers and the link's traffic together with no engine (the drive written at the
+  writers' rate, the middle link at 600 MB/s or more, the twin and the cache server answering), or no arm starts.
+- **The pilot** (`RLKV_T282_MODE=pilot`): arm so alone, 800 requests, `q,s,q,y` of 200, the guard watching only
+  (`kv_drive_guard.py --watch-only`: it marks and says what it would have stopped, and stops nothing);
+  `--drive-busy-pilot` reads its three conditions and the numbers for the registration's open slots.
+- **The reader:** `--port-session` (so - s, eo - e by phase type, over the drive-busy and the link + drive phases together and the
+  whole run) and `--drive-busy-session` (the writer, the guard's samples, the twin, the own rate per arm and phase type); the
+  effect check asks for the writer in s and y only, the own rate's banner in so and eo only, and the start stamp on the tier drive.
+
+```bash
+# the cache server on the tier drive and the topology as for T289; the pilot first, on the DRAFT
+RLKV_T282_MODE=pilot RLKV_T282_SCHEDULE=ssd RLKV_T282_WRITERS=<level> RLKV_T282_TIER_DRIVE=<name or serial> setsid nohup bash experiments/network_tier/launch_network_cache_on_a_drive.sh > /dev/null 2>&1 &
+.venv/bin/python3 tools/analysis/analyze_network_preload.py --drive-busy-pilot lm_tspp1
+# the registration made BINDING, the thresholds and the rate from the pilot
+RLKV_T282_MODE=full RLKV_T282_SCHEDULE=ssd RLKV_T282_WRITERS=<level> RLKV_T282_WRITER_MIN_MBPS=<rate> RLKV_T282_TIER_DRIVE=<name or serial> \
+  RLKV_KV_GUARD_SLOW_READ_MS=<ms> RLKV_KV_GUARD_SLOW_K=<k> RLKV_KV_GUARD_SLOW_N=<n> RLKV_KV_GUARD_BACKLOG_BYTES=<bytes> RLKV_KV_GUARD_BACKLOG_M=<m> \
+  RLKV_T282_SESSIONS="wf1 forward" RLKV_T282_ARMS="s so e eo" setsid nohup bash experiments/network_tier/launch_network_cache_on_a_drive.sh > /dev/null 2>&1 &
+.venv/bin/python3 tools/analysis/analyze_network_preload.py --port-session lm_wf1
+.venv/bin/python3 tools/analysis/analyze_network_preload.py --drive-busy-session lm_wf1
+```
+
+The registration (a DRAFT): `docs/notes/network_busy_cache_drive_2026-12-15.md`. Tests: `tests/test_network_busy_cache_drive.py`.

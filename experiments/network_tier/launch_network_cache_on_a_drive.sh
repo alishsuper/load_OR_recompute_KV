@@ -20,7 +20,12 @@
 # 12-11 (T288): RLKV_T282_ARMS may name the arms of decision 2 as on the local tier (s w e l); then
 # docs/notes/network_decision2_as_on_the_local_tier_2026-12-11.md must read BINDING and the three switches must be on the tree.
 # 12-12 (T289): RLKV_T282_ARMS may name the arms of the twin and the host's own rate (so eo); then
-# docs/notes/network_twin_and_own_rate_2026-12-12.md must read BINDING and the switch must be on the tree. The store is emptied
+# docs/notes/network_twin_and_own_rate_2026-12-12.md must read BINDING and the switch must be on the tree.
+# 12-15 (the cache server's drive busy): RLKV_T282_SCHEDULE=ssd gives the runner's ten phases with the drive-busy ones
+# (q,t,q,s,q,y,q,s,q,y; arms RLKV_T282_ARMS, default "s so e eo"); the full session only once docs/notes/network_busy_cache_drive_2026-12-15.md
+# reads BINDING, its pilot (arm so, q,s,q,y; session "tspp1 forward" by default) before. Either needs RLKV_T282_WRITERS and
+# RLKV_T282_TIER_DRIVE (the runner's), the driver's letter y, the reader's check of the writer, the guard's watch-only mode, T289's
+# switch and its binding registration, and every cell it names unused. The store is emptied
 # (CLEAR) before the gate reads the drive's room. RLKV_T282_SESSIONS="suffix order|..." (default "ty1 forward"; the pilot:
 # "typ1 forward"); RLKV_T282_STORE_DIR / RLKV_T282_CAP_GB as the runner's (registered: /mnt/tier/kv_cache_store, 400).
 MAIN=$(cd "$(dirname "$0")/../.." && pwd)   # the launcher sits in experiments/<what>/
@@ -35,6 +40,7 @@ stop() { say "ABORT: $1"; echo "=== T282 NOT RUN: $1 ===" >> "$LOG"; echo "T282_
 cd "$MAIN" || exit 1
 V='vllm '   # split literal: this file must not read as an engine to any pgrep in the tree
 case "$MODE" in pilot) DEF="typ1 forward";; full) DEF="ty1 forward";; *) echo "RLKV_T282_MODE must be pilot or full"; exit 2;; esac
+[ "${RLKV_T282_SCHEDULE:-link}" = ssd ] && [ "$MODE" = pilot ] && DEF="tspp1 forward"            # 12-15: the drive-busy pilot's own cell name
 case "$CAP_GB" in *[!0-9]*|""|0) echo "RLKV_T282_CAP_GB must be a positive whole number, not '$CAP_GB'"; exit 2;; esac
 SESSIONS_STR=${RLKV_T282_SESSIONS:-$DEF}
 [ -f logs/T282_GO ] || touch logs/T282_HOLD
@@ -115,6 +121,7 @@ grep -q -- "--drive-session" tools/analysis/analyze_network_preload.py 2>/dev/nu
 [ -f "$NOTE" ] || stop "the registration $NOTE is not on the tree"
 [ -d "$HOME/.cache/huggingface/hub/models--unsloth--Llama-3.1-8B-Instruct/snapshots" ] || stop "Llama-3.1-8B is not in the Hugging Face cache"
 CPU_NOTE=docs/notes/network_cpu_busy_phases_2026-12-11.md
+SSD_NOTE=docs/notes/network_busy_cache_drive_2026-12-15.md         # 12-15
 case "${RLKV_T282_SCHEDULE:-link}" in                             # 12-11: the schedule with CPU-busy phases only on its own binding registration
   link) ;;
   cpu) [ "$MODE" = full ] || stop "RLKV_T282_SCHEDULE=cpu is the full session's schedule, not the pilot's"
@@ -123,7 +130,26 @@ case "${RLKV_T282_SCHEDULE:-link}" in                             # 12-11: the s
     grep -q "^def cpu_effect" tools/analysis/analyze_network_preload.py 2>/dev/null || stop "the reader has no check of the CPU job (tools/analysis/analyze_network_preload.py)"
     grep -q 'SCHED_OPT=${RLKV_T282_SCHEDULE:-link}' "$RUNNER" 2>/dev/null || stop "$RUNNER has no CPU-busy schedule"
     head -5 "$CPU_NOTE" 2>/dev/null | grep -q "Status: BINDING" || stop "$CPU_NOTE does not read 'Status: BINDING' -- RLKV_T282_SCHEDULE=cpu";;
-  *) stop "RLKV_T282_SCHEDULE must be link or cpu, not '${RLKV_T282_SCHEDULE}'";;
+  ssd)                                                             # 12-15: the drive-busy schedule; its full session only on its own binding registration
+    [ -f "$SSD_NOTE" ] || stop "the registration $SSD_NOTE is not on the tree"
+    [ "$MODE" = pilot ] || head -5 "$SSD_NOTE" 2>/dev/null | grep -q "Status: BINDING" || stop "$SSD_NOTE does not read 'Status: BINDING' -- RLKV_T282_SCHEDULE=ssd (the pilot first, then the registration is made binding)"
+    [ -n "${RLKV_T282_WRITERS:-}" ] || stop "RLKV_T282_SCHEDULE=ssd needs RLKV_T282_WRITERS (the writer level the drive's calibration gives)"
+    [ -n "${RLKV_T282_TIER_DRIVE:-}" ] || stop "RLKV_T282_SCHEDULE=ssd needs RLKV_T282_TIER_DRIVE (the tier drive's registered name or serial)"
+    grep -q 'y) WANT_W=1' tools/cotenants/cotenant_schedule.sh 2>/dev/null || stop "the co-tenant driver has no link-and-drive phase (letter y)"
+    grep -q 'RLKV_COTENANT_WRITERS' tools/cotenants/cotenant_schedule.sh 2>/dev/null || stop "the co-tenant driver takes no writer level (RLKV_COTENANT_WRITERS)"
+    grep -q "^def ssd_effect" tools/analysis/analyze_network_preload.py 2>/dev/null || stop "the reader has no check of the writer (tools/analysis/analyze_network_preload.py)"
+    grep -q -- "--drive-busy-pilot" tools/analysis/analyze_network_preload.py 2>/dev/null || stop "the reader has no --drive-busy-pilot (tools/analysis/analyze_network_preload.py)"
+    grep -q -- "--watch-only" tools/guards/kv_drive_guard.py 2>/dev/null || stop "the drive guard has no watch-only mode (tools/guards/kv_drive_guard.py)"
+    grep -q 'link|cpu|ssd) ;;' "$RUNNER" 2>/dev/null || stop "$RUNNER has no drive-busy schedule"
+    grep -q "SCHED NET TWIN AND OWN RATE ACTIVE" lmcache_hook/rlkv_sched_rule.py 2>/dev/null || stop "the twin's view and the host's own rate (RLKV_SCHED_NET_TWIN_OWN, T289) is not on the tree"
+    grep -q '^OWN_KINDS="SO EO"$' "$LIB" 2>/dev/null || stop "$LIB does not know the arms so and eo (T289)"
+    head -5 docs/notes/network_twin_and_own_rate_2026-12-12.md 2>/dev/null | grep -q "Status: BINDING" || stop "docs/notes/network_twin_and_own_rate_2026-12-12.md does not read 'Status: BINDING' -- the drive-busy schedule runs its arms"
+    if [ "$MODE" = pilot ]; then
+      [ -z "${RLKV_T282_ARMS:-}${RLKV_T282_LOOKUP_ARMS:-}${RLKV_T282_ARM_ORDER:-}" ] || stop "the drive-busy pilot runs arm so alone: RLKV_T282_ARMS, RLKV_T282_LOOKUP_ARMS and RLKV_T282_ARM_ORDER are refused in it"
+    else
+      export RLKV_T282_ARMS=${RLKV_T282_ARMS:-s so e eo}           # the runner's default for this schedule, so the checks below read the same cells
+    fi;;
+  *) stop "RLKV_T282_SCHEDULE must be link, cpu or ssd, not '${RLKV_T282_SCHEDULE}'";;
 esac
 FIT_NOTE=docs/notes/network_decision2_fetches_what_fits_2026-12-10.md
 case " ${RLKV_T282_ARMS:-} " in *" f "*|*" g "*|*" h "*|*" i "*)      # T285: the fit's arms only on their own binding registration
@@ -186,6 +212,14 @@ if [ "${RLKV_T282_SCHEDULE:-link}" = cpu ]; then                  # 12-11: every
   for SESSION in "${SESSIONS[@]}"; do
     set -- $SESSION; SFX=$1
     for K in ${RLKV_T282_ARMS:-v d u c a}; do
+      [ -f "results/prefetch_ceiling/lm_${SFX}v${K}_s16b4.json" ] && [ ! -f logs/T282_RESUME ] && stop "results/prefetch_ceiling/lm_${SFX}v${K}_s16b4.json exists -- the session name is taken (logs/T282_RESUME to resume)"
+    done
+  done
+fi
+if [ "${RLKV_T282_SCHEDULE:-link}" = ssd ]; then                  # 12-15: the same for the drive-busy schedule (its pilot's one cell: so)
+  for SESSION in "${SESSIONS[@]}"; do
+    set -- $SESSION; SFX=$1
+    for K in $([ "$MODE" = pilot ] && echo so || echo "$RLKV_T282_ARMS"); do
       [ -f "results/prefetch_ceiling/lm_${SFX}v${K}_s16b4.json" ] && [ ! -f logs/T282_RESUME ] && stop "results/prefetch_ceiling/lm_${SFX}v${K}_s16b4.json exists -- the session name is taken (logs/T282_RESUME to resume)"
     done
   done

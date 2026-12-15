@@ -24,8 +24,13 @@ logs/.substrate_void_<arm> (VOID by substrate, not FAIL by treatment); the arm's
 so the runner's own stop path takes the engine down. Nothing is restarted. The guard keeps sampling after a stop and ends any
 client of this arm that appears (an abort before the client started must not let the arm run).
 logs/KV_DRIVE_GUARD_HOLD: while it exists the guard records and says what it would have done, and stops nothing.
+--watch-only (12-15, the pilot of the network run with the cache server's drive busy, docs/notes/network_busy_cache_drive_2026-12-15.md):
+the same for THIS guard alone, from its start, for the busy drive's own signs (rules 2 and 3 below: slow reads, a growing backlog) --
+every sample recorded, a sample that would have stopped the arm marked STOP in the CSV's verdict and said in the log, nothing stopped
+(a busy drive is that pilot's treatment; it measures what the guard would do). Anything else still stops the arm as without it: an error,
+no room under the cap, a store not on the drive, the cache server silent.
 
-    kv_drive_guard.py ARM --dir STORE_DIR [--host 10.78.0.2 --port 65433 --interval 5]     # until SIGTERM
+    kv_drive_guard.py ARM --dir STORE_DIR [--host 10.78.0.2 --port 65433 --interval 5] [--watch-only]     # until SIGTERM
     kv_drive_guard.py --summary ARM                                                     # the arm's CSV in one JSON line
 Thresholds: RLKV_KV_GUARD_SLOW_READ_MS, _SLOW_K, _SLOW_N, _BACKLOG_BYTES, _BACKLOG_M, _SILENT_S. Standard library only."""
 import argparse
@@ -75,6 +80,7 @@ class Rule:
 
     def feed(self, s):
         th = self.th
+        self.kind = "other"         # 12-15: what a returned reason is -- "slow", "backlog" (a busy drive's own signs) or "other"
         if not s.get("ok"):
             if self.silent_since is None:
                 self.silent_since = s["t"]
@@ -95,11 +101,13 @@ class Rule:
             return f"{d['put_no_room']} store(s) found no room under the cap (put_no_room): the objects being written hold it all"
         self.slow = (self.slow + [float(s.get("slowest_read_ms") or 0.0) > th["SLOW_READ_MS"]])[-th["SLOW_N"]:]
         if sum(self.slow) >= th["SLOW_K"]:
+            self.kind = "slow"
             return (f"the slowest read of a chunk was above {th['SLOW_READ_MS']:.0f} ms in {sum(self.slow)} of the last "
                     f"{len(self.slow)} samples (now {float(s.get('slowest_read_ms') or 0.0):.0f} ms)")
         self.backlog = (self.backlog + [int(s.get("drop_pending_bytes") or 0)])[-(th["BACKLOG_M"] + 1):]
         b = self.backlog
         if len(b) == th["BACKLOG_M"] + 1 and b[-1] > th["BACKLOG_BYTES"] and all(b[i + 1] > b[i] for i in range(len(b) - 1)):
+            self.kind = "backlog"
             return (f"the write backlog grew in {th['BACKLOG_M']} samples in a row to {b[-1] / 1e9:.1f} GB "
                     f"(limit {th['BACKLOG_BYTES'] / 1e9:.1f} GB): the stores outrun the drive")
         return None
@@ -209,8 +217,9 @@ def stop_arm(arm, reason, last_rows, root=None, say=lambda m: None, proc="/proc"
 
 
 def watch(arm, directory, host, port, interval, root=None, th=None, stats=None, clock=time.time, sleep=time.sleep,
-          stopped=lambda: False, stat_path="auto", proc="/proc", kill=os.kill):
-    """The loop. Returns the stop reason (or None if it was ended without one)."""
+          stopped=lambda: False, stat_path="auto", proc="/proc", kill=os.kill, watch_only=False):
+    """The loop. Returns the stop reason (or None if it was ended without one). watch_only (12-15): as under logs/KV_DRIVE_GUARD_HOLD,
+    for this guard alone -- what it would have stopped is marked and said, every time, and nothing is stopped."""
     p = paths(arm, root)
     rule = Rule(th if th is not None else thresholds())
     stats = stats or (lambda: kv_server_ctl.call("stats", host, port, 5.0))
@@ -221,7 +230,7 @@ def watch(arm, directory, host, port, interval, root=None, th=None, stats=None, 
             fh.write(f"{time.strftime('%m-%d %H:%M:%S')} {m}\n")
 
     say(f"{arm}: guard started (pid {os.getpid()}) on {directory}, device counters {sp or 'NOT RESOLVED'}, every {interval:g} s, "
-        f"thresholds {rule.th}")
+        f"thresholds {rule.th}" + (" -- WATCH ONLY: it stops nothing" if watch_only else ""))
     with open(p["csv"], "w", newline="") as fh:
         csv.writer(fh).writerow(COLUMNS)
     if os.path.exists(p["abort"]):
@@ -241,7 +250,10 @@ def watch(arm, directory, host, port, interval, root=None, th=None, stats=None, 
         last = (last + [row])[-6:]
         with open(p["csv"], "a", newline="") as fh:
             csv.writer(fh).writerow([row[k] for k in COLUMNS])
-        if why and os.path.exists(p["hold"]):
+        if why and watch_only and rule.kind in ("slow", "backlog"):   # 12-15: a pilot's guard -- the busy drive's signs said, not acted on;
+            say(f"{arm}: watch only (--watch-only): would have stopped -- {why}; nothing is stopped")   # anything else (an error, no room,
+            rule.slow, rule.backlog = [], []                                                            # the server silent) still stops
+        elif why and os.path.exists(p["hold"]):
             if not held:
                 say(f"{arm}: hold (logs/KV_DRIVE_GUARD_HOLD): would have stopped -- {why}; nothing is stopped")
             held, rule = True, Rule(rule.th)
@@ -303,6 +315,7 @@ def main(argv=None):
     ap.add_argument("--port", type=int, default=65433)
     ap.add_argument("--interval", type=float, default=5.0)
     ap.add_argument("--root", default=None, help="the tree whose logs/ is written (default: this repository)")
+    ap.add_argument("--watch-only", action="store_true", help="record and say what would have stopped the arm, stop nothing (a pilot's guard)")
     a = ap.parse_args(argv)
     if a.summary:
         s = summary(a.arm, a.root)
@@ -319,7 +332,7 @@ def main(argv=None):
     end = []
     signal.signal(signal.SIGTERM, lambda *_: end.append(1))
     signal.signal(signal.SIGINT, lambda *_: end.append(1))
-    watch(a.arm, a.dir, a.host, a.port, a.interval, a.root, th, stopped=lambda: bool(end))
+    watch(a.arm, a.dir, a.host, a.port, a.interval, a.root, th, stopped=lambda: bool(end), watch_only=a.watch_only)
     return 0
 
 

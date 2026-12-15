@@ -1,0 +1,152 @@
+# The network tier with the cache server's drive busy: does the host's own rate help where the twin cannot see the drive? -- REGISTRATION
+
+**Status: DRAFT (2026-12-15; built, nothing run). The writer level, the drive guard's thresholds and the expected values are open (section 10): the drive's calibration and the pilot fill them. The full session runs only once this line reads BINDING.**
+
+## 1. The question
+With the network twin (NDTwin) both decisions price the remote tier at the calibrated 540 MB/s a worker while the twin reads the
+path quiet. The twin sees the links and nothing else. T289 (`docs/notes/network_twin_and_own_rate_2026-12-12.md`) priced the remote tier
+at the slower of that rate and the host's own fresh rate, and it helped with the CPU busy (so - s -1.52 +- 0.41 s, eo - e -1.10 +- 0.52
+over the run, one session). Its note names a busy drive behind the cache server as "the same blind spot", not tested there.
+**With another job writing to the tier drive under the cache server's store, does pricing the remote tier at min(the twin's rate, the
+host's own fastest read of the last 30 s) help (so - s, eo - e)?**
+
+## 2. The case (code and banked logs; nothing run)
+- **A remote read waits on the drive.** The cache server's store is on the tier drive (stage 4, `docs/notes/network_cache_on_a_drive_2026-12-09.md`),
+  400 GB, and its reads bypass the page cache (O_DIRECT; the runner refuses a store that does not). Every GET of a chunk is a read from
+  the drive. Another job's writes on that drive lengthen those reads; nothing on the path the twin watches changes.
+- **The twin cannot see it; the own rate can.** The own rate is the fastest of the worker's remote reads that ended in the last 30 s,
+  timed end to end on the worker (the request, the server's read, the link, the receive). A slower drive read slows it like a busy
+  CPU did. The quiet price (540 MB/s) does not move.
+- **The other job is the dynamic run's writer** (`tools/cotenants/cotenant_probe.py writer`, the co-tenant driver's letter s): 8 MiB files
+  with O_DIRECT from 4 threads, not paced, each writer keeping at most 100 GB on the drive (the oldest file goes first) and removing
+  its files when it stops. Its level -- how many writers -- is the drive's calibration's: the smallest number that takes the median
+  read rate from at least twice the break-even (270 MB/s for Llama-3.1) to below it.
+- **Where the gain can come from.** In a drive-busy phase the twin reads quiet, so s and e price a remote load at 540 MB/s while the
+  read is slower; so and eo see the own rate fall and recompute instead. In a link + drive phase the twin reads busy, and every arm
+  already prices at the worker's own rate: the switch does nothing there.
+
+## 3. What changes (no hook switch; T289's arms as they are)
+- `tools/cotenants/cotenant_schedule.sh`: the letter **y** = the middle link steadily busy (the agent's "on N", as t) AND the writer
+  (as s); the writer's folder, its budget a start, its rate and the number of writers through the environment
+  (`RLKV_COTENANT_WRITER_DIR`, `_WRITER_MAX_GB`, `_WRITER_MBPS`, `_WRITERS`). A schedule without y and these unset runs as before.
+- `experiments/network_tier/run_network_cache_on_a_drive.sh`: `RLKV_T282_SCHEDULE=ssd` (section 5) and its pilot.
+- `tools/guards/kv_drive_guard.py --watch-only`: for the busy drive's own signs (slow reads, a growing write backlog) the guard records
+  every sample, marks STOP where it would have stopped the arm, says so, and stops nothing (the pilot's guard); anything else -- an error,
+  no room under the cap, a store not on the drive, a silent server -- still stops the arm.
+- `tools/analysis/analyze_network_preload.py`: the drive-busy phase types in every reading, the effect checks of section 8,
+  `--drive-busy-session` and `--drive-busy-pilot`.
+
+## 4. Arms (T289's, unchanged)
+| arm | policy |
+|---|---|
+| s | decision 1 (the twin) + always preload, on the better path |
+| **so** | s + the host's own rate (`RLKV_SCHED_NET_TWIN_OWN=1`) |
+| e | decision 1 + decision 2, both using the twin, on the same path |
+| **eo** | e + the host's own rate |
+Each pair differs in the one switch; the runner's preflight compares the environments. Always recompute is not run on the drive (it
+never loads), as in stage 4; whether it is run here is the user's call, and the runner keeps it as it is (`RLKV_T282_ARMS`).
+
+## 5. The schedule (`RLKV_T282_SCHEDULE=ssd`; the default and the CPU-busy schedules and every earlier session are untouched)
+Ten phases of 200 requests: **q t q s q y q s q y** -- quiet, link busy, quiet, drive busy, quiet, link + drive, quiet, drive busy,
+quiet, link + drive. Quiet between the loaded phases, so each starts from a drained queue; one link-busy phase ties the session to the
+earlier ones.
+- **s, drive busy:** `RLKV_T282_WRITERS` writers, started and stopped by the driver as one start (one that stops by itself stops them
+  all and is a failure). Not paced (`RLKV_T282_WRITER_MBPS`, default max). At most `RLKV_T282_WRITER_GB` (default 100) on the drive a
+  writer, at most `RLKV_T282_WRITER_BUDGET_GB` (default 430) written a writer a start. Each in its own folder under
+  `/mnt/tier/busy_drive_writer` (`RLKV_T282_WRITER_DIR`): on the tier drive, outside the store and every folder the runner clears; the
+  runner refuses a folder that holds anything but the writer's files.
+- **y, link + drive:** t's traffic (8 flows on the middle link, steady) and the writer together.
+- **The writer's cores: off the cache server's** (`taskset -c 0-43`, `RLKV_T282_WRITER_CORES`; the runner reads the cache server's
+  affinity, 44-47, and refuses a list that meets it). The cache server stands for another machine; what a drive-busy phase makes busy
+  is its drive, not its CPU, so the writer is kept off the cores the server runs on. The writer's own CPU use (4 threads of O_DIRECT
+  writes a writer) is small; it shares cores 40-43 with the traffic generator's clients, and the check before the first arm measures
+  the link beside it.
+- **The room before every arm:** the store's cap 400 G + each writer's 100 G + 20 G, free after the store is cleared.
+- **The tier drive by name:** `RLKV_T282_TIER_DRIVE` (a registered name or serial) must be the drive `tools/drive/tier_ident.sh` finds
+  under the store, or nothing is touched. The arms' start stamps and the cool-down read that drive (the runner sets `RLKV_SSD_DIR` to
+  the store's directory).
+- **The guard's numbers are the session's own:** the full session refuses unless `RLKV_KV_GUARD_SLOW_READ_MS`, `_SLOW_K`, `_SLOW_N`,
+  `_BACKLOG_BYTES` and `_BACKLOG_M` are given (section 10). With the defaults (a read above 500 ms in 3 of 5 samples; a backlog that grows
+  for 6 samples past 4 GB) a busy drive could void exactly the phases under test.
+- **Before the first arm**, with no engine: 15 s of the writer and the link's traffic together -- every writer running and ending
+  without its cap and without an error, the drive writing at `RLKV_T282_WRITER_MIN_MBPS` or more, the middle link at 600 MB/s or more,
+  the twin and the cache server answering -- or no arm starts.
+
+## 6. The session
+ONE session, lm_wf1, forward, each arm beside its control: **s, so, e, eo**, 2,000 requests each. Setup: T289's (three switches, the
+400 GB store behind the cache server, Llama-3.1-8B at TP 2, 8 competing flows), with the writer instead of the CPU job. A second session
+in reverse order (lm_wf2: eo, e, so, s) is PROPOSED only if a primary reading of the first is beyond its bar.
+
+```bash
+# the pilot first (section 9), on a DRAFT; then the slots of section 10 filled and this registration made BINDING
+RLKV_T282_MODE=pilot RLKV_T282_SCHEDULE=ssd RLKV_T282_WRITERS=<level> RLKV_T282_TIER_DRIVE=<name or serial> setsid nohup bash experiments/network_tier/launch_network_cache_on_a_drive.sh > /dev/null 2>&1 &
+RLKV_T282_MODE=full RLKV_T282_SCHEDULE=ssd RLKV_T282_WRITERS=<level> RLKV_T282_WRITER_MIN_MBPS=<rate> RLKV_T282_TIER_DRIVE=<name or serial> \
+  RLKV_KV_GUARD_SLOW_READ_MS=<ms> RLKV_KV_GUARD_SLOW_K=<k> RLKV_KV_GUARD_SLOW_N=<n> RLKV_KV_GUARD_BACKLOG_BYTES=<bytes> RLKV_KV_GUARD_BACKLOG_M=<m> \
+  RLKV_T282_SESSIONS="wf1 forward" RLKV_T282_ARMS="s so e eo" setsid nohup bash experiments/network_tier/launch_network_cache_on_a_drive.sh > /dev/null 2>&1 &
+.venv/bin/python3 tools/analysis/analyze_network_preload.py --port-session lm_wf1
+.venv/bin/python3 tools/analysis/analyze_network_preload.py --drive-busy-session lm_wf1
+```
+
+## 7. Readings (`--port-session`; the mechanism `--drive-busy-session`)
+Per request by index, the paired 25-request block bootstrap; HELPS / LEVEL / HURTS at 2 SE; by phase type (quiet / link busy / drive
+busy / link + drive), over the drive-busy and the link + drive phases together (800 requests), and the whole run.
+- **Primary: so - s and eo - e, each on (a) the whole run and (b) the drive-busy and the link + drive phases together.** "The host's own
+  rate helps when the drive is busy" **fails if** the difference is not below -2 SE -- said separately for each of the two pairs and
+  for (a) and (b).
+- "It costs nothing where the drive is idle" **fails if** so - s or eo - e reads HURTS in the quiet or the link-busy phases.
+- eo - so and e - s: described, with the same words.
+- The mechanism, described, per arm and phase type: the writer's starts (GB, seconds, MB/s), the cache server's slowest chunk read per
+  guard sample and the drive's write rate, the share of hits with a remote part on which the twin read quiet, the host's own rate,
+  the preload's fetch rate; and (`--port-session`) the hits with a remote part loaded / recomputed, those priced at the own rate, the
+  loaded ones' predicted time against the measured one.
+- The noise: T289's session had an SE of 0.34-0.52 s over the run and 0.7-1.1 s in one loaded phase type.
+With one session no word is a registered verdict across sessions.
+
+**Expected, written before the run:** TO BE FILLED after the pilot (section 10). What the case says now: a gain in the drive-busy
+phases only, LEVEL in the link + drive phases (the switch acts only while the twin reads quiet), so (b) is the drive-busy gain halved;
+LEVEL in the quiet and the link-busy phases.
+
+## 8. Checks (the reader's `--effect`, at every 300 requests and at the arm's end; a failed arm is ended and not banked, not retried)
+Stage 3's checks of the middle link (traffic in the t and y phases and in no other) and T289's of the own rate (the effect gate), and:
+- the writer started in the phases that begin a drive-busy run of the schedule (3, 5, 7, 9) and in no other, at the session's level
+  (the driver's start line and every start), stopped only in a phase without it or at the arm's end, never reached its cap, wrote
+  without an error, and every writer wrote its last line; with `RLKV_T282_WRITER_MIN_MBPS`, every start wrote at least that rate;
+- no CPU job and no other link job ran; the driver ended with the arm;
+- the own rate's banner is in so and eo and in no other arm; so and eo priced at least one remote part at it by the end;
+- every arm's start stamp (`summary.provenance.tier`) names the tier drive: its serial is the one the runner resolved (or, a stamp
+  taken on a partition without a serial, its drive name is the one that serial resolves to).
+
+## 9. The pilot (`RLKV_T282_MODE=pilot RLKV_T282_SCHEDULE=ssd`; on this DRAFT; `--drive-busy-pilot`)
+Arm so alone, 800 requests, **q s q y** of 200: one drive-busy and one link + drive phase of the session's own length, each after a
+quiet one, so the writer's budget and the guard are judged over a phase as long as the session's. so is the arm whose decision lines
+carry the own rate (`own_mbps`) and it always preloads, so the server reads all through. The guard runs with `--watch-only`. The pilot
+PASSES only if all three hold:
+1. **the twin reads the path quiet in the drive-busy phase:** on at least 90 % of its hits with a remote part (the decision's `twin=0`);
+2. **the cache server's chunk reads slow down and the own rate falls there:** the median slowest chunk read per guard sample in the
+   drive-busy phase at least 2 x the quiet phases' (the calibration's level halves the read rate at least), and the median own rate
+   (`own_mbps`, decisions priced while the flag read quiet) there at most 0.9 x the quiet phases';
+3. **the writer never reaches its cap and the guard stops nothing:** no start ends at its cap, and no guard sample is marked STOP
+   with the thresholds it ran with.
+It also prints what section 10 needs: the writers' rate a start, the drive's write rate, the smallest slowest-read and backlog
+thresholds at which these samples stop nothing. A pilot that fails is reported; the user decides (another level, other thresholds,
+or no session).
+
+## 10. Open slots -- TO BE FILLED after the calibration / pilot
+- **The writer level** (`RLKV_T282_WRITERS`): ___ writers (from the drive's calibration; no default exists).
+- **The writers' combined rate** (`RLKV_T282_WRITER_MIN_MBPS`): ___ MB/s (from the calibration and the pilot's starts).
+- **The drive guard's thresholds:** `RLKV_KV_GUARD_SLOW_READ_MS` ___, `_SLOW_K` ___, `_SLOW_N` ___, `_BACKLOG_BYTES` ___,
+  `_BACKLOG_M` ___ (each above the pilot's smallest value that stops nothing, with a margin stated here).
+- **The pilot's numbers:** the twin's quiet share ___ %; the slowest chunk read quiet ___ ms / drive busy ___ ms; the own rate quiet
+  ___ / drive busy ___ MB/s; the writer's starts ___.
+- **The expected values:** so - s and eo - e over (a) the whole run ___ s and (b) the drive-busy and link + drive phases ___ s.
+
+## 11. Limits
+- **One session, one model, one kind of other job on the drive, an emulated network on one machine;** stage 4's and T289's limits stand.
+- **The writer writes, the store reads.** A read-heavy neighbour, or one that writes in bursts, is not tested.
+- **The own rate's window and estimator were chosen on the CPU-busy logs** (T289); a busy drive is their first test.
+- **A phase is counted in completed requests**, so a drive-busy phase lasts longer in time than a quiet one; the writer's budget
+  a start must outlast it (the pilot's condition 3).
+- **The guard watches the drive the experiment makes busy.** Its thresholds are raised for this session only, from the pilot's numbers;
+  every other session keeps the defaults.
+- **New on its first live run:** the driver's letter y and its writer level, the writer under taskset beside the network run, the
+  guard's watch-only mode, the reader's drive-busy checks and readings.

@@ -93,3 +93,10 @@ their tasks' notes under `outdated_code/` describe them.
 q,t,q,o,q,t,q,o,q,o as before) runs the full session on q,t,q,c,q,x,q,c,q,x: c = another job busy on the CPU (44 workers copying
 memory, under `taskset -c 0-43`, `RLKV_T282_CPU_CORES`), x = the middle link steadily busy and that job together. No hook switch
 differs between the two schedules; the arms' environments are the ones above. `experiments/network_tier/README.md`.
+
+`RLKV_T282_SCHEDULE=ssd` (the same runner, 12-15) runs the full session on q,t,q,s,q,y,q,s,q,y: s = another job writing to the
+tier drive under the cache server's store (`RLKV_T282_WRITERS` writers of `tools/cotenants/cotenant_probe.py`, required, no
+default; under `taskset -c 0-43`, `RLKV_T282_WRITER_CORES`; in `/mnt/tier/busy_drive_writer`, `RLKV_T282_WRITER_DIR`), y = the
+middle link steadily busy and the writer together; its pilot (`RLKV_T282_MODE=pilot`) runs arm so on q,s,q,y. It also requires
+`RLKV_T282_TIER_DRIVE` and, in the full session, the drive guard's thresholds `RLKV_KV_GUARD_*` and `RLKV_T282_WRITER_MIN_MBPS`. No
+hook switch differs; the arms are T289's. `docs/notes/network_busy_cache_drive_2026-12-15.md`.

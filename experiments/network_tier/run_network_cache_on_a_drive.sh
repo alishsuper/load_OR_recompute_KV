@@ -49,6 +49,30 @@
 # the dynamic run; again before every arm), and a 15 s check WITHOUT an engine that the job and the link's traffic run together --
 # the box at least 85 % busy, the middle link at 600 MB/s or more, the twin and the cache server still answering. In the arm the
 # reader's effect check (stage 3's, called by the library) also asks that the job ran in its phases and in no other.
+# ADDED 12-15 (the cache server's drive busy; docs/notes/network_busy_cache_drive_2026-12-15.md) -- only with RLKV_T282_SCHEDULE=ssd:
+# the full session's ten phases of 200 become q,t,q,s,q,y,q,s,q,y, its arms RLKV_T282_ARMS (default "s so e eo": T289's arms, each
+# beside its control) --
+#   s  the tier drive busy: the dynamic run's writer (tools/cotenants/cotenant_probe.py writer: O_DIRECT, not paced, 8 MiB files)
+#      started and stopped by the same driver as that run's letter s, RLKV_T282_WRITERS of them (REQUIRED: the level the drive's
+#      calibration gives; there is no default) in a folder of their own on the tier root (RLKV_T282_WRITER_DIR, default
+#      <tier root>/busy_drive_writer: outside the store and every folder this runner clears), each keeping at most
+#      RLKV_T282_WRITER_GB (default 100) on the drive and writing at most RLKV_T282_WRITER_BUDGET_GB (default 430) a start
+#   y  the middle link steadily busy (the letter t's traffic) AND the writer
+# The writer runs OFF the cache server's cores, like the CPU job (taskset -c 0-43, RLKV_T282_WRITER_CORES; refused when the list
+# meets the cache server's): the cache server stands for another machine, and its drive -- not its CPU -- is what such a phase
+# makes busy. The session refuses unless RLKV_T282_TIER_DRIVE (a registered drive's name or serial) is the drive tools/drive/tier_ident.sh
+# finds under the store; the arms are stamped on that drive (RLKV_SSD_DIR is the store's directory, so the start stamp and the
+# cool-down read the tier drive). The room before every arm is the store's cap + every writer's footprint + 20 G. The full session
+# refuses unless the drive guard's thresholds RLKV_KV_GUARD_SLOW_READ_MS, _SLOW_K, _SLOW_N, _BACKLOG_BYTES and _BACKLOG_M are given
+# (a busy drive is the treatment: the defaults would void its phases) and RLKV_T282_WRITER_MIN_MBPS (the writers' combined rate
+# the calibration measured). Before the first arm: 15 s of the writer and the link's traffic together with no engine -- every
+# writer running without an error, the drive writing (at RLKV_T282_WRITER_MIN_MBPS when given), the middle link at 600 MB/s or
+# more, the twin and the cache server answering. In the arm the reader's effect check asks that the writer ran in its phases and
+# in no other, never at its cap, that the own rate's banner is in so and eo only, and that the arm's start stamp names the drive.
+# PILOT with RLKV_T282_SCHEDULE=ssd: arm so only, 800 requests, q,s,q,y of 200 -- one drive-busy and one link + drive phase of the
+# session's length, each after a quiet one; the drive guard WATCHES ONLY (kv_drive_guard.py --watch-only: it marks what it would
+# have stopped and stops nothing); the summary (analyze_network_preload.py --drive-busy-pilot) reads the registration's three
+# conditions. RLKV_T282_ARMS / RLKV_T282_LOOKUP_ARMS / RLKV_T282_ARM_ORDER are refused in that pilot.
 #
 # THIS RUNNER WRITES TO THE TIER DRIVE, through the cache server (every stored chunk is a file under the store's directory). So:
 #   * the cache server must already run its DISK store there, with the registered cap and reads that bypass the page cache (the
@@ -69,7 +93,7 @@ SUFFIX=${1:?suffix, e.g. ty1}; ORDER=${2:-forward}; DMODE=${RLKV_T282_MODE:-full
 case "$ORDER" in forward|reverse) ;; *) echo "order must be forward or reverse"; exit 2;; esac
 case "$DMODE" in pilot|full) ;; *) echo "RLKV_T282_MODE must be pilot or full"; exit 2;; esac
 SCHED_OPT=${RLKV_T282_SCHEDULE:-link}                            # 12-11: "cpu" = the ten phases with the CPU-busy ones (the header)
-[ "$SCHED_OPT" = link ] || [ "$SCHED_OPT" = cpu ] || { echo "RLKV_T282_SCHEDULE must be link or cpu, not '$SCHED_OPT'"; exit 2; }
+case "$SCHED_OPT" in link|cpu|ssd) ;; *) echo "RLKV_T282_SCHEDULE must be link, cpu or ssd, not '$SCHED_OPT'"; exit 2;; esac   # 12-15: "ssd" (the header)
 CPU_CORES=${RLKV_T282_CPU_CORES:-0-$(( $(nproc) - 5 ))}          # the CPU job's cores (the cpu schedule only): every core but the cache server's last four
 [ -n "$CPU_CORES" ] && [ -z "$(echo "$CPU_CORES" | tr -d '0-9,-')" ] || { echo "RLKV_T282_CPU_CORES must be a core list like 0-43, not '$CPU_CORES'"; exit 2; }
 TIER_ROOT=${RLKV_T282_TIER_ROOT:-/mnt/tier}
@@ -79,6 +103,28 @@ MARGIN_GB=20; GUARD_IV=5
 case "$CAP_GB" in *[!0-9]*|""|0) echo "RLKV_T282_CAP_GB must be a positive whole number, not '$CAP_GB'"; exit 2;; esac
 case "$CLEAR_WAIT_S" in *[!0-9]*|""|0) echo "RLKV_T282_CLEAR_WAIT_S must be a positive whole number, not '$CLEAR_WAIT_S'"; exit 2;; esac
 case "$STORE_DIR" in "$TIER_ROOT"/?*) ;; *) echo "RLKV_T282_STORE_DIR must be a directory under $TIER_ROOT/, not '$STORE_DIR'"; exit 2;; esac
+if [ "$SCHED_OPT" = ssd ]; then                                  # 12-15: the drive-busy schedule's settings (the header); nothing here otherwise
+  WRITERS=${RLKV_T282_WRITERS:-}; TIER_WANT=${RLKV_T282_TIER_DRIVE:-}; WRITER_MIN_MBPS=${RLKV_T282_WRITER_MIN_MBPS:-}
+  WRITER_GB=${RLKV_T282_WRITER_GB:-100}; WRITER_BUDGET_GB=${RLKV_T282_WRITER_BUDGET_GB:-430}; WRITER_MBPS=${RLKV_T282_WRITER_MBPS:-max}
+  WRITER_CORES=${RLKV_T282_WRITER_CORES:-0-$(( $(nproc) - 5 ))}; WRITER_DIR=${RLKV_T282_WRITER_DIR:-$TIER_ROOT/busy_drive_writer}
+  case "$WRITERS" in *[!0-9]*|""|0) echo "RLKV_T282_SCHEDULE=ssd needs RLKV_T282_WRITERS, the writer level the drive's calibration gives (a positive whole number), not '$WRITERS' -- there is no default"; exit 2;; esac
+  [ -n "$TIER_WANT" ] || { echo "RLKV_T282_SCHEDULE=ssd needs RLKV_T282_TIER_DRIVE: the tier drive's registered name or serial"; exit 2; }
+  case "$WRITER_GB" in *[!0-9]*|""|0) echo "RLKV_T282_WRITER_GB must be a positive whole number, not '$WRITER_GB'"; exit 2;; esac
+  case "$WRITER_BUDGET_GB" in *[!0-9]*|""|0) echo "RLKV_T282_WRITER_BUDGET_GB must be a positive whole number, not '$WRITER_BUDGET_GB'"; exit 2;; esac
+  case "$WRITER_MBPS" in max) ;; *[!0-9]*|""|0) echo "RLKV_T282_WRITER_MBPS must be max or a positive whole number, not '$WRITER_MBPS'"; exit 2;; esac
+  case "$WRITER_MIN_MBPS" in "") ;; *[!0-9]*|0) echo "RLKV_T282_WRITER_MIN_MBPS must be a positive whole number, not '$WRITER_MIN_MBPS'"; exit 2;; esac
+  [ -n "$WRITER_CORES" ] && [ -z "$(echo "$WRITER_CORES" | tr -d '0-9,-')" ] || { echo "RLKV_T282_WRITER_CORES must be a core list like 0-43, not '$WRITER_CORES'"; exit 2; }
+  case "$WRITER_DIR" in "$TIER_ROOT"/?*) ;; *) echo "RLKV_T282_WRITER_DIR must be a directory under $TIER_ROOT/, not '$WRITER_DIR'"; exit 2;; esac
+  if [ "$DMODE" = full ]; then                                   # a busy drive is the treatment: the guard's numbers must be the session's own
+    for G_K in SLOW_READ_MS SLOW_K SLOW_N BACKLOG_BYTES BACKLOG_M; do
+      [ -n "$(printenv "RLKV_KV_GUARD_$G_K")" ] || { echo "RLKV_T282_SCHEDULE=ssd (full) needs the drive guard's thresholds given: RLKV_KV_GUARD_$G_K is not set (RLKV_KV_GUARD_SLOW_READ_MS, _SLOW_K, _SLOW_N, _BACKLOG_BYTES, _BACKLOG_M; from the pilot)"; exit 2; }
+    done
+    [ -n "$WRITER_MIN_MBPS" ] || { echo "RLKV_T282_SCHEDULE=ssd (full) needs RLKV_T282_WRITER_MIN_MBPS: the writers' combined rate at the calibrated level"; exit 2; }
+  else
+    [ -z "${RLKV_T282_ARMS:-}${RLKV_T282_LOOKUP_ARMS:-}${RLKV_T282_ARM_ORDER:-}" ] || { echo "the drive-busy pilot runs arm so alone: RLKV_T282_ARMS, RLKV_T282_LOOKUP_ARMS and RLKV_T282_ARM_ORDER are refused in it"; exit 2; }
+  fi
+  [ -n "${RLKV_T282_ARMS:-}" ] || [ "$DMODE" = pilot ] || RLKV_T282_ARMS="s so e eo"     # the registered arms, each beside its control
+fi
 
 # ---- stage 3's runner as a library: its checks, environments, preflight, lm_arm and lm_run -- under this task's log and lock.
 # The file is read, never changed: everything before ARMS_AT (the first line of its own arm list: the first such line, the one
@@ -110,6 +156,15 @@ trap '[ -n "$CT_PID" ] && kill -TERM "$CT_PID" 2>/dev/null; stop_samplers; stop_
 # CLEAR on a full disk store unlinks every file before it answers: lm_arm's own `ctl clear` gets the long wait too
 ctl() { if [ "$1" = clear ]; then python3 experiments/network_tier/kv_server_ctl.py clear --host $KV_HOST --port $KV_CTL --timeout "$CLEAR_WAIT_S"; else python3 experiments/network_tier/kv_server_ctl.py "$1" --host $KV_HOST --port $KV_CTL; fi; }
 alert() { say "$1"; echo "T282_$2 $(date '+%m-%d %H:%M') $1 (see $LOG)" > logs/ARM_ALERT; }
+if [ "$SCHED_OPT" = ssd ]; then                                  # 12-15: the tier drive, by the session's word, before anything touches it
+  ID=$(bash tools/drive/tier_ident.sh "$STORE_DIR" 2>/dev/null)
+  ID_DRIVE=$(echo "$ID" | sed -n 's/^TIER_DRIVE=//p'); ID_SERIAL=$(echo "$ID" | sed -n 's/^TIER_SERIAL=//p'); ID_DEV=$(echo "$ID" | sed -n 's/^TIER_DEVICE=//p')
+  [ -n "$ID_DRIVE" ] || { say "ABORT: the drive under $STORE_DIR (${ID_DEV:-no device}, serial ${ID_SERIAL:-none}) is not a registered drive (data/arm_substrate.json) -- nothing was touched"; exit 1; }
+  [ "$TIER_WANT" = "$ID_DRIVE" ] || [ "$TIER_WANT" = "$ID_SERIAL" ] \
+    || { say "ABORT: the drive under $STORE_DIR is $ID_DRIVE (serial ${ID_SERIAL:-none}, $ID_DEV), not RLKV_T282_TIER_DRIVE=$TIER_WANT -- nothing was touched"; exit 1; }
+  export RLKV_T282_TIER_DRIVE="$TIER_WANT" RLKV_T282_TIER_NAME="$ID_DRIVE" RLKV_T282_TIER_SERIAL="$ID_SERIAL"   # the reader's check of every arm's start stamp
+  say "the tier drive: $ID_DRIVE (serial ${ID_SERIAL:-none}, $ID_DEV) under $STORE_DIR, as RLKV_T282_TIER_DRIVE=$TIER_WANT names it"
+fi
 
 # ---- the store: the cache server's STATS must say the DISK store, this directory, this cap, reads past the page cache
 SETUP_DISK="the user runs: mkdir -p $STORE_DIR && sudo bash experiments/network_tier/setup_twin_topology.sh cache-server disk $STORE_DIR $CAP_GB"
@@ -133,7 +188,8 @@ if d["bypass"] == "fadvise":
 else:
     print("reads bypass the page cache by o_direct" + (" (%s)" % note if note else ""))' "$STORE_DIR" "$CAP_GB" 2>/dev/null
 }
-NEED=$((CAP_GB + MARGIN_GB))
+NEED=$((CAP_GB + MARGIN_GB)); NEED_WHY="the cap ${CAP_GB}G + ${MARGIN_GB}G"
+[ "$SCHED_OPT" = ssd ] && { NEED=$((CAP_GB + WRITERS * WRITER_GB + MARGIN_GB)); NEED_WHY="the cap ${CAP_GB}G + the writer's ${WRITERS} x ${WRITER_GB}G + ${MARGIN_GB}G"; }   # 12-15
 store_ready() {   # WHAT -- CLEAR (waits up to CLEAR_WAIT_S), then: the registered store, empty in the index AND on the drive, room for the cap
   local S ST LEFT FREE
   ctl clear >> "$LOG" 2>&1 || { say "ABORT $1: the cache server did not clear its store (waited up to $CLEAR_WAIT_S s)"; return 1; }
@@ -144,7 +200,7 @@ store_ready() {   # WHAT -- CLEAR (waits up to CLEAR_WAIT_S), then: the register
   LEFT=$(find "$STORE_DIR" -mindepth 2 -type f -print -quit 2>/dev/null)
   [ -z "$LEFT" ] || { say "ABORT $1: CLEAR left a file on the drive: $LEFT"; return 1; }
   FREE=$(df -BG --output=avail "$STORE_DIR" | tail -1 | tr -dc 0-9)
-  [ "${FREE:-0}" -ge "$NEED" ] || { say "ABORT $1: only ${FREE}G free on the store's drive after CLEAR, need >= ${NEED}G (the cap ${CAP_GB}G + ${MARGIN_GB}G)"; return 1; }
+  [ "${FREE:-0}" -ge "$NEED" ] || { say "ABORT $1: only ${FREE}G free on the store's drive after CLEAR, need >= ${NEED}G ($NEED_WHY)"; return 1; }
   case "$ST" in *fadvise*) say "NOTE: $ST";; esac
   say "store ready for $1: disk $STORE_DIR, cap ${CAP_GB}G, $ST; empty in the index and on the drive; ${FREE}G free (need ${NEED}G)"
 }
@@ -169,13 +225,24 @@ if ! pgrep -f "${V}serve" >/dev/null 2>&1; then
 else
   say "ABORT: an engine is alive at the start of the session -- nothing was cleared"; exit 1
 fi
+if [ "$SCHED_OPT" = ssd ]; then                                  # 12-15: the writer's folder -- its own, on the tier root, holding only its residue
+  case "$WRITER_DIR/" in "$STORE_DIR"/*|"$TIER_DIR"/*|"$LM_DISK_DIR"/*) say "ABORT: the writer's folder $WRITER_DIR is inside the store or a folder this runner clears"; exit 1;; esac
+  case "$STORE_DIR/" in "$WRITER_DIR"/*) say "ABORT: the writer's folder $WRITER_DIR holds the store $STORE_DIR"; exit 1;; esac
+  case "$TIER_DIR/ $LM_DISK_DIR/" in "$WRITER_DIR"/*|*" $WRITER_DIR"/*) say "ABORT: the writer's folder $WRITER_DIR holds a folder this runner clears"; exit 1;; esac
+  mkdir -p "$WRITER_DIR" && [ -O "$WRITER_DIR" ] || { say "ABORT: $WRITER_DIR is not a directory of $(id -un)'s"; exit 1; }
+  [ "$(stat -c %d "$WRITER_DIR")" = "$(stat -c %d "$TIER_ROOT")" ] || { say "ABORT: the writer's folder $WRITER_DIR is not on $TIER_ROOT's file system"; exit 1; }
+  OTHER=$(find "$WRITER_DIR" -mindepth 1 -regextype posix-extended ! -regex '.*/(w_[0-9]+|w[0-9]+(/w_[0-9]+)?)' -print -quit 2>/dev/null)
+  [ -z "$OTHER" ] || { say "ABORT: the writer's folder $WRITER_DIR holds something that is not the writer's ($OTHER) -- nothing was cleared"; exit 1; }
+  RES3=$(du -sBG "$WRITER_DIR" 2>/dev/null | cut -f1); find "${WRITER_DIR:?}" -mindepth 1 -delete 2>/dev/null || true
+  say "the writer's folder $WRITER_DIR: its residue cleared (${RES3:-?})"
+fi
 store_ready "the session's start" || { alert "the store was not ready at the session's start" STORE_NOT_READY; exit 1; }
 
 # ---- 12-11, the cpu schedule only: the dynamic run's CPU job beside the network run (the header; nothing here runs otherwise)
 CPU_WORKERS=$(( $(nproc) - 4 )); CPU_BUF_MB=256; CPU_CHECK_S=15; CPU_MIN_BUSY=85; LINK_MIN_MBPS=600; FOREIGN_S=60
 [ "$TIER_ROOT" = /mnt/tier ] || FOREIGN_S=1
 CPUJOB_CMD="taskset -c $CPU_CORES .venv/bin/python3 tools/cotenants/cpu_cotenant.py --workers $CPU_WORKERS --buf-mb $CPU_BUF_MB"
-cores_apart() {   # CORES KV_CTL -- 0 when the cache server (the process whose command line names kv_server.py and this control port) is pinned off CORES
+cores_apart() {   # CORES KV_CTL [LABEL] -- 0 when the cache server (the process whose command line names kv_server.py and this control port) is pinned off CORES
   python3 -c 'import os, sys
 def cores(s):
     out = set()
@@ -183,6 +250,7 @@ def cores(s):
         a, _, b = part.partition("-"); out |= set(range(int(a), int(b or a) + 1))
     return out
 mine, port, found = cores(sys.argv[1]), sys.argv[2], []
+label = sys.argv[3] if len(sys.argv) > 3 else "the CPU job cores"
 for d in os.listdir("/proc"):
     if not d.isdigit():
         continue
@@ -199,8 +267,8 @@ if not found:
     print("no process runs kv_server.py with --ctl-port %s: its cores cannot be read" % port); sys.exit(1)
 bad = [(p, c) for p, c in found if cores(c) & mine]
 if bad:
-    print("the cache server (pid %s) may run on cores %s, which meet the CPU job cores %s" % (bad[0][0], bad[0][1], sys.argv[1])); sys.exit(1)
-print("the cache server (pid %s) is pinned to cores %s, apart from the CPU job cores %s" % (found[0][0], found[0][1], sys.argv[1]))' "$1" "$2" 2>&1
+    print("the cache server (pid %s) may run on cores %s, which meet %s %s" % (bad[0][0], bad[0][1], label, sys.argv[1])); sys.exit(1)
+print("the cache server (pid %s) is pinned to cores %s, apart from %s %s" % (found[0][0], found[0][1], label, sys.argv[1]))' "$1" "$2" ${3:+"$3"} 2>&1
 }
 foreign_ok() {   # WHAT -- the dynamic run's check: another user's process above 50 % of a CPU for FOREIGN_S seconds stops the session
   .venv/bin/python3 tools/cotenants/cpu_cotenant.py foreign --secs "$FOREIGN_S" --pct 50 >> "$LOG" 2>&1 && return 0
@@ -247,6 +315,62 @@ else
   unset RLKV_COTENANT_CPUJOB                                     # no schedule but the cpu one starts a CPU job
 fi
 
+# ---- 12-15, the ssd schedule only: the writer on the tier drive beside the network run (the header; nothing here runs otherwise)
+WRITER_CHECK_S=15
+dev_written() {   # the bytes the writer's drive has written (its /sys/block stat), empty if unreadable
+  python3 -c 'import sys; sys.path.insert(0, "tools/guards"); import kv_drive_guard as G
+p = G.device_stat_path(sys.argv[1]); c = G.device_counters(p) if p else None
+print(c[4] if c else "")' "$WRITER_DIR" 2>/dev/null
+}
+writer_link_check() {   # no engine: the writer at its level and the middle link's traffic together for WRITER_CHECK_S seconds
+  local I P PIDS="" W0 W1 R0 R1 MB WMB="" BAD="" CK=/dev/shm/rlkv_twin_writer_check_$SUFFIX.json WL=logs/writer_link_check_${SUFFIX}.log
+  : > "$WL"
+  echo "on $FLOWS" > "$TRAFFIC_CMD.$$.tmp" && mv "$TRAFFIC_CMD.$$.tmp" "$TRAFFIC_CMD" || { say "ABORT: the traffic agent's control file could not be written for the writer-and-link check"; return 1; }
+  for I in $(seq 1 "$WRITERS"); do
+    $RLKV_COTENANT_WRITER --dir "$WRITER_DIR/w$I" --rate-mbps "$WRITER_MBPS" --max-gb "$WRITER_BUDGET_GB" --parent-pid $$ >> "$WL" 2>&1 &
+    PIDS="$PIDS $!"
+  done
+  sleep 8
+  W0=$(dev_written); R0=$(cat "/sys/class/net/$MID_IF/statistics/rx_bytes"); touch "$TRAFFIC_CMD"; sleep "$WRITER_CHECK_S"
+  W1=$(dev_written); R1=$(cat "/sys/class/net/$MID_IF/statistics/rx_bytes")
+  timeout 5 python3 experiments/network_tier/twin_poller.py --api "$TWIN_API" --path "$TWIN_PATH" --out "$CK" --once >/dev/null 2>&1 || BAD="$BAD the twin gave no state for the path within 5 s;"
+  rm -f "$CK"
+  timeout 5 python3 experiments/network_tier/kv_server_ctl.py ping --host $KV_HOST --port $KV_CTL >/dev/null 2>&1 || BAD="$BAD the cache server did not answer within 5 s;"
+  for P in $PIDS; do kill -0 "$P" 2>/dev/null || BAD="$BAD a writer (pid $P) ended before the check did;"; done
+  traffic_off; kill -TERM $PIDS 2>/dev/null; for P in $PIDS; do wait "$P" 2>/dev/null; done
+  find "${WRITER_DIR:?}" -mindepth 1 -delete 2>/dev/null
+  MB=$(( (R1 - R0) / WRITER_CHECK_S / 1000000 ))
+  if [ -n "$W0" ] && [ -n "$W1" ]; then WMB=$(( (W1 - W0) / WRITER_CHECK_S / 1000000 )); else BAD="$BAD the drive's counters could not be read;"; fi
+  [ "$(grep -c '^DONE [0-9]* 0 0 ' "$WL")" = "$WRITERS" ] || BAD="$BAD not every one of the $WRITERS writer(s) ended without its cap and an error ($(grep '^DONE' "$WL" | tr '\n' ' '));"
+  [ -z "$WMB" ] || [ "$WMB" -gt 0 ] || BAD="$BAD the drive wrote nothing;"
+  [ -z "$WMB" ] || [ -z "$WRITER_MIN_MBPS" ] || [ "$WMB" -ge "$WRITER_MIN_MBPS" ] || BAD="$BAD the drive wrote $WMB MB/s, under the writer's level $WRITER_MIN_MBPS MB/s;"
+  [ "$MB" -ge "$LINK_MIN_MBPS" ] || BAD="$BAD the middle link carried $MB MB/s beside the writer, under $LINK_MIN_MBPS;"
+  say "  the writer ($WRITERS x $WRITER_MBPS MB/s on cores $WRITER_CORES) and the link's traffic together for $WRITER_CHECK_S s, no engine: the drive written ${WMB:-?} MB/s, the middle link $MB MB/s${BAD:+ -- FAILED:$BAD}"
+  [ -z "$BAD" ]
+}
+if [ "$SCHED_OPT" = ssd ]; then
+  grep -q 'y) WANT_W=1' tools/cotenants/cotenant_schedule.sh 2>/dev/null && grep -q 'RLKV_COTENANT_WRITERS' tools/cotenants/cotenant_schedule.sh 2>/dev/null \
+    && grep -q "^def ssd_effect" tools/analysis/analyze_network_preload.py 2>/dev/null && grep -q -- "--watch-only" tools/guards/kv_drive_guard.py 2>/dev/null \
+    || { say "ABORT: the drive-busy schedule needs the driver's letter y and its writer level, the reader's check of the writer and the guard's watch-only mode on the tree"; exit 1; }
+  GUARD_TH=$(python3 -c 'import sys; sys.path.insert(0, "tools/guards"); import kv_drive_guard as G; print(G.thresholds())' 2>&1) \
+    || { say "ABORT: the drive guard's thresholds make no rule: $(echo "$GUARD_TH" | tail -1)"; exit 1; }
+  APART=$(cores_apart "$WRITER_CORES" "$KV_CTL" "the writer's cores") || { say "ABORT: the writer must stay off the cache server's cores: $APART -- set RLKV_T282_WRITER_CORES, or pin the cache server (the setup's KV_CORES)"; exit 1; }
+  export RLKV_SSD_DIR=$STORE_DIR                                 # the start stamp names the store's drive; the cool-down reads its temperature
+  export RLKV_COTENANT_WRITER="taskset -c $WRITER_CORES .venv/bin/python3 tools/cotenants/cotenant_probe.py writer --footprint-gb $WRITER_GB"
+  export RLKV_COTENANT_WRITERS=$WRITERS RLKV_COTENANT_WRITER_MBPS=$WRITER_MBPS RLKV_COTENANT_WRITER_DIR=$WRITER_DIR RLKV_COTENANT_WRITER_MAX_GB=$WRITER_BUDGET_GB
+  export RLKV_T282_WRITERS=$WRITERS                              # the reader's check: the driver's writer level is the session's
+  [ -z "$WRITER_MIN_MBPS" ] || export RLKV_T282_WRITER_MIN_MBPS=$WRITER_MIN_MBPS
+  say "the drive-busy schedule: $WRITERS writer(s) on $ID_DRIVE, each at $WRITER_MBPS MB/s (max: not paced), at most ${WRITER_GB}G on the drive and ${WRITER_BUDGET_GB}G a start, in $WRITER_DIR on cores $WRITER_CORES; $APART; the drive guard's thresholds $GUARD_TH"
+  if [ "$TIER_ROOT" = /mnt/tier ]; then
+    writer_link_check || { alert "the writer and the link's traffic did not run together as registered -- no arm is started" WRITER_LINK_CHECK; exit 1; }
+  else
+    say "NOTE: the writer-and-link check is not run in a test tree (no topology)"
+  fi
+else
+  unset RLKV_COTENANT_WRITER RLKV_COTENANT_WRITERS RLKV_COTENANT_WRITER_MBPS RLKV_COTENANT_WRITER_DIR RLKV_COTENANT_WRITER_MAX_GB   # no schedule but the ssd one starts a writer
+fi
+GUARD_OPT=""; [ "$SCHED_OPT" = ssd ] && [ "$DMODE" = pilot ] && GUARD_OPT="--watch-only"   # 12-15: the pilot measures what the guard would do
+
 run_cell() { # ARM KIND NREQ SCHEDULE PHASE_REQS -- the store emptied and checked, the drive guard beside the arm, then stage 3's lm_run
   local ARM=$1 RC SUM
   [ -s "results/prefetch_ceiling/$ARM.json" ] && { say "$ARM already banked -- skipping (resume)"; return 0; }
@@ -260,12 +384,12 @@ run_cell() { # ARM KIND NREQ SCHEDULE PHASE_REQS -- the store emptied and checke
   case "$2" in SO|EO) ctl exists >> "$LOG" 2>&1 || { alert "the cache server does not answer the batched existence query $ARM needs (it was started before the query existed) -- $SETUP_DISK; the session stops" NO_BATCHED_QUERY; return 3; };; esac   # T289: so and eo are s and e
   case "$2" in H|I) ctl exists >> "$LOG" 2>&1 || { alert "the cache server does not answer the batched existence query $ARM needs (it was started before the query existed) -- $SETUP_DISK; the session stops" NO_BATCHED_QUERY; return 3; };; esac   # T285: h and i batch their arrival lookup too
   rm -f "logs/kv_drive_guard_${ARM}.csv" "logs/kv_drive_guard_${ARM}.abort" "logs/.substrate_void_${ARM}"
-  python3 tools/guards/kv_drive_guard.py "$ARM" --dir "$STORE_DIR" --host $KV_HOST --port $KV_CTL --interval $GUARD_IV >> logs/kv_drive_guard.out 2>&1 &
+  python3 tools/guards/kv_drive_guard.py "$ARM" --dir "$STORE_DIR" --host $KV_HOST --port $KV_CTL --interval $GUARD_IV $GUARD_OPT >> logs/kv_drive_guard.out 2>&1 &
   GD_PID=$!; sleep $((GUARD_IV * 2 + 3))
   # a guard that is not running is a guard that passes: it must be alive and have written a sample before the arm starts
   { kill -0 "$GD_PID" 2>/dev/null && [ "$(wc -l < "logs/kv_drive_guard_${ARM}.csv" 2>/dev/null || echo 0)" -ge 2 ]; } \
     || { stop_guard; alert "the drive guard did not start for $ARM -- the arm is not run, the session stops" GUARD_DOWN; return 3; }
-  say "  drive guard pid $GD_PID beside $ARM: the server's STATS and the device's counters every $GUARD_IV s -> logs/kv_drive_guard_${ARM}.csv"
+  say "  drive guard pid $GD_PID beside $ARM: the server's STATS and the device's counters every $GUARD_IV s -> logs/kv_drive_guard_${ARM}.csv${GUARD_OPT:+ -- WATCH ONLY (the pilot): it stops nothing}"
   lm_run "$@"; RC=$?
   if ! kill -0 "$GD_PID" 2>/dev/null; then
     GD_PID=""; alert "the drive guard died during $ARM -- the arm ran unwatched for a time; the session stops and the user decides about $ARM" GUARD_DIED; RC=3
@@ -285,6 +409,9 @@ else
   NREQ=2000; PH=200; SCHEDULE="q,t,q,o,q,t,q,o,q,o"; LIST="${LMP}vv_s16b4|V ${LMP}vd_s16b4|D ${LMP}vu_s16b4|U ${LMP}vc_s16b4|C ${LMP}va_s16b4|A"
 fi
 [ "$SCHED_OPT" = cpu ] && SCHEDULE="q,t,q,c,q,x,q,c,q,x"         # 12-11: quiet, link busy, quiet, CPU busy, quiet, link + CPU, quiet, CPU busy, quiet, link + CPU
+if [ "$SCHED_OPT" = ssd ]; then                                  # 12-15: quiet, link busy, quiet, drive busy, quiet, link + drive, ... (the pilot: arm so, q,s,q,y of 200)
+  if [ "$DMODE" = pilot ]; then NREQ=800; PH=200; SCHEDULE="q,s,q,y"; LIST="${LMP}vso_s16b4|SO"; else SCHEDULE="q,t,q,s,q,y,q,s,q,y"; fi
+fi
 # 12-09 (the user, after stage 3's dive: "three rows first"): RLKV_T282_ARMS names the letters of the full list to run, in the list's own
 # order (default: all five). The decision-2 rows v and d were level with always preloading in every stage 3 run; they are added back
 # (a second start of the same session: banked cells are skipped) if the pilot shows the preload reaching its pinned budget.
@@ -358,7 +485,9 @@ for C in $LIST; do
   [ "$RC" = 3 ] && { say "the session stops after $ARM (the store, the guard or the drive: see the lines above)"; STOPPED=1; break; }
 done
 say "analysis"
-if [ "$DMODE" = pilot ]; then
+if [ "$DMODE" = pilot ] && [ "$SCHED_OPT" = ssd ]; then          # 12-15: the drive-busy pilot's three conditions
+  .venv/bin/python3 tools/analysis/analyze_network_preload.py --drive-busy-pilot "$LMP" >> "$LOG" 2>&1 || say "pilot summary PENDING -- tools/analysis/analyze_network_preload.py --drive-busy-pilot"
+elif [ "$DMODE" = pilot ]; then
   .venv/bin/python3 tools/analysis/analyze_network_preload.py --drive-pilot "$LMP" >> "$LOG" 2>&1 || say "pilot summary PENDING -- tools/analysis/analyze_network_preload.py"
 else
   .venv/bin/python3 tools/analysis/analyze_network_preload.py --drive-session "$LMP" >> "$LOG" 2>&1 || say "analysis PENDING -- tools/analysis/analyze_network_preload.py"
@@ -370,6 +499,9 @@ else
   fi
   if [ "$SCHED_OPT" = cpu ]; then                                # 12-11: this schedule's pairs (h - p, i - q) by its phase types
     .venv/bin/python3 tools/analysis/analyze_network_preload.py --fit-session "$LMP" >> "$LOG" 2>&1 || say "analysis PENDING -- tools/analysis/analyze_network_preload.py --fit-session"
+  fi
+  if [ "$SCHED_OPT" = ssd ]; then                                # 12-15: the writer, the guard, the twin and the own rate per arm and phase type
+    .venv/bin/python3 tools/analysis/analyze_network_preload.py --drive-busy-session "$LMP" >> "$LOG" 2>&1 || say "analysis PENDING -- tools/analysis/analyze_network_preload.py --drive-busy-session"
   fi
 fi
 echo "=== T282 COMPLETE $DMODE $SUFFIX ($ARMS)$([ "$STOPPED" = 1 ] && echo ' STOPPED EARLY') ===" >> "$LOG"

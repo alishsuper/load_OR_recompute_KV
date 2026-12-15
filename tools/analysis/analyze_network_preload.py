@@ -89,18 +89,37 @@ skip gate. ADDED 12-09 (the registration's addendum; run after the other cells o
                          remote part: loaded, recomputed, how many were priced at the host's own rate and what the quiet price would
                          have chosen, and the loaded ones' predicted time against the measured one (LMCache's own line, the slower
                          worker) and the recompute's; and the arrivals decision 2 priced at it
+  12-15, the cache server's drive busy (docs/notes/network_busy_cache_drive_2026-12-15.md; the drive-store runner's
+  RLKV_T282_SCHEDULE=ssd: q,t,q,s,q,y,q,s,q,y -- s the writer on the tier drive, y the middle link steadily busy and the writer):
+  every reading above reads such a session by ITS phase types (quiet / steady busy / drive busy / link + drive / whole run), and
+  --port-session adds so - s and eo - e over the drive-busy and the link + drive phases together; --effect also asks that the
+  writer ran in its phases and in no other at the driver's writer level, never reached its cap and wrote without an error, that
+  no other job ran, that the own rate's banner is in so and eo and in no other arm (and was used by the end in them), and that
+  the arm's start stamp names the tier drive (RLKV_T282_TIER_SERIAL, else RLKV_T282_TIER_DRIVE: a name or a serial)
+  --drive-busy-session PREFIX [PREFIX ...]
+                         the mechanism per arm and session, by phase type: the writer's starts (GB, seconds, MB/s, capped), the cache
+                         server's slowest chunk read per guard sample, the drive's write rate, the share of hits the twin read quiet,
+                         the host's own rate and the preload's fetch rate; each arm's start stamp
+  --drive-busy-pilot PREFIX
+                         the pilot (arm so only, q,s,q,y of 200) against its three conditions: (1) the twin reads the path quiet in
+                         the drive-busy phases (>= 90 % of the hits with a remote part); (2) the cache server's chunk reads slow down
+                         there (median slowest read per guard sample >= 2 x the quiet phases') and the host's own rate falls (median
+                         <= 0.9 x the quiet phases'); (3) the writer never reaches its cap and the guard (watch only) marks no sample
+                         that would have stopped the arm; then the numbers the registration's open slots take
 Phase of a request = its index // phase_reqs into the arm's schedule (the driver switches on completions). A request's preload
 is read from the engine's log: the workers' lines RLKV-PF-NET (queued / refused / dropped), RLKV-PF-NET-W (the fetch's end) and
 RLKV-PF-NET-ADM (its state at the request's admission), and the rule's decision line (hC / hS: the hit's chunks in CPU memory /
 on the remote tier at admission). Each GPU worker preloads its own half of a hit: a request's preload "finished before admission"
 only if it had on every worker that queued it. Decision 1 reads ONE rank's split unless RLKV_SCHED_CPU_EVERY_RANK=1, so the table
 also counts the hits it saw whole in CPU memory while another worker's half was unfinished. Standard library only."""
+import csv
 import json
 import os
 import random
 import re
 import statistics as st
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import analyze_network_tier as S1  # noqa: E402 -- stage 1's reader: the TTFT, feed and server-stats loaders
@@ -135,13 +154,26 @@ KEYS = ("q", "t", "o", "whole")
 # job, 44 workers copying memory) or x (the middle link steadily busy AND the CPU busy) is read by ITS phase types; every other
 # schedule is read by KEYS, as before
 CPU_LETTERS = ("c", "x")
-NAME = dict(A.NAME, c="CPU busy", x="link + CPU")
+# 12-15 (the cache server's drive busy): the letters s (the writer on the tier drive) and y (the middle link steadily busy AND the
+# writer) are read the same way -- in a schedule of the drive-busy network run, whose letters are q t s y only (_drive_sched). Every
+# other schedule is read as before, the local changing-load run's (q,s,c,b,...: its s is the same writer) included
+DRIVE_LETTERS = ("s", "y")
+DRIVE_SCHED_LETTERS = ("q", "t", "s", "y")
+NAME = dict(A.NAME, c="CPU busy", x="link + CPU", s="drive busy", y="link + drive")
 CPU_MAX_QUIET = 30.0                     # the whole box under this (%) on average while no CPU job runs (the network runs without one: 10-11 %, no 5 s sample above 16 %)
+
+
+def _drive_sched(sched):
+    """12-15: a schedule of the drive-busy network run -- a drive-busy letter (s, y) and no letter but q t s y."""
+    return bool(sched) and any(c in DRIVE_LETTERS for c in sched) and all(c in DRIVE_SCHED_LETTERS for c in sched)
 
 
 def keys_of(sched):
     """The phase types a session is read by: KEYS, or -- for a schedule with a CPU-busy letter -- the types the schedule has, in
-    the order quiet, link busy, on-off, CPU busy, link + CPU, then the whole run."""
+    the order quiet, link busy, on-off, CPU busy, link + CPU, then the whole run; 12-15: for a drive-busy schedule (_drive_sched)
+    quiet, link busy, drive busy, link + drive, then the whole run."""
+    if _drive_sched(sched):
+        return tuple(k for k in ("q", "t", "s", "y") if k in sched) + ("whole",)
     if not sched or not any(c in CPU_LETTERS for c in sched):
         return KEYS
     return tuple(k for k in ("q", "t", "o", "c", "x") if k in sched) + ("whole",)
@@ -459,7 +491,7 @@ def busy_phases(arm, root=None):
     starts = [e["t"] for e in ev if str(e.get("why", "")).startswith("command") and str(e.get("cmd", "")) != "off"]   # "command-only": it arrived with the traffic already on
     spans = list(zip(starts, starts[1:] + [float("inf")]))
     rates = A.mid_rates(arm, root)
-    busy = [j for j, c in enumerate(sched) if c in ("t", "o", "x")]   # the phases with traffic on the middle link (12-11: c has none)
+    busy = [j for j, c in enumerate(sched) if c in ("t", "o", "x", "y")]   # the phases with traffic on the middle link (12-11: c has none; 12-15: s none, y has)
     out = []
     for (t0, t1), j in zip(spans, busy):
         on = [(mid, own) for a, b, mid, own in rates if a >= t0 and b <= t1 and A.state_at(ev, a) in ("steady", "on")
@@ -529,6 +561,7 @@ def effect(arm, live=False, root=None):
             reasons.append("the twin's poller answered in %s of its records (< %.0f %%)"
                            % ("none" if share is None else "%.0f %%" % (100 * share), 100 * MIN_TWIN_OK))
     reasons += cpu_effect(arm, live=live, root=root)
+    reasons += ssd_effect(arm, live=live, root=root)          # 12-15: [] for every schedule without a drive-busy letter
     return not reasons, reasons
 
 
@@ -1456,6 +1489,7 @@ OWN_WHAT = {"s": "decision 1 using the twin + always preload, on the better path
 OWN_READINGS = (("so_s", "so", "s", "what the own rate is worth, always preload"), ("eo_e", "eo", "e", "what the own rate is worth, decision 1 + decision 2"),
                 ("eo_so", "eo", "so", "does decision 2 beat always preload, both with the own rate"), ("e_s", "e", "s", "the same, both without it"))
 OWN_BOTH = "cx"                          # the CPU-busy and the link + CPU phases together
+DRIVE_BOTH = "sy"                        # 12-15: the drive-busy and the link + drive phases together
 OWN_COUNTERS = ("checks", "none", "used", "changed")
 DEC_OWN = re.compile(r"RLKV-DEC req=cmpl-rlkv(\d+)-\S+ .*?hits=\d+ hC=(\d+) hS=(\d+) p_us=(\d+) .*?rS_mbps=(\d+) .*?class=(\w+) .*?t_load_ms=(\d+) ([^\n]*)")
 RETRIEVED = re.compile(r"\[req_id=cmpl-rlkv(\d+)-\S+\] Retrieved (\d+) out of .*?cost ([\d.]+) ms")
@@ -1464,17 +1498,19 @@ CHUNK_TOKENS = 256
 
 
 def _name(key):
-    return "CPU busy + link + CPU" if key == OWN_BOTH else NAME[key]
+    return "CPU busy + link + CPU" if key == OWN_BOTH else ("drive busy + link + drive" if key == DRIVE_BOTH else NAME[key])
 
 
 def own_keys(sched):
-    """keys_of(), with the CPU-busy and the link + CPU phases together before the whole run when the schedule has both."""
+    """keys_of(), with the CPU-busy and the link + CPU phases together before the whole run when the schedule has both (12-15: and
+    the drive-busy and the link + drive phases the same way)."""
     ks = keys_of(sched)
-    return ks[:-1] + (OWN_BOTH,) + ks[-1:] if "c" in ks and "x" in ks else ks
+    ks = ks[:-1] + (OWN_BOTH,) + ks[-1:] if "c" in ks and "x" in ks else ks
+    return ks[:-1] + (DRIVE_BOTH,) + ks[-1:] if "s" in ks and "y" in ks else ks
 
 
 def _in(key, c):
-    return key == "whole" or c == key or (key == OWN_BOTH and c in CPU_LETTERS)
+    return key == "whole" or c == key or (key == OWN_BOTH and c in CPU_LETTERS) or (key == DRIVE_BOTH and c in DRIVE_LETTERS)
 
 
 def own_session(prefixes, root=None, seed=0, n=2000):
@@ -1494,7 +1530,7 @@ def own_session(prefixes, root=None, seed=0, n=2000):
         return None
     rng = random.Random(seed + 9)
     rows = {}
-    for key in [k for k in ("q", "t", "o", "c", "x", OWN_BOTH, "whole") if k in keys]:
+    for key in [k for k in ("q", "t", "o", "c", "x", OWN_BOTH, "s", "y", DRIVE_BOTH, "whole") if k in keys]:
         sel = (lambda i, s, ph: True) if key == "whole" else (lambda i, s, ph, key=key: _in(key, A.phase(i, s, ph)))
         means = {}
         for k in OWN_ARMS:
@@ -1604,14 +1640,15 @@ def own_report(prefixes, root=None, out=print, n=2000):
     out("  the readings: " + "; ".join(f"{ka} - {kb}: {what}" for _n, ka, kb, what in OWN_READINGS if ran[ka] and ran[kb]))
     claims = {}
     for name, ka, kb, what in (("so_s", "so", "s", "always preload"), ("eo_e", "eo", "e", "decision 1 + decision 2")):
-        for key in ("whole", OWN_BOTH):
+        for key in ("whole", OWN_BOTH, DRIVE_BOTH):
             x = rows[key]["readings"][name] if key in rows else None
             if x is None or x["d"] is None:
                 continue
             dm, se, _n = x["d"]
             ok = dm < -2 * se and x["same_sign"] is not False
             claims.setdefault(name, {})[key] = ok
-            out(f"  the claim \"the host's own rate helps\", {what}, {'the whole run' if key == 'whole' else 'the CPU-busy and the link + CPU phases'}: "
+            where = {"whole": "the whole run", OWN_BOTH: "the CPU-busy and the link + CPU phases", DRIVE_BOTH: "the drive-busy and the link + drive phases"}[key]
+            out(f"  the claim \"the host's own rate helps\", {what}, {where}: "
                 f"{'STANDS' if ok else 'FAILS'} ({ka} - {kb} {_d(x['d'])}, the bar {-2 * se:.2f} s"
                 + ("; ONE session so far: no registered verdict across sessions)" if x["same_sign"] is None else ("; the sessions agree in sign)" if x["same_sign"] else "; the sessions DISAGREE in sign)")))
     out("  the mechanism of the own rate, per arm and session:")
@@ -1630,6 +1667,427 @@ def own_report(prefixes, root=None, out=print, n=2000):
                 if x is not None:
                     mech[p][k]["path"] = x
     return {"arms": ran, "readings": rows, "claims": claims, "mechanism": mech}
+
+
+# ------------------------------------------------------------------------------- 12-15: the cache server's drive busy
+# docs/notes/network_busy_cache_drive_2026-12-15.md: the drive-store runner's RLKV_T282_SCHEDULE=ssd, q,t,q,s,q,y,q,s,q,y -- s the
+# writer (tools/cotenants/cotenant_probe.py writer, RLKV_T282_WRITERS of them) on the tier drive, y the middle link steadily busy and
+# the writer together. Arms s so e eo (T289's); the pilot runs so alone on q,s,q,y.
+SSD_ON = re.compile(r"^(\d\d:\d\d:\d\d) SSD ON at feed \d+ phase (\d+) \((?:writer pid \d+|(\d+) writers, pids [\d ]+), up to (\d+) GB")
+SSD_OFF = re.compile(r"^(\d\d:\d\d:\d\d) SSD OFF at feed \d+(?: phase (\d+))?(.*)$")
+W_DONE = re.compile(r"^DONE (\d+) ([01]) (\d+) (.*)$")
+PHASE_AT = re.compile(r"^(\d\d:\d\d:\d\d) .*? at feed \d+ phase (\d+)\b")
+HMS = re.compile(r"^(\d\d:\d\d:\d\d) ")
+DRIVE_PILOT = {"twin_quiet": 0.90, "read_slower": 2.0, "own_falls": 0.90}   # the pilot's three conditions (the registration's section 7)
+DRIVE_KIND = re.compile(r"v([a-z]+)_s16b4$")
+OWN_BANNER = "SCHED NET TWIN AND OWN RATE ACTIVE"
+
+
+def writer_starts(txt):
+    """The writer's starts in a driver's log, in order: [{'phase', 'writers', 'up_to_gb', 'gb' (the DONE lines' bytes), 'seconds',
+    'mb_s', 'capped', 'errors', 'done' (DONE lines), 'last_error', 'off' ('phase K' | "the arm's end" | None while on)}]."""
+    out, cur = [], None
+    for line in txt.splitlines():
+        m = SSD_ON.match(line)
+        if m:
+            cur = {"phase": int(m.group(2)), "writers": int(m.group(3) or 1), "up_to_gb": int(m.group(4)), "on": m.group(1), "bytes": 0,
+                   "done": 0, "capped": False, "errors": 0, "last_error": "", "seconds": None, "off": None}
+            out.append(cur)
+            continue
+        if cur is None:
+            continue
+        m = W_DONE.match(line)
+        if m:
+            cur["bytes"] += int(m.group(1)); cur["done"] += 1; cur["capped"] |= m.group(2) == "1"; cur["errors"] += int(m.group(3))
+            if int(m.group(3)):
+                cur["last_error"] = m.group(4)
+            continue
+        if "WRITER STOPPED BY ITSELF" in line:
+            cur["capped"] = True
+        m = SSD_OFF.match(line)
+        if m and cur["off"] is None:
+            a = re.search(r" after (\d+) s", line)
+            if a:
+                cur["seconds"] = int(a.group(1))
+            else:
+                h0, h1 = [sum(int(x) * f for x, f in zip(s.split(":"), (3600, 60, 1))) for s in (cur["on"], m.group(1))]
+                cur["seconds"] = (h1 - h0) % 86400
+            cur["capped"] |= "(its cap)" in line
+            cur["off"] = f"phase {m.group(2)}" if m.group(2) else "the arm's end"
+    for w in out:
+        w["gb"] = w.pop("bytes") / 1e9
+        w["mb_s"] = (w["gb"] * 1000.0 / w["seconds"]) if w["seconds"] else None
+    return out
+
+
+def _start_stamp(arm, root=None):
+    """The arm's start stamp (summary.provenance of its result file): {'stamped_at', 'drive', 'serial', 'model', 'dir'}; None without the file."""
+    try:
+        with open(os.path.join(root or REPO, "results", "prefetch_ceiling", f"{arm}.json")) as fh:
+            p = (json.load(fh).get("summary") or {}).get("provenance") or {}
+    except (OSError, ValueError, AttributeError):
+        return None
+    tier = p.get("tier") or {}
+    return {"stamped_at": p.get("stamped_at"), "drive": tier.get("drive"), "serial": tier.get("serial"), "model": tier.get("model"),
+            "dir": tier.get("dir"), "error": p.get("error")}
+
+
+def ssd_effect(arm, live=False, root=None, env=None):
+    """12-15, a schedule with a drive-busy letter (s, y): the reasons the writer, the own rate's banner or the start stamp do NOT
+    match the arm -- [] when they do, and [] for every schedule without such a letter. The writer started in exactly the phases
+    that begin a drive-busy run of the schedule, at the driver's writer level, and stopped nowhere else but in a phase without it
+    or at the arm's end; it never reached its cap and wrote without an error; no CPU job and no link job of stage 1 ran; at the end
+    every writer of every start wrote its DONE line, the driver ended, and (RLKV_T282_WRITER_MIN_MBPS) every start wrote at least
+    that rate. The own rate's banner is in so and eo and in no other arm, and so / eo used it by the end. The start stamp names the
+    tier drive: its serial is RLKV_T282_TIER_SERIAL, or its serial or drive name RLKV_T282_TIER_DRIVE."""
+    sched, ph, txt = A.schedule_of(arm, root)
+    if not _drive_sched(sched):
+        return []
+    env = os.environ if env is None else env
+    reasons = []
+    m = re.search(r"DRIVER START .*? writers=(\d+) writer_mbps=(\S+)", txt)
+    nw = int(m.group(1)) if m else None
+    if m is None:
+        reasons.append("the driver's start line names no writer level (writers=N writer_mbps=R): not the registered writer")
+    elif env.get("RLKV_T282_WRITERS") and m.group(1) != env["RLKV_T282_WRITERS"]:
+        reasons.append(f"the driver ran {m.group(1)} writer(s), the session's level is {env['RLKV_T282_WRITERS']}")
+    rows = S1.feed_rows(arm, root)
+    reached = min(len(sched), rows // ph + (1 if live else 0))
+    starts = writer_starts(txt)
+    on = {}
+    for w in starts:
+        on[w["phase"]] = on.get(w["phase"], 0) + 1
+    first = [k for k, c in enumerate(sched) if c in DRIVE_LETTERS and (k == 0 or sched[k - 1] not in DRIVE_LETTERS)]
+    for k in first:
+        if k < reached and k not in on and (not live or k < reached - 1 or rows % ph > 5):
+            reasons.append(f"phase {k} ({sched[k]}) has no SSD ON")
+    for k, n in on.items():
+        if k >= len(sched) or sched[k] not in DRIVE_LETTERS:
+            reasons.append(f"SSD ON in phase {k}, which is not a drive-busy phase")
+        elif k not in first:
+            reasons.append(f"SSD ON in phase {k}: the writer was off inside a drive-busy run of the schedule")
+        if n > 1:
+            reasons.append(f"the writer started {n} times in phase {k}")
+    for w in starts:
+        if nw is not None and w["writers"] != nw:
+            reasons.append(f"a start in phase {w['phase']} ran {w['writers']} writer(s), the driver's level is {nw}")
+        if w["capped"]:
+            reasons.append(f"the writer reached its cap ({w['up_to_gb']} GB a writer) in the start of phase {w['phase']}")
+        if w["errors"]:
+            reasons.append(f"the writer counted {w['errors']} write error(s) in the start of phase {w['phase']} ({w['last_error']})")
+        off = w["off"]
+        if off and off.startswith("phase "):
+            k = int(off.split()[1])
+            if k < len(sched) and sched[k] in DRIVE_LETTERS:
+                reasons.append(f"SSD OFF in phase {k} ({sched[k]}), a drive-busy phase")
+    for job in ("CPU ON", "NET ON"):
+        if re.search(rf"^\d\d:\d\d:\d\d {job} ", txt, re.M):
+            reasons.append(f"another job ran beside the writer ({job})")
+    kind = DRIVE_KIND.search(arm)
+    kind = kind.group(1) if kind else ""
+    text = serve_log(arm, root)
+    if text and "Application startup complete" in text:
+        has = OWN_BANNER in text
+        if kind in OWN_NEW and not has:
+            reasons.append(f"arm {kind} has no '{OWN_BANNER}' banner")
+        if kind not in OWN_NEW and has:
+            reasons.append(f"arm {kind} carries the own rate's banner, which only so and eo may")
+    if live:
+        return reasons
+    if "DRIVER END" not in txt:
+        reasons.append("no DRIVER END line: the driver did not end with the arm")
+    if nw is not None and any(w["done"] != w["writers"] for w in starts if w["off"]):
+        reasons.append("a writer of a start wrote no DONE line: " + ", ".join(f"phase {w['phase']} {w['done']} of {w['writers']}" for w in starts if w["done"] != w["writers"]))
+    lo = env.get("RLKV_T282_WRITER_MIN_MBPS")
+    if lo:
+        slow = [w for w in starts if w["mb_s"] is not None and w["mb_s"] < float(lo)]
+        if slow:
+            reasons.append("the writer wrote under its level (" + lo + " MB/s): " + ", ".join(f"phase {w['phase']} {w['mb_s']:.0f} MB/s" for w in slow))
+    if kind in OWN_NEW and text and OWN_BANNER in text and own_counters(arm, root)["used"] == 0:
+        reasons.append(f"arm {kind} never priced a remote part at the host's own rate in a run with drive-busy phases: it ran as its control")
+    stamp = _start_stamp(arm, root)
+    if stamp is not None:
+        why = stamp_mismatch(stamp, env)
+        if why:
+            reasons.append(why)
+    return reasons
+
+
+def stamp_mismatch(stamp, env=None):
+    """Why an arm's start stamp does not name the tier drive, or None when it does. By serial when the stamp and the runner both
+    have one (RLKV_T282_TIER_SERIAL, resolved by tools/drive/tier_ident.sh); otherwise the stamp's serial or drive name must be
+    RLKV_T282_TIER_DRIVE (the session's word: a name or a serial) or the name the serial resolved to (RLKV_T282_TIER_NAME) -- a
+    stamp taken on a partition carries no serial, and its name is the registry's for the parent disk's serial."""
+    env = os.environ if env is None else env
+    if stamp["stamped_at"] != "start" or stamp.get("error"):
+        return f"the arm's start stamp is {stamp['stamped_at'] or 'missing'}" + (f" ({stamp['error']})" if stamp.get("error") else "")
+    w_ser, w_name, want = env.get("RLKV_T282_TIER_SERIAL", ""), env.get("RLKV_T282_TIER_NAME", ""), env.get("RLKV_T282_TIER_DRIVE", "")
+    if not (w_ser or w_name or want):
+        return "the tier drive to compare the start stamp with is not given (RLKV_T282_TIER_DRIVE)"
+    s_ser, s_drv = (stamp["serial"] or "").upper(), stamp["drive"] or ""
+    if w_ser and s_ser:
+        ok = s_ser == w_ser.upper()
+    else:
+        ok = bool(s_ser and s_ser in {x.upper() for x in (want,) if x}) or bool(s_drv and s_drv in {x for x in (w_name, want) if x})
+    return None if ok else (f"the start stamp names {s_drv or 'no registered drive'} (serial {stamp['serial'] or 'none'}), not the tier drive "
+                            f"{w_name or want} (serial {w_ser or 'not resolved'})")
+
+
+def _epochs(hms, t0):
+    """Clock times of one log (HH:MM:SS, in order) as epochs: the first within 12 h of t0, each later one not before the one ahead."""
+    out, prev = [], None
+    lt = time.localtime(t0)
+    for h in hms:
+        hh, mm, ss = (int(x) for x in h.split(":"))
+        e = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, hh, mm, ss, 0, 0, -1))
+        if prev is None:
+            while e < t0 - 43200:
+                e += 86400
+            while e > t0 + 43200:
+                e -= 86400
+        else:
+            while e < prev - 1:
+                e += 86400
+        out.append(e); prev = e
+    return out
+
+
+def phase_spans(txt, t0):
+    """[(phase K, its start, its end)] in epochs from the driver's own lines: the DRIVER START begins phase 0, the first line that
+    names phase K begins it, the next such line (or DRIVER END) ends it. A phase whose next line names a later phase than K + 1 (a
+    boundary the driver had nothing to say at, e.g. after a writer's cap) is left out: where it ends is not known."""
+    marks = []
+    for line in txt.splitlines():
+        if " DRIVER START " in line or line[9:22] == "DRIVER START ":
+            m = HMS.match(line)
+            if m:
+                marks.append((0, m.group(1)))
+            continue
+        m = PHASE_AT.match(line)
+        if m and int(m.group(2)) not in [k for k, _ in marks]:
+            marks.append((int(m.group(2)), m.group(1)))
+        elif line[9:19] == "DRIVER END":
+            marks.append((None, line[:8]))
+    if not marks:
+        return []
+    ep = _epochs([h for _, h in marks], t0)
+    out = []
+    for j, (k, _h) in enumerate(marks):
+        nxt = marks[j + 1][0] if j + 1 < len(marks) else None
+        if k is None or (nxt is not None and nxt != k + 1):
+            continue
+        out.append((k, ep[j], ep[j + 1] if j + 1 < len(marks) else float("inf")))
+    return out
+
+
+def _guard_rows(arm, root=None):
+    try:
+        with open(G.paths(arm, root)["csv"], newline="") as fh:
+            return list(csv.DictReader(fh))
+    except OSError:
+        return []
+
+
+def _num(r, k):
+    try:
+        return float(r[k])
+    except (KeyError, ValueError, TypeError):
+        return None
+
+
+def guard_by_phase(arm, root=None):
+    """{phase type: {'samples', 'read_ms' (the slowest chunk read of each sample with a read), 'dev_write_mb_s', 'dev_read_mb_s',
+    'dev_read_await_ms', 'stop' (samples the guard marked STOP)}} -- each answered sample of logs/kv_drive_guard_<arm>.csv in the phase
+    its whole interval lies in, by the driver's own clock; samples across a boundary or outside the schedule are left out."""
+    sched, _ph, txt = A.schedule_of(arm, root)
+    rows = [r for r in _guard_rows(arm, root) if _num(r, "t") is not None]
+    if not sched or not rows:
+        return {}
+    ts = [_num(r, "t") for r in rows]
+    iv = st.median([b - a for a, b in zip(ts, ts[1:])]) if len(ts) > 1 else 5.0
+    spans = phase_spans(txt, ts[0])
+    out = {}
+    for r, t in zip(rows, ts):
+        if r.get("ok") != "1":
+            continue
+        k = next((k for k, a, b in spans if a <= t - iv and t <= b), None)
+        if k is None or k >= len(sched):
+            continue
+        d = out.setdefault(sched[k], {"samples": 0, "read_ms": [], "dev_write_mb_s": [], "dev_read_mb_s": [], "dev_read_await_ms": [], "stop": 0})
+        d["samples"] += 1; d["stop"] += r.get("verdict") == "STOP"
+        if _num(r, "slowest_read_ms"):
+            d["read_ms"].append(_num(r, "slowest_read_ms"))
+        for c in ("dev_write_mb_s", "dev_read_mb_s", "dev_read_await_ms"):
+            if _num(r, c) is not None:
+                d[c].append(_num(r, c))
+    return out
+
+
+def drive_rates(arm, root=None):
+    """{phase type: {'hits' (requests whose last decision saw a remote part), 'twin_quiet' / 'twin_busy' (the twin's fresh record
+    on them), 'flag_quiet' (the rule's flag read quiet), 'own_mbps' (the host's own rate on the decisions priced while the flag read
+    quiet), 'busy_rs_mbps' (the rate a busy flag priced at: the host's own), 'fetch_mb_s' (each finished preload read, bytes over its
+    time, by the request's index)}}; {} without a serve log."""
+    text = serve_log(arm, root)
+    sched, ph, _ = A.schedule_of(arm, root)
+    if not text:
+        return {}
+    last = {}
+    for line in text.splitlines():
+        if "RLKV-DEC req=cmpl-rlkv" not in line:
+            continue
+        m = re.search(r"req=cmpl-rlkv(\d+)-\S+ .*? hS=(\d+) .*?rS_mbps=(\d+)", line)
+        if m and int(m.group(2)) > 0:
+            last[int(m.group(1))] = (int(m.group(3)), line)
+    out = {}
+    blank = lambda: {"hits": 0, "twin_quiet": 0, "twin_busy": 0, "flag_quiet": 0, "own_mbps": [], "busy_rs_mbps": [], "fetch_mb_s": []}  # noqa: E731
+    for i, (rs, line) in last.items():
+        d = out.setdefault(A.phase(i, sched, ph), blank())
+        d["hits"] += 1
+        tw = re.search(r" twin=([01])", line); q = re.search(r" devq=(\d)", line); own = re.search(r" own_mbps=(\d+)", line)
+        d["twin_quiet"] += bool(tw and tw.group(1) == "0"); d["twin_busy"] += bool(tw and tw.group(1) == "1")
+        d["flag_quiet"] += bool(q and q.group(1) == "1")
+        if own:
+            d["own_mbps"].append(int(own.group(1)))
+        if q and q.group(1) == "0":
+            d["busy_rs_mbps"].append(rs)
+    for m in PF_W.finditer(text):
+        b, ms = int(m.group(5)), int(m.group(6))
+        if b > 0 and ms > 0:
+            out.setdefault(A.phase(int(m.group(1)), sched, ph), blank())["fetch_mb_s"].append(b / ms / 1000.0)
+    return out
+
+
+def guard_replay(rows, th):
+    """G.Rule over the CSV's answered and silent samples with the thresholds th: [(t, why)] -- every sample that would have stopped
+    the arm, the rule started afresh after each (as under the guard's hold)."""
+    rule, out = G.Rule(th), []
+    for r in rows:
+        t = _num(r, "t")
+        if t is None:
+            continue
+        s = {"t": t, "ok": r.get("ok") == "1"}
+        if s["ok"]:
+            s.update(store="disk", slowest_read_ms=_num(r, "slowest_read_ms") or 0.0, drop_pending_bytes=int(_num(r, "drop_pending_bytes") or 0),
+                     **{k: int(_num(r, k) or 0) for k in G.CUMULATIVE})
+        why = rule.feed(s)
+        if why:
+            out.append((t, why)); rule = G.Rule(th)
+    return out
+
+
+def guard_room(rows, th):
+    """The smallest slowest-read threshold (ms) and write-backlog threshold (bytes) at which guard_replay() stops nothing for that
+    cause, the other numbers as th: what the guard's thresholds must exceed for these samples."""
+    res = {}
+    for key, col, why in (("SLOW_READ_MS", "slowest_read_ms", "the slowest read"), ("BACKLOG_BYTES", "drop_pending_bytes", "the write backlog")):
+        vals = sorted({0.0} | {v for v in (_num(r, col) for r in rows if r.get("ok") == "1") if v is not None})
+        res[key] = next((v for v in vals if v > 0 and not any(w.startswith(why) for _t, w in guard_replay(rows, dict(th, **{key: v})))), None)
+    return res
+
+
+def _med(v, p=None):
+    if not v:
+        return None
+    v = sorted(v)
+    return v[len(v) // 2] if p is None else v[min(len(v) - 1, int(p * len(v)))]
+
+
+def busy_drive_lines(label, arm, root=None, out=print):
+    """One arm: the writer's starts, then by phase type the guard's samples, the twin's reading, the own rate and the fetch rate."""
+    sched, _ph, txt = A.schedule_of(arm, root)
+    if not sched:
+        return None
+    ws, gp, dr, stamp = writer_starts(txt), guard_by_phase(arm, root), drive_rates(arm, root), _start_stamp(arm, root)
+    out(f"    {label} the writer: {len(ws)} start(s)" + ("" if not ws else ": " + "; ".join(
+        f"phase {w['phase']} {w['writers']} writer(s) {w['gb']:.0f} GB in {w['seconds'] if w['seconds'] is not None else '?'} s"
+        + (f" ({w['mb_s']:.0f} MB/s)" if w["mb_s"] is not None else "") + (" CAPPED" if w["capped"] else "") + (f" {w['errors']} error(s)" if w["errors"] else "")
+        for w in ws)))
+    ks = [k for k in ("q", "t", "s", "y") if k in gp or k in dr]
+    out(f"    {label} the cache server's slowest chunk read per guard sample, median (p90): "
+        + "; ".join(f"{NAME[k]} {_f(_med(gp.get(k, {}).get('read_ms')), 0)} ({_f(_med(gp.get(k, {}).get('read_ms'), 0.9), 0)}) ms over {gp.get(k, {}).get('samples', 0)}"
+                    for k in ks)
+        + "; the drive written, median MB/s: " + ", ".join(f"{NAME[k]} {_f(_med(gp.get(k, {}).get('dev_write_mb_s')), 0)}" for k in ks)
+        + "; samples marked STOP: " + str(sum(d["stop"] for d in gp.values())))
+    out(f"    {label} the twin read the path quiet on the hits with a remote part: "
+        + "; ".join(f"{NAME[k]} {_pct(dr[k]['twin_quiet'], dr[k]['twin_quiet'] + dr[k]['twin_busy'])} of {dr[k]['hits']}" for k in ks if k in dr)
+        + " | the host's own rate (while the flag read quiet), median MB/s: "
+        + ", ".join(f"{NAME[k]} {_f(_med(dr[k]['own_mbps']), 0)} ({len(dr[k]['own_mbps'])})" for k in ks if k in dr)
+        + " | the preload's fetch, median MB/s: " + ", ".join(f"{NAME[k]} {_f(_med(dr[k]['fetch_mb_s']), 0)}" for k in ks if k in dr))
+    if stamp is not None:
+        out(f"    {label} the start stamp: drive {stamp['drive']}, serial {stamp['serial']}, {stamp['dir']} (stamped at {stamp['stamped_at']})")
+    return {"writer": ws, "guard": gp, "rates": {k: {x: (v if not isinstance(v, list) else {"n": len(v), "median": _med(v)}) for x, v in d.items()} for k, d in dr.items()},
+            "stamp": stamp}
+
+
+def busy_drive_report(prefixes, root=None, out=print):
+    """The mechanism of a session on the drive-busy schedule, per arm and session (the readings so - s, eo - e: --port-session)."""
+    out(f"12-15 the cache server's drive busy, session(s) {' '.join(prefixes)}: the mechanism per arm (so - s and eo - e by phase type, over "
+        f"the drive-busy and the link + drive phases together and the whole run: --port-session)")
+    res = {}
+    for p in prefixes:
+        for k in OWN_ARMS + tuple(x for x in ALL_ARMS + FIT_ARMS + ROOM_ARMS + ("w", "l") if x not in OWN_ARMS):
+            arm = arm_name(p, k)
+            if not os.path.exists(A.lg(root, f"cotenant_{arm}.log")):
+                continue
+            x = busy_drive_lines(f"{k} {p}", arm, root, out)
+            if x is not None:
+                res.setdefault(p, {})[k] = x
+    return {"sessions": list(prefixes), "arms": res}
+
+
+def busy_drive_pilot(prefix, root=None, out=print, env=None):
+    """The pilot (arm so, q,s,q,y of 200) against its three conditions; then the numbers for the registration's open slots."""
+    env = os.environ if env is None else env
+    arm = arm_name(prefix, "so")
+    out(f"12-15 PILOT {prefix} -- the cache server's drive busy, arm so only (s + the host's own rate); NOT a result")
+    sched, ph, txt = A.schedule_of(arm, root)
+    t = S1.ttft_by_index(arm, root)
+    if not sched and not t:
+        out("  so: RUNNING (no log yet)")
+        return {}
+    per = {c: [v for i, v in t.items() if A.phase(i, sched, ph) == c] for c in ("q", "s", "y")}
+    out(f"  so: {len(t)} requests, schedule {','.join(sched or [])} of {ph}; mean TTFT " + ", ".join(f"{NAME[c]} {_f(st.mean(v) if v else None)} s" for c, v in per.items()))
+    x = busy_drive_lines("so", arm, root, out) or {}
+    gp, dr, ws = guard_by_phase(arm, root), drive_rates(arm, root), x.get("writer") or []
+    rows = _guard_rows(arm, root)
+    th = G.thresholds(env)
+    items = {}
+    s_dr = dr.get("s", {})
+    share = (s_dr.get("twin_quiet", 0) / (s_dr.get("twin_quiet", 0) + s_dr.get("twin_busy", 0))) if (s_dr.get("twin_quiet", 0) + s_dr.get("twin_busy", 0)) else None
+    items["1"] = share is not None and share >= DRIVE_PILOT["twin_quiet"]
+    out(f"  (1) the twin read the path quiet on {_pct(s_dr.get('twin_quiet', 0), s_dr.get('twin_quiet', 0) + s_dr.get('twin_busy', 0))} of the drive-busy phases' "
+        f"hits with a remote part (the bar {100 * DRIVE_PILOT['twin_quiet']:.0f} %): {'PASS' if items['1'] else 'FAIL'}")
+    rq, rs_ = _med(gp.get("q", {}).get("read_ms")), _med(gp.get("s", {}).get("read_ms"))
+    items["2a"] = bool(rq and rs_ and rs_ >= DRIVE_PILOT["read_slower"] * rq)
+    out(f"  (2a) the cache server's slowest chunk read per guard sample, median: quiet {_f(rq, 0)} ms, drive busy {_f(rs_, 0)} ms"
+        + (f" ({rs_ / rq:.1f} x)" if rq and rs_ else "") + f", link + drive {_f(_med(gp.get('y', {}).get('read_ms')), 0)} ms "
+        f"(the bar: drive busy >= {DRIVE_PILOT['read_slower']:g} x quiet): {'PASS' if items['2a'] else 'FAIL'}")
+    oq, os_ = _med(dr.get("q", {}).get("own_mbps")), _med(dr.get("s", {}).get("own_mbps"))
+    items["2b"] = bool(oq and os_ is not None and os_ <= DRIVE_PILOT["own_falls"] * oq)
+    out(f"  (2b) the host's own rate while the path read quiet, median: quiet {_f(oq, 0)} MB/s ({len(dr.get('q', {}).get('own_mbps', []))}), drive busy "
+        f"{_f(os_, 0)} MB/s ({len(dr.get('s', {}).get('own_mbps', []))}) (the bar: drive busy <= {DRIVE_PILOT['own_falls']:g} x quiet): {'PASS' if items['2b'] else 'FAIL'}"
+        f"; the preload's fetch, median: " + ", ".join(f"{NAME[c]} {_f(_med(dr.get(c, {}).get('fetch_mb_s')), 0)} MB/s" for c in ("q", "s", "y"))
+        + f"; a busy flag's rate in the link + drive phases {_f(_med(dr.get('y', {}).get('busy_rs_mbps')), 0)} MB/s")
+    capped = [w for w in ws if w["capped"]]
+    stops = [r for r in rows if r.get("verdict") == "STOP"]
+    replay = guard_replay(rows, th)
+    items["3"] = bool(ws) and not capped and not stops and not replay
+    out(f"  (3) the writer: {len(ws)} start(s), {'reached its cap in ' + ', '.join('phase %d' % w['phase'] for w in capped) if capped else 'never at its cap'}; "
+        f"the guard (watch only) marked {len(stops)} sample(s) STOP; with the thresholds {th} the rule stops at {len(replay)} sample(s)"
+        + (" (" + "; ".join(w for _t, w in replay[:3]) + ")" if replay else "") + f": {'PASS' if items['3'] else 'FAIL'}")
+    room = guard_room(rows, th)
+    out(f"      for these samples to stop nothing the slowest-read threshold must be at least {_f(room['SLOW_READ_MS'], 0)} ms (with SLOW_K {th['SLOW_K']} of "
+        f"SLOW_N {th['SLOW_N']}) and the backlog's at least {_f(None if room['BACKLOG_BYTES'] is None else room['BACKLOG_BYTES'] / 1e9, 2)} GB "
+        f"(BACKLOG_M {th['BACKLOG_M']}); the largest backlog {max([_num(r, 'drop_pending_bytes') or 0 for r in rows] or [0]) / 1e9:.2f} GB")
+    ok = all(items.values())
+    out(f"  PILOT {'PASSES' if ok else 'FAILS'}" + ("" if ok else " -- " + ", ".join(f"({k})" for k, v in items.items() if not v)))
+    m = re.search(r"DRIVER START .*? writers=(\d+) writer_mbps=(\S+)", txt or "")
+    wr = [w["mb_s"] for w in ws if w["mb_s"] is not None]
+    out(f"  for the registration's slots: the writer level {m.group(1) if m else '?'} writer(s) at {m.group(2) if m else '?'} MB/s each, the writers wrote "
+        f"{_f(_med(wr), 0)} MB/s a start (median; RLKV_T282_WRITER_MIN_MBPS is set below it), the drive written {_f(_med(gp.get('s', {}).get('dev_write_mb_s')), 0)} "
+        f"MB/s in the drive-busy phases (median per sample); the guard's thresholds above the numbers in (3)")
+    return {"so": x, "items": items, "passes": ok, "guard_room": room, "thresholds": th}
 
 
 def main(argv=None):
@@ -1679,6 +2137,13 @@ def main(argv=None):
                         break
                     ctl.append(x)
             r = drive_report(a[1], reuse, controls=ctl)
+        if js:
+            with open(js, "w") as fh:
+                json.dump(r, fh, indent=1, default=str)
+        return 0
+    if a[:1] in (["--drive-busy-session"], ["--drive-busy-pilot"]) and len(a) >= 2 and not a[1].startswith("--"):   # 12-15
+        js = a[a.index("--json") + 1] if "--json" in a and a.index("--json") + 1 < len(a) else None
+        r = busy_drive_pilot(a[1]) if a[0] == "--drive-busy-pilot" else busy_drive_report(_names_after(a, a[0]))
         if js:
             with open(js, "w") as fh:
                 json.dump(r, fh, indent=1, default=str)

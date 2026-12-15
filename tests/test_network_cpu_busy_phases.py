@@ -71,8 +71,8 @@ class TheDriversLinkAndCpuLetter(unittest.TestCase):
         r = subprocess.run(["bash", DRIVER, self.feed, self.log, os.path.join(self.tmp, "w"), "q,z"], capture_output=True, text=True, env=CLEAN_ENV, timeout=30)
         self.assertEqual(r.returncode, 2); self.assertIn("q, s, c, b, n, m, t, o, x", r.stdout)
         d = read(DRIVER)
-        self.assertIn('case "$SCHEDULE" in *[tox]*) TWIN=1;; esac', d); self.assertIn("x) WANT_C=1;;", d)
-        self.assertIn('case "$L" in t|x) TW="on $TF";; o) TW="onoff $TF $TONOFF";; *) TW=off;; esac', d)
+        self.assertIn('case "$SCHEDULE" in *[toxy]*) TWIN=1;; esac', d); self.assertIn("x) WANT_C=1;;", d)       # 12-15: y (the link + the drive) too
+        self.assertIn('case "$L" in t|x|y) TW="on $TF";; o) TW="onoff $TF $TONOFF";; *) TW=off;; esac', d)
         self.assertIn('CPUJOB=${RLKV_COTENANT_CPUJOB:-".venv/bin/python3 tools/cotenants/cpu_cotenant.py --workers $NW --buf-mb 256"}', d)
 
 
@@ -136,7 +136,7 @@ class TheReadersPhaseTypes(unittest.TestCase):
 
     def test_the_busy_phases_of_the_link_are_the_ones_with_traffic(self):
         seg = read(os.path.join(REPO, "tools", "analysis", "analyze_network_preload.py"))
-        self.assertIn('busy = [j for j, c in enumerate(sched) if c in ("t", "o", "x")]', seg)
+        self.assertIn('busy = [j for j, c in enumerate(sched) if c in ("t", "o", "x", "y")]', seg)      # 12-15: y (the link + the drive) has traffic too
 
 
 class TheCheckThatTheCpuJobRanInItsPhasesAndInNoOther(unittest.TestCase):
@@ -197,7 +197,7 @@ class TheRunnersSchedule(unittest.TestCase):
 
     def test_the_option_and_its_refusals_before_anything_is_loaded(self):
         self.assertEqual(subprocess.run(["bash", "-n", RUNNER], capture_output=True).returncode, 0)
-        for env, why in (({"RLKV_T282_SCHEDULE": "busy"}, "RLKV_T282_SCHEDULE must be link or cpu, not 'busy'"),
+        for env, why in (({"RLKV_T282_SCHEDULE": "busy"}, "RLKV_T282_SCHEDULE must be link, cpu or ssd, not 'busy'"),        # 12-15: ssd too
                          ({"RLKV_T282_SCHEDULE": "cpu", "RLKV_T282_CPU_CORES": "all"}, "RLKV_T282_CPU_CORES must be a core list like 0-43, not 'all'")):
             r = subprocess.run(["bash", RUNNER, "zz7"], capture_output=True, text=True, env=dict(CLEAN_ENV, **env), timeout=30)
             self.assertEqual(r.returncode, 2, r.stdout); self.assertIn(why, r.stdout)
@@ -389,7 +389,7 @@ class TheLauncher(unittest.TestCase):
         self.assertEqual(self.gate("cpu", "BINDING"), "PASSED\n")
         self.assertIn("does not read 'Status: BINDING' -- RLKV_T282_SCHEDULE=cpu", self.gate("cpu", "DRAFT"))
         self.assertIn("STOP RLKV_T282_SCHEDULE=cpu is the full session's schedule", self.gate("cpu", "BINDING", mode="pilot"))
-        self.assertIn("STOP RLKV_T282_SCHEDULE must be link or cpu, not 'busy'", self.gate("busy", "BINDING"))
+        self.assertIn("STOP RLKV_T282_SCHEDULE must be link, cpu or ssd, not 'busy'", self.gate("busy", "BINDING"))       # 12-15: ssd too
 
     def test_every_named_cell_must_be_unused(self):
         seg = self.T[self.T.index('if [ "${RLKV_T282_SCHEDULE:-link}" = cpu ]; then'):self.T.index("# the store emptied BEFORE the gate")]
