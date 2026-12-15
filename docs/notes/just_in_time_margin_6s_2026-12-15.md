@@ -55,3 +55,22 @@ M1 HELPS is the replay's ranking; its size is uncertain (section 2). M2: never-s
 
 ## 7. Limits
 One model, one tier, one workload; the margin is not tuned beyond 4 and 6 s; the same drive as the published just-in-time pairs.
+
+## RESULT (12-16 06:09; lm_jm1 forward, lm_jm2 reverse; 4 of 4 arms banked, every effect check passed, 1,999-2,000 of 2,000 served)
+Mean TTFT over the run, s: lm_jm1 j4 17.21, k4 16.82; lm_jm2 j4 16.98, k4 17.02. Per request by index, k4 - j4
+(`analyze_just_in_time_preload.py --margin lm_jm1 lm_jm2`):
+
+| k4 - j4, s | whole run | quiet | CPU busy |
+|---|---|---|---|
+| both sessions | -0.17 +- 0.06 | -0.02 +- 0.10 | -0.33 +- 0.09 |
+| lm_jm1 | -0.38 +- 0.10 | | |
+| lm_jm2 | +0.03 +- 0.08 | | |
+
+- **M1 "the margin 6 s lowers TTFT": HELPS** (-0.17 +- 0.06, 2.8 SE; the bar is -2 SE). The sessions DISAGREE: the gain is all
+  lm_jm1's; lm_jm2 is level. The size is a third of the replay's 0.45-0.7 s; the gain sits in the CPU-busy phases.
+- **M2 "fewer preloads never start": STANDS** -- pf_jit_never a worker k4 162 / 148 against j4 251 / 255 (about 40 % fewer; the
+  replay said half). Not finished at admission 30 / 48 against 78 / 56.
+- **M3 the memory it costs** (described): pinned MB x s a request 1,092 / 1,078 against 797 / 799 (+37 % / +35 %; the replay +36 %);
+  refusals for room 134 / 130 against 56 / 57 a worker.
+- Reading: the mechanism the replay named moved as predicted in both sessions; the TTFT it buys is small and only one session shows
+  it, so a third session would be needed before calling 6 s better than 4 s.
