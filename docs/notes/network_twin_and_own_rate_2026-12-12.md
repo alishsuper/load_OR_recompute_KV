@@ -120,3 +120,22 @@ Mean TTFT over the run, s: s 23.65, so 22.13, e 23.22, eo 22.12. Per request by 
   it leads by 2.12 +- 1.06 (2.0 SE). Without the own rate it leads there by 3.13 +- 0.93 (e - s), a third session with that sign
   after lm_uc1 / lm_uc2 (on the earlier path).
 - Described: eo - s (both changes against the twin alone, always preload) -1.53 +- 0.43 over the run.
+
+## RESULT of both sessions (12-15 23:15; lm_wd2 reverse, arms eo, e, so, s, the same schedule and setup; 4 of 4 runs banked, every effect check passed)
+Mean TTFT over the run, s, lm_wd2: s 22.78, so 22.05, e 21.82, eo 21.44 (lm_wd1: 23.65, 22.13, 23.22, 22.12). Per request by index,
+the 25-request block bootstrap over both sessions' blocks (`analyze_network_preload.py --port-session lm_wd1 lm_wd2`):
+
+| reading | whole run | quiet | steady busy | CPU busy | link + CPU | CPU busy + link + CPU |
+|---|---|---|---|---|---|---|
+| so - s (the own rate, always preload) | -1.12 +- 0.26 | -0.07 +- 0.09 | -1.32 +- 1.54 | -2.77 +- 0.68 | -2.02 +- 0.60 | -2.40 +- 0.46 |
+| eo - e (the own rate, decision 2) | -0.74 +- 0.35 | +0.10 +- 0.23 | -0.66 +- 2.74 | -2.70 +- 0.69 | -0.90 +- 0.53 | -1.80 +- 0.44 |
+| eo - so (decision 2, with the own rate) | -0.31 +- 0.34 | +0.33 +- 0.25 | -0.76 +- 2.33 | -0.19 +- 0.77 | -1.80 +- 0.71 | -0.99 +- 0.51 |
+| e - s (decision 2, the twin alone) | -0.69 +- 0.29 | +0.17 +- 0.12 | -1.42 +- 2.39 | -0.26 +- 0.21 | -2.92 +- 0.60 | -1.59 +- 0.37 |
+
+By session, whole run: so - s -1.52 +- 0.40 / -0.73 +- 0.31; eo - e -1.10 +- 0.53 / -0.38 +- 0.48 (the sessions agree in sign).
+- **"The host's own rate helps": STANDS on all four primary readings** -- always preload over the run (-1.12 +- 0.26, bar -0.52)
+  and over the CPU-busy and link + CPU phases (-2.40 +- 0.46, bar -0.93); decision 2 over the run (-0.74 +- 0.35, bar -0.69) and over
+  those phases (-1.80 +- 0.44, bar -0.89).
+- **"It costs nothing where the CPU is idle": STANDS** -- no HURTS in the quiet or the link-busy phases for so - s or eo - e.
+- Described: decision 2 against always preload with the own rate is LEVEL over the run (-0.31 +- 0.34) and leads by 1.80 +- 0.71 where
+  the link and the CPU are both busy; without the own rate it leads there by 2.92 +- 0.60 (e - s), the fourth session with that sign.
