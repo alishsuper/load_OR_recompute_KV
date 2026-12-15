@@ -28,6 +28,12 @@
 #   (T283-5) THE PILOT (RLKV_T283_MODE=pilot): arms h2 and j2, 600 requests each, the schedule q,c,q -- the tight tier first.
 #   (T283-6) names: chain log logs/t283_jit_preload_<suffix>llama31_chain.log; HOLD file logs/T283_HOLD; the reader
 #            tools/analysis/analyze_just_in_time_preload.py. The cell loop also stops at logs/ARM_ALERT.
+#   (T283-7, 12-15: the margin 6 s; docs/notes/just_in_time_margin_6s_2026-12-15.md) one more arm, run only when RLKV_T283_ARMS names
+#            it: k4 = j4 with RLKV_PREFETCH_JIT_MARGIN_S=6 (the read planned to end 6 s, not 4 s, before the predicted admission),
+#            at the registered 4 GB tier, kind SK; its control is j4 (an arm list naming k4 must name j4; h4 is then optional).
+#            The log replay of 12-15 (the four just-in-time arms) found the 4 s margin too small at 4 GB: a third of the preloads
+#            whose request was admitted before their read started (never) or ended (late). The preflight proves SK's banner
+#            (margin_s=6, never margin_s=4) only when k4 is named; the arm check wants margin_s=6 on k4 and margin_s=4 on j/SJ.
 # REGISTERED in docs/notes/just_in_time_preload_2026-12-09.md (a DRAFT until the pilot). HELD:
 # experiments/just_in_time_preload/launch_just_in_time_preload.sh (logs/T283_GO).
 #
@@ -330,8 +336,10 @@ t283_arm_check() { # arm serve-log -- T283-4: the arm is its kind at its tier (C
   grep -qE "RLKV-PF-STATS .* pf_budget_bytes=$BUD( |\$)" "$SL" 2>/dev/null || { echo "  T283 $A: no stats line with pf_budget_bytes=$BUD"; OK=0; }
   grep -E "RLKV-PF-STATS .* pf_budget_bytes=" "$SL" 2>/dev/null | grep -qvE " pf_budget_bytes=$BUD( |\$)" && { echo "  T283 $A: a stats line carries another budget than $BUD"; OK=0; }
   JB=$(grep -c "PREFETCH JUST IN TIME ACTIVE margin_s=4 " "$SL" 2>/dev/null); JB=${JB:-0}
+  JB6=$(grep -c "PREFETCH JUST IN TIME ACTIVE margin_s=6 " "$SL" 2>/dev/null); JB6=${JB6:-0}   # T283-7
   case "$CUR_KIND" in
-    SJ) [ "$JB" -ge 1 ] || { echo "  T283 $A: a just-in-time arm without its banner (margin 4 s)"; OK=0; };;
+    SJ) [ "$JB" -ge 1 ] && [ "$JB6" = 0 ] || { echo "  T283 $A: a just-in-time arm without its banner (margin 4 s)"; OK=0; };;
+    SK) [ "$JB6" -ge 1 ] && [ "$JB" = 0 ] || { echo "  T283 $A: a margin-6 arm without its banner (margin 6 s), or with the 4 s one"; OK=0; };;   # T283-7
     *)  { [ "$JB" = 0 ] && ! grep -q "JUST IN TIME\| pf_jit_" "$SL" 2>/dev/null; } || { echo "  T283 $A: an arrival-time arm carries the just-in-time banner or its counters"; OK=0; };;
   esac
   [ "$OK" = 1 ] && echo "  T283 $A: kind $CUR_KIND at $LM_CPU_GB GB -- banners and budget ($BUD) as registered"
@@ -488,6 +496,7 @@ done
 say "T260/T261/T267 preflight PASSED: on s (the env both kinds are built on) the fast split, the quiet-drive pricing (dev $TIER_DEV), the quiet-drive pay, no probe on a busy drive"
 ACCT_ENV="RLKV_PREFETCH_PIN_ACCT=1"; JIT_ENV="RLKV_PREFETCH_JIT=1 RLKV_PREFETCH_JIT_MARGIN_S=4"   # T283-3
 ENV_SA="$ENV_S $ACCT_ENV"; ENV_SJ="$ENV_SA $JIT_ENV"                                               # T283-3: at arrival / just in time
+JIT6_ENV="RLKV_PREFETCH_JIT=1 RLKV_PREFETCH_JIT_MARGIN_S=6"; ENV_SK="$ENV_SA $JIT6_ENV"             # T283-7: just in time, margin 6 s
 S_PLAIN=$(t260_banners "$ENV_S" | grep -cE "JUST IN TIME|PINNED MEMORY ACCOUNTING")
 [ "${S_PLAIN:-1}" = 0 ] || { say "ABORT: the T283 preflight FAILED -- the full system's own env prints a just-in-time or accounting banner ($S_PLAIN): the switches are not inert when unset"; exit 1; }
 T283_BAD=""
@@ -504,14 +513,27 @@ for A in "SA 4" "SJ 4" "SA 2" "SJ 2"; do
     && { [ $WJ = 1 ] && [ "${JT:-0}" -ge 1 ] || { [ $WJ = 0 ] && [ "${JT:-0}" = 0 ]; }; } || T283_BAD="$T283_BAD $1@$2"
 done
 [ -z "$T283_BAD" ] || { say "ABORT: the T283 preflight FAILED -- an arm did not announce itself as registered at its tier:$T283_BAD"; exit 1; }
+case " ${RLKV_T283_ARMS:-} " in *" k4 "*)                                                          # T283-7: only when k4 is named
+  OUT=$(env $ENV_SK RLKV_SCHED_KEY=preflight LMCACHE_MAX_LOCAL_CPU_SIZE=4 PYTHONPATH="$PWD/lmcache_hook" .venv_lmcache/bin/python3 -c "pass" 2>&1)
+  AC=$(echo "$OUT" | grep -c "PREFETCH PINNED MEMORY ACCOUNTING ACTIVE budget_bytes=2147483648 "); PIN=$(echo "$OUT" | grep -c "pinned at most 2.0 GB of the 4 GB tier")
+  J6=$(echo "$OUT" | grep -c "PREFETCH JUST IN TIME ACTIVE margin_s=6 "); J4=$(echo "$OUT" | grep -c "PREFETCH JUST IN TIME ACTIVE margin_s=4 "); JX=$(echo "$OUT" | grep -c "JUST IN TIME NOT ACTIVE")
+  RR=$(echo "$OUT" | grep -c "PREFETCH RATE RULE ACTIVE window_s=20 stale_s=60 min_reads=2 batch=4"); QP=$(echo "$OUT" | grep -c "PREFETCH RATE RULE QUIET-DRIVE PAY ACTIVE")
+  BESIDE=$(echo "$OUT" | grep -cE "OUTCOME GATE ACTIVE|DRIVE GATE ACTIVE|PREFETCH NET|PREFETCH DEFER|stop_at_admission=1|RATE RULE WARNING|RATE RULE INERT")
+  say "  T283-7: kind SK at 4 GB -- accounting banner with budget 2147483648: ${AC:-0} (want >= 1), 'pinned at most 2.0 GB of the 4 GB tier': ${PIN:-0} (want >= 1), just-in-time banner margin 6 s: ${J6:-0} (want >= 1), margin 4 s: ${J4:-0} (want 0), its not-active warning: ${JX:-0} (want 0), rate rule ${RR:-0} / quiet-drive pay ${QP:-0} (want >= 1 each), other treatments ${BESIDE:-0} (want 0)"
+  [ "${AC:-0}" -ge 1 ] && [ "${PIN:-0}" -ge 1 ] && [ "${J6:-0}" -ge 1 ] && [ "${J4:-0}" = 0 ] && [ "${JX:-0}" = 0 ] && [ "${RR:-0}" -ge 1 ] && [ "${QP:-0}" -ge 1 ] && [ "${BESIDE:-0}" = 0 ] \
+    || { say "ABORT: the T283-7 preflight FAILED -- arm k4 did not announce the just-in-time start with the margin 6 s at the 4 GB tier"; exit 1; };;
+esac
 say "T283 preflight PASSED: accounting on all four arms, the pinned budget half of each arm's tier (2 GiB / 1 GiB), the just-in-time start on the j arms only"
 case "$PHASE" in llama) P=l; WL=hiloc4800L;; qwen) P=q; WL=hiloc4800;; llama3) P=t; WL=hiloc4800T3L;; llama31) P=v; WL=hiloc4800T3L;; qwen3) P=w; WL=hiloc4800;; mistral) P=m; WL=hiloc4800MiL;; esac   # T216: the model's arm letter and workload; T231: v = Llama-3.1-8B
 NREQ_ARM=2000; DEF_ARMS="h4 j4 h2 j2"; [ "$DMODE" = pilot ] && { NREQ_ARM=600; DEF_ARMS="h2 j2"; }   # T283-5
-LIST="${LMP}${P}h4_s16b4|4|stoch_a_w16|${WL}|${NREQ_ARM}|SA|4 ${LMP}${P}j4_s16b4|4|stoch_a_w16|${WL}|${NREQ_ARM}|SJ|4 ${LMP}${P}h2_s16b4|4|stoch_a_w16|${WL}|${NREQ_ARM}|SA|2 ${LMP}${P}j2_s16b4|4|stoch_a_w16|${WL}|${NREQ_ARM}|SJ|2"   # T283-3
+LIST="${LMP}${P}h4_s16b4|4|stoch_a_w16|${WL}|${NREQ_ARM}|SA|4 ${LMP}${P}j4_s16b4|4|stoch_a_w16|${WL}|${NREQ_ARM}|SJ|4 ${LMP}${P}h2_s16b4|4|stoch_a_w16|${WL}|${NREQ_ARM}|SA|2 ${LMP}${P}j2_s16b4|4|stoch_a_w16|${WL}|${NREQ_ARM}|SJ|2 ${LMP}${P}k4_s16b4|4|stoch_a_w16|${WL}|${NREQ_ARM}|SK|4"   # T283-3, T283-7: k4
 T283_ARMS=${RLKV_T283_ARMS:-$DEF_ARMS}
-for K in $T283_ARMS; do case $K in h4|j4|h2|j2) ;; *) say "ABORT: RLKV_T283_ARMS takes h4 j4 h2 j2, not '$K'"; exit 1;; esac; done
+for K in $T283_ARMS; do case $K in h4|j4|h2|j2|k4) ;; *) say "ABORT: RLKV_T283_ARMS takes h4 j4 h2 j2 k4, not '$K'"; exit 1;; esac; done
 for T in 4 2; do   # the control runs beside its treatment: both arms of a tier, or neither
   case " $T283_ARMS " in *" h$T "*) HAS_H=1;; *) HAS_H=0;; esac; case " $T283_ARMS " in *" j$T "*) HAS_J=1;; *) HAS_J=0;; esac
+  if [ "$T" = 4 ] && case " $T283_ARMS " in *" k4 "*) true;; *) false;; esac; then   # T283-7: k4's control is j4 (h4 then optional)
+    [ "$HAS_J" = 1 ] || { say "ABORT: RLKV_T283_ARMS='$T283_ARMS' names k4 without its control j4"; exit 1; }; continue
+  fi
   [ "$HAS_H" = "$HAS_J" ] || { say "ABORT: RLKV_T283_ARMS='$T283_ARMS' names one arm of the $T GB pair without the other"; exit 1; }
 done
 KEPT=""; for C in $LIST; do K=${C%%_s16b4*}; K=${K: -2}; case " $T283_ARMS " in *" $K "*) KEPT="$KEPT $C";; esac; done
@@ -524,7 +546,7 @@ for C in $LIST; do
   [ -f logs/T283_HOLD ] && { say "logs/T283_HOLD is set -- $ARM and the cells after it are not started"; break; }   # T256 (4)
   [ -f logs/ARM_ALERT ] && { say "logs/ARM_ALERT is set -- $ARM and the cells after it are not started: $(head -c 160 logs/ARM_ALERT)"; break; }   # T283-6
   [ -f logs/DRIVE_HOLD ] && { say "logs/DRIVE_HOLD is set (the drive keeper stopped an arm) -- $ARM and the cells after it are not started; the user decides"; break; }   # 12-04: T276 cl1 went on to its next cell after a drive abort
-  case "$KIND" in N) E="$ENV_N";; A) E="$ENV_A";; Z) E="$ENV_Z";; P) E="$ENV_P";; O) E="$ENV_O";; G) E="$ENV_G";; E) E="$ENV_E";; C) E="$ENV_C";; D) E="$ENV_D";; F) E="$ENV_F";; X) E="$ENV_X";; J) E="$ENV_J";; K) E="$ENV_K";; R) E="$ENV_R";; Q) E="$ENV_Q";; S) E="$ENV_S";; H) E="$ENV_H";; SA) E="$ENV_SA";; SJ) E="$ENV_SJ";; esac   # T221   # T283-3
+  case "$KIND" in N) E="$ENV_N";; A) E="$ENV_A";; Z) E="$ENV_Z";; P) E="$ENV_P";; O) E="$ENV_O";; G) E="$ENV_G";; E) E="$ENV_E";; C) E="$ENV_C";; D) E="$ENV_D";; F) E="$ENV_F";; X) E="$ENV_X";; J) E="$ENV_J";; K) E="$ENV_K";; R) E="$ENV_R";; Q) E="$ENV_Q";; S) E="$ENV_S";; H) E="$ENV_H";; SA) E="$ENV_SA";; SJ) E="$ENV_SJ";; SK) E="$ENV_SK";; esac   # T221   # T283-3, T283-7
   run_cell "$ARM" "$MB" "$LD" "$WL" "$E" "$NREQ" "$KIND" "$CPUGB"; ARMS="$ARMS $ARM"
 done
 # ---------------------------------------------------------------- verify-by-effect per arm, then the table
@@ -555,4 +577,5 @@ wmax() { grep -oE " $1=[0-9]+" "$2" 2>/dev/null | cut -d= -f2 | sort -n | tail -
 for ARM in $ARMS; do SL=logs/serve_lmcache_${ARM}.log; say "  T283 $ARM: just-in-time banner=$(grep -c 'PREFETCH JUST IN TIME ACTIVE' "$SL" 2>/dev/null) accounting banner=$(grep -c 'PREFETCH PINNED MEMORY ACCOUNTING ACTIVE' "$SL" 2>/dev/null) budget=$(wmax pf_budget_bytes "$SL") | held=$(wmax pf_jit_delayed "$SL") at once=$(wmax pf_jit_at_once "$SL") never started=$(wmax pf_jit_never "$SL") done / not done at admission=$(wmax pf_jit_done_at_adm "$SL")/$(wmax pf_jit_late_at_adm "$SL") | accepted=$(wmax pf_rr_started "$SL") no_room=$(wmax pf_no_room "$SL") unpinned at admission=$(wmax pf_unpinned_at_admission "$SL") stale=$(wmax pf_stale "$SL") late at dequeue=$(wmax pf_skip_late "$SL") | pinned MB x s=$(wmax pf_pin_mbs "$SL") with buffers in flight=$(wmax pf_hold_mbs "$SL") peak pinned bytes=$(wmax pf_pin_peak_bytes "$SL") | the store path's waits for room=$(grep -c 'No eviction candidates' "$SL" 2>/dev/null)"; done
 say "analysis (the registration is printed before any number)"
 .venv/bin/python3 tools/analysis/analyze_just_in_time_preload.py $([ "$DMODE" = pilot ] && echo --pilot || echo --session) "$LMP" >> $LOG 2>&1 || say "analysis PENDING -- tools/analysis/analyze_just_in_time_preload.py"   # T283-6
+case " $T283_ARMS " in *" k4 "*) .venv/bin/python3 tools/analysis/analyze_just_in_time_preload.py --margin "$LMP" >> $LOG 2>&1 || say "analysis PENDING -- tools/analysis/analyze_just_in_time_preload.py --margin";; esac   # T283-7
 echo "=== T283 COMPLETE $PHASE $SUFFIX mode=$DMODE ($ARMS) ===" >> $LOG

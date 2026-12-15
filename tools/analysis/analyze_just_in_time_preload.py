@@ -44,12 +44,15 @@ PILOT_SCHEDULE = tuple("qcq")
 SESSIONS = ("lm_jt1", "lm_jt2")
 PILOT = "lm_jtp1"
 KINDS = ("h4", "j4", "h2", "j2")
-TIER_GB = {"h4": 4, "j4": 4, "h2": 2, "j2": 2}
-JIT = {"h4": False, "j4": True, "h2": False, "j2": True}
+TIER_GB = {"h4": 4, "j4": 4, "h2": 2, "j2": 2, "k4": 4}
+JIT = {"h4": False, "j4": True, "h2": False, "j2": True, "k4": True}
 PAIRS = (("j4", "h4"), ("j2", "h2"))
 COND = {"q": "quiet", "c": "CPU busy"}
-NAMES = {"h4": "at arrival, 4 GB", "j4": "just in time, 4 GB", "h2": "at arrival, 2 GB", "j2": "just in time, 2 GB"}
+NAMES = {"h4": "at arrival, 4 GB", "j4": "just in time, 4 GB", "h2": "at arrival, 2 GB", "j2": "just in time, 2 GB",
+         "k4": "just in time, margin 6 s, 4 GB"}
 JIT_BANNER, ACCT_BANNER = "PREFETCH JUST IN TIME ACTIVE margin_s=4 ", "PREFETCH PINNED MEMORY ACCOUNTING ACTIVE budget_bytes=%d "
+JIT6_BANNER = "PREFETCH JUST IN TIME ACTIVE margin_s=6 "            # T283-7 (12-15): the arm k4
+MARGIN_SESSIONS = ("lm_jm1", "lm_jm2")
 WANT = ("SCHED RULE ACTIVE", "PREFETCH AT ARRIVAL ACTIVE", "PREFETCH RATE RULE ACTIVE", "PREFETCH RATE RULE QUIET-DRIVE PAY ACTIVE",
         "SCHED CURRENT RATE ACTIVE", "RLKV FUSED COPY FIX ACTIVE")
 NEVER = ("JUST IN TIME NOT ACTIVE", "PREFETCH OUTCOME GATE ACTIVE", "PREFETCH DRIVE GATE ACTIVE", "PREFETCH NET ACTIVE")
@@ -173,8 +176,10 @@ def one_arm(prefix, k, root=REPO, schedule=SCHEDULE, nreq=2000):
     bad = [f"{b} missing" for b in WANT if b not in serve] + [f"{b} present" for b in NEVER if b in serve]
     if (ACCT_BANNER % budget_bytes(k)) not in serve:
         bad.append(f"no accounting banner with the budget {budget_bytes(k)} (half of the {TIER_GB[k]} GB tier)")
-    if (JIT_BANNER in serve) != JIT[k]:
+    if ((JIT6_BANNER if k == "k4" else JIT_BANNER) in serve) != JIT[k]:
         bad.append("the just-in-time banner is " + ("missing" if JIT[k] else "present on an arrival-time arm"))
+    if k == "k4" and JIT_BANNER in serve:                            # T283-7: the margin-6 arm must not carry the 4 s start
+        bad.append("the margin-6 arm carries the 4 s just-in-time banner")
     mem = memory(serve, len(by))
     if mem["budgets"] and mem["budgets"] != [budget_bytes(k)]:
         bad.append(f"the stats lines carry the pinned budget {mem['budgets']}, registered {budget_bytes(k)}")
@@ -328,9 +333,57 @@ def pilot(prefix=PILOT, root=REPO, out=print):
     return r
 
 
+def margin_report(prefixes=None, root=REPO, out=print):
+    """T283-7 (12-15): the margin 6 s against 4 s at the registered 4 GB tier -- k4 - j4 per request, pooled over the sessions (the
+    paired 25-request block bootstrap), HELPS / LEVEL / HURTS at two standard errors over the whole run (M1); by phase described; the
+    mechanism the replay named (M2: never-started preloads a worker, k4 below j4 in every session); the memory it costs (M3, described)."""
+    prefixes = list(prefixes or MARGIN_SESSIONS)
+    kinds = ("j4", "k4")
+    sessions = [one_session(p, root, SCHEDULE, 2000, kinds) for p in prefixes]
+    sel = {"whole": lambda i: True, "q": lambda i: cond_of(i, SCHEDULE) == "q", "c": lambda i: cond_of(i, SCHEDULE) == "c"}
+    out("T283-7 the just-in-time margin 6 s against 4 s, 4 GB tier, Llama-3.1-8B (registered 12-15; TTFT per request, s; ten phases of "
+        "200: " + " ".join(SCHEDULE) + ")")
+    for p, s in zip(prefixes, sessions):
+        out(f"  session {p}: arms {sorted(s) or 'none yet'}")
+        for k in kinds:
+            if k in s:
+                arm_lines(k, s[k], out)
+    not_read = [f"{v['arm']}: {'; '.join(v['bad'])}" for s in sessions for v in s.values() if v["bad"]]
+    whole = all(all(k in s for k in kinds) for s in sessions) and bool(sessions)
+    pair = {w: pooled_pair(sessions, "k4", "j4", f) for w, f in sel.items()}
+    per = [pooled_pair([s], "k4", "j4") for s in sessions]
+    out(f"  k4 - j4 (TTFT, pooled): whole {_pm(pair['whole'])} | quiet {_pm(pair['q'])}  CPU busy {_pm(pair['c'])} | by session: "
+        + "  ".join(_pm(x) for x in per))
+    never = [(s["k4"]["mem"]["jit"].get("never"), s["j4"]["mem"]["jit"].get("never")) for s in sessions if "k4" in s and "j4" in s]
+    late = [(s["k4"]["mem"]["late_at_adm"], s["j4"]["mem"]["late_at_adm"]) for s in sessions if "k4" in s and "j4" in s]
+    pin = [(s["k4"]["mem"]["pin_mbs_req"], s["j4"]["mem"]["pin_mbs_req"]) for s in sessions if "k4" in s and "j4" in s]
+    room = [(s["k4"]["mem"]["no_room"], s["j4"]["mem"]["no_room"]) for s in sessions if "k4" in s and "j4" in s]
+    fmt = lambda rows, d=0: "  ".join(f"{_f(a, d)} / {_f(b, d)}" for a, b in rows) or "--"  # noqa: E731
+    out(f"  a worker, k4 / j4 by session: never started {fmt(never)} | not finished at admission {fmt(late)} | no room {fmt(room)} | "
+        f"pinned MB x s a request {fmt(pin)}")
+    for nr in not_read:
+        out("  NOT READ " + nr)
+    m1 = "RUNNING" if not whole else ("NOT READ" if not_read else verdict(pair["whole"]))
+    m2 = "RUNNING" if not whole else ("NOT READ" if not_read or any(a is None or b is None for a, b in never)
+                                      else ("FEWER" if all(a < b for a, b in never) else "NOT FEWER"))
+    out(f"  M1 THE MARGIN 6 S (k4 - j4, TTFT over the whole run): {m1} (the replay ranks k4 ahead)")
+    out(f"  M2 FEWER PRELOADS NEVER STARTED (k4 below j4 in every session): {m2} (the replay: about half)")
+    out(f"  M3 THE MEMORY IT COSTS (pinned MB x s a request, k4 / j4): described (the replay: about +36 %)")
+    return {"sessions": prefixes, "m1": m1, "m2": m2, "pair": pair, "per_session": per, "never": never, "late": late, "pin": pin,
+            "no_room": room, "not_read": not_read}
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
-    if "--pilot" in argv:
+    if "--margin" in argv:                                           # T283-7
+        i = argv.index("--margin")
+        pre = []
+        for a in argv[i + 1:]:
+            if a.startswith("--"):
+                break
+            pre.append(a)
+        r = margin_report(pre or None)
+    elif "--pilot" in argv:
         i = argv.index("--pilot")
         pre = argv[i + 1] if len(argv) > i + 1 and not argv[i + 1].startswith("--") else PILOT
         r = pilot(pre)
