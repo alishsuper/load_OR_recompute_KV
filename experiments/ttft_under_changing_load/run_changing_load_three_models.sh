@@ -107,7 +107,7 @@ trap 'restore_profile; [ -n "$EV_PID" ] && kill "$EV_PID" 2>/dev/null; [ -n "$CT
 : > $LOG
 export TIER_DIR=/mnt/tier/ssd_tier; LM_DISK_DIR=/mnt/tier/lmcache_disk; TRIM=0; PROFILE=performance
 mountpoint -q /mnt/tier || { say "ABORT: /mnt/tier is not mounted"; exit 1; }
-[ "$(tools/drive/tier_ident.sh /mnt/tier/ssd_tier 2>/dev/null | sed -n 's/^TIER_DRIVE=//p')" = crucial ] || { say "ABORT: /mnt/tier is not the Crucial (identity is by serial, not by nvme name)"; exit 1; }
+[ "$(tools/drive/tier_ident.sh /mnt/tier/ssd_tier 2>/dev/null | sed -n 's/^TIER_DRIVE=//p')" = t500 ] || { say "ABORT: /mnt/tier is not the T500 (identity is by serial, not by nvme name)"; exit 1; }
 V='vllm '   # split literal: a command line that CONTAINS the engine's two-word name must not read as an engine
 case "$TIER_DIR" in /mnt/tier/*) ;; *) say "ABORT: refusing to clear TIER_DIR='$TIER_DIR'"; exit 1;; esac
 if ! pgrep -f "${V}serve" >/dev/null 2>&1; then
@@ -117,7 +117,7 @@ if ! pgrep -f "${V}serve" >/dev/null 2>&1; then
 fi
 FREE=$(df -BG --output=avail /mnt/tier | tail -1 | tr -dc 0-9)
 [ "${FREE:-0}" -ge 500 ] || { say "ABORT: /mnt/tier has only ${FREE}G free after clearing, need >= 500G"; exit 1; }
-say "substrate PRE-REGISTERED (Crucial): TIER_DIR='$TIER_DIR' LM_DISK_DIR='$LM_DISK_DIR' on $(findmnt -no SOURCE,OPTIONS /mnt/tier), ${FREE}G free"
+say "substrate PRE-REGISTERED (T500): TIER_DIR='$TIER_DIR' LM_DISK_DIR='$LM_DISK_DIR' on $(findmnt -no SOURCE,OPTIONS /mnt/tier), ${FREE}G free"
 LMV=$(.venv_lmcache/bin/pip show lmcache 2>/dev/null | awk '/^Version:/{print $2}')
 [ "$LMV" = "0.5.4" ] || { say "ABORT: LMCache in .venv_lmcache is '$LMV', the registration says 0.5.4"; exit 1; }
 say "lmcache version asserted: $LMV (vllm $(.venv_lmcache/bin/pip show vllm 2>/dev/null | awk '/^Version:/{print $2}') in .venv_lmcache); the tier's files are EVICTED from the page cache per arm (tools/drive/pagecache_evictor.py) -- device_reads records block-layer bytes per arm"

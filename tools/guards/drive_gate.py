@@ -121,20 +121,33 @@ def day_date(day, today=None):
     return None
 
 
-def tier_days(days=3, names=("nvme0n1", "nvme1n1"), today=None):
+def nvme_names():
+    """Every NVMe namespace the kernel knows now, and the two names the older records use."""
+    return sorted({"nvme0n1", "nvme1n1"} | {os.path.basename(p) for p in glob.glob("/sys/block/nvme*n1")})
+
+
+def tier_days(days=3, names=None, today=None, dev=None, since=None):
     """[(day, busy_n, slow_pct, mean_mbps)] for the last `days` busy days of THE TIER, whichever kernel name it wore,
-    in DATE order (day_date), so the last row is the latest busy day and not the largest day number."""
+    in DATE order (day_date), so the last row is the latest busy day and not the largest day number.
+    12-16: `since` (an epoch) leaves out everything from before the tier moved to the drive it is on now, and `dev`, its name now,
+    is believed first -- another drive's samples count for a day only when that name has none (the drive wore another name then)."""
+    names = list(names or nvme_names())
+    if dev in names:
+        names = [dev] + [n for n in names if n != dev]
+    kw = {"since": since} if since else {}
     try:
         import drive_health as dh
     except Exception:
         return []
     import datetime as dt
-    per = {}
+    per, own = {}, set()
     for name in names:
         try:
-            for day, (n, pct, mb) in dh.slow_fraction(name, 60).items():
-                if n and (day not in per or n > per[day][0]):
+            for day, (n, pct, mb) in dh.slow_fraction(name, 60, **kw).items():
+                if n and (day not in per or (n > per[day][0] and day not in own)):
                     per[day] = (n, pct, mb)
+                    if name == dev:
+                        own.add(day)
         except Exception:
             continue
     rows = [(d, n, pct, mb) for d, (n, pct, mb) in
@@ -248,6 +261,15 @@ def baseline_p25_mbps(serial):
         return None
 
 
+def tier_since(tier_dir):
+    """The epoch at which the tier moved to the drive under tier_dir (data/arm_substrate.json), or None."""
+    try:
+        import drive_ident as di
+        return di.tier_now(tier_dir)["since"]
+    except Exception:
+        return None
+
+
 def run_launch(args):
     ident = _tier_identity(args.tier_dir)
     dev = ident.get("TIER_DEVICE", "")
@@ -260,8 +282,11 @@ def run_launch(args):
             smart = dc.smart(dev)
         except Exception:
             smart = {}
+    since = tier_since(args.tier_dir)
+    if since:
+        print(f"  history: from {time.strftime('%m-%d %H:%M', time.localtime(since))}, when the tier moved to this drive")
     verdict, reasons = launch_verdict(
-        tier_days(args.days), smart, _drain_line(),
+        tier_days(args.days, dev=os.path.basename(dev) or None, since=since), smart, _drain_line(),
         hold=os.path.exists(os.path.join(REPO, HOLD)), allow=os.path.exists(os.path.join(REPO, ALLOW)),
         probe=last_probe(serial))
     for r in reasons:

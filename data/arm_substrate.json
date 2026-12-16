@@ -35,7 +35,8 @@
       "cool_c": 48,
       "limits_note": "PLACEHOLDERS until the calibration measures them on this drive: abs_limit and cool_c are the Crucial's. temp_field 4 is nvme2_Composite in the logs/nvme_temp.csv header of the 2026-12-16 12:49 boot; the columns follow the kernel's nvme numbering, so re-read the header after every reboot.",
       "tbw": 1200,
-      "serial": "25345272292D"
+      "serial": "25345272292D",
+      "tier_since": "2026-12-16 13:01"
     }
   },
   "default": "kingston",

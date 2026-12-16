@@ -77,6 +77,23 @@ class BusyDayOrder(unittest.TestCase):
         v, reasons = dg.launch_verdict(sorted(rows), SMART_OK, DRAIN_OK)
         self.assertEqual(v, "PROBE"); self.assertIn("latest busy day 30 at 90%", "\n".join(reasons))
 
+    def test_the_tier_s_name_now_is_believed_first_and_the_cut_is_handed_on(self):
+        """12-16: the old tier drive stays in the box under its own name; its samples must not stand in for the new one's."""
+        import types
+        got = []
+        data = {"nvme2n1": {"17": (12, 0.0, 4000.0)}, "nvme1n1": {"16": (90, 60.0, 900.0), "17": (40, 80.0, 900.0)}}
+        fake = types.ModuleType("drive_health")
+        fake.slow_fraction = lambda dev, days, since=None: (got.append(since), data.get(dev, {}))[1]
+        saved = sys.modules.get("drive_health"); sys.modules["drive_health"] = fake
+        try:
+            rows = dg.tier_days(days=3, names=("nvme0n1", "nvme1n1", "nvme2n1"), dev="nvme2n1", since=5.0,
+                                today=__import__("datetime").date(2026, 12, 17))
+        finally:
+            if saved is not None: sys.modules["drive_health"] = saved
+            else: del sys.modules["drive_health"]
+        self.assertEqual(rows[-1], ("17", 12, 0.0, 4000.0), rows)
+        self.assertEqual(set(got), {5.0}, "every name's history is cut at the moment the tier moved")
+
 
 class LaunchVerdict(unittest.TestCase):
     def test_the_crucial_history_launches_every_day_but_the_12th(self):

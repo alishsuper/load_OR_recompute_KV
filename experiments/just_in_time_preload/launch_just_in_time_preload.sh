@@ -65,7 +65,7 @@ say "quiet: no engine, no runner, no probe and no other launcher for two minutes
 [ -f logs/DRIVE_HOLD ] && stop "logs/DRIVE_HOLD present (the drive keeper stopped an arm, or a probe failed) -- the user decides: $(head -c 160 logs/DRIVE_HOLD)"
 [ "$(git rev-parse --abbrev-ref HEAD)" = "main" ] || stop "main is not checked out here"
 # THE CRUCIAL: this run's drive, by serial
-[ "$(tools/drive/tier_ident.sh /mnt/tier/ssd_tier 2>/dev/null | sed -n 's/^TIER_DRIVE=//p')" = crucial ] || stop "/mnt/tier is not the Crucial (identity is by serial)"
+[ "$(tools/drive/tier_ident.sh /mnt/tier/ssd_tier 2>/dev/null | sed -n 's/^TIER_DRIVE=//p')" = t500 ] || stop "/mnt/tier is not the T500 (identity is by serial)"
 LOOSE=$(git status --porcelain results/prefetch_ceiling | grep '^??' | awk '{print $2}' | grep -E '\.json$' | grep -v partial)
 if [ -n "$LOOSE" ]; then
   say "banking the last session's remaining arm file(s) first: $LOOSE"

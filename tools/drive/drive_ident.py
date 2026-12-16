@@ -19,6 +19,7 @@ the wrong one is worse than an arm with no attribution, because it still compare
 """
 from __future__ import annotations
 
+import datetime
 import json
 import os
 import re
@@ -34,7 +35,10 @@ _AFTER = {"nvme0n1": "crucial", "nvme1n1": "kingston"}
 # 09-14 14:35:52 +08:00: the box rebooted again and the kernel probed 21:00.0 (Kingston) first, so the names went
 # BACK (journalctl -b 0 -k: nvme0 = 21:00.0, nvme1 = 22:00.0). Every boot is a coin flip; the eras are a list now.
 RENAME_EPOCH_2 = 1789367752
-_ERAS = [(0, _BEFORE), (RENAME_EPOCH, _AFTER), (RENAME_EPOCH_2, _BEFORE)]
+# 2026-12-16 12:49:25 +08:00: a third NVMe drive (the T500, the tier from 13:01). From this boot on a bare name is no evidence of
+# any drive: every arm carries the drive and its serial in its stamp (since 09-09), so a record with only a name is not attributed.
+THIRD_DRIVE_EPOCH = 1797396565
+_ERAS = [(0, _BEFORE), (RENAME_EPOCH, _AFTER), (RENAME_EPOCH_2, _BEFORE), (THIRD_DRIVE_EPOCH, {})]
 
 
 def _disk(device):
@@ -97,6 +101,44 @@ def current_drive(tier_dir):
         if line.startswith("TIER_DRIVE="):
             return line.split("=", 1)[1].strip()
     return ""
+
+
+def drive_of_serial(serial):
+    """The registered drive with this serial, or None."""
+    want = (serial or "").strip().upper()
+    for k, v in (registry().get("drives") or {}).items():
+        if want and (v.get("serial") or "").strip().upper() == want:
+            return k
+    return None
+
+
+def drive_of_device(device, sysfs="/sys/block"):
+    """The registered drive a kernel name is RIGHT NOW (its serial, from sysfs), or None. For the present only: a name in a
+    record is read by drive_of_record against its date."""
+    try:
+        with open(os.path.join(sysfs, _disk(device), "device", "serial")) as fh:
+            return drive_of_serial(fh.read())
+    except OSError:
+        return None
+
+
+def tier_now(tier_dir="/mnt/tier/ssd_tier"):
+    """{"device", "serial", "drive", "since"} of the drive under tier_dir now; `since` is the epoch at which the tier moved to it
+    (the registry's tier_since), None when it is not recorded -- then no history is cut. Empty strings when nothing is mounted."""
+    out = {"device": "", "serial": "", "drive": "", "since": None}
+    ident = os.path.join(_REPO, "tools", "drive", "tier_ident.sh")
+    try:
+        txt = subprocess.run(["bash", ident, tier_dir], cwd=_REPO, capture_output=True, text=True, timeout=30).stdout
+    except Exception:
+        return out
+    for line in txt.splitlines():
+        k, _, v = line.partition("=")
+        if k in ("TIER_DEVICE", "TIER_SERIAL", "TIER_DRIVE"):
+            out[k[5:].lower()] = v.strip().strip("'")
+    at = ((registry().get("drives") or {}).get(out["drive"]) or {}).get("tier_since")
+    if at:
+        out["since"] = datetime.datetime.strptime(at, "%Y-%m-%d %H:%M").timestamp()
+    return out
 
 
 def registry():

@@ -164,6 +164,9 @@ if [ "$SCHED_OPT" = ssd ]; then                                  # 12-15: the ti
     || { say "ABORT: the drive under $STORE_DIR is $ID_DRIVE (serial ${ID_SERIAL:-none}, $ID_DEV), not RLKV_T282_TIER_DRIVE=$TIER_WANT -- nothing was touched"; exit 1; }
   export RLKV_T282_TIER_DRIVE="$TIER_WANT" RLKV_T282_TIER_NAME="$ID_DRIVE" RLKV_T282_TIER_SERIAL="$ID_SERIAL"   # the reader's check of every arm's start stamp
   say "the tier drive: $ID_DRIVE (serial ${ID_SERIAL:-none}, $ID_DEV) under $STORE_DIR, as RLKV_T282_TIER_DRIVE=$TIER_WANT names it"
+elif [ "$TIER_ROOT" = /mnt/tier ]; then                          # 12-16: the link and CPU schedules too -- the store is on the drive this session is for
+  [ "$(bash tools/drive/tier_ident.sh "$STORE_DIR" 2>/dev/null | sed -n 's/^TIER_DRIVE=//p')" = t500 ] \
+    || { say "ABORT: the drive under $STORE_DIR is not the T500 (identity is by serial, not by nvme name) -- nothing was touched"; exit 1; }
 fi
 
 # ---- the store: the cache server's STATS must say the DISK store, this directory, this cap, reads past the page cache

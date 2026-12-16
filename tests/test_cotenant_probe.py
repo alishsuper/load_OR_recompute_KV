@@ -446,13 +446,13 @@ class TheShellScript(unittest.TestCase):
         self.assertRegex("/bin/bash scripts/t154_prefetch_v3.sh i1", runner)
         self.assertRegex("bash scripts/gated_t154_launch.sh", "bash scripts/" + "gated_t[0-9][0-9a-z_]*_launch\\.sh")
 
-    def test_the_drive_must_be_the_crucial_by_serial(self):
+    def test_the_drive_must_be_the_t500_by_serial(self):
         self.assertIn('bash tools/drive/tier_ident.sh "$SCRATCH_TIER"', self.body)
-        self.assertIn('[ "${TIER_DRIVE:-}" = crucial ] || refuse', self.body)
-        self.assertIn("['drives']['crucial']['serial']", self.body)
+        self.assertIn('[ "${TIER_DRIVE:-}" = t500 ] || refuse', self.body)
+        self.assertIn("['drives']['t500']['serial']", self.body)
         self.assertIn('"$(echo "${TIER_SERIAL:-}" | tr', self.body)
         with open(os.path.join(REPO, "data", "arm_substrate.json")) as fh:
-            self.assertTrue(json.load(fh)["drives"]["crucial"]["serial"])
+            self.assertTrue(json.load(fh)["drives"]["t500"]["serial"])
 
     def test_the_scratch_directories_are_emptied_only_with_clear_dir(self):
         self.assertIn("SCRATCH_TIER=/mnt/tier/ssd_tier", self.body)
@@ -500,7 +500,7 @@ class TheShellScript(unittest.TestCase):
         b = self.body
         first_touch = b.index('bash tools/drive/clear_dir.sh "$SCRATCH_TIER"')
         for guard in ('pgrep -f "${V}serve"', "nvidia-smi --query-compute-apps", 'pgrep -f "${R}t[0-9]',
-                      "logs/DRIVE_HOLD", '[ "${TIER_DRIVE:-}" = crucial ]'):
+                      "logs/DRIVE_HOLD", '[ "${TIER_DRIVE:-}" = t500 ]'):
             self.assertLess(b.index(guard), first_touch, guard)
         self.assertLess(b.index("touch logs/TRIM_HOLD"), b.index("TOUCHED=1"))
         self.assertLess(b.index("TOUCHED=1"), b.index("tools/cotenants/cotenant_probe.py run"))
@@ -520,7 +520,7 @@ class TheShellRunsItsRefusalsInASandbox(unittest.TestCase):
         shutil.copy(SH, os.path.join(self.root, "tools", "cotenants", "cotenant_probe.sh"))
         os.symlink(sys.executable, os.path.join(self.root, ".venv", "bin", "python3"))
         with open(os.path.join(self.root, "data", "arm_substrate.json"), "w") as fh:
-            json.dump({"drives": {"crucial": {"serial": "CRUCIAL123"}, "kingston": {"serial": "KING456"}}}, fh)
+            json.dump({"drives": {"t500": {"serial": "T500123"}, "kingston": {"serial": "KING456"}}}, fh)
         self.stub("tools/drive/clear_dir.sh", 'touch "$(dirname "$0")/../CLEAR_CALLED"; exit 0')
         with open(os.path.join(self.root, "tools", "cotenants", "cotenant_probe.py"), "w") as fh:     # run by .venv/bin/python3
             fh.write("import os\nopen(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'PROBE_CALLED'), 'w')\n")
@@ -539,7 +539,7 @@ class TheShellRunsItsRefusalsInASandbox(unittest.TestCase):
 
     def run_sh(self, **env):
         e = dict(os.environ, PATH=os.path.join(self.root, "stub") + os.pathsep + os.environ["PATH"],
-                 STUB_DRIVE="crucial", STUB_SERIAL="CRUCIAL123")
+                 STUB_DRIVE="t500", STUB_SERIAL="T500123")
         e.update(env)
         r = subprocess.run(["bash", os.path.join(self.root, "tools", "cotenants", "cotenant_probe.sh")], capture_output=True,
                            text=True, env=e, timeout=60)
@@ -568,12 +568,12 @@ class TheShellRunsItsRefusalsInASandbox(unittest.TestCase):
             fh.write("look at the drive")
         self.assertRefused("logs/DRIVE_HOLD present: look at the drive")
 
-    def test_not_the_crucial(self):
-        self.assertRefused("the tier is not the Crucial (tier_ident: drive 'kingston', serial 'KING456')",
+    def test_not_the_t500(self):
+        self.assertRefused("the tier is not the T500 (tier_ident: drive 'kingston', serial 'KING456')",
                            STUB_DRIVE="kingston", STUB_SERIAL="KING456")
 
-    def test_the_crucial_name_with_another_serial(self):
-        self.assertRefused("the tier's serial 'OTHER' is not the Crucial's ('CRUCIAL123')", STUB_SERIAL="OTHER")
+    def test_the_t500_name_with_another_serial(self):
+        self.assertRefused("the tier's serial 'OTHER' is not the T500's ('T500123')", STUB_SERIAL="OTHER")
 
     def test_not_on_the_tier_mount(self):
         self.assertRefused("/mnt/tier/ssd_tier is not on the /mnt/tier mount", STUB_MOUNT="/elsewhere")

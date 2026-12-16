@@ -85,6 +85,7 @@ else:
     print("reads bypass the page cache by o_direct" + (" (%s)" % note if note else ""))' "$STORE_DIR" "$CAP_GB" 2>/dev/null
 }
 case "$STORE_DIR" in /mnt/tier/?*) ;; *) stop "RLKV_T282_STORE_DIR must be a directory under /mnt/tier/, not '$STORE_DIR'";; esac
+[ "$(tools/drive/tier_ident.sh "$STORE_DIR" 2>/dev/null | sed -n 's/^TIER_DRIVE=//p')" = t500 ] || stop "/mnt/tier is not the T500 (identity is by serial)"   # 12-16
 ST=$(echo "$STATS" | store_state) || stop "the cache server's store is not the registered one: ${ST:-unreadable STATS} -- $SETUP_DISK"
 say "the cache server's store: disk $STORE_DIR, cap ${CAP_GB}G, $ST"
 case "$ST" in *fadvise*) say "NOTE: $ST";; esac

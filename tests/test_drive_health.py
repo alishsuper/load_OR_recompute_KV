@@ -65,6 +65,23 @@ class TestItRuns(unittest.TestCase):
             self.assertGreaterEqual(pct, 0.0)
             self.assertLessEqual(pct, 100.0)
 
+    def test_nothing_from_before_the_tier_moved_is_read(self):
+        """12-16 13:01: the day's earlier samples are the old drive's. Whole earlier days are skipped; the day itself is asked from 13:01."""
+        import datetime
+        from unittest import mock
+        calls = []
+
+        def fake(cmd, **kw):
+            calls.append(cmd); f = cmd[-1][-2:]
+            row = "%s 500 400000 400000 0 800 1 {} 50 nvme2n1\n"
+            late = "-s" in cmd
+            return mock.Mock(stdout=f"Linux x (h)\t2026-12-{f}\t_x86_64_\n" + ("" if late else row.format(900) % "06:00:00") + row.format(5) % "14:00:00")
+        since = datetime.datetime(2026, 12, 16, 13, 1).timestamp()
+        with mock.patch.object(dh.glob, "glob", return_value=["/v/sa15", "/v/sa16", "/v/sa17"]), mock.patch.object(dh.subprocess, "run", fake):
+            cut = dh.slow_fraction("nvme2n1", 9, since); every = dh.slow_fraction("nvme2n1", 9)
+        self.assertEqual({d: v[:2] for d, v in cut.items()}, {"16": (1, 0.0), "17": (2, 50.0)})
+        self.assertIn("13:01:00", [c for c in calls if "-s" in c][0]); self.assertEqual(sorted(every), ["15", "16", "17"])
+
     @unittest.skipUnless(any((REPO / "logs").glob("*_chain.log")), "the session logs are not in git (logs/); a fresh clone has none")
     def test_arm_slopes_finds_the_banked_crucial_arms(self):
         arms = {a for _, a, _, _ in dh.arm_slopes()}
@@ -114,6 +131,18 @@ class TestArmsAreFilteredByDrive(unittest.TestCase):
             self.assertIn("on_kingston", names0)
             self.assertIn("reg_kingston", names0)
             self.assertNotIn("on_crucial", names0)
+
+    def test_a_stamped_drive_beats_its_kernel_name(self):
+        """12-16: the new drive may wear a name the old one had; the stamp's drive (or serial) decides."""
+        import json, os, tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            logs, res, reg = self._fixture(tmp)
+            for arm, tier in (("on_t500", {"device": "/dev/nvme1n1", "drive": "t500"}), ("by_serial", {"device": "/dev/nvme1n1", "serial": "25345272292D"})):
+                open(os.path.join(logs, "x_chain.log"), "a").write("".join(f"01:00:0{i}   {arm} wait at {600*i} requests: 4.0{i} s/lookup\n" for i in (1, 2, 3)))
+                json.dump({"summary": {"provenance": {"tier": tier}}, "results": []}, open(os.path.join(res, f"{arm}.json"), "w"))
+            t5 = [r[1] for r in dh.arm_slopes("t500", logs_dir=logs, results_dir=res, registry=reg)]
+            cr = [r[1] for r in dh.arm_slopes("crucial", logs_dir=logs, results_dir=res, registry=reg)]
+            self.assertEqual(sorted(t5), ["by_serial", "on_t500", "unbanked ?"]); self.assertNotIn("on_t500", cr); self.assertIn("on_crucial", cr)
 
     def test_the_kingston_climb_is_not_reported_as_the_crucials(self):
         import tempfile

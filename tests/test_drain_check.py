@@ -108,6 +108,19 @@ class RealArms(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertIn("drain: OK", out)
 
+    def test_a_log_from_before_the_tier_moved_is_not_the_new_drives(self):
+        """12-16: the new tier drive sits at the same mount, so tier=/mnt/tier/... in an older log is the old drive's."""
+        d = tempfile.mkdtemp(); p = os.path.join(d, "old_chain.log")
+        write_log(p, KINGSTON_COLLAPSE, "/mnt/tier/ssd_tier")
+        import drive_ident as di
+        since = di.tier_now()["since"]
+        self.assertTrue(since, "the registry records when the tier moved to the drive it is on")
+        for at, rc, seen in ((since - 60, 0, False), (since + 60, 2, True)):
+            os.utime(p, (at, at))
+            r = subprocess.run([sys.executable, os.path.join(REPO, "tools", "drive", "drain_check.py"), "--logs", os.path.join(d, "*_chain.log"),
+                                "--quiet", "--dev", "/dev/null", "--mount", d], capture_output=True, text=True, timeout=120)
+            self.assertEqual((r.returncode, "adaptive_c1" in r.stdout), (rc, seen), r.stdout)
+
     def test_a_kingston_arm_never_raises_an_alarm_about_the_crucial(self):
         """The two drives are separate experimental worlds; an August arm must not alarm tonight's run."""
         both = dict(KINGSTON_COLLAPSE)

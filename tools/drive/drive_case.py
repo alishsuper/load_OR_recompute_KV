@@ -141,7 +141,9 @@ def slow_fractions(days=7):
     reads the tier as whichever name was BUSY that day; a second implementation of that would be a second thing to get wrong."""
     try:
         import drive_gate as dg
-        return dg.tier_days(days=days)
+        import drive_ident as di
+        now = di.tier_now()                      # 12-16: only the drive the tier is on now, from the moment it moved there
+        return dg.tier_days(days=days, dev=os.path.basename(now["device"]) or None, since=now["since"])
     except Exception:
         return []
 

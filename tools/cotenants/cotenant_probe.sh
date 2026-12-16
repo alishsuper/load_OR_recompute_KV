@@ -11,7 +11,7 @@
 #
 # Guards, as tools/drive/drive_probe.sh, plus its own: refuses while an engine runs, while the GPU has compute apps, while a
 # multi-arm runner is alive (it would start an engine under the probe), while logs/DRIVE_HOLD
-# stands, and unless the tier is the Crucial BY SERIAL (tools/drive/tier_ident.sh against data/arm_substrate.json). Empties the
+# stands, and unless the tier is the T500 (12-16; the Crucial before) BY SERIAL (tools/drive/tier_ident.sh against data/arm_substrate.json). Empties the
 # two scratch directories ONLY with tools/drive/clear_dir.sh and refuses on residue; never touches the models directory. Holds
 # the trim keeper (logs/TRIM_HOLD) for its duration and releases the hold only if it set it. The probe re-checks for an
 # engine or a runner before every load and stops (verdict ERROR) if one appears. The EXIT trap stops the writer, removes
@@ -78,12 +78,12 @@ pgrep -f "${R}t[0-9][0-9a-z_]*\.sh" >/dev/null 2>&1 && refuse "a multi-arm runne
 # marker; a waiting launcher starts nothing. One that acts starts a runner, which the line above and the per-load re-check catch.
 [ -f logs/DRIVE_HOLD ] && refuse "logs/DRIVE_HOLD present: $(head -c 120 logs/DRIVE_HOLD)"
 
-# THE DRIVE: the Crucial, by serial (identity is by model and serial, never by the kernel's device name)
+# THE DRIVE: the T500 (12-16; until then the Crucial), by serial (identity is by model and serial, never by the kernel's device name)
 eval "$(bash tools/drive/tier_ident.sh "$SCRATCH_TIER" | grep -E '^TIER_(DEVICE|SERIAL|DRIVE|MODEL)=')"
-WANT_SERIAL=$(.venv/bin/python3 -c "import json; print(json.load(open('data/arm_substrate.json'))['drives']['crucial']['serial'])" 2>/dev/null)
-[ "${TIER_DRIVE:-}" = crucial ] || refuse "the tier is not the Crucial (tier_ident: drive '${TIER_DRIVE:-}', serial '${TIER_SERIAL:-}')"
+WANT_SERIAL=$(.venv/bin/python3 -c "import json; print(json.load(open('data/arm_substrate.json'))['drives']['t500']['serial'])" 2>/dev/null)
+[ "${TIER_DRIVE:-}" = t500 ] || refuse "the tier is not the T500 (tier_ident: drive '${TIER_DRIVE:-}', serial '${TIER_SERIAL:-}')"
 [ -n "$WANT_SERIAL" ] && [ "$(echo "${TIER_SERIAL:-}" | tr '[:lower:]' '[:upper:]')" = "$(echo "$WANT_SERIAL" | tr '[:lower:]' '[:upper:]')" ] \
-  || refuse "the tier's serial '${TIER_SERIAL:-}' is not the Crucial's ('$WANT_SERIAL')"
+  || refuse "the tier's serial '${TIER_SERIAL:-}' is not the T500's ('$WANT_SERIAL')"
 [ "$(findmnt -no TARGET --target "$SCRATCH_TIER" 2>/dev/null)" = /mnt/tier ] || refuse "$SCRATCH_TIER is not on the /mnt/tier mount"
 say "drive: ${TIER_DRIVE} serial ${TIER_SERIAL} model ${TIER_MODEL:-?} on ${TIER_DEVICE:-?}"
 

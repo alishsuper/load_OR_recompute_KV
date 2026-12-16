@@ -88,6 +88,22 @@ class NoRunnerTrustsADeviceName(unittest.TestCase):
                     bad.append(f"{os.path.basename(f)}:{i}")
         self.assertEqual(bad, [], "these compare an unstable kernel name; ask tier_ident.sh for the drive instead")
 
+    def test_every_launch_check_names_the_drive_the_tier_is_on(self):
+        """12-16: 17 launchers, runners and probes refuse any drive but one. The one is the drive the registry says the tier moved to
+        last (tier_since), so the next switch turns this red until each of them names the new drive."""
+        import glob
+        import re
+        drives = di.registry()["drives"]
+        want = max((d for d in drives if drives[d].get("tier_since")), key=lambda d: drives[d]["tier_since"])
+        seen = {}
+        for root in ("experiments", "scripts", "tools"):
+            for f in glob.glob(os.path.join(REPO, root, "**", "*.sh"), recursive=True):
+                for m in re.finditer(r"""(?:TIER_DRIVE=//p'\)"|\$\{TIER_DRIVE:-\}") = (\w+) \]""", open(f, errors="ignore").read()):
+                    seen.setdefault(m.group(1), set()).add(os.path.relpath(f, REPO))
+        self.assertEqual(set(seen), {want}, {k: sorted(v) for k, v in seen.items() if k != want})
+        self.assertIn("experiments/network_tier/run_network_cache_on_a_drive.sh", seen[want])
+        self.assertIn("experiments/network_tier/launch_network_cache_on_a_drive.sh", seen[want]); self.assertGreaterEqual(len(seen[want]), 19)
+
 
 if __name__ == "__main__":
     unittest.main()

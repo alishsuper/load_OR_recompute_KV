@@ -41,6 +41,9 @@ import statistics as st
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import drive_ident as di  # noqa: E402
+
 MARK = re.compile(r"([a-z_0-9]+) wait at (\d+) requests: ([\d.]+)")
 START = re.compile(r"=== ([a-z_0-9]+) START .*?tier=(\S+)")
 WATCH_SLOPE = 250.0          # ms of wait per 1,000 requests
@@ -155,13 +158,18 @@ def policy(arm):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--logs", default="logs/*_chain.log")
-    ap.add_argument("--dev", default="/dev/nvme1n1")
+    ap.add_argument("--dev", default=None, help="default: the drive under /mnt/tier now")
     ap.add_argument("--mount", default="/mnt/tier")
     ap.add_argument("--tier", default="/mnt/tier", help="only arms whose START line names this tier count toward the verdict")
     ap.add_argument("--quiet", action="store_true", help="one verdict line only (for the hourly report)")
     a = ap.parse_args(argv)
 
-    all_arms, tiers = marks(sorted(glob.glob(a.logs), key=lambda p: os.path.getmtime(p)))
+    # 12-16: the tier moved to another drive at the same mount, so a START line's tier=/mnt/tier/... no longer names one drive: only
+    # the logs written since the tier moved to the drive it is on now count (no cut when the registry records no such moment)
+    now = di.tier_now()
+    a.dev = a.dev or now["device"]
+    paths = [p for p in glob.glob(a.logs) if not now["since"] or os.path.getmtime(p) >= now["since"]]
+    all_arms, tiers = marks(sorted(paths, key=lambda p: os.path.getmtime(p)))
     want = a.tier
     by_arm = {k: v for k, v in all_arms.items() if want in tiers.get(k, want)}
     other = {k: v for k, v in all_arms.items() if k not in by_arm}
