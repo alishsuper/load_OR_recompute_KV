@@ -107,8 +107,11 @@ section 6; median priced / measured, and the share of loads within 1.5x):
 the seconds of the loads that ended in the last 20 s; with fewer than two of them, the last load alone, whatever its age.
 
 **What runs.** The same runner with RLKV_T276_ARMS="s w": **s** as in section 2 and **w** = u + the switch, 2,000 requests an arm, sessions
-**lm_cn1 forward, lm_cn2 reverse** (unused); a third (lm_cn3) only on section 2's technical triggers. The tier drive is the T500 (since
-2026-12-16): its quiet read rate and its busy threshold are measured first and added here before the first arm. u is not re-run (its logs
+**lm_cn1 forward, lm_cn2 reverse** (unused); a third (lm_cn3) only on section 2's technical triggers.
+The tier drive is the Crucial T500 (since 12-16): its quiet read rate in this setting is 2,733 MB/s (one short quiet
+run, arm lm_qt1vx_s16b4; `RLKV_T262_DEVQ_RS=2733`), and it counts as busy at a mean read of 5 ms, as before (0.15 ms quiet, 26.6 ms
+beside the job). The job of the SSD-busy phases READS: 128 threads of random 1 MiB direct reads, `RLKV_COTENANT_SSD_JOB=reads`
+(`docs/notes/ssd_busy_by_reads_2026-12-16.md`; the writer does not make this drive busy). u is not re-run (its logs
 gave the replay); n, a and e are not re-run, as in section 2. Launcher: RLKV_T276_SESSIONS="llama31 cn1 forward|llama31 cn2 reverse".
 
 **Predictions and bars: section 3's, with w in u's place** (tools/analysis/analyze_cpu_tier_rate_live.py --arm w).

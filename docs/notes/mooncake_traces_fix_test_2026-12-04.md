@@ -60,3 +60,11 @@ CPU part while the CPU tier is quiet and fast).
 - Run order is fixed (s, b, n): a slow drift across the ~7 h would bias b against s by its position. The drive's read rate is logged per arm (device_reads) and reported beside the result.
 - b changes two things at once; the logs attribute them per request (the under-prefix 'cpu' decisions and the declined-then-loaded
   request), so the two effects are told apart in the description, not by separate arms.
+
+## Amended 2026-12-16, before any arm is read: the drive, the SSD-busy job and the session's name
+The tier drive is the Crucial T500 (since 12-16): its quiet read rate in this setting is 2,733 MB/s (one short quiet
+run, arm lm_qt1vx_s16b4; `RLKV_T262_DEVQ_RS=2733`), and it counts as busy at a mean read of 5 ms, as before (0.15 ms quiet, 26.6 ms
+beside the job). The job of the SSD-busy phases READS: 128 threads of random 1 MiB direct reads, `RLKV_COTENANT_SSD_JOB=reads`
+(`docs/notes/ssd_busy_by_reads_2026-12-16.md`; the writer does not make this drive busy).
+The session is **lm_tf2** (lm_tf1's only arm was ended early and is not read). Arms, order, bars and predictions stay; the predictions
+came from a replay of runs on the earlier drive with the writer, so their sizes may differ. Step 23's slide is not compared with this one.
