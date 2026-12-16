@@ -194,7 +194,7 @@ say "  T202: the gate's banner with window 8 under its env ${G_ON:-0} (want >= 1
 [ -n "$KSHIP" ] && [ "$KSHIP" -lt "$K_TOKENS" ] || PRE_OK=0
 [ "$PRE_OK" = 1 ] || { say "ABORT: the treatment preflight FAILED -- an arm would run under an env that does not do what its name says"; exit 1; }
 case "$PHASE" in llama31) OFF_C="RLKV_SCHED_OFFLINE_P_US=243 RLKV_SCHED_OFFLINE_RS_MBPS=2198"; DEVQ_RS=2198;; qwen3) OFF_C="RLKV_SCHED_OFFLINE_P_US=267 RLKV_SCHED_OFFLINE_RS_MBPS=1376"; DEVQ_RS=1376;; mistral) OFF_C="RLKV_SCHED_OFFLINE_P_US=267 RLKV_SCHED_OFFLINE_RS_MBPS=2182"; DEVQ_RS=2182;; esac   # T262-2: T245 / T246's constants on the Crucial
-OFF_C="${RLKV_T262_OFF_C:-$OFF_C}"; DEVQ_RS="${RLKV_T262_DEVQ_RS:-$DEVQ_RS}"   # T262-2: another SSD: measured first, passed in
+OFF_C="${RLKV_T262_OFF_C:-$OFF_C}"; DEVQ_RS="${RLKV_T262_DEVQ_RS:-$DEVQ_RS}"; DEVQ_LAT="${RLKV_T262_DEVQ_LAT_MS:-5}"   # T262-2: another SSD: measured first, passed in
 OFF_ENV="RLKV_SCHED_OFFLINE=1 $OFF_C RLKV_SCHED_OFFLINE_WS_MS=0 RLKV_SCHED_OFFLINE_T0_MS=60 RLKV_SCHED_OFFLINE_RC_MBPS=0"   # T220: the estimate after Mooncake (T215's mode): no queue term, no probe
 OFF_BANNER=$(env $RULE_ENV $OFF_ENV RLKV_SCHED_KEY=preflight PYTHONPATH="$PWD/lmcache_hook" .venv_lmcache/bin/python3 -c "pass" 2>&1 | grep -c "SCHED OFFLINE ESTIMATE ACTIVE")
 say "  T220: offline-estimate banner under its env $OFF_BANNER (want >= 1); constants: $OFF_C"; [ "${OFF_BANNER:-0}" -ge 1 ] || { say "ABORT: the treatment preflight FAILED -- the offline estimate did not announce itself"; exit 1; }
@@ -398,14 +398,14 @@ ENV_J="$ENV_Z $G2_ENV $DRIVE_ENV $NOW_ENV"   # T241: j = T239's j (ENV_D + the c
 TIER_DEV=$(basename "$(findmnt -no SOURCE --target /mnt/tier 2>/dev/null)")   # T260-2 (B): the tier's block device, as /proc/diskstats names it
 grep -qE "^ *[0-9]+ +[0-9]+ $TIER_DEV " /proc/diskstats || { say "ABORT: the T260 preflight FAILED -- the tier's device '$TIER_DEV' is not in /proc/diskstats"; exit 1; }
 FAST_ENV="RLKV_SCHED_FAST_SPLIT=1"   # T260-2 (A): the cheaper side channel, on every arm that runs the hook
-DEVQ_ENV="RLKV_SCHED_DEVQ=1 RLKV_SCHED_DEVQ_DEV=$TIER_DEV RLKV_SCHED_DEVQ_LAT_MS=5 RLKV_SCHED_DEVQ_RS_MBPS=$DEVQ_RS RLKV_SCHED_DEVQ_WS_MS=50"   # T260-2 (B): decision 1's arms only
+DEVQ_ENV="RLKV_SCHED_DEVQ=1 RLKV_SCHED_DEVQ_DEV=$TIER_DEV RLKV_SCHED_DEVQ_LAT_MS=$DEVQ_LAT RLKV_SCHED_DEVQ_RS_MBPS=$DEVQ_RS RLKV_SCHED_DEVQ_WS_MS=50"   # T260-2 (B): decision 1's arms only
 ENV_E="$ENV_E $FAST_ENV"; ENV_H="$ENV_H $FAST_ENV"; ENV_X="$ENV_X $FAST_ENV $DEVQ_ENV"; ENV_S="$ENV_S $FAST_ENV $DEVQ_ENV RLKV_PREFETCH_RR_DEVQ=1"; ENV_Q="$ENV_Q $FAST_ENV $DEVQ_ENV"   # T261-2: the quiet-drive pay on s only
 NP_ENV="RLKV_SCHED_DEVQ_NOPROBE=1"; ENV_S="$ENV_S $NP_ENV"; ENV_X="$ENV_X $NP_ENV"; ENV_Q="$ENV_Q $NP_ENV"   # T262-5 (11-19): T267's fix on the three decision-1 arms, as T269
 t260_banners() { env $1 RLKV_SCHED_KEY=preflight LMCACHE_MAX_LOCAL_CPU_SIZE=$LM_CPU_GB PYTHONPATH="$PWD/lmcache_hook" .venv_lmcache/bin/python3 -c "pass" 2>&1; }
 T260_BAD=""
 for K in N A H E X Q S; do
   case $K in N) E="$ENV_N";; A) E="$ENV_A";; H) E="$ENV_H";; E) E="$ENV_E";; X) E="$ENV_X";; Q) E="$ENV_Q";; S) E="$ENV_S";; esac
-  OUT=$(t260_banners "$E"); FS=$(echo "$OUT" | grep -c "SCHED FAST SPLIT ACTIVE keep=32"); DQ=$(echo "$OUT" | grep -c "SCHED DEVICE QUIET PRICING ACTIVE dev=$TIER_DEV lat_ms=5 ")
+  OUT=$(t260_banners "$E"); FS=$(echo "$OUT" | grep -c "SCHED FAST SPLIT ACTIVE keep=32"); DQ=$(echo "$OUT" | grep -c "SCHED DEVICE QUIET PRICING ACTIVE dev=$TIER_DEV lat_ms=$DEVQ_LAT ")
   QP=$(echo "$OUT" | grep -c "PREFETCH RATE RULE QUIET-DRIVE PAY ACTIVE"); case $K in S) [ "${QP:-0}" -ge 1 ] || T260_BAD="$T260_BAD $K(no quiet-drive pay)";; *) [ "${QP:-0}" = 0 ] || T260_BAD="$T260_BAD $K(quiet-drive pay)";; esac   # T261-3
   DQX=$(echo "$OUT" | grep -c "DEVICE QUIET PRICING NOT ACTIVE")
   case $K in N|A) WANT="0 0";; H|E) WANT="1 0";; X|Q|S) WANT="1 1";; esac

@@ -215,7 +215,7 @@ say "  T202: the gate's banner with window 8 under its env ${G_ON:-0} (want >= 1
 [ -n "$KSHIP" ] && [ "$KSHIP" -lt "$K_TOKENS" ] || PRE_OK=0
 [ "$PRE_OK" = 1 ] || { say "ABORT: the treatment preflight FAILED -- an arm would run under an env that does not do what its name says"; exit 1; }
 case "$PHASE" in llama31) OFF_C="RLKV_SCHED_OFFLINE_P_US=243 RLKV_SCHED_OFFLINE_RS_MBPS=2198"; DEVQ_RS=2198;; qwen3) OFF_C="RLKV_SCHED_OFFLINE_P_US=267 RLKV_SCHED_OFFLINE_RS_MBPS=1376"; DEVQ_RS=1376;; mistral) OFF_C="RLKV_SCHED_OFFLINE_P_US=267 RLKV_SCHED_OFFLINE_RS_MBPS=2182"; DEVQ_RS=2182;; esac   # T262-2: T245 / T246's constants on the Crucial
-OFF_C="${RLKV_T262_OFF_C:-$OFF_C}"; DEVQ_RS="${RLKV_T262_DEVQ_RS:-$DEVQ_RS}"   # T262-2: another SSD: measured first, passed in
+OFF_C="${RLKV_T262_OFF_C:-$OFF_C}"; DEVQ_RS="${RLKV_T262_DEVQ_RS:-$DEVQ_RS}"; DEVQ_LAT="${RLKV_T262_DEVQ_LAT_MS:-5}"   # T262-2: another SSD: measured first, passed in
 OFF_ENV="RLKV_SCHED_OFFLINE=1 $OFF_C RLKV_SCHED_OFFLINE_WS_MS=0 RLKV_SCHED_OFFLINE_T0_MS=60 RLKV_SCHED_OFFLINE_RC_MBPS=0"   # T220: the estimate after Mooncake (T215's mode): no queue term, no probe
 OFF_BANNER=$(env $RULE_ENV $OFF_ENV RLKV_SCHED_KEY=preflight PYTHONPATH="$PWD/lmcache_hook" .venv_lmcache/bin/python3 -c "pass" 2>&1 | grep -c "SCHED OFFLINE ESTIMATE ACTIVE")
 say "  T220: offline-estimate banner under its env $OFF_BANNER (want >= 1); constants: $OFF_C"; [ "${OFF_BANNER:-0}" -ge 1 ] || { say "ABORT: the treatment preflight FAILED -- the offline estimate did not announce itself"; exit 1; }
@@ -262,6 +262,7 @@ H_BAD=$(echo "$H_OUT" | grep -cE "SCHED PROBE ACTIVE|SCHED CURRENT RATE ACTIVE|S
 say "  T256: arm h (always load + preload) -- load-every-hit banner ${H_COIN:-0} (want >= 1), preload banner ${H_PF:-0} (want >= 1), 'pinned at most 2.0 GB of the 4 GB tier' ${H_PIN:-0} (want >= 1); a probe, the current rate, the estimate, a lever, a rule or a gate beside it ${H_BAD:-0} (want 0)"
 [ "${H_COIN:-0}" -ge 1 ] && [ "${H_PF:-0}" -ge 1 ] && [ "${H_PIN:-0}" -ge 1 ] && [ "${H_BAD:-0}" = 0 ] || { say "ABORT: the treatment preflight FAILED -- arm h did not announce itself as always load + preload"; exit 1; }
 [ "$COTENANT_PH" = 200 ] && [ "$COTENANT_MAX_GB" = 10000 ] && [ "$COTENANT_SCHEDULE" = "q,s,c,b,q,c,s,q,b,q" ] && [ "$CPU_WORKERS" -ge 8 ] && [ -x tools/cotenants/cotenant_schedule.sh ] && [ -f tools/analysis/analyze_changing_load_pilot.py ] || { say "ABORT: the treatment preflight FAILED -- the other jobs are not T263's (ten phases of 200, 430 GB a writer start, at least 8 CPU workers; the driver and the reader on the tree)"; exit 1; }
+if [ "${RLKV_COTENANT_SSD_JOB:-writer}" = reads ]; then RD=$(.venv/bin/python3 tools/cotenants/read_cotenant.py --preflight 2>&1 | tail -1); case "$RD" in "READJOB OK"*) say "the SSD-busy job READS: $RD";; *) say "ABORT: the reading job's preflight: $RD"; exit 1;; esac; fi   # 12-16: s and b by reads
 CPU_SELF=$(.venv/bin/python3 tools/cotenants/cpu_cotenant.py --workers 1 --buf-mb 16 --secs 2 --dir /tmp --rate-mbps max --max-gb 1 2>&1)   # T256: the job runs, copies, takes the writer's arguments and ends by itself -- one worker, 16 MB, 2 s
 echo "$CPU_SELF" | grep -q "^CPUJOB START t=[0-9]* workers=1 buf_mb=16" && echo "$CPU_SELF" | grep -qE "^CPUJOB t=[0-9]+ workers=1 gb_s=[1-9]" && echo "$CPU_SELF" | grep -q "^CPUJOB END" \
   || { say "ABORT: the treatment preflight FAILED -- the CPU job's selftest did not copy: $(echo "$CPU_SELF" | tail -1)"; exit 1; }
@@ -419,23 +420,27 @@ ENV_J="$ENV_Z $G2_ENV $DRIVE_ENV $NOW_ENV"   # T241: j = T239's j (ENV_D + the c
 TIER_DEV=$(basename "$(findmnt -no SOURCE --target /mnt/tier 2>/dev/null)")   # T260-2 (B): the tier's block device, as /proc/diskstats names it
 grep -qE "^ *[0-9]+ +[0-9]+ $TIER_DEV " /proc/diskstats || { say "ABORT: the T260 preflight FAILED -- the tier's device '$TIER_DEV' is not in /proc/diskstats"; exit 1; }
 FAST_ENV="RLKV_SCHED_FAST_SPLIT=1"   # T260-2 (A): the cheaper side channel, on every arm that runs the hook
-DEVQ_ENV="RLKV_SCHED_DEVQ=1 RLKV_SCHED_DEVQ_DEV=$TIER_DEV RLKV_SCHED_DEVQ_LAT_MS=5 RLKV_SCHED_DEVQ_RS_MBPS=$DEVQ_RS RLKV_SCHED_DEVQ_WS_MS=50"   # T260-2 (B): decision 1's arms only
+DEVQ_ENV="RLKV_SCHED_DEVQ=1 RLKV_SCHED_DEVQ_DEV=$TIER_DEV RLKV_SCHED_DEVQ_LAT_MS=$DEVQ_LAT RLKV_SCHED_DEVQ_RS_MBPS=$DEVQ_RS RLKV_SCHED_DEVQ_WS_MS=50"   # T260-2 (B): decision 1's arms only
 ENV_E="$ENV_E $FAST_ENV"; ENV_H="$ENV_H $FAST_ENV"; ENV_X="$ENV_X $FAST_ENV $DEVQ_ENV"; ENV_S="$ENV_S $FAST_ENV $DEVQ_ENV RLKV_PREFETCH_RR_DEVQ=1"; ENV_Q="$ENV_Q $FAST_ENV $DEVQ_ENV"   # T261-2: the quiet-drive pay on s only
 NP_ENV="RLKV_SCHED_DEVQ_NOPROBE=1"; ENV_S="$ENV_S $NP_ENV"; ENV_X="$ENV_X $NP_ENV"; ENV_Q="$ENV_Q $NP_ENV"   # T269-1: the fix on the three decision-1 arms
 CPU_LIVE_ENV="RLKV_SCHED_CPU_LIVE=1"; ENV_U="$ENV_S $CPU_LIVE_ENV"   # T276-1: u = slide 56's s + the CPU tier's rate measured live
+ENV_W="$ENV_U RLKV_SCHED_CPU_LIVE_NOW=1"   # 12-16: w = u + that rate taken over the last window's loads, not a per-load average
+case "${RLKV_T276_ARMS:-s u}" in "s u"|"s w") T276_ARMS=${RLKV_T276_ARMS:-s u};; *) say "ABORT: RLKV_T276_ARMS must be 's u' or 's w', not '$RLKV_T276_ARMS'"; exit 2;; esac   # 12-16
 t260_banners() { env $1 RLKV_SCHED_KEY=preflight LMCACHE_MAX_LOCAL_CPU_SIZE=$LM_CPU_GB PYTHONPATH="$PWD/lmcache_hook" .venv_lmcache/bin/python3 -c "pass" 2>&1; }
 T260_BAD=""
-for K in S U; do   # T276-2: the two arms
-  case $K in N) E="$ENV_N";; X) E="$ENV_X";; Q) E="$ENV_Q";; S) E="$ENV_S";; U) E="$ENV_U";; esac
-  OUT=$(t260_banners "$E"); FS=$(echo "$OUT" | grep -c "SCHED FAST SPLIT ACTIVE keep=32"); DQ=$(echo "$OUT" | grep -c "SCHED DEVICE QUIET PRICING ACTIVE dev=$TIER_DEV lat_ms=5 ")
-  QP=$(echo "$OUT" | grep -c "PREFETCH RATE RULE QUIET-DRIVE PAY ACTIVE"); case $K in S|U) [ "${QP:-0}" -ge 1 ] || T260_BAD="$T260_BAD $K(no quiet-drive pay)";; *) [ "${QP:-0}" = 0 ] || T260_BAD="$T260_BAD $K(quiet-drive pay)";; esac   # T261-3
+for K in S U W; do   # T276-2: the two arms; 12-16: and w
+  case $K in N) E="$ENV_N";; X) E="$ENV_X";; Q) E="$ENV_Q";; S) E="$ENV_S";; U) E="$ENV_U";; W) E="$ENV_W";; esac
+  OUT=$(t260_banners "$E"); FS=$(echo "$OUT" | grep -c "SCHED FAST SPLIT ACTIVE keep=32"); DQ=$(echo "$OUT" | grep -c "SCHED DEVICE QUIET PRICING ACTIVE dev=$TIER_DEV lat_ms=$DEVQ_LAT ")
+  QP=$(echo "$OUT" | grep -c "PREFETCH RATE RULE QUIET-DRIVE PAY ACTIVE"); case $K in S|U|W) [ "${QP:-0}" -ge 1 ] || T260_BAD="$T260_BAD $K(no quiet-drive pay)";; *) [ "${QP:-0}" = 0 ] || T260_BAD="$T260_BAD $K(quiet-drive pay)";; esac   # T261-3
   DQX=$(echo "$OUT" | grep -c "DEVICE QUIET PRICING NOT ACTIVE")
-  case $K in N) WANT="0 0";; X|Q|S|U) WANT="1 1";; esac
+  case $K in N) WANT="0 0";; X|Q|S|U|W) WANT="1 1";; esac
   CL=$(echo "$OUT" | grep -c "RLKV: SCHED CPU LIVE ACTIVE"); HT=$(echo "$OUT" | grep -c "RLKV H2D TIMER ACTIVE")   # T276-2
-  case $K in U) [ "${CL:-0}" -ge 1 ] && [ "${HT:-0}" -ge 1 ] || T260_BAD="$T260_BAD $K(no cpu-live / h2d-timer banner)";; *) [ "${CL:-0}" = 0 ] && [ "${HT:-0}" = 0 ] || T260_BAD="$T260_BAD $K(cpu-live banner on a control)";; esac
+  case $K in U|W) [ "${CL:-0}" -ge 1 ] && [ "${HT:-0}" -ge 1 ] || T260_BAD="$T260_BAD $K(no cpu-live / h2d-timer banner)";; *) [ "${CL:-0}" = 0 ] && [ "${HT:-0}" = 0 ] || T260_BAD="$T260_BAD $K(cpu-live banner on a control)";; esac
   say "  T276: arm $K -- cpu-live banner ${CL:-0}, h2d-timer banner ${HT:-0} (want >= 1 on u, 0 on s)"
+  CN=$(echo "$OUT" | grep -c "RLKV: SCHED CPU LIVE NOW ACTIVE window_s=20 min_loads=2")   # 12-16: on w alone
+  case $K in W) [ "${CN:-0}" -ge 1 ] || T260_BAD="$T260_BAD $K(no cpu-live-now banner)";; *) [ "${CN:-0}" = 0 ] || T260_BAD="$T260_BAD $K(cpu-live-now banner)";; esac
   NP=$(echo "$OUT" | grep -c "SCHED NO PROBE ON A BUSY DRIVE ACTIVE dev=$TIER_DEV"); NPX=$(echo "$OUT" | grep -c "NO PROBE ON A BUSY DRIVE NOT ACTIVE")   # T267-2
-  case $K in X|Q|S|U) [ "${NP:-0}" -ge 1 ] && [ "${NPX:-0}" = 0 ] || T260_BAD="$T260_BAD $K(no no-probe banner)";; *) [ "${NP:-0}" = 0 ] || T260_BAD="$T260_BAD $K(no-probe banner)";; esac
+  case $K in X|Q|S|U|W) [ "${NP:-0}" -ge 1 ] && [ "${NPX:-0}" = 0 ] || T260_BAD="$T260_BAD $K(no no-probe banner)";; *) [ "${NP:-0}" = 0 ] || T260_BAD="$T260_BAD $K(no-probe banner)";; esac
   GOT="$([ "${FS:-0}" -ge 1 ] && echo 1 || echo 0) $([ "${DQ:-0}" -ge 1 ] && echo 1 || echo 0)"
   say "  T260: arm $K -- fast-split banner ${FS:-0}, quiet-drive-pricing banner ${DQ:-0} (dev $TIER_DEV), not-active warning ${DQX:-0}; want '$WANT' (fast, quiet), got '$GOT'"
   [ "$GOT" = "$WANT" ] && [ "${DQX:-0}" = 0 ] || T260_BAD="$T260_BAD $K"
@@ -444,6 +449,7 @@ done
 say "T260/T261/T267/T276 preflight PASSED: fast split, quiet-drive pricing, the pay and no probe on a busy drive on s and u (dev $TIER_DEV); the CPU tier's rate live on u alone"
 case "$PHASE" in llama) P=l; WL=hiloc4800L;; qwen) P=q; WL=hiloc4800;; llama3) P=t; WL=hiloc4800T3L;; llama31) P=v; WL=hiloc4800T3L;; qwen3) P=w; WL=hiloc4800;; mistral) P=m; WL=hiloc4800MiL;; esac   # T216: the model's arm letter and workload; T231: v = Llama-3.1-8B
 LIST="${LMP}${P}s_s16b4|4|stoch_a_w16|${WL}|2000|S ${LMP}${P}u_s16b4|4|stoch_a_w16|${WL}|2000|U"   # T276-1: two arms, 2,000 requests each
+[ "$T276_ARMS" = "s w" ] && LIST="${LMP}${P}s_s16b4|4|stoch_a_w16|${WL}|2000|S ${LMP}${P}w_s16b4|4|stoch_a_w16|${WL}|2000|W"   # 12-16: w beside s
 [ "$ORDER" = reverse ] && LIST=$(echo $LIST | tr ' ' '\n' | tac | tr '\n' ' ')
 say "cell order ($ORDER): $(echo $LIST | tr ' ' '\n' | cut -d'|' -f1 | tr '\n' ' ')"
 ARMS=""
@@ -451,7 +457,7 @@ for C in $LIST; do
   IFS='|' read -r ARM MB LD WL NREQ KIND <<< "$C"
   [ -f logs/T276_HOLD ] && { say "logs/T276_HOLD is set -- $ARM and the cells after it are not started"; break; }   # T256 (4); T276-3
   [ -f logs/DRIVE_HOLD ] && { say "logs/DRIVE_HOLD is set (the drive keeper stopped an arm) -- $ARM and the cells after it are not started; the user decides"; break; }   # 12-04: T276 cl1 went on to its next cell after a drive abort
-  case "$KIND" in U) E="$ENV_U";; N) E="$ENV_N";; A) E="$ENV_A";; Z) E="$ENV_Z";; P) E="$ENV_P";; O) E="$ENV_O";; G) E="$ENV_G";; E) E="$ENV_E";; C) E="$ENV_C";; D) E="$ENV_D";; F) E="$ENV_F";; X) E="$ENV_X";; J) E="$ENV_J";; K) E="$ENV_K";; R) E="$ENV_R";; Q) E="$ENV_Q";; S) E="$ENV_S";; H) E="$ENV_H";; esac   # T221
+  case "$KIND" in U) E="$ENV_U";; W) E="$ENV_W";; N) E="$ENV_N";; A) E="$ENV_A";; Z) E="$ENV_Z";; P) E="$ENV_P";; O) E="$ENV_O";; G) E="$ENV_G";; E) E="$ENV_E";; C) E="$ENV_C";; D) E="$ENV_D";; F) E="$ENV_F";; X) E="$ENV_X";; J) E="$ENV_J";; K) E="$ENV_K";; R) E="$ENV_R";; Q) E="$ENV_Q";; S) E="$ENV_S";; H) E="$ENV_H";; esac   # T221
   run_cell "$ARM" "$MB" "$LD" "$WL" "$E" "$NREQ" "$KIND"; ARMS="$ARMS $ARM"
 done
 # ---------------------------------------------------------------- verify-by-effect per arm, then the table
@@ -469,7 +475,7 @@ for ARM in $ARMS; do
     *c_s16b4) say "    G + THE CPU-ROOM CHECK (T221): sched banner=$(grep -c 'SCHED RULE ACTIVE' "$SL" 2>/dev/null) (MUST be 1) outcome banner=$(grep -c 'PREFETCH OUTCOME GATE ACTIVE target=0.80 window=8' "$SL" 2>/dev/null) (MUST be >= 1) cpu-room banner=$(grep -c 'PREFETCH CPU ROOM ACTIVE' "$SL" 2>/dev/null) (MUST be >= 1) stalls=$(wstat pf_cpu_stalls "$SL") refused_room=$(wstat pf_skip_cpu_room "$SL") lmcache_waits=$(grep -c 'No eviction candidates' "$SL" 2>/dev/null) (T220's g: 157) refused_gate=$(wstat pf_skip_outcome "$SL") promoted=$(wstat pf_promote_bytes "$SL")";;
     *d_s16b4) say "    G + THE DRIVE GATE (T224): sched banner=$(grep -c 'SCHED RULE ACTIVE' "$SL" 2>/dev/null) (MUST be 1) outcome banner=$(grep -c 'PREFETCH OUTCOME GATE ACTIVE target=0.80 window=8' "$SL" 2>/dev/null) (MUST be >= 1) drive-gate banner=$(grep -c 'PREFETCH DRIVE GATE ACTIVE' "$SL" 2>/dev/null) (MUST be >= 1) looks=$(wstat pf_drive_checks "$SL") refused=$(wstat pf_skip_drive "$SL") dropped=$(wstat pf_drop_drive "$SL") lmcache_waits=$(grep -c 'No eviction candidates' "$SL" 2>/dev/null) promoted=$(wstat pf_promote_bytes "$SL")";;
     *f_s16b4) say "    G + THE DRIVE GATE v2 (T233, E2): sched banner=$(grep -c 'SCHED RULE ACTIVE' "$SL" 2>/dev/null) (MUST be 1) outcome banner=$(grep -c 'PREFETCH OUTCOME GATE ACTIVE target=0.80 window=8' "$SL" 2>/dev/null) (MUST be >= 1) drive-gate banner=$(grep -c 'PREFETCH DRIVE GATE ACTIVE' "$SL" 2>/dev/null) (MUST be >= 1) looks=$(wstat pf_drive_checks "$SL") refused=$(wstat pf_skip_drive "$SL") dropped=$(wstat pf_drop_drive "$SL") lmcache_waits=$(grep -c 'No eviction candidates' "$SL" 2>/dev/null) promoted=$(wstat pf_promote_bytes "$SL") v2 banner=$(grep -c 'PREFETCH DRIVE GATE v2 ACTIVE' "$SL" 2>/dev/null) (MUST be >= 1) abandoned=$(wstat pf_abandon_drive "$SL") inflight_refused=$(wstat pf_skip_inflight "$SL")";;
-    *x_s16b4|*j_s16b4|*k_s16b4|*r_s16b4|*q_s16b4|*s_s16b4|*vt_s16b4|*vu_s16b4) say "    DECISION 1 AT THE CURRENT RATE (T239): sched banner=$(grep -c 'SCHED RULE ACTIVE' "$SL" 2>/dev/null) (MUST be 1) current-rate banner=$(grep -c 'SCHED CURRENT RATE ACTIVE' "$SL" 2>/dev/null) (MUST be >= 1) drive reads heard=$(wstat sched_now_reads "$SL") probes=$(wstat sched_probe "$SL") chunks they read=$(wstat sched_probe_chunks "$SL") | drive-gate banner=$(grep -c 'PREFETCH DRIVE GATE ACTIVE' "$SL" 2>/dev/null) v2 banner=$(grep -c 'PREFETCH DRIVE GATE v2 ACTIVE' "$SL" 2>/dev/null) rate-rule banner=$(grep -c 'PREFETCH RATE RULE ACTIVE' "$SL" 2>/dev/null) (x: 0 0 0; j: 1 0 0; k: 1 1 0; r: 0 0 1) | rule checks=$(wstat pf_rr_checks "$SL") started=$(wstat pf_rr_started "$SL") refused pay/fit/headroom/no-rate=$(wstat pf_rr_skip_pay "$SL")/$(wstat pf_rr_skip_fit "$SL")/$(wstat pf_rr_skip_headroom "$SL")/$(wstat pf_rr_no_rate "$SL") abandoned=$(wstat pf_rr_abandon "$SL") D=$(wstat pf_rr_d_mbps "$SL") MB/s k=$(wstat pf_rr_k_pct "$SL") %";;
+    *x_s16b4|*j_s16b4|*k_s16b4|*r_s16b4|*q_s16b4|*s_s16b4|*vt_s16b4|*vu_s16b4|*vw_s16b4) say "    DECISION 1 AT THE CURRENT RATE (T239): sched banner=$(grep -c 'SCHED RULE ACTIVE' "$SL" 2>/dev/null) (MUST be 1) current-rate banner=$(grep -c 'SCHED CURRENT RATE ACTIVE' "$SL" 2>/dev/null) (MUST be >= 1) drive reads heard=$(wstat sched_now_reads "$SL") probes=$(wstat sched_probe "$SL") chunks they read=$(wstat sched_probe_chunks "$SL") | drive-gate banner=$(grep -c 'PREFETCH DRIVE GATE ACTIVE' "$SL" 2>/dev/null) v2 banner=$(grep -c 'PREFETCH DRIVE GATE v2 ACTIVE' "$SL" 2>/dev/null) rate-rule banner=$(grep -c 'PREFETCH RATE RULE ACTIVE' "$SL" 2>/dev/null) (x: 0 0 0; j: 1 0 0; k: 1 1 0; r: 0 0 1) | rule checks=$(wstat pf_rr_checks "$SL") started=$(wstat pf_rr_started "$SL") refused pay/fit/headroom/no-rate=$(wstat pf_rr_skip_pay "$SL")/$(wstat pf_rr_skip_fit "$SL")/$(wstat pf_rr_skip_headroom "$SL")/$(wstat pf_rr_no_rate "$SL") abandoned=$(wstat pf_rr_abandon "$SL") D=$(wstat pf_rr_d_mbps "$SL") MB/s k=$(wstat pf_rr_k_pct "$SL") %";;
     *h_s16b4) say "    ALWAYS LOAD + PRELOAD (T256, T179's tf): sched banner=$(grep -c 'SCHED RULE ACTIVE' "$SL" 2>/dev/null) (MUST be 1) load-every-hit banner=$(grep -c 'SCHED COIN MODE ACTIVE p_load=1.00' "$SL" 2>/dev/null) (MUST be 1) preload banner=$(grep -c 'PREFETCH AT ARRIVAL ACTIVE' "$SL" 2>/dev/null) (MUST be >= 1) probe / current-rate banners=$(grep -cE 'SCHED PROBE ACTIVE|SCHED CURRENT RATE ACTIVE' "$SL" 2>/dev/null) (MUST be 0) loaded=$(wstat sched_coin_load "$SL") recomputed=$(wstat sched_coin_rec "$SL") (MUST be 0) promoted=$(wstat pf_promoted_keys "$SL") no_room=$(wstat pf_no_room "$SL")";;
     *vn_s16b4) say "    ALWAYS-RECOMPUTE (T241): min_retrieve_tokens=$(kconf "$SL") (MUST be $K_TOKENS), rule banners=$(grep -c 'SCHED RULE ACTIVE' "$SL" 2>/dev/null) (MUST be 0)";;
     *va_s16b4) say "    ALWAYS-LOAD, LMCache as shipped (T241): rule banners=$(grep -c 'SCHED RULE ACTIVE' "$SL" 2>/dev/null) (MUST be 0) probe banners=$(grep -c 'SCHED PROBE ACTIVE' "$SL" 2>/dev/null) (MUST be 0) preload banners=$(grep -c 'PREFETCH AT ARRIVAL ACTIVE' "$SL" 2>/dev/null) (MUST be 0) min_retrieve_tokens=$(kconf "$SL") (MUST NOT be $K_TOKENS)";;
@@ -479,8 +485,8 @@ for ARM in $ARMS; do
 done
 for ARM in $ARMS; do SL=logs/serve_lmcache_${ARM}.log; say "  T260 $ARM: fast-split banner=$(grep -c 'SCHED FAST SPLIT ACTIVE' "$SL" 2>/dev/null) quiet-pricing banner=$(grep -c 'SCHED DEVICE QUIET PRICING ACTIVE' "$SL" 2>/dev/null) relists=$(wstat sched_split_relist "$SL") devq quiet/busy decisions=$(wstat sched_devq_quiet "$SL")/$(wstat sched_devq_busy "$SL") repriced=$(wstat sched_devq_repriced "$SL") rule_us=$(wstat sched_rule_us "$SL") decisions=$(wstat sched_decisions "$SL")"; done
 for ARM in $ARMS; do SL=logs/serve_lmcache_${ARM}.log   # T276-3: the CPU-live counters (u) and their absence (s)
-  say "  T276 $ARM: cpu-live banner=$(grep -c 'SCHED CPU LIVE ACTIVE' "$SL" 2>/dev/null) h2d-timer banner=$(grep -c 'H2D TIMER ACTIVE' "$SL" 2>/dev/null) RLKV-H2D lines=$(grep -c 'RLKV-H2D bytes=' "$SL" 2>/dev/null) decisions with rC>0=$(grep -cE 'RLKV-DEC .*rC_mbps=[1-9]' "$SL" 2>/dev/null) (u: all > 0; s: all 0)"
+  say "  T276 $ARM: cpu-live banner=$(grep -c 'SCHED CPU LIVE ACTIVE' "$SL" 2>/dev/null) h2d-timer banner=$(grep -c 'H2D TIMER ACTIVE' "$SL" 2>/dev/null) RLKV-H2D lines=$(grep -c 'RLKV-H2D bytes=' "$SL" 2>/dev/null) decisions with rC>0=$(grep -cE 'RLKV-DEC .*rC_mbps=[1-9]' "$SL" 2>/dev/null) (u: all > 0; s: all 0) cpu-live-now banner=$(grep -c 'SCHED CPU LIVE NOW ACTIVE' "$SL" 2>/dev/null) (w: > 0; s, u: 0)"
 done
 say "analysis (the registration is printed before any number)"
-.venv/bin/python3 tools/analysis/analyze_cpu_tier_rate_live.py >> $LOG 2>&1 || say "analysis PENDING -- tools/analysis/analyze_cpu_tier_rate_live.py"   # T276-3
+.venv/bin/python3 tools/analysis/analyze_cpu_tier_rate_live.py --arm ${T276_ARMS#s } >> $LOG 2>&1 || say "analysis PENDING -- tools/analysis/analyze_cpu_tier_rate_live.py"   # T276-3
 echo "=== T276 COMPLETE $PHASE $SUFFIX tier=${LM_CPU_GB}GB ($ARMS) ===" >> $LOG

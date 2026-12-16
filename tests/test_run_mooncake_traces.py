@@ -68,7 +68,7 @@ class Runner(unittest.TestCase):
         body = self.t[self.t.index("TRACE=${1:?"):]
         base = set(self.b.splitlines())
         new = [l for l in body.splitlines() if l not in base]
-        unmarked = [l for l in new if "T275" not in l and "T277" not in l and not l.startswith(("case \"$TRACE\"", "PHASE=llama31", "  || {", "python3 -c", "[ -n \"$PILOT_REQS$PILOT_PH\" ]", "LIST=\"", "say \"  disk=1", "    nohup systemd-run --user --scope --quiet --unit=rlkv-t275-", "      .venv_lmcache/bin/vllm $SERVE_CMD \"$MODEL\" --port $LM_PORT --max-model-len $MAXLEN "))]
+        unmarked = [l for l in new if "T275" not in l and "T277" not in l and "RLKV_COTENANT_SSD_JOB" not in l and not l.startswith(("case \"$TRACE\"", "PHASE=llama31", "  || {", "python3 -c", "[ -n \"$PILOT_REQS$PILOT_PH\" ]", "LIST=\"", "say \"  disk=1", "    nohup systemd-run --user --scope --quiet --unit=rlkv-t275-", "      .venv_lmcache/bin/vllm $SERVE_CMD \"$MODEL\" --port $LM_PORT --max-model-len $MAXLEN "))]
         self.assertEqual(unmarked, [])
         self.assertLessEqual(len([l for l in new if 'T277' not in l and 'FIX' not in l]), 40)   # T277's lines are marked
 

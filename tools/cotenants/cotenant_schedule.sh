@@ -34,6 +34,10 @@
 # writers as ONE start, each in its own folder DIR/w1 .. DIR/wN ("SSD ON at feed N phase K (N writers, pids P1 P2 ..., up to G GB
 # each)"; one that stops by itself stops them all: the cap, as for one writer); RLKV_COTENANT_WRITER_MBPS (default max: not paced)
 # is each writer's rate. The start line then ends in " writers=N writer_mbps=R". All four unset and no y: exactly as before.
+# 12-16: RLKV_COTENANT_SSD_JOB=reads makes the SSD-busy job (the letters s, b, y) a job that READS (tools/cotenants/read_cotenant.py,
+# RLKV_COTENANT_READ_THREADS, default 128) instead of the writer: on the T500 one writer leaves our loads at 2,565 MB/s, the reads at
+# 34. It is started, stopped and logged as the writer is (the log's "writer pid", its DONE line counts bytes READ) and the start line
+# ends in " ssd_job=reads read_threads=N". Unset or "writer": exactly as before.
 #
 #   usage: tools/cotenants/cotenant_schedule.sh FEED LOG DIR SCHEDULE [PHASE_REQS=200] [MAX_GB=430] [CPU_WORKERS=nproc-4]
 FEED=${1:?feed}; LOG=${2:?log}; DIR=${3:?writer dir}; SCHEDULE=${4:?schedule}; PH=${5:-200}; MAXGB=${6:-430}; NW=${7:-$(( $(nproc) - 4 ))}
@@ -46,6 +50,10 @@ case "$DIR" in /mnt/tier/*|/tmp/*|/home/*) ;; *) echo "refusing writer dir '$DIR
 case "$SCHEDULE" in *[!qscbnmtoxy,]*|""|,*|*,) echo "SCHEDULE must be a comma list of q, s, c, b, n, m, t, o, x, y -- not '$SCHEDULE'"; exit 2;; esac
 case "$PH" in *[!0-9]*|""|0) echo "PHASE_REQS must be a positive number, not '$PH'"; exit 2;; esac
 IFS=, read -r -a PHASES <<< "$SCHEDULE"
+SSDJOB=${RLKV_COTENANT_SSD_JOB:-writer}; RTH=${RLKV_COTENANT_READ_THREADS:-128}                                       # 12-16
+case "$SSDJOB" in writer|reads) ;; *) echo "RLKV_COTENANT_SSD_JOB must be writer or reads, not '$SSDJOB'"; exit 2;; esac
+[ "$SSDJOB" = reads ] && { case "$RTH" in *[!0-9]*|""|0) echo "RLKV_COTENANT_READ_THREADS must be a positive whole number, not '$RTH'"; exit 2;; esac
+  RLKV_COTENANT_WRITER=${RLKV_COTENANT_WRITER:-".venv/bin/python3 tools/cotenants/read_cotenant.py --threads $RTH"}; }
 WRITER=${RLKV_COTENANT_WRITER:-".venv/bin/python3 tools/cotenants/cotenant_probe.py writer"}                      # tests supply fakes
 CPUJOB=${RLKV_COTENANT_CPUJOB:-".venv/bin/python3 tools/cotenants/cpu_cotenant.py --workers $NW --buf-mb 256"}
 NF=${RLKV_COTENANT_NET_FLOWS:-8}; NHOST=${RLKV_COTENANT_NET_HOST:-10.77.0.2}                                        # T279
@@ -79,6 +87,7 @@ trap finish TERM INT EXIT
 NETNOTE=""; case "$SCHEDULE" in *[nm]*) NETNOTE=" net_flows=$NF net_host=$NHOST";; esac
 [ "$TWIN" = 1 ] && NETNOTE="$NETNOTE twin_flows=$TF twin_onoff=${TONOFF/ /,} twin_cmd=$TCMD"
 [ -n "${RLKV_COTENANT_WRITERS:-}${RLKV_COTENANT_WRITER_MBPS:-}" ] && NETNOTE="$NETNOTE writers=$NWR writer_mbps=$WRATE"                 # 12-15
+[ "$SSDJOB" = reads ] && NETNOTE="$NETNOTE ssd_job=reads read_threads=$RTH"                                             # 12-16
 say "DRIVER START schedule=$SCHEDULE phase_reqs=$PH max_gb_per_start=$MAXGB cpu_workers=$NW feed=$FEED dir=$DIR$NETNOTE"
 while true; do
   N=$(wc -l < "$FEED" 2>/dev/null || echo 0); N=${N:-0}

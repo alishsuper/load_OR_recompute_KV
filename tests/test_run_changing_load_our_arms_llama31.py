@@ -117,5 +117,32 @@ class TheQueueAndTheRegistration(unittest.TestCase):
             self.assertIn(w, s)
 
 
+class AnotherTierDrive(unittest.TestCase):
+    """12-16: the per-drive numbers are passed in, never edited, and the quiet read rate has a short mode of its own."""
+    REPO_ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+    def test_every_runner_takes_the_busy_latency_and_the_quiet_rate_from_the_environment(self):
+        import glob
+        n = 0
+        for f in glob.glob(os.path.join(self.REPO_, "experiments", "*", "run_*.sh")):
+            t = open(f).read()
+            if "RLKV_SCHED_DEVQ_LAT_MS=" not in t:
+                continue
+            n += 1
+            self.assertIn('DEVQ_RS="${RLKV_T262_DEVQ_RS:-$DEVQ_RS}"; DEVQ_LAT="${RLKV_T262_DEVQ_LAT_MS:-5}"', t, f)
+            self.assertIn("RLKV_SCHED_DEVQ_LAT_MS=$DEVQ_LAT ", t, f)
+            self.assertIn('SCHED DEVICE QUIET PRICING ACTIVE dev=$TIER_DEV lat_ms=$DEVQ_LAT ")', t, f)
+            self.assertNotIn("DEVQ_LAT_MS=5 ", t, f)
+        self.assertGreaterEqual(n, 6)
+
+    def test_the_quiet_rate_mode_is_one_short_arm_without_another_job_and_never_the_default(self):
+        t = open(os.path.join(self.REPO_, "experiments", "ttft_under_changing_load", "run_changing_load_our_arms_llama31.sh")).read()
+        self.assertIn("QRO=${RLKV_QUIET_RATE_ONLY:-0}", t)
+        self.assertIn('[ "$QRO" = 1 ] && { COTENANT_SCHEDULE="q"; SCHED_WANT="q"; }', t)
+        self.assertIn('[ "$QRO" = 1 ] && LIST="${LMP}${P}x_s16b4|4|stoch_a_w16|${WL}|280|X"', t)
+        self.assertIn('--offc "$ARM"', t)
+        self.assertLess(t.index('if [ "$QRO" = 1 ]; then'), t.index('say "analysis (the registration is printed before any number)"'))
+
+
 if __name__ == "__main__":
     unittest.main()

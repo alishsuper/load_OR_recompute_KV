@@ -17,6 +17,7 @@ NOT READ: an arm missing its registered banners (u: CPU LIVE + H2D TIMER; s: nei
 
     tools/analysis/analyze_cpu_tier_rate_live.py [--json FILE]          every registered session
     tools/analysis/analyze_cpu_tier_rate_live.py --session PREFIX       one session (the runner's end line)
+    ... --arm w       arm w in u's place (12-16, the note's section 7: u + RLKV_SCHED_CPU_LIVE_NOW=1; sessions lm_cn1 lm_cn2, same bars)
 """
 import json
 import os
@@ -35,7 +36,17 @@ A, REPO = R.A, R.REPO
 LETTER, STATE = "v", "s16b4"
 SESSIONS = ("lm_cl1", "lm_cl2", "lm_cl3")
 KINDS = ("s", "u")
-LIVE, TIMER = "SCHED CPU LIVE ACTIVE", "H2D TIMER ACTIVE"
+LIVE, TIMER, NOW = "SCHED CPU LIVE ACTIVE", "H2D TIMER ACTIVE", "SCHED CPU LIVE NOW ACTIVE"
+TREAT = "u"                                               # the treated arm; --arm w reads section 7's
+
+
+def treat(k):
+    """Read arm k ('u' or 'w') as the treated arm, with its registered sessions."""
+    global TREAT, KINDS, SESSIONS
+    TREAT, KINDS = k, ("s", k)
+    SESSIONS = {"u": ("lm_cl1", "lm_cl2", "lm_cl3"), "w": ("lm_cn1", "lm_cn2", "lm_cn3")}[k]
+
+
 LINK_BPS, CHUNK, BPC = 13.47e9, 256, 256 * 65536          # Llama-3.1-8B at TP 2: 64 KiB of KV a token a GPU
 _DEC = re.compile(r"RLKV-DEC req=cmpl-rlkv(\d+)-\S+ L=\d+ gpu=(\d+) hits=(\d+) hC=(\d+) hS=(\d+) p_us=(\d+) rC_mbps=(\d+) "
                   r"rS_mbps=(\d+) waitS_ms=(\d+) cut=\d+ class=(\w+)")
@@ -134,8 +145,10 @@ def session(prefix, root=REPO):
             continue
         serve = serve_text(a, root)
         bad = []
-        if k == "u" and not (LIVE in serve and TIMER in serve):
+        if k == TREAT and not (LIVE in serve and TIMER in serve):
             bad.append("the CPU-live / H2D-timer banners missing")
+        if (NOW in serve) != (k == "w"):
+            bad.append("the rate over the last window: " + ("banner missing" if k == "w" else "present on an arm without it"))
         if k == "s" and (LIVE in serve or TIMER in serve or "RLKV-H2D bytes=" in serve):
             bad.append("the CPU-live treatment present on the control")
         oj = R.other_jobs(A._text(os.path.join(root, "logs", f"cotenant_{a}.log")), A._text(os.path.join(root, "logs", f"cpu_busy_{a}.csv")))
@@ -143,8 +156,8 @@ def session(prefix, root=REPO):
         m = lambda sel: (lambda v: statistics.mean(v) if v else None)([t for i, t in by.items() if sel(i)])  # noqa: E731
         out[k] = {"arm": a, "by": by, "n": len(by), "whole": statistics.mean(by.values()),
                   "cond": {c: m(lambda i, c=c: phase(i) == c) for c in "qscb"}, "bad": bad,
-                  "ratios": price_ratios(serve), "changed": changed_decisions(serve) if k == "u" else None,
-                  "h2d": h2d_split(serve) if k == "u" else None}
+                  "ratios": price_ratios(serve), "changed": changed_decisions(serve) if k == TREAT else None,
+                  "h2d": h2d_split(serve) if k == TREAT else None}
     return out
 
 
@@ -152,9 +165,9 @@ def pooled(sessions, sel=lambda i: True, blk=25, n=400, seed=276):
     """(mean of u - s over every session's joined requests, block-bootstrap SE over the sessions' 25-request blocks); None if < 30."""
     blocks, alld = [], []
     for s in sessions:
-        if "u" not in s or "s" not in s:
+        if TREAT not in s or "s" not in s:
             continue
-        d = {i: s["u"]["by"][i] - s["s"]["by"][i] for i in s["u"]["by"] if i in s["s"]["by"] and sel(i)}
+        d = {i: s[TREAT]["by"][i] - s["s"]["by"][i] for i in s[TREAT]["by"] if i in s["s"]["by"] and sel(i)}
         alld += list(d.values())
         blocks += [x for x in ([d[i] for i in range(st, st + blk) if i in d] for st in range(0, R.NREQ, blk)) if x]
     if len(alld) < 30:
@@ -165,7 +178,7 @@ def pooled(sessions, sel=lambda i: True, blk=25, n=400, seed=276):
 
 
 def reading(prefixes=None, root=REPO):
-    prefixes = list(prefixes or [p for p in SESSIONS if A.ttft_by_index(arm(p, "s"), root) or A.ttft_by_index(arm(p, "u"), root)])
+    prefixes = list(prefixes or [p for p in SESSIONS if A.ttft_by_index(arm(p, "s"), root) or A.ttft_by_index(arm(p, TREAT), root)])
     ss = [session(p, root) for p in prefixes]
     r = {"sessions": prefixes, "have": [sorted(s) for s in ss], "not_read": [f"{v['arm']}: {b}" for s in ss for v in s.values() for b in v["bad"]]}
     ratio = {k: {c: (lambda v: statistics.median(v) if v else None)([x for s in ss if k in s for x in s[k]["ratios"][c]]) for c in "qscb"} for k in KINDS}
@@ -173,18 +186,18 @@ def reading(prefixes=None, root=REPO):
     r["ttft"] = {"whole": pooled(ss), **{c: pooled(ss, lambda i, c=c: phase(i) == c) for c in "qscb"}}
     ch = {c: [0, 0] for c in "qscb"}
     for s in ss:
-        if "u" in s:
+        if TREAT in s:
             for c in "qscb":
-                ch[c][0] += s["u"]["changed"][c][0]; ch[c][1] += s["u"]["changed"][c][1]
+                ch[c][0] += s[TREAT]["changed"][c][0]; ch[c][1] += s[TREAT]["changed"][c][1]
     r["changed"] = ch
-    r["h2d"] = [s["u"]["h2d"] for s in ss if "u" in s]
+    r["h2d"] = [s[TREAT]["h2d"] for s in ss if TREAT in s]
     complete = len(ss) >= 2 and all(all(k in s for k in KINDS) for s in ss[:2])
     if not complete:
         r["p1"] = r["p2"] = "RUNNING"
     elif r["not_read"]:
         r["p1"] = r["p2"] = "NOT READ"
     else:
-        u = [ratio["u"][c] for c in "qscb"]
+        u = [ratio[TREAT][c] for c in "qscb"]
         r["p1"] = "CONFIRMS" if all(x is not None and 1 / 1.5 <= x <= 1.5 for x in u) else "REFUTES"
         d = r["ttft"]["whole"]
         r["p2"] = "INCONCLUSIVE" if d is None else ("LEVEL" if abs(d[0]) <= 2 * d[1] else ("BETTER" if d[0] < 0 else "WORSE"))
@@ -194,13 +207,16 @@ def reading(prefixes=None, root=REPO):
 def report(prefixes=None, root=REPO, out=print):
     r = reading(prefixes, root)
     f = lambda v: "--" if v is None else f"{v:.2f}"  # noqa: E731
+    u = TREAT
+    if u == "w":
+        out("step 21b (registered 12-16, the note's section 7): w = u + the CPU tier's rate over the last 20 s of loads")
     out("T276 step 21: the CPU tier's rate measured live, Llama-3.1-8B (registered 12-03; s = slide 56's full system, u = s + CPU_LIVE)")
     out(f"  sessions {' '.join(r['sessions']) or '--'}; arms banked a session: {r['have']}")
     out("  (1) priced / measured CPU-part time, median per phase (whole loads from CPU memory): "
-        + " | ".join(f"{R.COND[c]}: s {f(r['ratio']['s'][c])}, u {f(r['ratio']['u'][c])}" for c in "qscb"))
+        + " | ".join(f"{R.COND[c]}: s {f(r['ratio']['s'][c])}, {u} {f(r['ratio'][u][c])}" for c in "qscb"))
     pm = lambda v: "--" if v is None else f"{v[0]:+.2f} +- {v[1]:.2f}"  # noqa: E731
-    out("  (2) TTFT u - s (s): whole " + pm(r["ttft"]["whole"]) + " | " + "  ".join(f"{R.COND[c]} {pm(r['ttft'][c])}" for c in "qscb"))
-    out("  decisions u's measured rate changed (of weighed): " + "  ".join(f"{R.COND[c]} {r['changed'][c][0]}/{r['changed'][c][1]}" for c in "qscb"))
+    out(f"  (2) TTFT {u} - s (s): whole " + pm(r["ttft"]["whole"]) + " | " + "  ".join(f"{R.COND[c]} {pm(r['ttft'][c])}" for c in "qscb"))
+    out(f"  decisions {u}'s measured rate changed (of weighed): " + "  ".join(f"{R.COND[c]} {r['changed'][c][0]}/{r['changed'][c][1]}" for c in "qscb"))
     for i, h in enumerate(r["h2d"]):
         out(f"  H2D timer, session {i + 1}: " + "  ".join(f"{R.COND[c]} queue {f(h[c][0])} ms / wait {f(h[c][1])} ms / {f(h[c][2])} GB/s (n {h[c][3]})" for c in "qscb"))
     for nr in r["not_read"]:
@@ -212,6 +228,8 @@ def report(prefixes=None, root=REPO, out=print):
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if "--arm" in argv:
+        treat(argv[argv.index("--arm") + 1])
     if "--session" in argv:
         report([argv[argv.index("--session") + 1]]); return 0
     r = report()

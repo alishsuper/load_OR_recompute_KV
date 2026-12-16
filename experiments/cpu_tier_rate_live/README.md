@@ -12,4 +12,8 @@ T275 to finish). **Sessions** lm_cl1 (forward), lm_cl2 (reverse). **Code** `lmca
 `lmcache_hook/rlkv_sched_rule.py` (`note_h2d_load`, the SSD part's CPU-to-GPU stage), tests `tests/test_cpu_tier_rate_live.py`,
 `tests/test_run_cpu_tier_rate_live.py`. **Registration** `docs/notes/cpu_tier_rate_live_2026-12-03.md`. **Reader** `tools/analysis/analyze_cpu_tier_rate_live.py`.
 
-Status 12-03: built and tested, not run; it lands after T275.
+**Step 21b (12-16).** Step 21's price was still too cheap with the CPU busy: the measured rate was a per-load average of rates. Arm `w` =
+`u` + `RLKV_SCHED_CPU_LIVE_NOW=1` takes the bytes over the seconds of the last 20 s of loads (replayed on step 21's logs: 0.92-1.03 of
+the measured time in every phase). `RLKV_T276_ARMS="s w"` runs it beside `s` (sessions lm_cn1, lm_cn2); the reader takes `--arm w`.
+
+Status 12-16: step 21 done (three arms, the note's section 6); step 21b built and registered (section 7), not run.

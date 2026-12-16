@@ -77,6 +77,38 @@ def starts(schedule=SCHEDULE):
     return first(want_w), first(want_c)
 
 
+READ_MIN_MBPS = 3000.0          # 12-16: the reading job's rate a start; calibrated 4,859 MB/s at 128 threads beside our loads
+
+
+def ssd_job_bad(cot, want=None):
+    """12-16: the SSD-busy job of the driver's log against the session's (RLKV_COTENANT_SSD_JOB: writer unless "reads"; threads
+    RLKV_COTENANT_READ_THREADS, default 128), and the reading job's rate a start. [] when they agree."""
+    want = want or os.environ.get("RLKV_COTENANT_SSD_JOB") or "writer"
+    m = re.search(r"DRIVER START .*?(?: ssd_job=(\S+) read_threads=(\d+))?$", cot or "", re.M)
+    if not m:
+        return []
+    ran, bad = m.group(1) or "writer", []
+    if ran != want:
+        bad.append(f"the SSD-busy job was '{ran}', the session's is '{want}'")
+    if ran == "reads":
+        th = os.environ.get("RLKV_COTENANT_READ_THREADS") or "128"
+        if m.group(2) != th:
+            bad.append(f"the reading job ran {m.group(2)} threads, the session's level is {th}")
+        done = None
+        for line in cot.splitlines():
+            d = re.match(r"DONE (\d+) ([01]) (\d+) ", line)
+            if d:
+                done = d
+                if d.group(2) == "1" or d.group(3) != "0":
+                    bad.append(f"the reading job stopped by itself or failed a read (capped {d.group(2)}, errors {d.group(3)})")
+            o = re.search(r" SSD OFF at feed \S+ phase \d+ after (\d+) s", line)
+            if o and done and int(o.group(1)) >= 30:
+                rate = int(done.group(1)) / 1e6 / int(o.group(1))
+                if rate < READ_MIN_MBPS:
+                    bad.append(f"the reading job read {rate:.0f} MB/s in a start, registered at least {READ_MIN_MBPS:.0f}")
+    return bad
+
+
 def other_jobs(cot, cpu_csv, live=False, schedule=SCHEDULE):
     """The driver's log against the schedule. Returns {'w_starts', 'c_starts', 'w_gb' [per finished start], 'util', 'bad' [...]}.
     12-05 (T278): the expected starts come from the schedule (default: slide 56's, unchanged); a schedule with no writer phase
@@ -93,7 +125,7 @@ def other_jobs(cot, cpu_csv, live=False, schedule=SCHEDULE):
             pass
     inside = [u for t, u in rows if any(a + 10 <= t <= b - 5 for a, b in spans)]
     util = statistics.mean(inside) if inside else None
-    bad = []
+    bad = ssd_job_bad(cot)
     if "CPU JOB DIED" in cot:
         bad.append("the CPU job died inside a phase")
     ws, cs = starts(schedule)

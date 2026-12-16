@@ -107,6 +107,9 @@ if [ "$SCHED_OPT" = ssd ]; then                                  # 12-15: the dr
   WRITERS=${RLKV_T282_WRITERS:-}; TIER_WANT=${RLKV_T282_TIER_DRIVE:-}; WRITER_MIN_MBPS=${RLKV_T282_WRITER_MIN_MBPS:-}
   WRITER_GB=${RLKV_T282_WRITER_GB:-100}; WRITER_BUDGET_GB=${RLKV_T282_WRITER_BUDGET_GB:-430}; WRITER_MBPS=${RLKV_T282_WRITER_MBPS:-max}
   WRITER_CORES=${RLKV_T282_WRITER_CORES:-0-$(( $(nproc) - 5 ))}; WRITER_DIR=${RLKV_T282_WRITER_DIR:-$TIER_ROOT/busy_drive_writer}
+  SSD_JOB=${RLKV_T282_SSD_JOB:-writer}; READ_THREADS=${RLKV_T282_READ_THREADS:-128}   # 12-16: reads = the job reads (read_cotenant.py); no budget applies
+  case "$SSD_JOB:$READ_THREADS" in writer:*|reads:[1-9]|reads:[1-9][0-9]|reads:[1-9][0-9][0-9]) ;; *) echo "RLKV_T282_SSD_JOB must be writer or reads and RLKV_T282_READ_THREADS 1 to 999, not '$SSD_JOB' '$READ_THREADS'"; exit 2;; esac
+  [ "$SSD_JOB" = writer ] || { WRITER_BUDGET_GB=100000; [ "${WRITERS:-1}" = 1 ] || { echo "RLKV_T282_SSD_JOB=reads is one job of RLKV_T282_READ_THREADS threads: RLKV_T282_WRITERS must be 1, not '$WRITERS'"; exit 2; }; }
   case "$WRITERS" in *[!0-9]*|""|0) echo "RLKV_T282_SCHEDULE=ssd needs RLKV_T282_WRITERS, the writer level the drive's calibration gives (a positive whole number), not '$WRITERS' -- there is no default"; exit 2;; esac
   [ -n "$TIER_WANT" ] || { echo "RLKV_T282_SCHEDULE=ssd needs RLKV_T282_TIER_DRIVE: the tier drive's registered name or serial"; exit 2; }
   case "$WRITER_GB" in *[!0-9]*|""|0) echo "RLKV_T282_WRITER_GB must be a positive whole number, not '$WRITER_GB'"; exit 2;; esac
@@ -323,7 +326,7 @@ WRITER_CHECK_S=15
 dev_written() {   # the bytes the writer's drive has written (its /sys/block stat), empty if unreadable
   python3 -c 'import sys; sys.path.insert(0, "tools/guards"); import kv_drive_guard as G
 p = G.device_stat_path(sys.argv[1]); c = G.device_counters(p) if p else None
-print(c[4] if c else "")' "$WRITER_DIR" 2>/dev/null
+print((c[1] if sys.argv[2] == "reads" else c[4]) if c else "")' "$WRITER_DIR" "$SSD_JOB" 2>/dev/null   # 12-16: the bytes read when the job reads
 }
 writer_link_check() {   # no engine: the writer at its level and the middle link's traffic together for WRITER_CHECK_S seconds
   local I P PIDS="" W0 W1 R0 R1 MB WMB="" BAD="" CK=/dev/shm/rlkv_twin_writer_check_$SUFFIX.json WL=logs/writer_link_check_${SUFFIX}.log
@@ -360,6 +363,11 @@ if [ "$SCHED_OPT" = ssd ]; then
   APART=$(cores_apart "$WRITER_CORES" "$KV_CTL" "the writer's cores") || { say "ABORT: the writer must stay off the cache server's cores: $APART -- set RLKV_T282_WRITER_CORES, or pin the cache server (the setup's KV_CORES)"; exit 1; }
   export RLKV_SSD_DIR=$STORE_DIR                                 # the start stamp names the store's drive; the cool-down reads its temperature
   export RLKV_COTENANT_WRITER="taskset -c $WRITER_CORES .venv/bin/python3 tools/cotenants/cotenant_probe.py writer --footprint-gb $WRITER_GB"
+  if [ "$SSD_JOB" = reads ]; then                                # 12-16: the job reads; its data set is outside the store and every cleared folder
+    export RLKV_COTENANT_SSD_JOB=reads RLKV_COTENANT_READ_THREADS=$READ_THREADS RLKV_COTENANT_WRITER="taskset -c $WRITER_CORES .venv/bin/python3 tools/cotenants/read_cotenant.py --threads $READ_THREADS"
+    RD=$(.venv/bin/python3 tools/cotenants/read_cotenant.py --preflight 2>&1 | tail -1)
+    case "$RD" in "READJOB OK"*) say "the SSD-busy job READS (below, 'written' counts the bytes it read): $RD";; *) say "ABORT: the reading job's preflight: $RD"; exit 1;; esac
+  fi
   export RLKV_COTENANT_WRITERS=$WRITERS RLKV_COTENANT_WRITER_MBPS=$WRITER_MBPS RLKV_COTENANT_WRITER_DIR=$WRITER_DIR RLKV_COTENANT_WRITER_MAX_GB=$WRITER_BUDGET_GB
   export RLKV_T282_WRITERS=$WRITERS                              # the reader's check: the driver's writer level is the session's
   [ -z "$WRITER_MIN_MBPS" ] || export RLKV_T282_WRITER_MIN_MBPS=$WRITER_MIN_MBPS
@@ -370,6 +378,7 @@ if [ "$SCHED_OPT" = ssd ]; then
     say "NOTE: the writer-and-link check is not run in a test tree (no topology)"
   fi
 else
+  unset RLKV_COTENANT_SSD_JOB RLKV_COTENANT_READ_THREADS
   unset RLKV_COTENANT_WRITER RLKV_COTENANT_WRITERS RLKV_COTENANT_WRITER_MBPS RLKV_COTENANT_WRITER_DIR RLKV_COTENANT_WRITER_MAX_GB   # no schedule but the ssd one starts a writer
 fi
 GUARD_OPT=""; [ "$SCHED_OPT" = ssd ] && [ "$DMODE" = pilot ] && GUARD_OPT="--watch-only"   # 12-15: the pilot measures what the guard would do

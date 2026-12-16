@@ -39,9 +39,9 @@ class TheRunner(unittest.TestCase):
         self.assertEqual(code.count("RLKV_SCHED_CPU_LIVE=1"), 1)           # only in u's env (the header names it too)
 
     def test_the_preflight_proves_the_banners_on_u_and_their_absence_on_s(self):
-        self.assertIn("for K in S U; do", RUN)
+        self.assertIn("for K in S U W; do", RUN)
         self.assertIn('CL=$(echo "$OUT" | grep -c "RLKV: SCHED CPU LIVE ACTIVE"); HT=$(echo "$OUT" | grep -c "RLKV H2D TIMER ACTIVE")', RUN)
-        self.assertIn('U) [ "${CL:-0}" -ge 1 ] && [ "${HT:-0}" -ge 1 ]', RUN)
+        self.assertIn('U|W) [ "${CL:-0}" -ge 1 ] && [ "${HT:-0}" -ge 1 ]', RUN)
         self.assertIn('*) [ "${CL:-0}" = 0 ] && [ "${HT:-0}" = 0 ]', RUN)
 
     def test_t276_names(self):
@@ -50,7 +50,35 @@ class TheRunner(unittest.TestCase):
         self.assertNotIn("T269_HOLD", RUN)
         self.assertIn("tools/analysis/analyze_cpu_tier_rate_live.py", RUN)
         self.assertIn("=== T276 COMPLETE", RUN)
-        self.assertIn("*vu_s16b4)", RUN)
+        self.assertIn("*vu_s16b4|*vw_s16b4)", RUN)
+
+
+class StepTwentyOneB(unittest.TestCase):
+    """12-16: arm w = u + RLKV_SCHED_CPU_LIVE_NOW=1 beside s, only when asked for; s u stays the default."""
+    def test_w_is_u_plus_one_switch_and_not_the_default(self):
+        self.assertIn('ENV_W="$ENV_U RLKV_SCHED_CPU_LIVE_NOW=1"', RUN)
+        code = "\n".join(l for l in RUN.splitlines() if not l.lstrip().startswith("#"))
+        self.assertEqual(code.count("RLKV_SCHED_CPU_LIVE_NOW=1"), 1)
+        for f in (RUN, LAUNCH):
+            self.assertIn("${RLKV_T276_ARMS:-s u}", f)
+        self.assertIn('[ "$T276_ARMS" = "s w" ] && LIST="${LMP}${P}s_s16b4|4|stoch_a_w16|${WL}|2000|S ${LMP}${P}w_s16b4|4|stoch_a_w16|${WL}|2000|W"', RUN)
+        self.assertIn('W) E="$ENV_W";; N)', RUN)
+
+    def test_the_preflight_proves_the_new_banner_on_w_alone(self):
+        self.assertIn('CN=$(echo "$OUT" | grep -c "RLKV: SCHED CPU LIVE NOW ACTIVE window_s=20 min_loads=2")', RUN)
+        self.assertIn('case $K in W) [ "${CN:-0}" -ge 1 ]', RUN); self.assertIn('*) [ "${CN:-0}" = 0 ]', RUN)
+
+    def test_the_registration_and_the_reader(self):
+        note = open(NOTE).read()
+        for s in ("**lm_cn1 forward, lm_cn2 reverse**", 'RLKV_T276_ARMS="s w"', "Correction to section 6's cause"):
+            self.assertIn(s, note)
+        import analyze_cpu_tier_rate_live as T
+        try:
+            T.treat("w")
+            self.assertEqual((T.TREAT, T.KINDS, T.SESSIONS), ("w", ("s", "w"), ("lm_cn1", "lm_cn2", "lm_cn3")))
+        finally:
+            T.treat("u")
+        self.assertEqual((T.TREAT, T.KINDS, T.SESSIONS), ("u", ("s", "u"), ("lm_cl1", "lm_cl2", "lm_cl3")))
 
 
 class TheLauncher(unittest.TestCase):
@@ -70,7 +98,7 @@ class TheLauncher(unittest.TestCase):
             self.assertIn(s, note)
 
     def test_session_names_checked_for_both_arms(self):
-        self.assertIn("for K in s u; do echo lm_${SFX}v${K}_s16b4; done", LAUNCH)
+        self.assertIn("for K in $ARMS_STR; do echo lm_${SFX}v${K}_s16b4; done", LAUNCH)
         self.assertIn("logs/T276_RESUME", LAUNCH)
 
 

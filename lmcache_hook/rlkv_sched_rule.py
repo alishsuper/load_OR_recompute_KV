@@ -53,6 +53,12 @@ TIE_FRAC = float(os.environ.get("RLKV_SCHED_TIE_FRAC", "0.10"))
 # logs: 9.3-9.8 GB/s a GPU with the CPU quiet, 0.7-0.8 with the CPU job on. And the SSD part, which reaches the GPU through CPU memory
 # too, is charged that stage as well (blocking stages: the times add, A3). Off (default): every arm before T276 unchanged.
 CPU_LIVE = os.environ.get("RLKV_SCHED_CPU_LIVE", "0") == "1"
+# 12-16 (step 21b): THE CPU TIER'S RATE OF THE LAST LOADS. With CPU_LIVE the published rate was the per-load average (0.9 / 0.1 of the RATES):
+# it needs ~10 loads to follow a change, and an average of rates leans to the fast ones. T276's u arms priced the CPU part at 0.71 (CPU
+# busy) and 0.55 (CPU and SSD busy) of its measured time; replayed on the same logs, the bytes over the seconds of the loads of the last
+# NOW_WINDOW_S -- how RATE_NOW prices the drive (T239) -- give 0.92 and 0.94 and leave the quiet phases at 0.97 and 1.03. With fewer than
+# NOW_MIN loads in the window: the last load alone, whatever its age (older loads say less, not more). Only with CPU_LIVE. Off (default): as T276 ran.
+CPU_LIVE_NOW = CPU_LIVE and os.environ.get("RLKV_SCHED_CPU_LIVE_NOW", "0") == "1"
 STATS_PERIOD_S = float(os.environ.get("RLKV_SCHED_STATS_PERIOD_S", "30"))
 CHUNK = int(os.environ.get("RLKV_LMCACHE_CHUNK_TOKENS", "256"))
 P_FALLBACK_US = float(os.environ.get("RLKV_LMCACHE_PREFILL_US_PER_TOKEN", "300"))
@@ -82,6 +88,7 @@ NOW_STALE_S = float(os.environ.get("RLKV_SCHED_NOW_STALE_S", "60") or 60)
 NOW_MIN = max(1, int(os.environ.get("RLKV_SCHED_NOW_MIN", "2") or 2))
 PROBE_BUDGET_MS = float(os.environ.get("RLKV_SCHED_PROBE_BUDGET_MS", "0") or 0)
 _now_reads = collections.deque(maxlen=4096)   # worker: (wall time at the read's end, bytes, seconds) of every drive read
+_c_loads = collections.deque(maxlen=1024)     # 12-16, CPU_LIVE_NOW: the same of every load from CPU memory to the GPU
 # T191 (10-22): the probe PRICED. With PROBE_DUTY = K > 0 the interval between probes is at least K times the expected read of
 # one chunk at the held disk rate (bytes_per_chunk / r_s_bps), floored at PROBE_S and capped at PROBE_MAX_S: a probe may take at
 # most 1/K of the time it covers. On a quiet drive a chunk reads in ms and nothing changes; on a saturated drive a 128 MB Llama-2
@@ -596,7 +603,7 @@ def trim_lookups(d, keep, fast):
 
 def publish(rank):
     """Worker: write this rank's rates and its recent lookups, atomically."""
-    rec = {"ts": time.time(), "rank": rank, "r_c_bps": _rates["C"], "r_s_bps": held_rate("S"),
+    rec = {"ts": time.time(), "rank": rank, "r_c_bps": held_rate("C"), "r_s_bps": held_rate("S"),
            "bytes_per_chunk": _rates["bytes_per_chunk"], "wait_s_s": _gate_wait_s(), "s_ts": _rates_ts["S"],
            "r_s_last_bps": _rates_last["S"], "t0_s_s": _t0["S"] if READ_AFFINE else 0.0, "lookups": _lookups}
     if NET_TWIN_OWN_ON:
@@ -1164,6 +1171,10 @@ def held_rate(tier):
         d = now_rate()
         if d:
             return d
+    if tier == "C" and CPU_LIVE_NOW:                         # 12-16: the loads of the last window, else the last load
+        d = now_rate(reads=_c_loads, stale=float("inf"))
+        if d:
+            return d
     return _rates[tier]
 
 
@@ -1237,7 +1248,7 @@ def _note_rate(tier, nbytes, dt, nkeys):
         _rates["bytes_per_chunk"] = bpc if _rates["bytes_per_chunk"] is None else 0.9 * _rates["bytes_per_chunk"] + 0.1 * bpc
     if tier == "S" and READ_SLOPE and _slope["S"] is not None:
         stats["sched_read_slope_held"] += 1; stats["sched_read_slope_mbps"] = int(_slope["S"] / 1e6)
-    stats["sched_r_c_mbps"] = int((_rates["C"] or 0) / 1e6); stats["sched_r_s_mbps"] = int((held_rate("S") or 0) / 1e6)
+    stats["sched_r_c_mbps"] = int((held_rate("C") or 0) / 1e6); stats["sched_r_s_mbps"] = int((held_rate("S") or 0) / 1e6)
     # T205: one line per read the rule sees (the probe check could not replay the workers from LMCache's per-request lines)
     _emit("RLKV-READ tier=%s bytes=%d ms=%d keys=%d r_mbps=%d t0_ms=%d held_mbps=%d" % (
         tier, nbytes, dt * 1e3, nkeys, r / 1e6, (_t0["S"] * 1e3) if tier == "S" else 0, (held_rate(tier) or 0) / 1e6))
@@ -1613,6 +1624,8 @@ def note_h2d_load(nbytes, launch_s, sync_s, nchunks):
     """T276: one timed load from CPU memory to the GPU (queueing + the stream wait) -> a tier-C rate sample. Never raises."""
     try:
         with _lock:
+            if CPU_LIVE_NOW and nbytes > 0 and launch_s + sync_s > 0:
+                _c_loads.append((time.time(), int(nbytes), float(launch_s + sync_s)))
             _note_rate("C", nbytes, launch_s + sync_s, nchunks)
             stats["sched_h2d_samples"] += 1
     except Exception:  # noqa: BLE001 -- a rate sample must never break a load
@@ -1851,6 +1864,9 @@ def install_sched_rule() -> bool:
 
     if wrapped and CPU_LIVE:                                                  # T276
         _emit("RLKV: SCHED CPU LIVE ACTIVE -- the CPU part is priced at the measured rate of loads from CPU memory to the GPU (rlkv_fused_copy's timer, published as r_c_bps; no faster than the link), and the SSD part is charged that stage too (T276)")
+    if wrapped and CPU_LIVE_NOW:                                              # 12-16, step 21b
+        _emit("RLKV: SCHED CPU LIVE NOW ACTIVE window_s=%g min_loads=%d -- the CPU tier's rate is the bytes over the seconds of the loads of the "
+              "last %g s, the last load alone with fewer; not the per-load average" % (NOW_WINDOW_S, NOW_MIN, NOW_WINDOW_S))
     if wrapped and RATE_NOW:
         _emit("RLKV: SCHED CURRENT RATE ACTIVE window_s=%g stale_s=%g min_reads=%d probe_budget_ms=%g -- the disk rate the rule prices at is "
               "the bytes over the seconds of every drive read of the worker in the last %g s (its loads, its probe, the preloads' reads); the "

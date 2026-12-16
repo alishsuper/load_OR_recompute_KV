@@ -58,6 +58,7 @@ measured rates and waits, the two prices); decision 2's preloads are the `RLKV-P
 | `RLKV_PREFETCH_LEVERS=1 RLKV_PREFETCH_RATE_RULE=1 ...` | decision 2: the pay, fit and headroom tests at the drive's current rate (T239, T240) |
 | `RLKV_PREFETCH_RR_DEVQ=1` | decision 2's pay test at the quiet drive's rate while the drive reads quiet (T261) |
 | `RLKV_SCHED_CPU_LIVE=1` | **under test (T276), not part of the current implementation:** the CPU part priced at the measured rate of loads from CPU memory, not the link's 13.47 GB/s |
+| `RLKV_SCHED_CPU_LIVE_NOW=1` | **under test, not part of the current implementation; needs `RLKV_SCHED_CPU_LIVE=1`:** that measured rate is the bytes over the seconds of the loads of the last 20 s (the last load alone with fewer than two), not a per-load average |
 | `RLKV_SCHED_CPU_BEYOND_GPU=1` | **under test (T277), not part of the current implementation:** the chunks vLLM's GPU prefix already holds are not counted as the CPU part (built in T194, unset in every runner since T206; with the next switch in T274, not better on Qwen3) |
 | `RLKV_SCHED_KEEP_DECLINE=1` | **under test (T277), not part of the current implementation:** a request the rule declined stays declined when vLLM asks again and LMCache answers from its lookup cache |
 | `RLKV_SCHED_NET_TIER=1` (+ `RLKV_SCHED_NET_DEV`, `RLKV_SCHED_NET_CAP_GBIT`, `RLKV_SCHED_NET_UTIL`) | **under construction (T279, the network tier), not part of the current implementation:** LMCache's remote backend (`remote_url lm://...`, `experiments/network_tier/`) is priced in the disk slot -- its chunks counted there, its reads timed into the disk rate and (in the gate) into the finished-load wait; with `RLKV_SCHED_DEVQ=1` and `RLKV_SCHED_NET_DEV=<iface>` the busy flag reads the link's `/sys/class/net/<iface>/statistics` (busy at once at `NET_UTIL` of `NET_CAP_GBIT`, default 0.5 of 10 Gbit/s; quiet after `RLKV_SCHED_DEVQ_N` windows) instead of `/proc/diskstats`. Off by default. |
@@ -100,3 +101,9 @@ default; under `taskset -c 0-43`, `RLKV_T282_WRITER_CORES`; in `/mnt/tier/busy_d
 middle link steadily busy and the writer together; its pilot (`RLKV_T282_MODE=pilot`) runs arm so on q,s,q,y. It also requires
 `RLKV_T282_TIER_DRIVE` and, in the full session, the drive guard's thresholds `RLKV_KV_GUARD_*` and `RLKV_T282_WRITER_MIN_MBPS`. No
 hook switch differs; the arms are T289's. `docs/notes/network_busy_cache_drive_2026-12-15.md`.
+
+**The SSD-busy job by reads (12-16).** `RLKV_COTENANT_SSD_JOB=reads` (the local-tier runners) and `RLKV_T282_SSD_JOB=reads` (the network
+runner, with `RLKV_T282_WRITERS=1`) make the job of the SSD-busy phases `tools/cotenants/read_cotenant.py`: 128 threads
+(`RLKV_COTENANT_READ_THREADS` / `RLKV_T282_READ_THREADS`) of random 1 MiB direct reads from its own 64 GB data set. Unset: the writer, as
+before. The runner proves the job before the first arm, the driver's start line names it, and the arm's effect check compares it with the
+session's. The levels: `docs/notes/ssd_busy_by_reads_2026-12-16.md`.

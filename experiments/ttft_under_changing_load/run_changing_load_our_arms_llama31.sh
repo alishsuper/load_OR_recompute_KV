@@ -161,6 +161,9 @@ PROBE_ENV="RLKV_SCHED_PROBE_S=15"                                # T155b: the on
 FIX_ENV="RLKV_FUSED_COPY_FIX=1"                                  # T168: T163's copy, in EVERY arm
 COTENANT_PH=200; COTENANT_MAX_GB=10000; COTENANT_FOOT_GB=100   # T263-1: ten phases of 200 completions; T262-4: NO CAP INSIDE A PHASE (10,000 GB is never reached); T241's footprint
 COTENANT_SCHEDULE="q,s,c,b,q,c,s,q,b,q"                         # T263-1: quiet, SSD, CPU, both, quiet, CPU, SSD, quiet, both, quiet
+# 12-16: RLKV_QUIET_RATE_ONLY=1 measures the tier drive's quiet read rate and nothing else (a new drive, before any session): ONE arm, x, 280
+# requests, no other job. Run it with RLKV_T262_DEVQ_RS=1, so the old rate is no floor under the measured one; the last line gives the median R_S.
+QRO=${RLKV_QUIET_RATE_ONLY:-0}; SCHED_WANT="q,s,c,b,q,c,s,q,b,q"; [ "$QRO" = 1 ] && { COTENANT_SCHEDULE="q"; SCHED_WANT="q"; }
 COTENANT_RATE=max; COTENANT_MODE=phases                         # T256 (1): on at completions 250 and 750, stopped by the driver at 500 and at the arm's end
 CPU_WORKERS=$(( $(nproc) - 4 )); CPU_BUF_MB=256                 # T256 (1): 44 of this box's 48 logical CPUs, each copying 256 MB back and forth
 unset RLKV_COTENANT_WRITER RLKV_COTENANT_CPUJOB                 # T263: the driver's own two jobs (T241's writer, T256's CPU job)
@@ -201,7 +204,7 @@ say "  T202: the gate's banner with window 8 under its env ${G_ON:-0} (want >= 1
 [ -n "$KSHIP" ] && [ "$KSHIP" -lt "$K_TOKENS" ] || PRE_OK=0
 [ "$PRE_OK" = 1 ] || { say "ABORT: the treatment preflight FAILED -- an arm would run under an env that does not do what its name says"; exit 1; }
 case "$PHASE" in llama31) OFF_C="RLKV_SCHED_OFFLINE_P_US=243 RLKV_SCHED_OFFLINE_RS_MBPS=2198"; DEVQ_RS=2198;; qwen3) OFF_C="RLKV_SCHED_OFFLINE_P_US=267 RLKV_SCHED_OFFLINE_RS_MBPS=1376"; DEVQ_RS=1376;; mistral) OFF_C="RLKV_SCHED_OFFLINE_P_US=267 RLKV_SCHED_OFFLINE_RS_MBPS=2182"; DEVQ_RS=2182;; esac   # T262-2: T245 / T246's constants on the Crucial
-OFF_C="${RLKV_T262_OFF_C:-$OFF_C}"; DEVQ_RS="${RLKV_T262_DEVQ_RS:-$DEVQ_RS}"   # T262-2: another SSD: measured first, passed in
+OFF_C="${RLKV_T262_OFF_C:-$OFF_C}"; DEVQ_RS="${RLKV_T262_DEVQ_RS:-$DEVQ_RS}"; DEVQ_LAT="${RLKV_T262_DEVQ_LAT_MS:-5}"   # T262-2: another SSD: measured first, passed in
 OFF_ENV="RLKV_SCHED_OFFLINE=1 $OFF_C RLKV_SCHED_OFFLINE_WS_MS=0 RLKV_SCHED_OFFLINE_T0_MS=60 RLKV_SCHED_OFFLINE_RC_MBPS=0"   # T220: the estimate after Mooncake (T215's mode): no queue term, no probe
 OFF_BANNER=$(env $RULE_ENV $OFF_ENV RLKV_SCHED_KEY=preflight PYTHONPATH="$PWD/lmcache_hook" .venv_lmcache/bin/python3 -c "pass" 2>&1 | grep -c "SCHED OFFLINE ESTIMATE ACTIVE")
 say "  T220: offline-estimate banner under its env $OFF_BANNER (want >= 1); constants: $OFF_C"; [ "${OFF_BANNER:-0}" -ge 1 ] || { say "ABORT: the treatment preflight FAILED -- the offline estimate did not announce itself"; exit 1; }
@@ -247,7 +250,7 @@ H_COIN=$(echo "$H_OUT" | grep -c "SCHED COIN MODE ACTIVE p_load=1.00"); H_PF=$(e
 H_BAD=$(echo "$H_OUT" | grep -cE "SCHED PROBE ACTIVE|SCHED CURRENT RATE ACTIVE|SCHED OFFLINE ESTIMATE ACTIVE|PREFETCH LEVERS ACTIVE|PREFETCH RATE RULE ACTIVE|DRIVE GATE ACTIVE|OUTCOME GATE ACTIVE|PREFETCH WHOLE HIT ACTIVE")
 say "  T256: arm h (always load + preload) -- load-every-hit banner ${H_COIN:-0} (want >= 1), preload banner ${H_PF:-0} (want >= 1), 'pinned at most 2.0 GB of the 4 GB tier' ${H_PIN:-0} (want >= 1); a probe, the current rate, the estimate, a lever, a rule or a gate beside it ${H_BAD:-0} (want 0)"
 [ "${H_COIN:-0}" -ge 1 ] && [ "${H_PF:-0}" -ge 1 ] && [ "${H_PIN:-0}" -ge 1 ] && [ "${H_BAD:-0}" = 0 ] || { say "ABORT: the treatment preflight FAILED -- arm h did not announce itself as always load + preload"; exit 1; }
-[ "$COTENANT_PH" = 200 ] && [ "$COTENANT_MAX_GB" = 10000 ] && [ "$COTENANT_SCHEDULE" = "q,s,c,b,q,c,s,q,b,q" ] && [ "$CPU_WORKERS" -ge 8 ] && [ -x tools/cotenants/cotenant_schedule.sh ] && [ -f tools/analysis/analyze_changing_load_pilot.py ] || { say "ABORT: the treatment preflight FAILED -- the other jobs are not T263's (ten phases of 200, 430 GB a writer start, at least 8 CPU workers; the driver and the reader on the tree)"; exit 1; }
+[ "$COTENANT_PH" = 200 ] && [ "$COTENANT_MAX_GB" = 10000 ] && [ "$COTENANT_SCHEDULE" = "$SCHED_WANT" ] && [ "$CPU_WORKERS" -ge 8 ] && [ -x tools/cotenants/cotenant_schedule.sh ] && [ -f tools/analysis/analyze_changing_load_pilot.py ] || { say "ABORT: the treatment preflight FAILED -- the other jobs are not T263's (ten phases of 200, 430 GB a writer start, at least 8 CPU workers; the driver and the reader on the tree)"; exit 1; }
 CPU_SELF=$(.venv/bin/python3 tools/cotenants/cpu_cotenant.py --workers 1 --buf-mb 16 --secs 2 --dir /tmp --rate-mbps max --max-gb 1 2>&1)   # T256: the job runs, copies, takes the writer's arguments and ends by itself -- one worker, 16 MB, 2 s
 echo "$CPU_SELF" | grep -q "^CPUJOB START t=[0-9]* workers=1 buf_mb=16" && echo "$CPU_SELF" | grep -qE "^CPUJOB t=[0-9]+ workers=1 gb_s=[1-9]" && echo "$CPU_SELF" | grep -q "^CPUJOB END" \
   || { say "ABORT: the treatment preflight FAILED -- the CPU job's selftest did not copy: $(echo "$CPU_SELF" | tail -1)"; exit 1; }
@@ -342,7 +345,7 @@ lm_arm() { # tag disk_on extra_env
         # T145, verify by effect: by 300 requests the tier has files and the evictor must have dropped some of them
         grep -qE "total_files=[1-9]" "logs/pagecache_evictor_${ARM}.log" 2>/dev/null || { say "  EVICTOR NOT EVICTING on $ARM at $EDONE requests -- ending the arm (no retry)"; touch "logs/.effect_fail_${ARM}"; pkill -TERM -f "${B}ient.py"; }
         grep -q "RLKV FUSED COPY FIX ACTIVE" "$SL" 2>/dev/null || { say "  FUSED COPY FIX NOT ACTIVE on $ARM at $EDONE requests -- ending the arm (no retry)"; touch "logs/.effect_fail_${ARM}"; pkill -TERM -f "${B}ient.py"; }   # T168
-        .venv/bin/python3 tools/analysis/analyze_changing_load_pilot.py --effect-live "$ARM" >> $LOG 2>&1 || { say "  THE OTHER JOBS DO NOT FOLLOW THE SCHEDULE on $ARM at $EDONE requests -- ending the arm (no retry)"; touch "logs/.effect_fail_${ARM}"; pkill -TERM -f "${B}ient.py"; }   # T256 (3)
+        [ "$QRO" = 1 ] || .venv/bin/python3 tools/analysis/analyze_changing_load_pilot.py --effect-live "$ARM" >> $LOG 2>&1 || { say "  THE OTHER JOBS DO NOT FOLLOW THE SCHEDULE on $ARM at $EDONE requests -- ending the arm (no retry)"; touch "logs/.effect_fail_${ARM}"; pkill -TERM -f "${B}ient.py"; }   # T256 (3)
       fi
       if pgrep -f "${B}ient.py" >/dev/null 2>&1 && [ "$N" -gt 0 ] && [ "$N" = "$LAST" ]; then
         ST=$((ST+1)); [ "$ST" -ge 3 ] && { say "  $ARM WEDGED"; pkill -TERM -f "${B}ient.py"; ST=0; }
@@ -361,7 +364,7 @@ lm_arm() { # tag disk_on extra_env
   kill -TERM "$CT_PID" 2>/dev/null; wait "$CT_PID" 2>/dev/null; CT_PID=""
   kill "$CS_PID" 2>/dev/null; CS_PID=""
   # T256 (3), verify by effect: the arm is the treatment only if the CPU job ran as registered (T238's writer check does not apply: no writer)
-  .venv/bin/python3 tools/analysis/analyze_changing_load_pilot.py --effect "$ARM" >> $LOG 2>&1 || { say "  $ARM: the other jobs did not follow the schedule -- not banked"; touch "logs/.effect_fail_${ARM}"; }
+  [ "$QRO" = 1 ] || .venv/bin/python3 tools/analysis/analyze_changing_load_pilot.py --effect "$ARM" >> $LOG 2>&1 || { say "  $ARM: the other jobs did not follow the schedule -- not banked"; touch "logs/.effect_fail_${ARM}"; }
   tools/drive/device_reads.sh end "$ARM" "$TIER_NVME" >> $LOG 2>&1
   say "  page cache: $(.venv/bin/python3 tools/drive/pagecache_evictor.py "$LM_DISK_DIR" --verify 2>&1 | tail -1); evictor: $(tail -1 "logs/pagecache_evictor_${ARM}.log" 2>/dev/null)"
   kill "$EV_PID" 2>/dev/null; EV_PID=""
@@ -405,14 +408,14 @@ ENV_J="$ENV_Z $G2_ENV $DRIVE_ENV $NOW_ENV"   # T241: j = T239's j (ENV_D + the c
 TIER_DEV=$(basename "$(findmnt -no SOURCE --target /mnt/tier 2>/dev/null)")   # T260-2 (B): the tier's block device, as /proc/diskstats names it
 grep -qE "^ *[0-9]+ +[0-9]+ $TIER_DEV " /proc/diskstats || { say "ABORT: the T260 preflight FAILED -- the tier's device '$TIER_DEV' is not in /proc/diskstats"; exit 1; }
 FAST_ENV="RLKV_SCHED_FAST_SPLIT=1"   # T260-2 (A): the cheaper side channel, on every arm that runs the hook
-DEVQ_ENV="RLKV_SCHED_DEVQ=1 RLKV_SCHED_DEVQ_DEV=$TIER_DEV RLKV_SCHED_DEVQ_LAT_MS=5 RLKV_SCHED_DEVQ_RS_MBPS=$DEVQ_RS RLKV_SCHED_DEVQ_WS_MS=50"   # T260-2 (B): decision 1's arms only
+DEVQ_ENV="RLKV_SCHED_DEVQ=1 RLKV_SCHED_DEVQ_DEV=$TIER_DEV RLKV_SCHED_DEVQ_LAT_MS=$DEVQ_LAT RLKV_SCHED_DEVQ_RS_MBPS=$DEVQ_RS RLKV_SCHED_DEVQ_WS_MS=50"   # T260-2 (B): decision 1's arms only
 ENV_E="$ENV_E $FAST_ENV"; ENV_H="$ENV_H $FAST_ENV"; ENV_X="$ENV_X $FAST_ENV $DEVQ_ENV"; ENV_S="$ENV_S $FAST_ENV $DEVQ_ENV RLKV_PREFETCH_RR_DEVQ=1"; ENV_Q="$ENV_Q $FAST_ENV $DEVQ_ENV"   # T261-2: the quiet-drive pay on s only
 NP_ENV="RLKV_SCHED_DEVQ_NOPROBE=1"; ENV_S="$ENV_S $NP_ENV"; ENV_X="$ENV_X $NP_ENV"; ENV_Q="$ENV_Q $NP_ENV"   # T269-1: the fix on the three decision-1 arms
 t260_banners() { env $1 RLKV_SCHED_KEY=preflight LMCACHE_MAX_LOCAL_CPU_SIZE=$LM_CPU_GB PYTHONPATH="$PWD/lmcache_hook" .venv_lmcache/bin/python3 -c "pass" 2>&1; }
 T260_BAD=""
 for K in N X Q S; do
   case $K in N) E="$ENV_N";; X) E="$ENV_X";; Q) E="$ENV_Q";; S) E="$ENV_S";; esac
-  OUT=$(t260_banners "$E"); FS=$(echo "$OUT" | grep -c "SCHED FAST SPLIT ACTIVE keep=32"); DQ=$(echo "$OUT" | grep -c "SCHED DEVICE QUIET PRICING ACTIVE dev=$TIER_DEV lat_ms=5 ")
+  OUT=$(t260_banners "$E"); FS=$(echo "$OUT" | grep -c "SCHED FAST SPLIT ACTIVE keep=32"); DQ=$(echo "$OUT" | grep -c "SCHED DEVICE QUIET PRICING ACTIVE dev=$TIER_DEV lat_ms=$DEVQ_LAT ")
   QP=$(echo "$OUT" | grep -c "PREFETCH RATE RULE QUIET-DRIVE PAY ACTIVE"); case $K in S) [ "${QP:-0}" -ge 1 ] || T260_BAD="$T260_BAD $K(no quiet-drive pay)";; *) [ "${QP:-0}" = 0 ] || T260_BAD="$T260_BAD $K(quiet-drive pay)";; esac   # T261-3
   DQX=$(echo "$OUT" | grep -c "DEVICE QUIET PRICING NOT ACTIVE")
   case $K in N) WANT="0 0";; X|Q|S) WANT="1 1";; esac
@@ -426,6 +429,7 @@ done
 say "T260/T261/T267 preflight PASSED: fast split and quiet-drive pricing on s x q (dev $TIER_DEV), the pay on s, none on n; no probe on a busy drive on s x q"
 case "$PHASE" in llama) P=l; WL=hiloc4800L;; qwen) P=q; WL=hiloc4800;; llama3) P=t; WL=hiloc4800T3L;; llama31) P=v; WL=hiloc4800T3L;; qwen3) P=w; WL=hiloc4800;; mistral) P=m; WL=hiloc4800MiL;; esac   # T216: the model's arm letter and workload; T231: v = Llama-3.1-8B
 LIST="${LMP}${P}s_s16b4|4|stoch_a_w16|${WL}|2000|S ${LMP}${P}x_s16b4|4|stoch_a_w16|${WL}|2000|X ${LMP}${P}q_s16b4|4|stoch_a_w16|${WL}|2000|Q ${LMP}${P}n_s16b4|4|stoch_a_w16|${WL}|2000|N"   # T269-1: four arms, 2,000 requests each
+[ "$QRO" = 1 ] && LIST="${LMP}${P}x_s16b4|4|stoch_a_w16|${WL}|280|X"   # 12-16
 [ "$ORDER" = reverse ] && LIST=$(echo $LIST | tr ' ' '\n' | tac | tr '\n' ' ')
 say "cell order ($ORDER): $(echo $LIST | tr ' ' '\n' | cut -d'|' -f1 | tr '\n' ' ')"
 ARMS=""
@@ -460,6 +464,10 @@ for ARM in $ARMS; do
   esac
 done
 for ARM in $ARMS; do SL=logs/serve_lmcache_${ARM}.log; say "  T260 $ARM: fast-split banner=$(grep -c 'SCHED FAST SPLIT ACTIVE' "$SL" 2>/dev/null) quiet-pricing banner=$(grep -c 'SCHED DEVICE QUIET PRICING ACTIVE' "$SL" 2>/dev/null) relists=$(wstat sched_split_relist "$SL") devq quiet/busy decisions=$(wstat sched_devq_quiet "$SL")/$(wstat sched_devq_busy "$SL") repriced=$(wstat sched_devq_repriced "$SL") rule_us=$(wstat sched_rule_us "$SL") decisions=$(wstat sched_decisions "$SL")"; done
+if [ "$QRO" = 1 ]; then   # 12-16: the rate, as the offline estimate's constants are read (the quiet part of a decision-1 arm)
+  for ARM in $ARMS; do say "quiet read rate, $ARM: $(.venv/bin/python3 tools/analysis/analyze_heavy_writer_second_ssd.py --offc "$ARM" 2>&1 | tail -1)"; done
+  echo "=== T269 COMPLETE $PHASE $SUFFIX quiet read rate only ($ARMS) ===" >> $LOG; exit 0
+fi
 say "analysis (the registration is printed before any number)"
 .venv/bin/python3 tools/analysis/analyze_changing_load_our_arms_llama31.py >> $LOG 2>&1 || say "analysis PENDING -- tools/analysis/analyze_changing_load_our_arms_llama31.py"
 echo "=== T269 COMPLETE $PHASE $SUFFIX tier=${LM_CPU_GB}GB ($ARMS) ===" >> $LOG

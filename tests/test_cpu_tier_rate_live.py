@@ -143,6 +143,64 @@ class TheRate(unittest.TestCase):
             S.CPU_LIVE = old
 
 
+class TheRateOfTheLastLoads(unittest.TestCase):
+    """12-16, step 21b: with RLKV_SCHED_CPU_LIVE_NOW the CPU tier's rate is the bytes over the seconds of the last window's loads."""
+    def setUp(self):
+        self.saved = (dict(S._rates), S.CPU_LIVE_NOW, list(S._c_loads)); S._c_loads.clear(); S._rates["C"] = None
+
+    def tearDown(self):
+        S._rates.clear(); S._rates.update(self.saved[0]); S.CPU_LIVE_NOW = self.saved[1]; S._c_loads.clear(); S._c_loads.extend(self.saved[2])
+
+    @staticmethod
+    def load(seconds, n=1):
+        with redirect_stdout(io.StringIO()):
+            for _ in range(n):
+                S.note_h2d_load(13 * BPC, seconds, 0.0, 13)
+
+    def test_off_by_default_and_only_with_the_live_price(self):
+        self.assertFalse(S.CPU_LIVE_NOW)
+        self.load(0.02, 3)
+        self.assertEqual(len(S._c_loads), 0); self.assertEqual(S.held_rate("C"), S._rates["C"])
+        import subprocess
+        for live, want in (("0", "False"), ("1", "True")):
+            r = subprocess.run([sys.executable, "-c", "import rlkv_sched_rule as S; print(S.CPU_LIVE_NOW)"], capture_output=True, text=True,
+                               env={**os.environ, "PYTHONPATH": HOOK, "RLKV_SCHED_CPU_LIVE": live, "RLKV_SCHED_CPU_LIVE_NOW": "1"})
+            self.assertEqual(r.stdout.split()[-1], want, r.stderr)
+
+    def test_a_cpu_that_turns_busy_is_priced_within_the_window(self):
+        """Ten quiet loads (9 GB/s), 25 s later two busy ones (0.8 GB/s): the average still says several GB/s, the window says 0.8."""
+        S.CPU_LIVE_NOW = True
+        fast, slow = 13 * BPC / 9e9, 13 * BPC / 0.8e9
+        self.load(fast, 10)
+        S._c_loads = type(S._c_loads)(((t - 25, b, s) for t, b, s in S._c_loads), maxlen=1024)
+        self.load(slow, 2)
+        self.assertGreater(S._rates["C"], 7e9)
+        self.assertAlmostEqual(S.held_rate("C") / 0.8e9, 1.0, places=3)
+
+    def test_the_window_weighs_seconds_not_rates(self):
+        S.CPU_LIVE_NOW = True
+        self.load(0.02); self.load(0.28)
+        self.assertAlmostEqual(S.held_rate("C"), 2 * 13 * BPC / 0.30, delta=1.0)
+
+    def test_with_one_old_load_it_is_that_load_whatever_its_age(self):
+        S.CPU_LIVE_NOW = True
+        self.load(0.02, 5); self.load(0.28)
+        S._c_loads = type(S._c_loads)(((t - 500, b, s) for t, b, s in S._c_loads), maxlen=1024)
+        self.assertAlmostEqual(S.held_rate("C"), 13 * BPC / 0.28, delta=1.0)
+
+    def test_the_published_record_carries_it(self):
+        S.CPU_LIVE_NOW = True
+        self.load(0.02, 5); self.load(0.28, 2)
+        import json
+        S.publish(7)
+        rec = json.load(open(S._path(7)))
+        self.assertAlmostEqual(rec["r_c_bps"] / S.held_rate("C"), 1.0, places=3)
+        self.assertGreater(abs(rec["r_c_bps"] - S._rates["C"]), 1e8)
+
+    def test_the_banner(self):
+        self.assertIn("RLKV: SCHED CPU LIVE NOW ACTIVE window_s=", SRC_S)
+
+
 class TheProvenance(unittest.TestCase):
     def test_banners_and_flags(self):
         self.assertIn('CPU_LIVE = os.environ.get("RLKV_SCHED_CPU_LIVE", "0") == "1"', SRC_S)

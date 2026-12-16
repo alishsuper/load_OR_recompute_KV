@@ -83,3 +83,34 @@ so a TTFT effect cannot come from the decisions; session 1 ran s first, so +0.21
 
 **Disclosures:** session 1's control was run a second time under the same name (the first attempt did not complete); the three
 banked arms passed every check at 300 requests and at the end.
+
+## 7. Step 21b: the rate over the last loads (registered 2026-12-16, before any arm)
+
+**Correction to section 6's cause.** No 20-s window priced the CPU part: the 20-s window is the SSD's (RLKV_SCHED_RATE_NOW). The CPU
+tier's rate was the per-load average of the rates (0.9 / 0.1), which needs about ten loads to follow a change and leans to the fast
+loads. Replaying that average over the u arms' own RLKV-H2D lines gives the logged prices back (below).
+
+**The case, from the two u arms' logs** (no engine; worker 0's loads in log order; the same loads served whole from CPU memory as
+section 6; median priced / measured, and the share of loads within 1.5x):
+
+| the CPU rate from | quiet | SSD busy | CPU busy | both busy |
+|---|---|---|---|---|
+| as logged | 0.98 (98 %) | 1.03 (63 %) | 0.71 (47 %) | 0.55 (23 %) |
+| the per-load average, replayed | 0.98 (98 %) | 1.03 (63 %) | 0.65 (39 %) | 0.56 (27 %) |
+| that average restarted when the CPU turns busy or quiet | 0.97 (98 %) | 0.99 (80 %) | 0.69 (46 %) | 0.70 (47 %) |
+| the last load alone | 0.95 (98 %) | 0.95 (86 %) | 0.94 (63 %) | 0.94 (87 %) |
+| **bytes / seconds of the last 20 s of loads (else the last load)** | 0.97 (98 %) | 1.03 (60 %) | 0.92 (74 %) | 0.94 (87 %) |
+
+711 / 35 / 426 / 30 loads. The restart that section 6 proposed leaves the bias of averaging rates; the last row is how the SSD is priced already.
+
+**The switch.** RLKV_SCHED_CPU_LIVE_NOW=1 (only with RLKV_SCHED_CPU_LIVE=1; off by default): the published CPU rate is the bytes over
+the seconds of the loads that ended in the last 20 s; with fewer than two of them, the last load alone, whatever its age.
+
+**What runs.** The same runner with RLKV_T276_ARMS="s w": **s** as in section 2 and **w** = u + the switch, 2,000 requests an arm, sessions
+**lm_cn1 forward, lm_cn2 reverse** (unused); a third (lm_cn3) only on section 2's technical triggers. The tier drive is the T500 (since
+2026-12-16): its quiet read rate and its busy threshold are measured first and added here before the first arm. u is not re-run (its logs
+gave the replay); n, a and e are not re-run, as in section 2. Launcher: RLKV_T276_SESSIONS="llama31 cn1 forward|llama31 cn2 reverse".
+
+**Predictions and bars: section 3's, with w in u's place** (tools/analysis/analyze_cpu_tier_rate_live.py --arm w).
+1. w's median priced / measured within 1/1.5 .. 1.5 in EVERY phase: CONFIRMS; any phase outside: REFUTES. Expected 0.9-1.05.
+2. TTFT w - s LEVEL (|w - s| <= 2 SE) is the expected outcome: u's measured rate changed 9 of ~3,400 weighed decisions.

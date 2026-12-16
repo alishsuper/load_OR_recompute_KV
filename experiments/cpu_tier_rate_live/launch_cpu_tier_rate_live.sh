@@ -18,6 +18,7 @@ TRAILER="Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 # the user, 11-11: "be 100% careful" -- the run starts only on the user's word: held from arming unless logs/T276_GO exists
 [ -f logs/T276_GO ] || touch logs/T276_HOLD
 SESSIONS_STR=${RLKV_T276_SESSIONS:-llama31 cl1 forward|llama31 cl2 reverse}
+ARMS_STR=${RLKV_T276_ARMS:-s u}; case "$ARMS_STR" in "s u"|"s w") ;; *) stop "RLKV_T276_ARMS must be 's u' or 's w', not '$ARMS_STR'";; esac; export RLKV_T276_ARMS="$ARMS_STR"   # 12-16: "s w" = the note's section 7
 say "armed; predecessor T275 (waits while its launcher runs); logs/T276_HOLD if present; sessions $SESSIONS_STR"
 HELD=0
 while [ -f logs/T276_HOLD ]; do
@@ -55,6 +56,7 @@ DIRT=$(git status --porcelain | grep -v '^??' | wc -l)
 for S in stoch_a stoch_a_w16 stoch_a_w32; do [ -f "data/sched/$S.json" ] || stop "data/sched/$S.json is missing"; done
 [ -f experiments/cpu_tier_rate_live/run_cpu_tier_rate_live.sh ] || stop "experiments/cpu_tier_rate_live/run_cpu_tier_rate_live.sh is not on the tree"
 grep -q "SCHED CPU LIVE ACTIVE" lmcache_hook/rlkv_sched_rule.py 2>/dev/null || stop "the CPU tier's live rate (T276) is not on the tree"
+grep -q "SCHED CPU LIVE NOW ACTIVE" lmcache_hook/rlkv_sched_rule.py 2>/dev/null || stop "the CPU tier's rate over the last window (12-16) is not on the tree"
 grep -q "H2D TIMER ACTIVE" lmcache_hook/rlkv_fused_copy.py 2>/dev/null || stop "the H2D timer (T276) is not on the tree"
 grep -q "SCHED NO PROBE ON A BUSY DRIVE ACTIVE" lmcache_hook/rlkv_sched_rule.py 2>/dev/null || stop "the no-probe fix (T267) is not on the tree"
 [ -x tools/cotenants/cotenant_schedule.sh ] || stop "the scheduled driver (T263) is not on the tree"
@@ -77,7 +79,7 @@ for SESSION in "${SESSIONS[@]}"; do
   set -- $SESSION; S_PHASE=$1; SFX=$2
   [ "$S_PHASE" = llama31 ] || stop "session '$SESSION': T276 is registered on llama31 only"
   [ -n "$SFX" ] || stop "session '$SESSION' has no suffix"
-  for A in $(for K in s u; do echo lm_${SFX}v${K}_s16b4; done); do
+  for A in $(for K in $ARMS_STR; do echo lm_${SFX}v${K}_s16b4; done); do
     [ -f "results/prefetch_ceiling/$A.json" ] && [ ! -f logs/T276_RESUME ] && stop "results/prefetch_ceiling/$A.json exists -- the session name is taken (logs/T276_RESUME to resume)"
   done
 done
@@ -113,6 +115,6 @@ for SESSION in "${SESSIONS[@]}"; do
   say "session $SFX: runner exit $RC"; [ "$RC" = 0 ] || RC_ALL=$RC
 done
 say "the reading: tools/analysis/analyze_cpu_tier_rate_live.py"
-.venv/bin/python3 tools/analysis/analyze_cpu_tier_rate_live.py >> "$LOG" 2>&1 || say "the analysis did not complete"
+.venv/bin/python3 tools/analysis/analyze_cpu_tier_rate_live.py --arm ${ARMS_STR#s } >> "$LOG" 2>&1 || say "the analysis did not complete"
 echo "=== T276 FINISHED (worst runner exit $RC_ALL) ===" >> "$LOG"
 exit $RC_ALL

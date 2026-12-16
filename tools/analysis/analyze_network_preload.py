@@ -1783,6 +1783,8 @@ def ssd_effect(arm, live=False, root=None, env=None):
     for job in ("CPU ON", "NET ON"):
         if re.search(rf"^\d\d:\d\d:\d\d {job} ", txt, re.M):
             reasons.append(f"another job ran beside the writer ({job})")
+    import analyze_changing_load_pilot as CL                          # 12-16: the job that ran (writes or reads) is the session's
+    reasons += CL.ssd_job_bad(txt)
     kind = DRIVE_KIND.search(arm)
     kind = kind.group(1) if kind else ""
     text = serve_log(arm, root)

@@ -20,7 +20,8 @@ R, L, NOTE = "scripts/t237_llama31_at32.sh", "scripts/gated_t237_launch.sh", "do
 ARMS = [f"results/prefetch_ceiling/lm_{s}v{k}_s32b4.json" for s in ("m8", "p8") for k in "naezpgcdf"]
 NAMED = ('case "$PHASE" in llama|qwen|llama3|llama31) ;; *) echo "phase must be llama, qwen, llama3 or llama31 (T237', "LOG=logs/t237_llama31_at32_", 'mkdir "$LOCK"',
          "LM_CPU_GB=8;", 'say "T237 ', "ENV_F=", 'LIST="', '  case "$KIND" in', "    *e_s32b4) say", "    *p_s32b4) say", "    *g_s32b4) say", "    *c_s32b4) say",
-         "    *d_s32b4) say", "    *f_s32b4) say", "    nohup systemd-run --user --scope --quiet --unit=rlkv-t237-", ".venv/bin/python3 tools/t237_analysis.py", 'echo "=== T237 COMPLETE')
+         "    *d_s32b4) say", "    *f_s32b4) say", "    nohup systemd-run --user --scope --quiet --unit=rlkv-t237-", ".venv/bin/python3 tools/t237_analysis.py", 'echo "=== T237 COMPLETE',
+         '[ "$(tools/tier_ident.sh ', 'say "substrate PRE-REGISTERED (T500)')   # 12-16: this runner follows the tier drive; the archived T231 names the drive it ran on
 NEW_LINES = 2   # ENV_F and the f check line
 
 

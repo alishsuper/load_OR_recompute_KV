@@ -237,7 +237,7 @@ class TheRunner(unittest.TestCase):
                                (("zz9",), {"RLKV_T282_STORE_DIR": "/mnt/tier/"}, "must be a directory under /mnt/tier/")):
             r = subprocess.run(["bash", RUNNER, *args], capture_output=True, text=True, env=dict(CLEAN_ENV, **env), timeout=30)
             self.assertEqual(r.returncode, 2, (args, env, r.stdout)); self.assertIn(why, r.stdout)
-        self.assertEqual(len(re.findall(r"exit 2;;", self.T)), 13)                                 # 12-15: +7, the schedule's own case and the ssd option's settings
+        self.assertEqual(len(re.findall(r"exit 2;;", self.T)), 14)                                 # 12-16: +1, the SSD-busy job's kind; 12-15: +7, the schedule's own case and the ssd option's settings
         self.assertLess(self.T.rindex("exit 2;;"), first_load)                                    # every such refusal sits before the library is loaded
         self.assertFalse(os.path.exists(os.path.join(REPO, "logs", "t282_network_cache_on_a_drive_zz9_chain.log")))
         self.assertFalse(os.path.exists(os.path.join(REPO, "logs", ".t282_network_cache_on_a_drive_zz9.lock")))
