@@ -25,6 +25,12 @@ host's own fastest read of the last 30 s) help (so - s, eo - e)?**
   read is slower; so and eo see the own rate fall and recompute instead. In a link + drive phase the twin reads busy, and every arm
   already prices at the worker's own rate: the switch does nothing there.
 
+**Amended 2026-12-16, before the pilot: the other job READS.** On the tier drive of these runs (the Crucial T500, since 12-16) no number of
+writers holds a load's read rate under the break-even; 128 threads of random 1 MiB direct reads do: 34 MB/s against 5,068 quiet
+(`docs/notes/ssd_busy_by_reads_2026-12-16.md`). `RLKV_T282_SSD_JOB=reads` makes the job of the letters s and y
+`tools/cotenants/read_cotenant.py`, one job of 128 threads on its own 64 GB data set. Below, "the writer" is this job and "written"
+counts the bytes it read; it has no budget and no cap to reach. Arms, schedule, readings, bars and the pilot's conditions stay.
+
 ## 3. What changes (no hook switch; T289's arms as they are)
 - `tools/cotenants/cotenant_schedule.sh`: the letter **y** = the middle link steadily busy (the agent's "on N", as t) AND the writer
   (as s); the writer's folder, its budget a start, its rate and the number of writers through the environment
@@ -132,8 +138,9 @@ thresholds at which these samples stop nothing. A pilot that fails is reported; 
 or no session).
 
 ## 10. Open slots -- TO BE FILLED after the calibration / pilot
-- **The writer level** (`RLKV_T282_WRITERS`): ___ writers (from the drive's calibration; no default exists).
-- **The writers' combined rate** (`RLKV_T282_WRITER_MIN_MBPS`): ___ MB/s (from the calibration and the pilot's starts).
+- **The job and its level:** `RLKV_T282_SSD_JOB=reads`, `RLKV_T282_WRITERS=1`, 128 threads (the calibration of 12-16).
+- **The job's least rate** (`RLKV_T282_WRITER_MIN_MBPS`): 3,000 MB/s read (4,859 alone in the calibration; to be checked against the
+  pilot's starts: ___).
 - **The drive guard's thresholds:** `RLKV_KV_GUARD_SLOW_READ_MS` ___, `_SLOW_K` ___, `_SLOW_N` ___, `_BACKLOG_BYTES` ___,
   `_BACKLOG_M` ___ (each above the pilot's smallest value that stops nothing, with a margin stated here).
 - **The pilot's numbers:** the twin's quiet share ___ %; the slowest chunk read quiet ___ ms / drive busy ___ ms; the own rate quiet
@@ -142,7 +149,7 @@ or no session).
 
 ## 11. Limits
 - **One session, one model, one kind of other job on the drive, an emulated network on one machine;** stage 4's and T289's limits stand.
-- **The writer writes, the store reads.** A read-heavy neighbour, or one that writes in bursts, is not tested.
+- **The neighbour reads** (amended 12-16). One that writes, steadily or in bursts, is not tested.
 - **The own rate's window and estimator were chosen on the CPU-busy logs** (T289); a busy drive is their first test.
 - **A phase is counted in completed requests**, so a drive-busy phase lasts longer in time than a quiet one; the writer's budget
   a start must outlast it (the pilot's condition 3).
