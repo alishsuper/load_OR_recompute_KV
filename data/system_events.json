@@ -69,6 +69,11 @@
       "at": "2026-09-08 23:50",
       "kind": "reboot",
       "note": "Warm reboot to clear the nvidia driver's failure to DMA-map the 69.79 GB host offload region (kernel 'Cannot map memory ... 0x1040000 pages'), which degraded with uptime: 0 occurrences 08-31..09-06, 2 on 09-07, 7 on 09-08 across 14 engine starts. SIDE EFFECT, and it matters for every comparison across this line: the kernel nvme names SWAPPED. The Crucial tier went /dev/nvme1n1 -> /dev/nvme0n1 and the Kingston OS drive took /dev/nvme1n1. A device name recorded in provenance is only meaningful against the boot it was written on; tools/drive/drive_ident.py reads it against this boundary, and provenance has stamped the drive name and serial since 09-09 so later arms need no inference. The DRIVE did not change -- the Crucial is still the tier -- so this is NOT a substrate change and arms across it remain pairable."
+    },
+    {
+      "at": "2026-12-16 13:01",
+      "kind": "tier_substrate_change",
+      "note": "The tier moves from the Crucial P5 Plus 1 TB to a new, larger drive: Crucial T500 2 TB (ext4 rw,noatime,discard, the same mount /mnt/tier, now mounted by UUID), PCIe 4.0 x4 on a CPU port. The box was powered off for the install and booted at 12:49; no arm ran between the two. The P5 Plus stays installed, read-only at /mnt/tier_old. Arms on the two sides are NOT pairable: only within-pair deltas cross this line, and the per-drive constants (quiet read rate, busy threshold, cool-down temperature) are measured again on this drive before any comparison."
     }
   ],
   "suspect_hours_after_unclean": 24

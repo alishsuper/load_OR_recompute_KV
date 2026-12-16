@@ -78,6 +78,20 @@ class TestBankedArmMap(unittest.TestCase):
             self.assertTrue(d["device"].startswith("/dev/"), name)
             self.assertTrue(d["model"], name)
 
+    def test_every_drive_carries_its_own_serial_and_limits(self):
+        """tier_ident.sh matches on the serial first and hands each runner that drive's limits; a missing one reads as another drive's."""
+        serials = [d["serial"] for d in MAP["drives"].values()]
+        self.assertEqual(len(serials), len(set(serials)))
+        for name, d in MAP["drives"].items():
+            for k in ("serial", "temp_field", "abs_limit", "cool_c", "tbw", "limits_note"):
+                self.assertTrue(d.get(k), f"{name}: {k}")
+
+    def test_the_switch_to_the_t500_is_a_recorded_boundary(self):
+        """12-16 13:01: an arm on each side is not a pair, and check_pairing reads the line from data/system_events.json."""
+        ev = json.loads((REPO / "data" / "system_events.json").read_text())["events"]
+        self.assertTrue([e for e in ev if e["kind"] == "tier_substrate_change" and e["at"] == "2026-12-16 13:01"])
+        self.assertIn("2026-12-16T13:01", MAP["boundary_t500"])
+
     def test_a_tag_suffix_is_not_treated_as_evidence(self):
         """'_cr' is a naming convention. An unlisted tag falls to the default, not to 'crucial'."""
         self.assertEqual(substrate_of("something_cr_unlisted"), "kingston")

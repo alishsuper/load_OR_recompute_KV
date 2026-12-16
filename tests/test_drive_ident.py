@@ -63,8 +63,14 @@ class StampedIdentityOutranksInference(unittest.TestCase):
     def test_an_old_arm_with_only_a_device_name_still_resolves_by_its_epoch(self):
         self.assertEqual(di.drive_of_tier({"device": "/dev/nvme1n1"}, BEFORE), "crucial")
 
-    def test_the_live_tier_is_the_crucial(self):
-        self.assertEqual(di.current_drive("/mnt/tier/ssd_tier"), "crucial")
+    def test_the_live_tier_is_the_t500(self):
+        """12-16 13:01: the tier moved from the Crucial P5 Plus to the T500; the P5 Plus stays read-only at /mnt/tier_old."""
+        self.assertEqual(di.current_drive("/mnt/tier/ssd_tier"), "t500")
+
+    def test_the_t500_resolves_by_serial_and_never_by_a_bare_name(self):
+        t500 = di.registry()["drives"]["t500"]["serial"]
+        self.assertEqual(di.drive_of_tier({"serial": t500}), "t500")
+        self.assertIsNone(di.drive_of_record("/dev/nvme2n1", di.RENAME_EPOCH_2 + 3600), "kernel names follow probe order")
 
 
 class NoRunnerTrustsADeviceName(unittest.TestCase):
@@ -123,7 +129,7 @@ class TierIdentOutputIsEvalSafe(unittest.TestCase):
         self.assertNotIn("MODEL=<UNSET>", r.stdout, "TIER_MODEL was eaten by the eval:\n" + r.stdout)
         self.assertIn("KINGSTON SFYRD2000G", r.stdout)
 
-    def test_eval_is_clean_on_the_crucial_too(self):
+    def test_eval_is_clean_on_the_live_tier_too(self):
         r = self._eval("/mnt/tier/ssd_tier")
         self.assertNotIn("command not found", r.stderr, r.stderr)
         self.assertNotIn("DRIVE=<UNSET>", r.stdout, r.stdout)
@@ -131,7 +137,7 @@ class TierIdentOutputIsEvalSafe(unittest.TestCase):
     def test_the_sed_parsed_fields_stay_bare(self):
         """Runners compare `sed -n 's/^TIER_DRIVE=//p'` against a bare word; a quote here aborts every arm."""
         import re
-        for path, want in (("/mnt/tier/ssd_tier", "crucial"), ("data/ssd_tier", "kingston")):
+        for path, want in (("/mnt/tier/ssd_tier", "t500"), ("data/ssd_tier", "kingston")):
             out = self._emit(path)
             m = re.search(r"^TIER_DRIVE=(.*)$", out, re.M)
             self.assertIsNotNone(m, out)
