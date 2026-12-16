@@ -138,7 +138,16 @@ thresholds at which these samples stop nothing. A pilot that fails is reported; 
 or no session).
 
 ## 10. Open slots -- TO BE FILLED after the calibration / pilot
-- **The job and its level:** `RLKV_T282_SSD_JOB=reads`, `RLKV_T282_WRITERS=1`, 128 threads (the calibration of 12-16).
+- **The first pilot, 128 reading threads (12-16, lm_tspp1): FAILS condition 1** (the twin quiet on 14 of 16 drive-busy hits, 88 %; no
+  other job was on the link, so the likely cause is the host's own preloads). 2a (11 -> 66 ms), 2b (1,072 -> 565 MB/s) and 3 pass. Its
+  level also leaves nothing to decide: the loaded hits took 0.87 s (median) against 0.80 s of recompute, the own rate (508-606 MB/s)
+  stays at the quiet price (540), and the switch changed 0 of 31 choices. The cause: the cache server reads a chunk in ONE O_DIRECT
+  request, whose parts the drive serves in parallel; the local tier's loads (section 2 of `docs/notes/ssd_busy_by_reads_2026-12-16.md`)
+  read small parts one after another. The server's own read beside N threads, no engine (2 readers, 20 s a level, median a chunk):
+  none 7.5 ms, 128 87 ms, 256 127 ms, **512 343 ms**, 896 951 ms, none 5.0 ms.
+- **The job and its level for the second pilot (lm_tspp2) and the sessions:** `RLKV_T282_SSD_JOB=reads`, `RLKV_T282_WRITERS=1`,
+  `RLKV_T282_READ_THREADS=512`: about 4.7 s a 13-chunk hit, the size of the CPU-busy sessions' slow loads (3.8 s). The pilot's
+  conditions are unchanged. Both levels are reported.
 - **The job's least rate** (`RLKV_T282_WRITER_MIN_MBPS`): 3,000 MB/s read (4,859 alone in the calibration; to be checked against the
   pilot's starts: ___).
 - **The drive guard's thresholds:** `RLKV_KV_GUARD_SLOW_READ_MS` ___, `_SLOW_K` ___, `_SLOW_N` ___, `_BACKLOG_BYTES` ___,

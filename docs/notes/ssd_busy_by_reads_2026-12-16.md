@@ -1,8 +1,8 @@
 # What makes the T500 busy: the job of the SSD-busy phases (calibration, 2026-12-16, no engine)
 
 The tier drive is the Crucial T500 2 TB since 2026-12-16 13:01. The SSD-busy phases of the dynamic runs need another job beside which a load
-is no longer worth it: under the break-even rate, 270 MB/s for Llama-3.1-8B. Each row is our load (one hit of 13 files of 16 MiB, 4
-threads, direct from the drive) repeated beside the job.
+is no longer worth it: under the break-even rate, 270 MB/s for Llama-3.1-8B. Each row is the local tier's load (one hit of 13 files of
+16 MiB, 4 threads, one buffered read a file as LMCache does, dropped from the page cache before) repeated beside the job.
 
 ## 1. The writer (`cotenant_probe.py writer`, not paced; 300-360 s a level)
 | writers | our loads, median MB/s | under 270 MB/s | the job writes, MB/s |
@@ -33,6 +33,8 @@ No level holds the loads under the break-even: they fall under it only after abo
 - A load beside it reads 34 MB/s, the level of the SSD-busy phases of the earlier dynamic runs (14-34 MB/s in the traces' logs).
 - It is steady, and the drive is back at its quiet rate as soon as it stops.
 - What it stands for: a backup, or another job loading a data set or a model. Not tested here: a neighbour that writes.
+- It is the level for the LOCAL tier's loads. The cache server reads a chunk in one large request and needs 512 threads for the same
+  effect (`docs/notes/network_busy_cache_drive_2026-12-15.md`, section 10).
 - **Not comparable** with the dynamic runs up to 12-16, whose SSD-busy job was the writer, on another drive. Every arm is read against
   the arms of its own session.
 
