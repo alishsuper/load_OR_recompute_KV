@@ -143,3 +143,28 @@ lm_uc2 alone, h - p per request by index (the 25-request block bootstrap): whole
   (all four such phases negative: -2.5, -4.5, -5.8, -2.3); CPU busy alone +0.19 +- 0.46; quiet +0.15 +- 0.08.
 - With the twin, deciding how much to fetch beats always fetching where the link and the CPU are both busy; where only the CPU is
   busy the twin reads the path quiet and both arms load at a price the busy CPU makes wrong (the next registration, T289).
+
+## The third session, as registered (2026-12-17, before any arm of it): ours and the baselines on the same schedule
+lm_wg1, forward: **eo l n so w a**, the schedule and setup of section 4, 2,000 requests an arm. Asked for by the user on 12-17: no
+session on this schedule has run the decisions without the twin, always recompute or always load.
+
+| arm | policy |
+|---|---|
+| eo | decision 1 + decision 2, both using the twin, on top of the host's own rate (T289) |
+| l | decision 1 + decision 2 on the host's own measurements, no twin (T288) |
+| n | always recompute (stage 3's n; named in this runner from 12-17) |
+| so | decision 1 using the twin, on top of the host's own rate + always preload (T289) |
+| w | decision 1 on its own loads + always preload, no twin (T288) |
+| a | always load (LMCache as shipped) |
+
+Readings, per request by index, the 25-request block bootstrap, whole run: HELPS below -2 SE, HURTS above +2 SE, LEVEL otherwise.
+- **eo - l** (the twin's worth to both decisions), **eo - so** (decision 2 against always preload), **eo - n** and **eo - a** (the
+  baselines); w only has l - w and so - w, described.
+- "Both decisions using the twin are the best of the six" **fails if** any of eo - l, eo - so, eo - w, eo - n, eo - a is not below -2 SE.
+  A lowest mean without that is reported as the lowest mean, not as the best.
+- By phase type: described. All six arms are reported whatever they read; no arm is added, dropped or repeated on its result.
+- Expected: eo - so LEVEL (lm_wd1 / lm_wd2: -0.31 +- 0.34); eo - l unknown, LEVEL likely (both time their own loads); n unknown: it
+  spares the loads a busy CPU slows, and can lead in those phases.
+- **Limits:** one session in one order, so a drift over the night is not separated from the policies; the tier drive is the T500 (the
+  earlier sessions on this schedule ran on another drive), so no arm is compared with theirs. The offline estimate is not run.
+- The drive guard's thresholds are its defaults. Step 29's second session (lm_wf2) was ended before its first arm to make room for this one.

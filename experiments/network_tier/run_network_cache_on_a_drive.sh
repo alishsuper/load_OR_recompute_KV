@@ -37,6 +37,9 @@
 # names them (two letters each), in the order it names every cell ("s so e eo": each beside its control), on either schedule:
 #   so s + the own rate (RLKV_SCHED_NET_TWIN_OWN=1): while the twin reads the path quiet, the remote tier at the slower of the quiet
 #      path's rate and the host's own fresh one      eo e + the same
+# ADDED 12-17 (the CPU-busy session with ours and the baselines; docs/notes/network_cpu_busy_phases_2026-12-11.md, its third
+# session) -- run only when RLKV_T282_ARMS names it, in the order it names every cell ("eo l n so w a"):
+#   n  always recompute (the library's n, unchanged): stage 3's sessions had no CPU-busy phase, so it cannot be taken from them there
 # PILOT (RLKV_T282_MODE=pilot): arm u only, 300 requests, phases q,t,q of 100 -- the drive and the hit share before the session.
 # ADDED 12-11 (CPU-busy phases; docs/notes/network_cpu_busy_phases_2026-12-11.md) -- only with RLKV_T282_SCHEDULE=cpu (unset or
 # "link": the schedule above, and nothing below is run): the full session's ten phases of 200 become q,t,q,c,q,x,q,c,q,x --
@@ -444,6 +447,10 @@ PORT_NAMED=""; PORT_REST=""; for K in $T282_ARMS; do case " $(echo $PORT_KINDS |
 # five letters are checked and added below; a session that names one runs its cells in the order named
 OWN_NAMED=""; OWN_REST=""; for K in $T282_ARMS; do case " $(echo ${OWN_KINDS:-} | tr A-Z a-z) " in *" $K "*) OWN_NAMED="$OWN_NAMED $K";; *) OWN_REST="$OWN_REST $K";; esac; done
 [ -z "$OWN_NAMED" ] || { T282_ARMS=${OWN_REST# }; [ "$DMODE" != pilot ] || { say "ABORT: the arms of the host's own rate ($OWN_NAMED ) are not run in the pilot"; exit 1; }; }
+# 12-17: always recompute (the library's n) may be named here too; taken out before the five letters are checked and added below; a
+# session that names it runs its cells in the order named
+N_NAMED=""; N_REST=""; for K in $T282_ARMS; do case $K in n) N_NAMED=" n";; *) N_REST="$N_REST $K";; esac; done
+[ -z "$N_NAMED" ] || { T282_ARMS=${N_REST# }; [ "$DMODE" != pilot ] || { say "ABORT: always recompute (n) is not run in the pilot"; exit 1; }; }
 # 12-10 (T284): the lookup's letters (p q r y) may be named here too; they are taken out before the five letters are checked, added
 # below, and the session then runs its cells in the order RLKV_T282_ARMS names them
 LK_ARMS=""; BASE_ARMS=""; for K in $T282_ARMS; do case $K in p|q|r|y) LK_ARMS="$LK_ARMS $K";; *) BASE_ARMS="$BASE_ARMS $K";; esac; done
@@ -451,7 +458,7 @@ LK_ARMS=""; BASE_ARMS=""; for K in $T282_ARMS; do case $K in p|q|r|y) LK_ARMS="$
 if [ "$DMODE" != pilot ]; then
   for K in $T282_ARMS; do case $K in v|d|u|c|a) ;; *) say "ABORT: RLKV_T282_ARMS takes the letters v d u c a, not '$K'"; exit 1;; esac; done
   KEPT=""; for C in $LIST; do K=${C%%_s16b4*}; K=${K: -1}; case " $T282_ARMS " in *" $K "*) KEPT="$KEPT $C";; esac; done
-  LIST=${KEPT# }; [ -n "$OWN_NAMED$PORT_NAMED$ROOM_NAMED$FIT_NAMED$LIST$LK_ARMS" ] || { say "ABORT: RLKV_T282_ARMS leaves no arm to run"; exit 1; }
+  LIST=${KEPT# }; [ -n "$N_NAMED$OWN_NAMED$PORT_NAMED$ROOM_NAMED$FIT_NAMED$LIST$LK_ARMS" ] || { say "ABORT: RLKV_T282_ARMS leaves no arm to run"; exit 1; }
 fi
 for K in $FIT_NAMED; do LIST="${LIST:+$LIST }${LMP}v${K}_s16b4|$(echo "$K" | tr a-z A-Z)"; done   # T285: the fit's cells
 if [ -n "$FIT_NAMED" ]; then                                    # ... and the session in the order its cells were named
@@ -462,6 +469,7 @@ fi
 for K in $ROOM_NAMED; do LIST="${LIST:+$LIST }${LMP}v${K}_s16b4|$(echo "$K" | tr a-z A-Z)"; done   # T286: the cells that wait for pinned room
 for K in $PORT_NAMED; do LIST="${LIST:+$LIST }${LMP}v${K}_s16b4|$(echo "$K" | tr a-z A-Z)"; done   # T288: the cells of decision 2 as on the local tier
 for K in $OWN_NAMED; do LIST="${LIST:+$LIST }${LMP}v${K}_s16b4|$(echo "$K" | tr a-z A-Z)"; done    # T289: the cells of the twin and the host's own rate
+[ -z "$N_NAMED" ] || LIST="${LIST:+$LIST }${LMP}vn_s16b4|N"                                         # 12-17: always recompute
 [ "$DMODE" = pilot ] && [ -n "$LK_ARMS" ] && { case " $T282_ARMS " in *" u "*) ;; *) LIST="";; esac; }   # a pilot that names the lookup's letters runs u only if it names u
 # 12-10 (T284, the lookup in one round trip; docs/notes/network_lookup_one_round_trip_2026-12-10.md): RLKV_T282_LOOKUP_ARMS adds
 # stage 3's lookup arms (letters of "p q r y": p = u, q = c, r = p, y = v, each with the lookup's switches -- the library's arm_env) after
@@ -474,6 +482,7 @@ ARM_ORDER=${RLKV_T282_ARM_ORDER:-}; [ -n "$ARM_ORDER" ] || [ -z "$LK_ARMS" ] || 
 [ -n "$ARM_ORDER" ] || [ -z "$ROOM_NAMED" ] || ARM_ORDER=$RLKV_T282_ARMS                                # T286: ... and so does a session that names one of these
 [ -n "$ARM_ORDER" ] || [ -z "$PORT_NAMED" ] || ARM_ORDER=$RLKV_T282_ARMS                                # T288: ... or one of these
 [ -n "$ARM_ORDER" ] || [ -z "$OWN_NAMED" ] || ARM_ORDER=$RLKV_T282_ARMS                                 # T289: ... or one of these
+[ -n "$ARM_ORDER" ] || [ -z "$N_NAMED" ] || ARM_ORDER=$RLKV_T282_ARMS                                   # 12-17: ... or always recompute
 if [ -n "$ARM_ORDER" ]; then
   KEPT=""
   for K in $ARM_ORDER; do

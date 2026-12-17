@@ -246,7 +246,8 @@ class TheRunner(unittest.TestCase):
         self.assertIn('NREQ=2000; PH=200; SCHEDULE="q,t,q,o,q,t,q,o,q,o"; LIST="${LMP}vv_s16b4|V ${LMP}vd_s16b4|D ${LMP}vu_s16b4|U ${LMP}vc_s16b4|C ${LMP}va_s16b4|A"', self.T)
         self.assertIn('NREQ=300; PH=100; SCHEDULE="q,t,q"; LIST="${LMP}vu_s16b4|U"', self.T)
         self.assertIn('NREQ=2000; PH=200; SCHEDULE="q,t,q,o,q,t,q,o,q,o"; LIST=', self.L)       # stage 3's requests, phases and schedule
-        self.assertNotRegex(code(self.T), r"\|N\b|\|T\b|\|B\b|\|K\b")                               # always recompute, t, b, k are not run
+        self.assertNotRegex(code(self.T), r"\|T\b|\|B\b|\|K\b")                                      # t, b, k are not run
+        self.assertEqual(re.findall(r".*\|N\b.*", code(self.T)), [ln for ln in code(self.T).splitlines() if ln.startswith('[ -z "$N_NAMED" ] || LIST=')])   # always recompute: only when named (12-17)
         self.assertIn("lm_run \"$@\"; RC=$?", fn(self.T, "run_cell"))
 
     def test_a_subset_of_the_arms_keeps_the_lists_order(self):
@@ -258,6 +259,21 @@ class TheRunner(unittest.TestCase):
         self.assertIn("LIST=lm_zxvv_s16b4|V lm_zxvd_s16b4|D lm_zxvu_s16b4|U lm_zxvc_s16b4|C lm_zxva_s16b4|A", run({}))
         self.assertIn("LIST=lm_zxvu_s16b4|U lm_zxvc_s16b4|C lm_zxva_s16b4|A\n", run({"RLKV_T282_ARMS": "a c u"}))
         self.assertIn("ABORT: RLKV_T282_ARMS takes the letters v d u c a, not 't'", run({"RLKV_T282_ARMS": "u t"}))
+
+    def test_always_recompute_runs_only_when_named_and_in_the_order_named(self):
+        """12-17: the CPU-busy session with ours and the baselines ("eo l n so w a"); unnamed, the session is what it was."""
+        seg = self.T[self.T.index("T282_ARMS=${RLKV_T282_ARMS:-v d u c a}"):self.T.index('say "T282 the network tier with the remote cache on a drive, mode')]
+        pre = ('say() { echo "SAY $*"; }\nDMODE=${MODE_T:-full}; LMP=lm_zx; ORDER=${ORDER_T:-forward}; PORT_KINDS="S W E L"; OWN_KINDS="SO EO"; FIT_KINDS="F G H I"; ROOM_KINDS="M X Z J"\n'
+               'LIST="${LMP}vv_s16b4|V ${LMP}vd_s16b4|D ${LMP}vu_s16b4|U ${LMP}vc_s16b4|C ${LMP}va_s16b4|A"\n')
+        def run(env):
+            out = bash(pre + seg + 'echo "LIST=$(echo $LIST)"\n', env=env).stdout
+            return [c.split("|")[1] for c in out.split("LIST=")[1].split()] if "LIST=" in out else out
+        self.assertEqual(run({"RLKV_T282_ARMS": "eo l n so w a"}), ["EO", "L", "N", "SO", "W", "A"])
+        self.assertEqual(run({"RLKV_T282_ARMS": "eo l n so w a", "ORDER_T": "reverse"}), ["A", "W", "SO", "N", "L", "EO"])
+        self.assertEqual(run({"RLKV_T282_ARMS": "n"}), ["N"]); self.assertEqual(run({"RLKV_T282_ARMS": "a n"}), ["A", "N"])
+        self.assertEqual(run({}), ["V", "D", "U", "C", "A"]); self.assertEqual(run({"RLKV_T282_ARMS": "s so e eo"}), ["S", "SO", "E", "EO"])
+        self.assertIn("ABORT: always recompute (n) is not run in the pilot", run({"RLKV_T282_ARMS": "u n", "MODE_T": "pilot"}))
+        self.assertIn('N) echo "$ENV_N";;', self.L)                                                  # the library's own always recompute, unchanged
 
     def test_everything_an_arm_runs_is_stage_threes_through_the_library(self):
         c = code(self.T)
