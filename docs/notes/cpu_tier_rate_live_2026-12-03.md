@@ -117,3 +117,19 @@ gave the replay); n, a and e are not re-run, as in section 2. Launcher: RLKV_T27
 **Predictions and bars: section 3's, with w in u's place** (tools/analysis/analyze_cpu_tier_rate_live.py --arm w).
 1. w's median priced / measured within 1/1.5 .. 1.5 in EVERY phase: CONFIRMS; any phase outside: REFUTES. Expected 0.9-1.05.
 2. TTFT w - s LEVEL (|w - s| <= 2 SE) is the expected outcome: u's measured rate changed 9 of ~3,400 weighed decisions.
+
+### Result of step 21b (2026-12-17 10:21; lm_cn1 forward, lm_cn2 reverse; 4 of 4 arms banked, 2,000 of 2,000 requests in each)
+
+**Prediction 1 (the price within 1.5x in every phase): CONFIRMS.** Median priced / measured, both sessions:
+
+| | quiet | SSD busy | CPU busy | both busy |
+|---|---|---|---|---|
+| s (the fixed price) | 0.71 | 0.71 | 0.06 | 0.06 |
+| **w (the rate of the last 20 s)** | **0.96** | **1.00** | **0.93** | **0.87** |
+
+**Prediction 2 (TTFT): LEVEL.** w - s -0.03 +- 0.13 s over the run (20.33 and 20.37 s); quiet -0.03 +- 0.17, SSD busy +0.14 +- 0.13,
+CPU busy +0.43 +- 0.16, both busy -0.68 +- 0.54. The measured rate changed 24 of 3,432 weighed decisions. The CPU-busy phases are slower
+by the same 0.43 s as u's in section 6 (+- 0.15); the cause is not known.
+
+**The drive's temperature limit** (the user's decision, 12-17 11:00, after these arms): an arm counts with at most 60 s at reduced speed
+from temperature (under 1 % of an arm). It changes nothing here: the drive's counter did not move during any of the four arms.

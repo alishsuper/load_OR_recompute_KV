@@ -1,6 +1,6 @@
 # The network tier with the cache server's drive busy: does the host's own rate help where the twin cannot see the drive? -- REGISTRATION
 
-**Status: DRAFT (2026-12-15; built, nothing run). The writer level, the drive guard's thresholds and the expected values are open (section 10): the drive's calibration and the pilot fill them. The full session runs only once this line reads BINDING.**
+**Status: BINDING (2026-12-17 11:40, after the third pilot passed and before any session arm).** The level, the guard's thresholds and the expected values are in section 10; built 2026-12-15.
 
 ## 1. The question
 With the network twin (NDTwin) both decisions price the remote tier at the calibrated 540 MB/s a worker while the twin reads the
@@ -79,9 +79,13 @@ earlier ones.
   the twin and the cache server answering -- or no arm starts.
 
 ## 6. The session
-ONE session, lm_wf1, forward, each arm beside its control: **s, so, e, eo**, 2,000 requests each. Setup: T289's (three switches, the
-400 GB store behind the cache server, Llama-3.1-8B at TP 2, 8 competing flows), with the writer instead of the CPU job. A second session
-in reverse order (lm_wf2: eo, e, so, s) is PROPOSED only if a primary reading of the first is beyond its bar.
+TWO sessions, **lm_wf1 forward** (s, so, e, eo) and **lm_wf2 reverse** (eo, e, so, s), 2,000 requests an arm, each arm beside its control;
+both run whatever the first one shows (the user's word, 12-16, before the third pilot; the draft had proposed the second only for a
+reading beyond its bar). Setup: T289's (three switches, the 400 GB store behind the cache server, Llama-3.1-8B at TP 2, 8 competing
+flows), with the reading job instead of the CPU job. The primary readings are the two sessions pooled; each session is shown too.
+**The drive's temperature limit** (the user's decision, 12-17, before any session arm): an arm counts if the drive's own counter shows at
+most 60 s at reduced speed from temperature during it (under 1 % of an arm); the seconds are reported an arm. Above that, the arm is
+not read.
 
 ```bash
 # the pilot first (section 9), on a DRAFT; then the slots of section 10 filled and this registration made BINDING
@@ -108,7 +112,7 @@ busy / link + drive), over the drive-busy and the link + drive phases together (
 - The noise: T289's session had an SE of 0.34-0.52 s over the run and 0.7-1.1 s in one loaded phase type.
 With one session no word is a registered verdict across sessions.
 
-**Expected, written before the run:** TO BE FILLED after the pilot (section 10). What the case says now: a gain in the drive-busy
+**Expected, written before the run:** the sizes are in section 10 (LEVEL is the expected word). What the case says: a gain in the drive-busy
 phases only, LEVEL in the link + drive phases (the switch acts only while the twin reads quiet), so (b) is the drive-busy gain halved;
 LEVEL in the quiet and the link-busy phases.
 
@@ -137,7 +141,7 @@ It also prints what section 10 needs: the writers' rate a start, the drive's wri
 thresholds at which these samples stop nothing. A pilot that fails is reported; the user decides (another level, other thresholds,
 or no session).
 
-## 10. Open slots -- TO BE FILLED after the calibration / pilot
+## 10. The level, the pilots and the expected values
 - **The first pilot, 128 reading threads (12-16, lm_tspp1): FAILS condition 1** (the twin quiet on 14 of 16 drive-busy hits, 88 %; no
   other job was on the link, so the likely cause is the host's own preloads). 2a (11 -> 66 ms), 2b (1,072 -> 565 MB/s) and 3 pass. Its
   level also leaves nothing to decide: the loaded hits took 0.87 s (median) against 0.80 s of recompute, the own rate (508-606 MB/s)
@@ -172,13 +176,19 @@ or no session).
 - **The job and its level for the third and last pilot (lm_tspp3):** `RLKV_T282_READ_THREADS=192`, the only level where the writes keep up,
   every chunk read stays under 5 s and a hit is clearly slower than recomputing it. Its conditions: the four above, unchanged, and no
   failed request. If it fails, no session runs and the levels tried are reported.
-- **The job's least rate** (`RLKV_T282_WRITER_MIN_MBPS`): 3,000 MB/s read (4,859 alone in the calibration; to be checked against the
-  pilot's starts: ___).
-- **The drive guard's thresholds:** `RLKV_KV_GUARD_SLOW_READ_MS` ___, `_SLOW_K` ___, `_SLOW_N` ___, `_BACKLOG_BYTES` ___,
-  `_BACKLOG_M` ___ (each above the pilot's smallest value that stops nothing, with a margin stated here).
-- **The pilot's numbers:** the twin's quiet share ___ %; the slowest chunk read quiet ___ ms / drive busy ___ ms; the own rate quiet
-  ___ / drive busy ___ MB/s; the writer's starts ___.
-- **The expected values:** so - s and eo - e over (a) the whole run ___ s and (b) the drive-busy and link + drive phases ___ s.
+- **The third pilot, 192 reading threads (12-17, lm_tspp3): PASSES all four conditions.** 800 of 800 requests served. (1) the twin quiet on
+  95 % of 44 drive-busy hits; (2a) the slowest chunk read, median 9 -> 158 ms; (2b) the own rate 938 -> 341 MB/s while the path read
+  quiet; (3) no sample marked STOP, the largest backlog 6.0 GB and shrinking. The job read 4,388 and 4,373 MB/s a start.
+- **The level of the sessions:** `RLKV_T282_SSD_JOB=reads`, `RLKV_T282_WRITERS=1`, `RLKV_T282_READ_THREADS=192`.
+- **The job's least rate** (`RLKV_T282_WRITER_MIN_MBPS`): 3,000 MB/s read (the pilot's starts: 4,388 and 4,373).
+- **The drive guard's thresholds: the defaults**, with which the pilot was judged: `RLKV_KV_GUARD_SLOW_READ_MS` 500 (the pilot needs 329),
+  `_SLOW_K` 3, `_SLOW_N` 5, `_BACKLOG_BYTES` 4000000000 (the pilot needs 0.02 GB), `_BACKLOG_M` 6.
+- **The expected values, written before any session arm: LEVEL for TTFT.** In the CPU-busy sessions the own rate changed 240 choices a run
+  and gave so - s -3.53 +- 1.08 s in the CPU-busy phases: 131 quiet-path hits a phase, each changed load 2.85 s against 1.2 s of
+  recompute. Here the pilot's drive-busy phase had 42 such hits and 16 changed choices, and a load costs 1.9 s against 0.9 s. Scaled by
+  both: so - s and eo - e about -0.3 to -1.1 s in the drive-busy phases, -0.2 to -0.5 s over (b), -0.1 to -0.2 s over (a), against
+  standard errors of about 0.7-1.1 s and 0.3-0.5 s. A gain beyond 2 SE would be a surprise. What the sessions can show is the
+  mechanism: the twin quiet, the own rate down, and the loaded hits' predicted time against the measured one, with and without it.
 
 ## 11. Limits
 - **One session, one model, one kind of other job on the drive, an emulated network on one machine;** stage 4's and T289's limits stand.
