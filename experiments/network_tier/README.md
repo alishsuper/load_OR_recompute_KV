@@ -442,6 +442,15 @@ RLKV_T282_MODE=full RLKV_T282_SCHEDULE=cpu RLKV_T282_SESSIONS="wd1 forward" RLKV
 RLKV_T282_MODE=full RLKV_T282_SCHEDULE=cpu RLKV_T282_SESSIONS="wg1 forward" RLKV_T282_ARMS="eo l n so w a" setsid nohup bash experiments/network_tier/launch_network_cache_on_a_drive.sh > /dev/null 2>&1 &
 ```
 
+**The path is busy when either says so (12-17).** `RLKV_SCHED_NET_TWIN_OR_SELF=1`: the rule's own busy flag (as in arm l) beside the
+twin's; the path is priced as quiet only when both read quiet. Arms `sb` = s + the switch, `eb` = e + the switch; the case and the
+readings: `docs/notes/network_twin_or_own_flag_2026-12-17.md`. Tests: `tests/test_network_twin_or_own_flag.py`.
+
+```bash
+RLKV_T282_MODE=full RLKV_T282_SCHEDULE=cpu RLKV_T282_SESSIONS="wh1 forward" RLKV_T282_ARMS="eb l sb w n a" setsid nohup bash experiments/network_tier/launch_network_cache_on_a_drive.sh > /dev/null 2>&1 &
+.venv/bin/python3 tools/analysis/analyze_network_preload.py --port-session lm_wh1
+```
+
 Tests: `tests/test_network_twin_and_own_rate.py` (the hook) and `tests/test_network_twin_and_own_rate_experiment.py` (the arms, the
 launcher, the effect checks, the reader).
 

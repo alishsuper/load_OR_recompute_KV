@@ -623,6 +623,23 @@ def _judge(arm, text, n, lmcache=False):
             elif (_max_counter(text, "sched_net_own_used") or 0) > 0:
                 fail(f"an arm without the banner of the host's own rate shows sched_net_own_used={_max_counter(text, 'sched_net_own_used')}: "
                      f"the own rate priced a decision in an arm that is not named for it")
+            # 12-17: the rule's own busy flag beside the twin's, keyed on its banner: it must ride on the twin, its counters must be there,
+            # and by the end its flag must have been fed; in a run with CPU-busy phases it must have called at least one path busy that
+            # the twin read quiet, or the arm was its control under another name.
+            if "SCHED NET TWIN OR OWN FLAG ACTIVE" in text:
+                (ok if "SCHED NET TWIN ACTIVE" in text else fail)("the two busy flags ride on the twin's banner")
+                ei = {k: _max_counter(text, "sched_net_either_" + k) for k in ("samples", "slow", "flips", "own_busy", "probes")}
+                if ei["samples"] is None or ei["own_busy"] is None:
+                    fail("the counters of the two busy flags (sched_net_either_samples, sched_net_either_own_busy) are not in the stats line")
+                elif n >= 300 or ended:
+                    msg = (f"the rule's own busy flag beside the twin's: {ei['samples']} sample(s), {ei['slow']} slow, {ei['flips']} flip(s); "
+                           f"{ei['own_busy']} decision(s) priced as busy while the twin read quiet; {ei['probes']} probe(s) sent while it read busy")
+                    if ei["samples"] > 0 and (ei["own_busy"] > 0 or not cpu_busy_phases(arm)):
+                        ok(msg)
+                    else:
+                        (fail if ended else note)(msg + (" -- never used: the arm is its control under the two flags' name" if ended else " -- not used yet; judged at the end of the arm"))
+            elif "SCHED NET TWIN OR OWN FLAG NOT ACTIVE" in text:
+                fail("the two busy flags are NOT ACTIVE: RLKV_SCHED_NET_TWIN_OR_SELF without the twin or the worker's current rate, or beside the own rate's switch")
             if "SCHED NET SELF FLAG ACTIVE" in text:
                 # T281 (12-08): the busy flag from the rule's OWN remote reads (the smarter blind rule). Keyed on the banner: the
                 # flag must have been fed (a new sample stepped it) -- none while the arm runs is a NOTE (no remote read yet), none

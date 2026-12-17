@@ -182,6 +182,18 @@ case " ${RLKV_T282_ARMS:-} " in *" so "*|*" eo "*)                        # T289
   grep -q "^def own_report" tools/analysis/analyze_network_preload.py 2>/dev/null || stop "the reader has no reading of the host's own rate (tools/analysis/analyze_network_preload.py --port-session)"
   head -5 "$OWN_NOTE" 2>/dev/null | grep -q "Status: BINDING" || stop "$OWN_NOTE does not read 'Status: BINDING' -- RLKV_T282_ARMS names an arm of the host's own rate (so eo)";;
 esac
+EITHER_NOTE=docs/notes/network_twin_or_own_flag_2026-12-17.md
+case " ${RLKV_T282_ARMS:-} " in *" sb "*|*" eb "*)                        # 12-17: the arms of the two busy flags only on its own binding registration
+  grep -q "SCHED NET TWIN OR OWN FLAG ACTIVE" lmcache_hook/rlkv_sched_rule.py 2>/dev/null || stop "the two busy flags (RLKV_SCHED_NET_TWIN_OR_SELF) are not on the tree"
+  grep -q '^EITHER_KINDS="SB EB"$' "$LIB" 2>/dev/null || stop "$LIB does not know the arms sb and eb"
+  grep -q "^def either_report" tools/analysis/analyze_network_preload.py 2>/dev/null || stop "the reader has no reading of the two busy flags (tools/analysis/analyze_network_preload.py --port-session)"
+  head -5 "$EITHER_NOTE" 2>/dev/null | grep -q "Status: BINDING" || stop "$EITHER_NOTE does not read 'Status: BINDING' -- RLKV_T282_ARMS names an arm of the two busy flags (sb eb)"
+  for SESSION in $(echo "$SESSIONS_STR" | tr '|' '\n' | awk '{print $1}'); do
+    for K in sb eb; do
+      case " $RLKV_T282_ARMS " in *" $K "*) [ -f "results/prefetch_ceiling/lm_${SESSION}v${K}_s16b4.json" ] && [ ! -f logs/T282_RESUME ] && stop "results/prefetch_ceiling/lm_${SESSION}v${K}_s16b4.json exists -- the session name is taken (logs/T282_RESUME to resume)";; esac
+    done
+  done;;
+esac
 case " ${RLKV_T282_ARMS:-} " in *" z "*|*" j "*)                          # ... and z, j are the fit's arms too
   grep -q "GATE ACTIVE mode=fit" lmcache_hook/rlkv_prefetch.py 2>/dev/null || stop "the gate's fit mode (T285) is not on the tree -- RLKV_T282_ARMS names z or j"
   head -5 "$FIT_NOTE" 2>/dev/null | grep -q "Status: BINDING" || stop "$FIT_NOTE does not read 'Status: BINDING' -- RLKV_T282_ARMS names z or j (the fit + the wait for pinned room)";;

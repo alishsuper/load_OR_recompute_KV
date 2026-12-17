@@ -397,6 +397,7 @@ run_cell() { # ARM KIND NREQ SCHEDULE PHASE_REQS -- the store emptied and checke
   case "$2" in M|X|Z|J) ctl exists >> "$LOG" 2>&1 || { alert "the cache server does not answer the batched existence query $ARM needs (it was started before the query existed) -- $SETUP_DISK; the session stops" NO_BATCHED_QUERY; return 3; };; esac   # T286: m x z j batch their arrival lookup too
   case "$2" in S|W|E|L) ctl exists >> "$LOG" 2>&1 || { alert "the cache server does not answer the batched existence query $ARM needs (it was started before the query existed) -- $SETUP_DISK; the session stops" NO_BATCHED_QUERY; return 3; };; esac   # T288: s w e l batch their arrival lookup and their admission-time lookup
   case "$2" in SO|EO) ctl exists >> "$LOG" 2>&1 || { alert "the cache server does not answer the batched existence query $ARM needs (it was started before the query existed) -- $SETUP_DISK; the session stops" NO_BATCHED_QUERY; return 3; };; esac   # T289: so and eo are s and e
+  case "$2" in SB|EB) ctl exists >> "$LOG" 2>&1 || { alert "the cache server does not answer the batched existence query $ARM needs (it was started before the query existed) -- $SETUP_DISK; the session stops" NO_BATCHED_QUERY; return 3; };; esac   # 12-17: sb and eb are s and e too
   case "$2" in H|I) ctl exists >> "$LOG" 2>&1 || { alert "the cache server does not answer the batched existence query $ARM needs (it was started before the query existed) -- $SETUP_DISK; the session stops" NO_BATCHED_QUERY; return 3; };; esac   # T285: h and i batch their arrival lookup too
   rm -f "logs/kv_drive_guard_${ARM}.csv" "logs/kv_drive_guard_${ARM}.abort" "logs/.substrate_void_${ARM}"
   python3 tools/guards/kv_drive_guard.py "$ARM" --dir "$STORE_DIR" --host $KV_HOST --port $KV_CTL --interval $GUARD_IV $GUARD_OPT >> logs/kv_drive_guard.out 2>&1 &
@@ -444,8 +445,8 @@ ROOM_NAMED=""; ROOM_REST=""; for K in $T282_ARMS; do case " $(echo $ROOM_KINDS |
 PORT_NAMED=""; PORT_REST=""; for K in $T282_ARMS; do case " $(echo $PORT_KINDS | tr A-Z a-z) " in *" $K "*) PORT_NAMED="$PORT_NAMED $K";; *) PORT_REST="$PORT_REST $K";; esac; done
 [ -z "$PORT_NAMED" ] || { T282_ARMS=${PORT_REST# }; [ "$DMODE" != pilot ] || { say "ABORT: the arms of decision 2 as on the local tier ($PORT_NAMED ) are not run in the pilot"; exit 1; }; }
 # 12-12 (T289): the arms of the twin and the host's own rate (the library's OWN_KINDS: so eo) may be named here too; taken out before the
-# five letters are checked and added below; a session that names one runs its cells in the order named
-OWN_NAMED=""; OWN_REST=""; for K in $T282_ARMS; do case " $(echo ${OWN_KINDS:-} | tr A-Z a-z) " in *" $K "*) OWN_NAMED="$OWN_NAMED $K";; *) OWN_REST="$OWN_REST $K";; esac; done
+# five letters are checked and added below; a session that names one runs its cells in the order named (12-17: sb eb, EITHER_KINDS, likewise)
+OWN_NAMED=""; OWN_REST=""; for K in $T282_ARMS; do case " $(echo ${OWN_KINDS:-} ${EITHER_KINDS:-} | tr A-Z a-z) " in *" $K "*) OWN_NAMED="$OWN_NAMED $K";; *) OWN_REST="$OWN_REST $K";; esac; done
 [ -z "$OWN_NAMED" ] || { T282_ARMS=${OWN_REST# }; [ "$DMODE" != pilot ] || { say "ABORT: the arms of the host's own rate ($OWN_NAMED ) are not run in the pilot"; exit 1; }; }
 # 12-17: always recompute (the library's n) may be named here too; taken out before the five letters are checked and added below; a
 # session that names it runs its cells in the order named

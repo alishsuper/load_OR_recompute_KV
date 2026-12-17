@@ -312,6 +312,19 @@ NET_SELF = os.environ.get("RLKV_SCHED_NET_SELF_FLAG", "0") == "1"
 NET_SELF_K = max(1, int(os.environ.get("RLKV_SCHED_NET_SELF_K", str(NOW_MIN)) or NOW_MIN))
 NET_SELF_FRAC = float(os.environ.get("RLKV_SCHED_NET_SELF_FRAC", "0.5") or 0.5)
 NET_SELF_ON = NET_SELF and NET_TIER and DEVQ and not NET_TWIN
+# 12-17 BUSY WHEN EITHER SAYS SO (docs/notes/network_twin_or_own_flag_2026-12-17.md). In session lm_wg1 the decisions using the twin (arm
+# eo, NET_TWIN_OWN) lost 2.0 s to the decisions without it (arm l, NET_SELF), all of it in the CPU-busy phases: the twin read the link
+# free, so the path was priced as quiet at the FASTEST own read of 30 s (median 174 MB/s; the own flag's arm priced 23) and at the quiet
+# path's 50 ms of wait (the measured one was 2.4 s), and 93 hits were loaded whole where the other arm loaded 3. NET_EITHER = 1 keeps the
+# twin's flag and steps a SECOND flag beside it from the rule's own remote reads, exactly as NET_SELF steps its one (self_step: the same
+# K, FRAC and quiet rate): the path is quiet only when BOTH say so. While either reads busy nothing is priced as quiet: the published rate
+# and the measured wait stand, as on NET_SELF's busy flag. The own flag is cleared by one fast read -- a load, a preload's chunk or the
+# bounded probe, which the twin's busy flag still withholds (no probe into a link the twin shows busy). Decision 2 prices with the
+# worker's own fresh rate and falls back to the twin's left bandwidth while its record reads busy (rlkv_prefetch.net_either_gate_rate).
+# Needs the twin active and RATE_NOW; refused beside NET_TWIN_OWN (another price for the same case). Unset (default): unchanged.
+NET_EITHER = os.environ.get("RLKV_SCHED_NET_TWIN_OR_SELF", "0") == "1"
+NET_EITHER_ON = NET_EITHER and NET_TWIN_ON and RATE_NOW and not NET_TWIN_OWN
+_own_flag = {"quiet": True, "busy_since": None}      # the second flag; _devq stays the twin's
 if NET_SELF_ON:
     DEVQ_DEV = "self:remote"             # the quiet/busy machinery of DEVQ, fed by the rule's own remote reads (self_apply)
 
@@ -349,6 +362,9 @@ if NET_SELF:                             # T281: only with the switch set, so th
 if NET_TWIN:                             # T280: only with the switch set, so the stats line is unchanged without it
     stats.update({"sched_net_twin_reads": 0, "sched_net_twin_busy": 0, "sched_net_twin_stale": 0, "sched_net_twin_priced": 0,
                   "sched_net_twin_errors": 0})
+if NET_EITHER:                           # 12-17: only with the switch set, so the stats line is unchanged without it
+    stats.update({"sched_net_either_samples": 0, "sched_net_either_slow": 0, "sched_net_either_flips": 0, "sched_net_either_own_busy": 0,
+                  "sched_net_either_probes": 0})
 if NET_TWIN_OWN:                         # T289: only with the switch set, so the stats line is unchanged without it
     stats.update({"sched_net_own_checks": 0, "sched_net_own_none": 0, "sched_net_own_used": 0, "sched_net_own_changed": 0,
                   "sched_net_own_last_mbps": 0})
@@ -1030,6 +1046,28 @@ def self_apply(rates):
         return None
 
 
+def either_apply(rates):
+    """12-17: step the rule's own flag (_own_flag) from the side channel's newest sample, beside the twin's -> does it read quiet? Never
+    raises into a decision: on an error the flag stands as it was."""
+    try:
+        with _lock:
+            was = _own_flag["quiet"]
+            r = self_step(_own_flag, rates.get("s_ts"), rates.get("r_s_last_bps"), DEVQ_RS_MBPS * 1e6)
+            if r is not None:
+                stats["sched_net_either_samples"] += 1
+                if r == "slow":
+                    stats["sched_net_either_slow"] += 1
+            changed = was != _own_flag["quiet"]
+            if changed:
+                stats["sched_net_either_flips"] += 1
+        if changed:
+            _emit("RLKV-DEVQ dev=self:remote lat_ms=- util=%.2f quiet=%d src=either last_mbps=%d run=%d"
+                  % (_own_flag["util"], int(_own_flag["quiet"]), int(float(rates.get("r_s_last_bps")) / 1e6), _own_flag.get("self_run", 0)))
+    except Exception:  # noqa: BLE001 -- the flag must never break a decision
+        pass
+    return bool(_own_flag["quiet"])
+
+
 def devq_rates(rates, rs_mbps=None, ws_ms=None):
     """T260 (B): the published terms with the SSD part priced no worse than the quiet drive -- the read rate at least rs_mbps, the
     wait at most ws_ms (a missing rate becomes rs_mbps; a missing wait stays missing). Returns (new rates, whether anything moved)."""
@@ -1190,7 +1228,7 @@ def note_drive_read(nbytes, seconds, now=None, sample=True):
     _now_reads.append((now, int(nbytes), float(seconds)))
     stats["sched_now_reads"] += 1
     if sample and RATE_NOW:
-        if NET_SELF_ON:                                      # T281 (12-09): under the self flag a preload's read is a SAMPLE of the path --
+        if NET_SELF_ON or NET_EITHER_ON:                     # T281 (12-09): under the self flag a preload's read is a SAMPLE of the path --
             _rates_last["S"] = nbytes / seconds              # its time alone would re-step the flag with the last LOAD's rate
         _rates_ts["S"] = now                                 # the time last: a record published in between carries no new time with the old rate
 
@@ -1315,6 +1353,11 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
             if NET_SELF_ON:                                        # T281: the rule's own newest remote read steps the flag
                 self_apply(rates)
             quiet = _devq["quiet"]
+            own_busy = NET_EITHER_ON and not either_apply(rates)   # 12-17: the rule's own flag beside the twin's: busy when either says so
+            if own_busy and quiet:
+                quiet = False
+                with _lock:
+                    stats["sched_net_either_own_busy"] += 1
             moved = False
             if quiet:
                 rates, moved = devq_rates(rates)
@@ -1336,6 +1379,8 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
                     devq_note += " twin=%s" % ("-" if tb is None else int(tb))
                 except Exception:  # noqa: BLE001 -- the twin must never break a decision
                     _twin_count("sched_net_twin_errors"); devq_note += " twin=-"
+            if NET_EITHER_ON:
+                devq_note += " self=%d" % int(own_busy)            # 12-17: 1 = the rule's own flag reads busy
             if NET_TWIN_OWN_ON and quiet and h_s:                  # T289: the slower of the quiet path's rate and the host's own fresh one
                 own = own_fresh(rates.get("own_fast"), time.time())
                 if own is not None and own < float(rates.get("r_s_bps") or 0):
@@ -1454,6 +1499,8 @@ def _decide_at_lookup(self, real_lookup, token_ids, lookup_id, request_configs=N
                     stats["sched_probe"] += 1; stats["sched_probe_chunks"] += n_probe
                     if NET_SELF_ON and not _devq["quiet"]:           # T281: a probe sent to learn whether the path has cleared
                         stats["sched_net_self_probes"] += 1
+                    if NET_EITHER_ON and not _own_flag["quiet"]:
+                        stats["sched_net_either_probes"] += 1
         with _lock:
             stats["sched_decisions"] += 1
             if tie:
@@ -1932,6 +1979,16 @@ def install_sched_rule() -> bool:
         else:
             _emit("RLKV: SCHED NET TWIN AND OWN RATE NOT ACTIVE -- RLKV_SCHED_NET_TWIN_OWN=1 needs RLKV_SCHED_NET_TWIN active and "
                   "RLKV_SCHED_RATE_NOW=1 (the worker's current reads) (T289)")
+    if wrapped and NET_EITHER:                                                # 12-17
+        if NET_EITHER_ON:
+            _emit("RLKV: SCHED NET TWIN OR OWN FLAG ACTIVE k=%d frac=%.2f quiet_mbps=%g probe_s=%g -- the path reads busy when EITHER the "
+                  "twin's flag or the rule's own does: the own one turns busy after %d new remote reads in a row below %.0f MB/s a worker and "
+                  "quiet at once on one at or above it; while either reads busy the published rate and the measured wait are the price%s"
+                  % (NET_SELF_K, NET_SELF_FRAC, DEVQ_RS_MBPS, PROBE_S, NET_SELF_K, NET_SELF_FRAC * DEVQ_RS_MBPS,
+                     "" if PROBE_S > 0 else " -- WARNING: RLKV_SCHED_PROBE_S is 0, a busy own flag may never clear"))
+        else:
+            _emit("RLKV: SCHED NET TWIN OR OWN FLAG NOT ACTIVE -- RLKV_SCHED_NET_TWIN_OR_SELF=1 needs RLKV_SCHED_NET_TWIN active and "
+                  "RLKV_SCHED_RATE_NOW=1, and is refused beside RLKV_SCHED_NET_TWIN_OWN (one price for a slow path behind a free link)")
     if wrapped and KEEP_DECLINE:                                              # T277
         _emit("RLKV: SCHED KEEP DECLINE ACTIVE -- a request the rule declined stays declined when vLLM asks again and LMCache answers "
               "from its lookup cache: min_retrieve_tokens is raised for that call and restored after it (T277)")

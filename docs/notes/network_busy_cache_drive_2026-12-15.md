@@ -213,3 +213,5 @@ the level test.
   every other session keeps the defaults.
 - **New on its first live run:** the driver's letter y and its writer level, the writer under taskset beside the network run, the
   guard's watch-only mode, the reader's drive-busy checks and readings.
+
+**12-17:** the second session (lm_wf2) was cancelled by the user after the first one had been read; the result above stands on one session.

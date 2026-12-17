@@ -346,7 +346,7 @@ class APreloadsReadIsASampleForTheSelfFlag(unittest.TestCase):
             src = fh.read()
         self.assertIn("note_drive_read(n, dt, sample=False)", src)
         body = src[src.index("def note_drive_read("):src.index("def now_rate(")]
-        self.assertIn("    if sample and RATE_NOW:\n        if NET_SELF_ON:", body)
+        self.assertIn("    if sample and RATE_NOW:\n        if NET_SELF_ON or NET_EITHER_ON:", body)
         self.assertLess(body.index('_rates_last["S"] = nbytes / seconds'), body.index('_rates_ts["S"] = now'),
                         "the rate before the time: a record published in between must not pair a new time with the old rate")
 

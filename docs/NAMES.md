@@ -84,6 +84,8 @@ Run logs, go / hold markers (`logs/T275_GO`), systemd units (`rlkv-t262-<arm>`) 
 | `docs/notes/network_twin_and_own_rate_2026-12-12.md` | T289 | (new, 12-12: the slower of the twin's view and the host's own rate -- `RLKV_SCHED_NET_TWIN_OWN` in `lmcache_hook/rlkv_sched_rule.py` and `rlkv_prefetch.py`; arms so eo of `run_network_preload.sh` / `run_network_cache_on_a_drive.sh`, read by `analyze_network_preload.py --port-session`) |
 | `tests/test_network_twin_and_own_rate.py` | T289 | (new, 12-12: the hook's side) |
 | `tests/test_network_twin_and_own_rate_experiment.py` | T289 | (new, 12-12: the arms, the checks, the reader, the documents) |
+| `docs/notes/network_twin_or_own_flag_2026-12-17.md` | -- | (new, 12-17: the path is busy when the twin's flag or the rule's own says so -- `RLKV_SCHED_NET_TWIN_OR_SELF` in `lmcache_hook/rlkv_sched_rule.py` and `rlkv_prefetch.py`; arms sb eb, read by `analyze_network_preload.py --port-session`) |
+| `tests/test_network_twin_or_own_flag.py` | -- | (new, 12-17: its hook, arms, checks and reader) |
 | `docs/notes/network_busy_cache_drive_2026-12-15.md` | -- | (new, 12-15: the cache server's drive busy -- `RLKV_T282_SCHEDULE=ssd` of `run_network_cache_on_a_drive.sh`, the letter y of `tools/cotenants/cotenant_schedule.sh`, `kv_drive_guard.py --watch-only`, read by `analyze_network_preload.py --drive-busy-session` / `--drive-busy-pilot`) |
 | `tests/test_network_busy_cache_drive.py` | -- | (new, 12-15: the driver's letter and writer knobs, the guard's watch-only mode, the runner's option and pilot, the reader's checks and summaries, the launcher, the documents) |
 

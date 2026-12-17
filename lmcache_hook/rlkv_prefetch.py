@@ -1695,6 +1695,8 @@ def net_gate_flag(now=None):
     import rlkv_sched_rule as S
     S._devq_start()
     rec = S._twin_apply(now)
+    if S.NET_EITHER_ON:                                   # 12-17: busy when either the twin's flag or the rule's own says so
+        return bool(S._devq["quiet"] and S._own_flag["quiet"]), rec
     return bool(S._devq["quiet"]), rec
 
 
@@ -1795,6 +1797,16 @@ def net_fits(n_chunks, chunk_bytes, rate_bps, pred_s, backlog_bytes=0, frac=None
     return fit_prefix([chunk_bytes] * int(n_chunks), pred_s, rate_bps, 0.0, backlog_bytes, frac) >= int(n_chunks)
 
 
+def net_either_gate_rate(q, rec, own_bps, own_ts, last_bps, now, quiet_bps, workers, frac, stale_s, twin_rate, twin_busy):
+    """12-17, the gate with both flags (RLKV_SCHED_NET_TWIN_OR_SELF): the worker's own rate while its last remote read is fresh, as the gate
+    without the twin; with no fresh read and a fresh record that reads busy, the twin's gate (no more than the link's left bandwidth); with
+    neither, the gate without the twin again, on the flag q (quiet only when both flags are)."""
+    rate, src = net_self_gate_rate(q, own_bps, own_ts, last_bps, now, quiet_bps, frac, stale_s)
+    if src != "own" and rec is not None and twin_busy(rec):
+        return net_gate_rate(0, rec, own_bps, own_ts, now, quiet_bps, workers, stale_s, twin_rate, twin_busy)
+    return rate, src
+
+
 def net_gate_drop(mode, q, rec, twin_busy, fits_now):
     """At dequeue, a preload not yet started. Only a FRESH record that reads busy can stop it (none: the decision at arrival stands):
     skip -- always; deadline -- when it was weighed on a quiet path (q != 0) and no longer fits at the busy rate in the time left."""
@@ -1840,6 +1852,10 @@ def _net_gate_now(q, now):
                                        S.NET_SELF_FRAC, S.NOW_STALE_S)
         return rate, src, None
     rec = S.twin_read(S.NET_TWIN, _net_twin_cache, now)
+    if S.NET_EITHER_ON:                                   # 12-17
+        rate, src = net_either_gate_rate(q, rec, S.held_rate("S"), S._rates_ts.get("S"), S._rates_last.get("S"), now, float(S.DEVQ_RS_MBPS) * 1e6,
+                                         S.twin_workers(now), S.NET_SELF_FRAC, S.NOW_STALE_S, S.twin_rate, S.twin_busy)
+        return rate, src, rec
     rate, src = net_gate_rate(q, rec, S.held_rate("S"), S._rates_ts.get("S"), now, float(S.DEVQ_RS_MBPS) * 1e6, S.twin_workers(now),
                               S.NOW_STALE_S, S.twin_rate, S.twin_busy, S.own_fresh(S.own_fastest(now), now) if S.NET_TWIN_OWN_ON else None)
     return rate, src, rec
@@ -2276,8 +2292,10 @@ def net_serve_one(item, now=None):
                     drop = net_self_gate_drop(q, _src, rate, S.NET_SELF_FRAC * float(S.DEVQ_RS_MBPS) * 1e6, fits)
                 else:
                     drop = net_gate_drop(mode, q, rec, S.twin_busy, fits)
+                own_slow = S.NET_EITHER_ON and net_self_gate_drop(q, _src, rate, S.NET_SELF_FRAC * float(S.DEVQ_RS_MBPS) * 1e6, fits)
+                drop = drop or own_slow                   # 12-17: either source can say that the path turned busy
                 if mode == NF.FIT:                        # T285: the path turned busy while it was queued -- cut again, not dropped
-                    turned = drop if net_gate_self() else net_gate_drop("deadline", q, rec, S.twin_busy, False)
+                    turned = drop if net_gate_self() else (net_gate_drop("deadline", q, rec, S.twin_busy, False) or own_slow)
                     keys, est, drop = _net_fit_recut(rid, keys, est, turned, rate, deadline, now)
             except Exception:  # noqa: BLE001 -- an unreadable path drops nothing
                 drop = False
@@ -2305,6 +2323,9 @@ def _net_fit_rate(q, book, now):
     if net_gate_self():
         return net_self_gate_rate(q, book.get("r_s_bps"), book.get("s_ts"), book.get("r_s_last_bps"), now, quiet_bps, S.NET_SELF_FRAC, S.NOW_STALE_S)
     rec = S.twin_read(S.NET_TWIN, _net_twin_cache, now)
+    if S.NET_EITHER_ON:                                   # 12-17
+        return net_either_gate_rate(q, rec, book.get("r_s_bps"), book.get("s_ts"), book.get("r_s_last_bps"), now, quiet_bps, S.twin_workers(now),
+                                    S.NET_SELF_FRAC, S.NOW_STALE_S, S.twin_rate, S.twin_busy)
     return net_gate_rate(q, rec, book.get("r_s_bps"), book.get("s_ts"), now, quiet_bps, S.twin_workers(now), S.NOW_STALE_S, S.twin_rate, S.twin_busy,
                          S.own_fresh(book.get("own_fast"), now) if S.NET_TWIN_OWN_ON else None)      # T289: the worker's own fresh rate, from its book
 

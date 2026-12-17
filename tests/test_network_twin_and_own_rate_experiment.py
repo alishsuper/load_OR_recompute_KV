@@ -153,7 +153,7 @@ class TheLists(unittest.TestCase):
         t = read(RUNNER)
         self.assertIn('EXTRA=$(arm_env "$2" "$1")', t); self.assertIn("IFS='|' read -r ARM KIND <<< \"$C\"", read(DRIVE_RUNNER))
         line = t[t.index("arm_env()"):].split("\n", 1)[0]
-        self.assertIn('SO) echo "$(arm_env S "$2") $OWN_ENV";; EO) echo "$(arm_env E "$2") $OWN_ENV";; esac; }', line)
+        self.assertIn('SO) echo "$(arm_env S "$2") $OWN_ENV";; EO) echo "$(arm_env E "$2") $OWN_ENV";; ', line)
 
     def test_a_cells_name_is_no_other_arms_to_anything_that_reads_names(self):
         for k in R.OWN_NEW:

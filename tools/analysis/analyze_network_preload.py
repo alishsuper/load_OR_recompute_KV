@@ -1330,7 +1330,7 @@ def room_report(prefixes, root=None, out=print, n=2000):
 # ------------------------------------------------------------------------------- T288: decision 2 as on the local tier
 PORT_ARMS = ("s", "e", "w", "l")
 PORT_BASE = ("p", "q")
-PORT_TAIL = ("e", "l", "eo")             # the arms that carry the fit's tail (eo: T289's, read by own_report)
+PORT_TAIL = ("e", "l", "eo", "eb")             # the arms that carry the fit's tail (eo: T289's, read by own_report)
 PORT_WHAT = {"s": "decision 1 using the twin + always preload, on the better path (the lookup at admission in one exchange, a fetch waits for pinned room)",
              "e": "s + decision 2: the number of chunks that fits first, the rest behind every first-pass preload",
              "w": "s without the twin", "l": "e without the twin",
@@ -1477,6 +1477,9 @@ def port_report(prefixes, root=None, out=print, n=2000):
     own = own_report(prefixes, root, out, n)                 # T289: nothing at all unless one of its two arms ran
     if own:
         res["own_rate"] = own
+    either = either_report(prefixes, root, out, n)           # 12-17: nothing at all unless eb ran
+    if either:
+        res["either"] = either
     return res
 
 
@@ -1667,6 +1670,64 @@ def own_report(prefixes, root=None, out=print, n=2000):
                 if x is not None:
                     mech[p][k]["path"] = x
     return {"arms": ran, "readings": rows, "claims": claims, "mechanism": mech}
+
+
+# ------------------------------------------------------------------------------- 12-17: busy when the twin or the own flag says so
+EITHER_ARMS = ("eb", "l", "sb", "w", "eo", "n", "a")
+EITHER_WHAT = {"sb": "decision 1 as in eb + always preload", "w": "decision 1 as in l + always preload", "a": "always load", "l": "decision 1 + decision 2 on the host's own measurements, no twin", "eb": "decision 1 + decision 2 using the twin, the path busy when the "
+               "twin or the host's own loads say so", "eo": "the same using the twin, a quiet link priced at the host's own fastest recent read", "n": "always recompute"}
+EITHER_READINGS = (("eb_l", "eb", "l"), ("eb_sb", "eb", "sb"), ("eb_w", "eb", "w"), ("eb_n", "eb", "n"), ("eb_a", "eb", "a"), ("eb_eo", "eb", "eo"),
+                   ("sb_w", "sb", "w"))
+
+
+def either_report(prefixes, root=None, out=print, n=2000, seed=0):
+    """The session(s) of arm eb (docs/notes/network_twin_or_own_flag_2026-12-17.md): the means and eb minus each other arm by phase type,
+    paired within a session; then per arm what its decisions did with the hits that had a remote part. None when eb did not run."""
+    data, keys = {}, []
+    for p in prefixes:
+        sched, ph = None, 200
+        for k in EITHER_ARMS:
+            sched, ph, _ = A.schedule_of(arm_name(p, k), root)
+            if sched:
+                break
+        data[p] = (sched, ph, {k: S1.ttft_by_index(arm_name(p, k), root) for k in EITHER_ARMS})
+        keys += [k for k in own_keys(sched) if k not in keys]
+    ran = {k: [p for p in prefixes if data[p][2][k]] for k in EITHER_ARMS}
+    if not ran["eb"]:
+        return None
+    shown = [k for k in EITHER_ARMS if ran[k]]
+    out(f"12-17 busy when the twin or the host's own loads say so, session(s) {' '.join(prefixes)}: differences by request index within a session, the "
+        "25-request block bootstrap; HELPS / LEVEL / HURTS at 2 such SE")
+    out("  arms: " + "; ".join(f"{k} {EITHER_WHAT[k]}" for k in shown))
+    rng, rows = random.Random(seed + 17), {}
+    for key in [k for k in ("q", "t", "o", "c", "x", OWN_BOTH, "s", "y", DRIVE_BOTH, "whole") if k in keys]:
+        sel = (lambda i, s, ph: True) if key == "whole" else (lambda i, s, ph, key=key: _in(key, A.phase(i, s, ph)))
+        means = {}
+        for k in shown:
+            vals = [v for (s, ph, arms) in data.values() for i, v in arms[k].items() if sel(i, s, ph)]
+            means[k] = st.mean(vals) if vals else None
+        row = {"means": means, "readings": {}}
+        out(f"  {_name(key):11s}: " + "  ".join(f"{k} {means[k]:.2f}" if means[k] is not None else f"{k} -" for k in shown))
+        for name, ka, kb in EITHER_READINGS:
+            both = {p: data[p] for p in prefixes if data[p][2][ka] and data[p][2][kb]}
+            if not both:
+                continue
+            d = A.paired(both, ka, kb, sel, rng, n); each = {p: A.paired({p: both[p]}, ka, kb, sel, rng, n) for p in both}
+            row["readings"][name] = {"d": d, "verdict": A.verdict(d, "HELPS", "LEVEL", "HURTS"), "by_session": each}
+            out(f"               {ka} - {kb} {_d(d)} -> {row['readings'][name]['verdict']}"
+                + ("" if len(both) < 2 else " (by session " + " / ".join(_d(x) for x in each.values()) + ")"))
+        rows[key] = row
+    mech = {}
+    for p in prefixes:
+        for k in shown:
+            tab = own_table(arm_name(p, k), root) if p in ran[k] and k not in ("n", "a") else None
+            if tab is None:
+                continue
+            mech.setdefault(p, {})[k] = tab
+            for key, r in tab.items():
+                out(f"    {k} {p} {_name(key):11s}: hits with a remote part {r['hits']}: loaded {r['loaded']}, recomputed {r['recompute'] + r['cpu']}, probes {r['probe']}; "
+                    f"priced as quiet {r['quiet']}; decision 2's rate: " + (", ".join(f"{a} {b}" for a, b in sorted(r["fit_src"].items())) or "-"))
+    return {"arms": ran, "readings": rows, "mechanism": mech}
 
 
 # ------------------------------------------------------------------------------- 12-15: the cache server's drive busy

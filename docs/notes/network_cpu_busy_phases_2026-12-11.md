@@ -168,3 +168,22 @@ Readings, per request by index, the 25-request block bootstrap, whole run: HELPS
 - **Limits:** one session in one order, so a drift over the night is not separated from the policies; the tier drive is the T500 (the
   earlier sessions on this schedule ran on another drive), so no arm is compared with theirs. The offline estimate is not run.
 - The drive guard's thresholds are its defaults. Step 29's second session (lm_wf2) was ended before its first arm to make room for this one.
+
+## RESULT of the third session (12-17 23:30; lm_wg1 ended by the user after 2 of its 6 arms)
+| phase type | eo | l | eo - l |
+|---|---|---|---|
+| quiet | 10.59 | 10.43 | +0.16 +- 0.17 |
+| link busy (one phase) | 19.73 | 19.95 | -0.22 +- 1.09 |
+| CPU busy | 37.72 | 31.59 | +6.13 +- 1.54 |
+| link + CPU | 36.39 | 32.60 | +3.75 +- 1.00 |
+| whole run | 22.09 | 20.04 | **+2.03 +- 0.48 HURTS** |
+
+- **"Both decisions using the twin are the best of the six": FAILS** (eo - l is above +2 SE). n, so, w and a were not run: the user ended
+  the session on this result.
+- **Both arms missed one check:** the middle link's median in its busy phases was 596 (eo) and 563 MB/s (l), below 600. In the link-only
+  phase it was 1,197 in both; the link + CPU phases pull the median down. After eo and before l had a result the user decided to keep a
+  run whose only miss is this one, the same for every arm, and to name it. One request of l returned no token and is not in the means.
+- **Why eo lost:** with the CPU busy the twin reads the link free, so eo priced the path as quiet: at the fastest own read of 30 s (median
+  174 MB/s; l priced 23) and 50 ms of wait (l measured 2.4 s). It loaded 93 hits whole where l loaded 3, and a worker waited 273 s for
+  such loads against 41. The earlier sessions' eo did the same (111 and 80 loads). The change that follows from it:
+  `docs/notes/network_twin_or_own_flag_2026-12-17.md`.
