@@ -183,8 +183,12 @@ the level test.
   quiet; (3) no sample marked STOP, the largest backlog 6.0 GB and shrinking. The job read 4,388 and 4,373 MB/s a start.
 - **The level of the sessions:** `RLKV_T282_SSD_JOB=reads`, `RLKV_T282_WRITERS=1`, `RLKV_T282_READ_THREADS=192`.
 - **The job's least rate** (`RLKV_T282_WRITER_MIN_MBPS`): 3,000 MB/s read (the pilot's starts: 4,388 and 4,373).
-- **The drive guard's thresholds: the defaults**, with which the pilot was judged: `RLKV_KV_GUARD_SLOW_READ_MS` 500 (the pilot needs 329),
-  `_SLOW_K` 3, `_SLOW_N` 5, `_BACKLOG_BYTES` 4000000000 (the pilot needs 0.02 GB), `_BACKLOG_M` 6.
+- **The drive guard's thresholds:** `RLKV_KV_GUARD_SLOW_READ_MS` **2000**, `_SLOW_K` 3, `_SLOW_N` 5, `_BACKLOG_BYTES` 4000000000 (the pilot
+  needs 0.02 GB), `_BACKLOG_M` 6. Amended 2026-12-17 12:25 (the user's decision), before any session arm was banked: the first launch kept
+  the default 500 ms (the pilot's largest sample: 443 ms), and the guard stopped lm_wf1's first arm (s, 600 of 2,000 requests) about 10 s into its
+  first drive-busy phase, at 554, 568 and 615 ms: the writes queued when the job began, and reads waited for them. At 2,000 ms the rule
+  stays five times under LMCache's 10 s limit, where requests fail, and fires at the same sample as at 500 ms in the second pilot,
+  whose requests did fail. It was set from read times alone; no TTFT was compared. Both sessions start again from their first arm.
 - **The expected values, written before any session arm: LEVEL for TTFT.** In the CPU-busy sessions the own rate changed 240 choices a run
   and gave so - s -3.53 +- 1.08 s in the CPU-busy phases: 131 quiet-path hits a phase, each changed load 2.85 s against 1.2 s of
   recompute. Here the pilot's drive-busy phase had 42 such hits and 16 changed choices, and a load costs 1.9 s against 0.9 s. Scaled by
