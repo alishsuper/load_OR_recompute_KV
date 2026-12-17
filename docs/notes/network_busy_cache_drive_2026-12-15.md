@@ -1,6 +1,6 @@
 # The network tier with the cache server's drive busy: does the host's own rate help where the twin cannot see the drive? -- REGISTRATION
 
-**Status: BINDING (2026-12-17 11:40, after the third pilot passed and before any session arm).** The level, the guard's thresholds and the expected values are in section 10; built 2026-12-15.
+**Status: BINDING (2026-12-17 11:30, after the third pilot passed and before any session arm).** The level, the guard's thresholds and the expected values are in section 10; built 2026-12-15.
 
 ## 1. The question
 With the network twin (NDTwin) both decisions price the remote tier at the calibrated 540 MB/s a worker while the twin reads the
@@ -142,6 +142,8 @@ thresholds at which these samples stop nothing. A pilot that fails is reported; 
 or no session).
 
 ## 10. The level, the pilots and the expected values
+The draft marked these slots "TO BE FILLED after the calibration / pilot". All are filled below, from the calibration, three pilots and
+the level test.
 - **The first pilot, 128 reading threads (12-16, lm_tspp1): FAILS condition 1** (the twin quiet on 14 of 16 drive-busy hits, 88 %; no
   other job was on the link, so the likely cause is the host's own preloads). 2a (11 -> 66 ms), 2b (1,072 -> 565 MB/s) and 3 pass. Its
   level also leaves nothing to decide: the loaded hits took 0.87 s (median) against 0.80 s of recompute, the own rate (508-606 MB/s)
