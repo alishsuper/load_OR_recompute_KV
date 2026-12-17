@@ -147,7 +147,31 @@ or no session).
   none 7.5 ms, 128 87 ms, 256 127 ms, **512 343 ms**, 896 951 ms, none 5.0 ms.
 - **The job and its level for the second pilot (lm_tspp2) and the sessions:** `RLKV_T282_SSD_JOB=reads`, `RLKV_T282_WRITERS=1`,
   `RLKV_T282_READ_THREADS=512`: about 4.7 s a 13-chunk hit, the size of the CPU-busy sessions' slow loads (3.8 s). The pilot's
-  conditions are unchanged. Both levels are reported.
+  conditions are unchanged. Every level tried is reported.
+- **The second pilot, 512 reading threads (12-16, lm_tspp2): FAILS condition 3 and is not usable.** 1 passes (the twin quiet on 96 % of
+  81 drive-busy hits); 2a (slowest chunk read, median 8 -> 120 ms) and 2b (own rate 864 -> 296 MB/s) pass. 3 fails: the server's write
+  backlog reached 32.5 GB (limit 4 GB). 14 of 800 requests failed: a chunk read longer than LMCache's 10 s limit is dropped, and the
+  engine then fails the request. The server got about 450 MB/s of new chunks and wrote out 181 MB/s; a read of a chunk still waiting to be
+  written out waits for it. The switch acts at this level: 58 of 104 choices changed; a loaded hit took 4.02 s, recompute 0.88 s.
+- **The level test (12-17, no engine):** a cache server of the same code, with PUTs at 450 MB/s and two readers of 13-chunk hits beside N
+  reading threads, 60 s a level. Columns: a chunk read (median, worst), a hit with the link, the backlog at the end and its growth.
+
+  | threads | chunk, ms | worst, ms | hit, s | backlog, GB | growth, MB/s |
+  |---|---|---|---|---|---|
+  | 0 | 8.8 / 8.4 | 775 / 1,075 | 0.30 | 1.8 / 1.1 | +39 / +24 |
+  | 128 | 70 | 5,234 | 1.13 | 0.3 | -128 |
+  | **192** | 106 | 4,642 | 1.88 | 2.2 | -100 |
+  | 256 | 115 | 5,470 | 2.00 | 9.2 | +53 |
+  | 320 | 182 | 3,503 | 2.90 | 15.3 | +189 |
+  | 384 | 193 | 934 | 2.94 | 12.8 | +201 |
+  | 512 | 182 | 6,474 | 3.18 | 19.5 | +278 |
+
+  Against the pilots: 128 threads 70 ms a chunk (pilot 66) and 1.13 s a hit (pilot 0.87); 512 threads the backlog grows in both, 3.18 s a
+  hit (pilot 4.02). The test agrees with the runs within about 30 %, so it picks the level; the pilot decides. From 320 threads on some
+  chunks had left the test server's 150 GB cap; those reads are not in the times.
+- **The job and its level for the third and last pilot (lm_tspp3):** `RLKV_T282_READ_THREADS=192`, the only level where the writes keep up,
+  every chunk read stays under 5 s and a hit is clearly slower than recomputing it. Its conditions: the four above, unchanged, and no
+  failed request. If it fails, no session runs and the levels tried are reported.
 - **The job's least rate** (`RLKV_T282_WRITER_MIN_MBPS`): 3,000 MB/s read (4,859 alone in the calibration; to be checked against the
   pilot's starts: ___).
 - **The drive guard's thresholds:** `RLKV_KV_GUARD_SLOW_READ_MS` ___, `_SLOW_K` ___, `_SLOW_N` ___, `_BACKLOG_BYTES` ___,
