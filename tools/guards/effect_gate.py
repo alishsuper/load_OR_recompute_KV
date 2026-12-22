@@ -30,6 +30,9 @@ What must have moved by N (the arm's kind is read from the serve log's banners; 
   mtds rule            : banner; mtds_decisions > 0 and a measured prefill cost
   ttft learner (hybrid): banner + floor banner; ttft_updates > 0 (the client's feed is flowing)
   store admission      : banner; at N >= 1500 store_declined_admission > 0
+  offered load (T290)  : an arm whose runner declared at most as many clients as running slots (logs/.offered_load_<arm>) and
+                         whose own counters agree (arrivals counted, at most 10% sent a lookup) is not asked for preloads:
+                         no request waits by construction, so a zero in the preload's counters is a NOTE
   LMCache arms         : 'LMCache hit tokens' lines with a positive total by N >= 300 (the baseline must serve hits);
                          no 'EngineCore encountered a fatal' line; hook arms: gate_calls > 0 (max across processes);
                          hook wait arms: wait_decisions > 0 and wait_svc_mbps > 0
@@ -174,6 +177,38 @@ def cpu_busy_phases(arm):
     except OSError:
         return False
     return bool(m) and any(x in ("c", "x") for x in m.group(1).split(","))
+
+
+FEW_WAIT_SHARE = 0.10   # T290: "few requests wait" = at most a tenth of the arrivals were sent a lookup (the 2-client stretches of lm_cn1vs / lm_cn2vs: 3-4 %)
+
+
+def offered_load(arm, marker=None):
+    """T290 (12-23, the sweep over the number of clients). (peak clients, running slots) as the arm's runner DECLARED them before
+    its engine started -- logs/.offered_load_<arm>, one line 'peak=<n> slots=<n> ...' -- or None when the arm declares nothing or
+    the line cannot be read. Keyed on the declaration (a property of the arm), never on its name."""
+    try:
+        with open(marker or os.path.join("logs", f".offered_load_{arm}"), errors="replace") as fh:
+            m = re.search(r"\bpeak=(\d+) slots=(\d+)\b", fh.read())
+    except OSError:
+        return None
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def few_wait_by_design(arm, text):
+    """T290: (peak, slots, arrivals, lookups sent) when no request waits BY CONSTRUCTION -- and only then. The preload is asked for
+    a request that will wait (every running slot taken, or a request ahead of it: rlkv_prefetch.will_wait); with no more clients
+    than running slots an arrival finds a free slot, so the preload's counters stay at zero for a treatment that has nothing to
+    act on. Two conditions, both needed: (a) the runner declared a peak of clients that does not exceed the slots, and (b) the
+    arm's own counters agree -- the arrival hook counted arrivals (it is installed and alive) and at most FEW_WAIT_SHARE of them
+    were sent a lookup. A declaration the counters contradict, an inert hook (no arrival counted) or no declaration: None, and the
+    arm is judged as every preload arm is."""
+    d = offered_load(arm)
+    if not d or d[0] > d[1]:
+        return None
+    arr = _max_counter(text, "pf_arrivals") or 0; sent = _max_counter(text, "pf_sent") or 0
+    if arr <= 0 or sent > FEW_WAIT_SHARE * arr:
+        return None
+    return d + (arr, sent)
 
 
 def judge(arm, text, n, lmcache=False):
@@ -729,9 +764,21 @@ def _judge(arm, text, n, lmcache=False):
         pf_cpu = _max_counter(text, "pf_admit_cpu_only") or 0
         if "PREFETCH AT ARRIVAL ACTIVE" in text:
             (ok if "SCHED RULE ACTIVE" in text else fail)("the prefetch rides on the rule's banner (the rule prices the promoted hit at admission)")
+            # T290 (12-23): with no more clients than running slots no request waits, and the preload is asked for waiting requests
+            # only -- its five "is it acting" checks below read a zero as a NOTE when the runner declared such a load AND the arm's
+            # own counters agree (few_wait_by_design). Without the declaration, or with it contradicted, nothing changes.
+            fw = few_wait_by_design(arm, text)
+            by_design = "" if fw is None else (f" -- at most {fw[0]} client(s) for {fw[1]} running slot(s), declared by the runner: {fw[2] - fw[3]} of "
+                                               f"{fw[2]} arrivals were sent no lookup; a preload has nothing to act on (not judged)")
+            dl = offered_load(arm)
+            if fw is not None:
+                note(f"the offered load: at most {fw[0]} client(s) for {fw[1]} running slot(s) (logs/.offered_load_{arm}); {fw[3]} of {fw[2]} arrivals were sent a lookup")
+            elif dl and dl[0] <= dl[1] and n >= 300:
+                note(f"the offered load is declared as at most {dl[0]} client(s) for {dl[1]} slot(s), but {pf_sent} of {_max_counter(text, 'pf_arrivals') or 0} "
+                     f"arrivals were sent a lookup (more than {FEW_WAIT_SHARE:.0%}, or no arrival counted): judged as every preload arm")
             if n >= 300:
-                (ok if pf_sent > 0 else fail)(f"the scheduler looked up at arrival: pf_sent={pf_sent} (skipped, no wait: {_max_counter(text, 'pf_skipped_idle') or 0})"
-                                              + ("" if pf_sent > 0 else " -- no request waited or the arrival hook is inert"))
+                (ok if pf_sent > 0 else (note if fw else fail))(f"the scheduler looked up at arrival: pf_sent={pf_sent} (skipped, no wait: {_max_counter(text, 'pf_skipped_idle') or 0})"
+                                              + ("" if pf_sent > 0 else (by_design if fw else " -- no request waited or the arrival hook is inert")))
                 # 12-03 20:53 (T275 tt1 s, the effect keeper): under the throughput rule a promotion can only follow a STARTED preload;
                 # with every weighed hit refused for a named reason (no rate yet: no drive read) there is nothing to move. While the arm
                 # runs that is a NOTE judged at the end; a started preload with nothing moved, or an arm ENDED with none, still FAILS.
@@ -743,15 +790,15 @@ def _judge(arm, text, n, lmcache=False):
                 none_started_yet = none_started_yet or net_none_yet
                 started_note = (" -- no preload started yet (every weighed hit refused for a named reason: see the throughput rule's"
                                 " line); judged at the end of the arm")
-                (ok if pf_prom > 0 else (note if (no_disk_load_yet or none_started_yet) else fail))(   # 12-03: no SSD load / no start yet
+                (ok if pf_prom > 0 else (note if (fw or no_disk_load_yet or none_started_yet) else fail))(   # 12-03: no SSD load / no start yet; T290: no wait by design
                     f"the workers promoted disk chunks into the CPU tier: pf_promoted_keys={pf_prom} "
                     f"(no room {_max_counter(text, 'pf_no_room') or 0}, stale {_max_counter(text, 'pf_stale') or 0})"
-                    + ("" if pf_prom > 0 else (pending if no_disk_load_yet else (started_note if none_started_yet
+                    + ("" if pf_prom > 0 else by_design if fw else (pending if no_disk_load_yet else (started_note if none_started_yet
                                                                                else " -- nothing moved; the arm is the rule under the prefetch's name"))))
-                (ok if pf_cpu > 0 else (note if net_none_yet else fail))(
+                (ok if pf_cpu > 0 else (note if (fw or net_none_yet) else fail))(
                     f"prefetched requests admitted with a CPU-resident hit: pf_admit_cpu_only={pf_cpu} "
                     f"(mixed {_max_counter(text, 'pf_admit_mixed') or 0}, still on disk {_max_counter(text, 'pf_admit_disk_only') or 0})"
-                    + ("" if pf_cpu > 0 else " -- no promotion reached an admission"))
+                    + ("" if pf_cpu > 0 else (by_design if fw else " -- no promotion reached an admission")))
             if "PREFETCH NET ACTIVE" in text:
                 # T281 (12-08): the preload from the REMOTE tier, keyed on its banner. It must have STARTED preloads and moved bytes from
                 # the remote source (pf_net_started, pf_net_bytes); behind the twin gate a zero is a NOTE while the arm runs (the gate may
@@ -969,10 +1016,10 @@ def _judge(arm, text, n, lmcache=False):
                 if n >= 300:
                     (ok if seen > 0 else fail)(f"the levers' admission rate is fed: pf_admits_seen={seen} (arrivals with no rate yet: "
                                                f"{_max_counter(text, 'pf_no_rate') or 0})" + ("" if seen > 0 else " -- the schedule wrap is inert"))
-                    (ok if fit > 0 else fail)(f"the levers fit each hit to its predicted wait: pf_fit_checked={fit} (nothing fits "
+                    (ok if fit > 0 else (note if fw else fail))(f"the levers fit each hit to its predicted wait: pf_fit_checked={fit} (nothing fits "
                                               f"{_max_counter(text, 'pf_skip_no_fit') or 0}, trimmed {_max_counter(text, 'pf_trimmed') or 0}, "
                                               f"late {_max_counter(text, 'pf_skip_late') or 0}, no drive rate {_max_counter(text, 'pf_skip_no_rate') or 0})"
-                                              + ("" if fit > 0 else " -- the worker never weighed a hit; the arm is not the levers"))
+                                              + ("" if fit > 0 else (by_design if fw else " -- the worker never weighed a hit; the arm is not the levers")))
                 pn = _max_counter(text, "pf_pred_n") or 0
                 if pn:
                     note(f"the wait predictor at admission: predicted {(_max_counter(text, 'pf_pred_ms_sum') or 0) / pn / 1000.0:.2f} s, "
@@ -990,9 +1037,9 @@ def _judge(arm, text, n, lmcache=False):
                 fs = _max_counter(text, "pf_full_samples") or 0
                 if n >= 300:
                     no_promo_yet = (not ended) and (_max_counter(text, "pf_promoted_keys") or 0) == 0   # 12-03 20:53: needs a promotion first
-                    (ok if fs > 0 else (note if (no_disk_load_yet or no_promo_yet) else fail))(   # 12-03: no SSD load / no promotion yet
+                    (ok if fs > 0 else (note if (fw or no_disk_load_yet or no_promo_yet) else fail))(   # 12-03: no SSD load / no promotion yet; T290
                         f"the full promotion rate is measured: pf_full_samples={fs}, {_max_counter(text, 'pf_full_mbps') or 0} MB/s"
-                        + ("" if fs > 0 else (pending if no_disk_load_yet else (" -- no promotion has completed yet; judged at the end of the arm"
+                        + ("" if fs > 0 else by_design if fw else (pending if no_disk_load_yet else (" -- no promotion has completed yet; judged at the end of the arm"
                                                                                 if no_promo_yet else " -- no promotion completed; the fit ran on its bootstrap rate only"))))
             if "PREFETCH WHOLE HIT ACTIVE" in text and n >= 300:
                 note(f"the whole-hit fit: refused as a prefix {_max_counter(text, 'pf_skip_partial') or 0} of {_max_counter(text, 'pf_fit_checked') or 0} weighed")

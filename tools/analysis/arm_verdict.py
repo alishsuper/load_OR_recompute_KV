@@ -41,6 +41,18 @@ def parse_last_tier_line(text):
     return out
 
 
+def _few_wait(arm, serve_text):
+    """T290: the effect gate's reading of an arm whose offered load leaves no request waiting (tools/guards/effect_gate.py); None
+    when the gate is not importable -- then the three counters are required, as before."""
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        import _paths  # noqa: F401 -- every tools/* subfolder on sys.path
+        import effect_gate
+        return effect_gate.few_wait_by_design(arm, serve_text)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def cap_samples(text):
     return [int(x) for x in re.findall(r"RLKV-SSD tier=.*?fetch_gate_cap_bytes=(\d+)", text)]
 
@@ -103,9 +115,18 @@ def judge(arm, serve_text, results=None, device=None, lmcache=False):
         pf_b = "PREFETCH AT ARRIVAL ACTIVE" in serve_text
         pf_sent, pf_prom, pf_cpu = _pf("pf_sent"), _pf("pf_promoted_keys"), _pf("pf_admit_cpu_only")
         if pf_b:
-            (ok if pf_sent > 0 and pf_prom > 0 and pf_cpu > 0 else bad)(
-                f"prefetch during the wait: lookups at arrival {pf_sent}, promoted chunks {pf_prom}, prefetched requests admitted CPU-resident {pf_cpu} "
-                "(all three must be > 0: the prefetch must have moved bytes and reached an admission)")
+            # T290 (12-23): with no more clients than running slots no request waits, and the preload is asked for waiting requests
+            # only. The same two conditions as the effect gate's (effect_gate.few_wait_by_design): the runner's declaration
+            # (logs/.offered_load_<arm>) AND the arm's own counters. Otherwise all three must be > 0, as before.
+            fw = _few_wait(arm, serve_text)
+            if fw is not None and not (pf_sent > 0 and pf_prom > 0 and pf_cpu > 0):
+                ok(f"prefetch during the wait: lookups at arrival {pf_sent}, promoted chunks {pf_prom}, prefetched requests admitted CPU-resident {pf_cpu} "
+                   f"-- at most {fw[0]} client(s) for {fw[1]} running slot(s), declared by the runner: {fw[2] - fw[3]} of {fw[2]} arrivals were sent "
+                   "no lookup; no request waits by construction, so the three are not required")
+            else:
+                (ok if pf_sent > 0 and pf_prom > 0 and pf_cpu > 0 else bad)(
+                    f"prefetch during the wait: lookups at arrival {pf_sent}, promoted chunks {pf_prom}, prefetched requests admitted CPU-resident {pf_cpu} "
+                    "(all three must be > 0: the prefetch must have moved bytes and reached an admission)")
             (ok if "SCHED RULE ACTIVE" in serve_text else bad)("prefetch under the rule's banner (the rule prices the promoted hit)")
         elif "PREFETCH AT ARRIVAL INERT" in serve_text or pf_sent or pf_prom:
             bad(f"prefetch: INERT banner or counters (pf_sent={pf_sent}, pf_promoted_keys={pf_prom}) in an arm without the ACTIVE banner")

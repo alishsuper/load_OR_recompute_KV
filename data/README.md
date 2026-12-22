@@ -3,7 +3,7 @@
 | path | what |
 |---|---|
 | `workload/<name>/` | one workload: `manifest.json` (how it was built, measured token counts and reuse) and `requests.jsonl` (the prompts, in order) |
-| `sched/` | arrival schedules: how many clients send at once, and when they pause (`stoch_a_w16.json` is the current runs') |
+| `sched/` | arrival schedules: how many clients send at once, and when they pause (`stoch_a_w16.json` is the current runs'; `_w4`, `_w8`, `_w32` are the same schedule at up to 4, 8 and 32 clients, for the sweep over the number of clients) |
 | `traces/mooncake/` | Kimi's public Mooncake traces (Apache-2.0), the source of the trace workloads |
 | `task_queue.json` | the project's task log: every task's registration, status and outcome, under the names in use at the time (`docs/NAMES.md` maps them) |
 | `related_top10.json`, `claim_pairs.json`, `claims_context.json`, `risk_register.json` | the literature comparison and the claims it supports |
