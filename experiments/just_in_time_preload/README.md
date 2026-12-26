@@ -34,3 +34,29 @@ out of pinned room, and how much pinned memory does it free? Task T283; registra
   4 GB, beside its control j4; sessions `lm_jm1` (forward: j4 k4) and `lm_jm2` (reverse):
   `touch logs/T283_GO; RLKV_T283_SESSIONS="llama31 jm1 forward|llama31 jm2 reverse" RLKV_T283_ARMS="j4 k4" setsid nohup bash experiments/just_in_time_preload/launch_just_in_time_preload.sh &`.
   Reader: `tools/analysis/analyze_just_in_time_preload.py --margin lm_jm1 lm_jm2`.
+
+## The main run (T291, built 12-26; `docs/notes/just_in_time_main_run_2026-12-26.md`)
+
+The same switch in the main run, where another job also reads the SSD: does starting the preload just in time let more preloads
+complete under the pinned-memory limit (in the two main runs of 12-17 the limit cut short or emptied 27-28 % of the started
+preloads), and what does it do to TTFT in the SSD-busy phases?
+
+- **Setting:** the sweep's 16-client level (`experiments/client_count_sweep/`): Llama-3.1-8B, `data/workload/hiloc4800T3L`, 2,000
+  requests, `stoch_a_w16`, ten phases `q,s,c,b,q,c,s,q,b,q` (the reading SSD-busy job, the synthetic CPU job), CPU tier 4 GB a
+  worker with 2 GiB for preloads, the T500.
+- **Arms:** `s` both decisions with the preload at arrival (+ `RLKV_PREFETCH_PIN_ACCT=1`, accounting only); `j` = s +
+  `RLKV_PREFETCH_JIT=1 RLKV_PREFETCH_JIT_MARGIN_S=4`; `n` never load.
+- **Sessions:** `lm_jr1` (forward: s j n) and `lm_jr2` (reverse); arm files `lm_jr<k>v{s,j,n}_s16b4`; about 4.5 h a session.
+- **Run** (the registration must read BINDING):
+  `touch logs/T291_GO; setsid nohup bash experiments/just_in_time_preload/launch_just_in_time_main_run.sh &`
+  -- `RLKV_T291_SESSIONS="llama31 jr1 forward"` runs one session; `logs/T291_RESUME` lets a session with banked arms resume. The
+  launcher waits for any other experiment launcher, refuses on `logs/ARM_ALERT` or `logs/DRIVE_HOLD`, runs the launch gate, then
+  the sessions. Launch log `logs/t291_launch.log`; chain logs `logs/t291_jit_main_run_<suffix>llama31_chain.log`; hold file
+  `logs/T291_HOLD`.
+- **Runner:** `run_just_in_time_main_run.sh`, a copy of `experiments/client_count_sweep/run_client_count_sweep.sh` with named changes
+  only (`tests/test_run_just_in_time_main_run.py` diffs the two): the level fixed at 16, the three arms, the preflight proof and
+  the per-arm check of the two preload kinds, its names.
+- **Reader:** `tools/analysis/analyze_just_in_time_main_run.py [--json FILE]`, `--session lm_jr1` -- per arm the mean TTFT (whole run
+  and per phase kind), the wait and the time after it, one worker's preloads (accepted, started, never started, complete, cut
+  short, empty, admitted meanwhile), refusals for no room, the pinned memory and the just-in-time counters; j - s, s - n, j - n
+  with the pooled block SE; the readings J1 (more preloads complete), J2 (TTFT over the run), J3 (the SSD-busy parts), J4 (memory).

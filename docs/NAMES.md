@@ -95,6 +95,11 @@ Run logs, go / hold markers (`logs/T275_GO`), systemd units (`rlkv-t262-<arm>`) 
 | `tests/test_run_client_count_sweep.py` | T290 | (new, 12-23: the runner, the launcher, the schedules, the registration) |
 | `tests/test_analyze_client_count_sweep.py` | T290 | (new, 12-23: the reader) |
 | `tests/test_effect_gate_offered_load.py` | T290 | (new, 12-23: the effect gate's and the arm verdict's preload checks when no request waits by construction) |
+| `experiments/just_in_time_preload/run_just_in_time_main_run.sh` | T291 | (new, 12-26: the preload started just in time, in the main run) |
+| `experiments/just_in_time_preload/launch_just_in_time_main_run.sh` | T291 | (new, 12-26) |
+| `tools/analysis/analyze_just_in_time_main_run.py` | T291 | (new, 12-26) |
+| `docs/notes/just_in_time_main_run_2026-12-26.md` | T291 | (new, 12-26) |
+| `tests/test_run_just_in_time_main_run.py` | T291 | (new, 12-26: the runner, the launcher, the reader, the registration) |
 
 ## Tools (readers)
 

@@ -23,8 +23,10 @@ per-request result files in this repository. What each cell means, the run logs 
 
 The machine is shared and an experiment takes it over (both GPUs, the SSD tier at `/mnt/tier`, ~13 h a session), so agree a time
 slot first. Prerequisites, setup, the commands and how long each run takes: [`experiments/README.md`](experiments/README.md).
-The newest experiment there (built 12-23, not run yet): the changing-load run repeated at up to 4, 8 and 32 clients, to see what the two
-decisions do when a request hardly waits ([`experiments/client_count_sweep/`](experiments/client_count_sweep/README.md)).
+The two newest experiments there: the changing-load run repeated at up to 4, 8, 16 and 32 clients, to see what the two
+decisions do when a request hardly waits ([`experiments/client_count_sweep/`](experiments/client_count_sweep/README.md); run 12-23 to 12-26),
+and the same run with the preload started just in time instead of at arrival (built 12-26, not run yet:
+[`experiments/just_in_time_preload/`](experiments/just_in_time_preload/README.md), its section on the main run).
 
 ## What is where
 
