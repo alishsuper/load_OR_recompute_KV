@@ -228,6 +228,18 @@ class TheArmsAreSelected(unittest.TestCase):
         self.assertEqual(R.cond_of(250, ("q", "s", "q")), "s")
 
 
+class TheModesScheduleIsTheOneTheRunUses(unittest.TestCase):
+    """12-27: the first measuring step aborted at its preflight -- the donor's schedule line came AFTER the mode's and overwrote it."""
+
+    def test_no_assignment_of_the_schedule_follows_the_modes(self):
+        lines = RUN.split("\n")
+        at = [i for i, l in enumerate(lines) if l.startswith("COTENANT_SCHEDULE=")]
+        self.assertEqual(len(at), 2, at)
+        self.assertTrue(lines[at[0]].startswith('COTENANT_SCHEDULE="q,s,c,b,q,c,s,q,b,q"'), lines[at[0]])
+        self.assertTrue(lines[at[1]].startswith('COTENANT_SCHEDULE="$SCHED_WANT"'), lines[at[1]])
+        self.assertEqual([l for l in lines[at[1] + 1:] if re.match(r"\s*COTENANT_SCHEDULE=", l)], [])
+
+
 class ARefusedStartStopsTheSession(unittest.TestCase):
     def test_the_three_refusals_set_the_hold_and_the_alert(self):
         for l in ('.venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED for $ARM -- the arm is not started; logs/T292_HOLD set (the user decides)"; touch logs/T292_HOLD "logs/.effect_fail_${ARM}"; echo "T292_REFUSED_START $ARM',

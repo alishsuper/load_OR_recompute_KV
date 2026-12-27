@@ -151,8 +151,8 @@ MINRET_ENV="LMCACHE_MIN_RETRIEVE_TOKENS=$K_TOKENS"       # LMCache's OWN knob ab
 PROBE_ENV="RLKV_SCHED_PROBE_S=15"                                # T155b: the one-chunk probe, every 15 s at most
 FIX_ENV="RLKV_FUSED_COPY_FIX=1"                                  # T168: T163's copy, in EVERY arm
 COTENANT_PH=200; COTENANT_MAX_GB=10000; COTENANT_FOOT_GB=100   # T263-1: ten phases of 200 completions; T262-4: NO CAP INSIDE A PHASE (10,000 GB is never reached); T241's footprint
-COTENANT_SCHEDULE="$SCHED_WANT"   # T292-4: the mode's schedule (full: the line above, unchanged)
 COTENANT_SCHEDULE="q,s,c,b,q,c,s,q,b,q"                         # T263-1: quiet, SSD, CPU, both, quiet, CPU, SSD, quiet, both, quiet
+COTENANT_SCHEDULE="$SCHED_WANT"   # T292-4: the mode's schedule (full: the donor's line above, unchanged) -- AFTER the donor's line, which would overwrite it
 COTENANT_RATE=max; COTENANT_MODE=phases                         # T256 (1): on at completions 250 and 750, stopped by the driver at 500 and at the arm's end
 CPU_WORKERS=$(( $(nproc) - 4 )); CPU_BUF_MB=256                 # T256 (1): 44 of this box's 48 logical CPUs, each copying 256 MB back and forth
 unset RLKV_COTENANT_WRITER RLKV_COTENANT_CPUJOB                 # T263: the driver's own two jobs (T241's writer, T256's CPU job)
