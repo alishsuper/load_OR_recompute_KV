@@ -97,3 +97,43 @@ never started.
 One model, one SSD, one request set, one client level (up to 16); the margin 4 s only (6 s was 0.17 +- 0.06 s faster in the simpler
 run, with the two sessions disagreeing: not carried here); two sessions; the predicted wait the start is planned on is the hook's
 own estimate, not tuned for this run.
+
+## RESULT (12-27 17:50; lm_jr1 forward, lm_jr2 reverse; 6 of 6 arms banked, every effect check and arm verdict passed, 2,000 of 2,000 served)
+Mean TTFT over the run, s (`analyze_just_in_time_main_run.py lm_jr1 lm_jr2`):
+
+| arm | lm_jr1 | lm_jr2 | quiet | SSD busy | CPU busy | both busy |
+|---|---|---|---|---|---|---|
+| s, the preload at arrival | 20.43 | 20.06 | 10.33 / 10.11 | 20.82 / 21.04 | 22.45 / 22.44 | 38.19 / 36.59 |
+| j, the preload just in time | 19.63 | 19.67 | 10.37 / 10.29 | 21.66 / 21.76 | 21.46 / 21.52 | 34.29 / 34.48 |
+| n, never load | 24.88 | 24.82 | 16.80 / 16.65 | 21.01 / 20.96 | 30.04 / 30.06 | 39.74 / 39.78 |
+
+Per request by index, both sessions pooled:
+
+| difference, s | whole run | quiet | SSD busy | CPU busy | both busy |
+|---|---|---|---|---|---|
+| j - s | -0.59 +- 0.24 | +0.11 +- 0.13 | +0.78 +- 0.38 | -0.96 +- 0.26 | -3.01 +- 0.94 |
+| s - n | -4.61 +- 0.33 | -6.51 +- 0.46 | -0.05 +- 0.19 | -7.60 +- 0.55 | -2.37 +- 0.55 |
+| j - n | -5.20 +- 0.38 | -6.40 +- 0.48 | +0.73 +- 0.30 | -8.55 +- 0.70 | -5.38 +- 0.78 |
+
+One worker's preloads (rank 0), lm_jr1 / lm_jr2:
+
+| | accepted | started | never started | complete | cut short | empty | admitted meanwhile | refused for no room | pinned MB x s a request |
+|---|---|---|---|---|---|---|---|---|---|
+| s | 930 / 961 | 930 / 961 | 0 / 0 | 647 / 664 | 111 / 103 | 150 / 169 | 22 / 25 | 267 / 270 | 1,247 / 1,242 |
+| j | 1,024 / 1,038 | 825 / 834 | 199 / 204 | 720 / 715 | 9 / 13 | 7 / 9 | 89 / 97 | 16 / 24 | 403 / 410 |
+
+- **J1 "more preloads complete": FAILS.** Complete of accepted, s -> j: 69.6 % -> 70.3 % (lm_jr1), 69.1 % -> 68.9 % (lm_jr2): not above in lm_jr2.
+  The preloads cut short or empty fell from 28 % to 2 % of the started ones, as in the simpler run, but a fifth of the accepted
+  just-in-time preloads never started (the request was admitted before the planned start) and four times as many were still
+  reading at admission. The share of the started ones (87.3 / 85.7 %) is not the reading.
+- **J2 "TTFT no worse over the whole run": HOLDS, HELPS** (-0.59 +- 0.24, 2.5 SE; above the 0.25 s run-to-run floor). The sessions
+  agree in sign (-0.80 +- 0.32, and 19.67 against 20.06). The gain sits where the CPU is busy: -0.96 +- 0.26 with the CPU job,
+  -3.01 +- 0.94 with both jobs.
+- **J3 "the SSD-busy parts": FAILS.** SSD busy +0.78 +- 0.38 (2.05 SE, above the 0.40 s floor): just in time is slower there in both
+  sessions (21.66 / 21.76 against 20.82 / 21.04). Both busy HELPS (-3.01 +- 0.94). A late start beside the reading job costs TTFT in
+  the SSD-busy phases, as section 6 named: the planned start must take the SSD's state into account.
+- **J4 the memory held:** 32 % / 33 % of s's pinned MB x s a request; refusals for no room 267 / 270 -> 16 / 24.
+- **Against never load:** s -4.61 +- 0.33, j -5.20 +- 0.38 over the run; n replicates the sweep's 16-client level (24.88 / 24.82
+  against 24.88). In the SSD-busy phases s is level with n (-0.05 +- 0.19) and j is behind it (+0.73 +- 0.30).
+- Not shown by these runs: why the both-busy phases gain 3 s (the simpler run had no such phase); a margin other than 4 s; a start
+  planned from the SSD's state.
