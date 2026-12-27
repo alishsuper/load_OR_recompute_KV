@@ -197,7 +197,8 @@ say "  T202: the gate's banner with window 8 under its env ${G_ON:-0} (want >= 1
 [ "$PRE_OK" = 1 ] || { say "ABORT: the treatment preflight FAILED -- an arm would run under an env that does not do what its name says"; exit 1; }
 # T292-2: the table's constants (the head of this file); the measuring step prices nothing with them (no arm e; the rate has no floor)
 OFF_C="RLKV_SCHED_OFFLINE_P_US=${T292_P_US:-1} RLKV_SCHED_OFFLINE_RS_MBPS=${T292_RS:-1}"; DEVQ_RS=${T292_RS:-1}; DEVQ_LAT=5   # T292-2
-[ "$DMODE" = rate ] && DEVQ_RS=${RLKV_T262_DEVQ_RS:-1}   # T292-2: as RLKV_QUIET_RATE_ONLY=1 ran with RLKV_T262_DEVQ_RS=1
+DEVQ_RS="${RLKV_T262_DEVQ_RS:-$DEVQ_RS}"; DEVQ_LAT="${RLKV_T262_DEVQ_LAT_MS:-5}"   # T262-2 (without its OFF_C part)
+#   # T292-2: the donor's line, kept: outside the measuring step every one of these variables was refused above, so the table stands; in it only RLKV_T262_DEVQ_RS is taken (as RLKV_QUIET_RATE_ONLY=1 ran with RLKV_T262_DEVQ_RS=1)
 OFF_ENV="RLKV_SCHED_OFFLINE=1 $OFF_C RLKV_SCHED_OFFLINE_WS_MS=0 RLKV_SCHED_OFFLINE_T0_MS=60 RLKV_SCHED_OFFLINE_RC_MBPS=0"   # T220: the estimate after Mooncake (T215's mode): no queue term, no probe
 OFF_BANNER=$(env $RULE_ENV $OFF_ENV RLKV_SCHED_KEY=preflight PYTHONPATH="$PWD/lmcache_hook" .venv_lmcache/bin/python3 -c "pass" 2>&1 | grep -c "SCHED OFFLINE ESTIMATE ACTIVE")
 say "  T220: offline-estimate banner under its env $OFF_BANNER (want >= 1); constants: $OFF_C"; [ "${OFF_BANNER:-0}" -ge 1 ] || { say "ABORT: the treatment preflight FAILED -- the offline estimate did not announce itself"; exit 1; }

@@ -218,7 +218,7 @@ class TheArmsAreSelected(unittest.TestCase):
     def test_the_modes_checks(self):
         for s in ('[ "$DMODE" = rate ] || .venv/bin/python3 tools/analysis/analyze_changing_load_pilot.py --effect-live "$ARM" --schedule "$COTENANT_SCHEDULE"',
                   '[ "$DMODE" = rate ] || .venv/bin/python3 tools/analysis/analyze_changing_load_pilot.py --effect "$ARM" --schedule "$COTENANT_SCHEDULE"',
-                  '[ "$DMODE" = rate ] && WL_CHECK=$WL_RATE', '[ "$DMODE" = rate ] && DEVQ_RS=${RLKV_T262_DEVQ_RS:-1}',
+                  '[ "$DMODE" = rate ] && WL_CHECK=$WL_RATE', 'DEVQ_RS="${RLKV_T262_DEVQ_RS:-$DEVQ_RS}"; DEVQ_LAT="${RLKV_T262_DEVQ_LAT_MS:-5}"',
                   'analyze_mooncake_traces_two_models.py --rate "$ARM"', 'analyze_mooncake_traces_two_models.py --pilot "$PHASE" "$TRACE" "$LMP"',
                   'analyze_mooncake_traces_two_models.py --session "$PHASE" "$TRACE" "$LMP"', '[ "$DMODE" = full ] || say "MODE $DMODE (T292-4): NOT A RESULT"',
                   'tools/guards/effect_gate.py "$ARM" --at "$EDONE"', 'tools/analysis/arm_verdict.py "$1" --lmcache'):
