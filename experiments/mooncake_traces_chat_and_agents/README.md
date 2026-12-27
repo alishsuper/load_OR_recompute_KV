@@ -27,7 +27,7 @@ arms in this order: `s` (as above), `b` = s + both switches, `n` always recomput
 `logs/T277_GO`; waits for step 21 and step 28's heavy pilot). **Session** lm_tf1 (forward). **Registration**
 `docs/notes/mooncake_traces_fix_test_2026-12-04.md`. **Reader** `tools/analysis/analyze_mooncake_traces_fix.py`.
 
-## The traces on Qwen3-8B and Mistral-7B (T292, registration a DRAFT, 12-27)
+## The traces on Qwen3-8B and Mistral-7B (T292, registered 12-28: arms s b e a n, one session a model and trace)
 
 **What it tests.** Do the traces' results on Llama-3.1-8B hold on two more models, in the current setting (the T500, the reading
 SSD-busy job at 128 threads, up to 16 clients, the same ten phases)? Arms selected from `s` (both decisions, the preload at

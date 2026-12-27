@@ -49,7 +49,8 @@ ARMS = ("s", "b", "e", "a", "n")
 OURS, BASES = ("s", "b"), ("e", "a", "n")
 NAMES = {"s": "both decisions, the preload at arrival", "b": "s + the two fixes", "e": "the offline estimate", "a": "always load",
          "n": "never load"}
-SESSIONS = {}                                  # (model, trace) -> prefixes; EMPTY until the registration reads BINDING
+SESSIONS = {("qwen3", "conv"): ["lm_tcq1"], ("qwen3", "tool"): ["lm_ttq1"],   # (model, trace) -> prefixes; registered 12-28 (BINDING)
+            ("mistral", "conv"): ["lm_tcm1"], ("mistral", "tool"): ["lm_ttm1"]}
 PILOT_SCHEDULE = ("q", "s", "q")
 BUSY, CALM = F.BUSY, F.CALM
 

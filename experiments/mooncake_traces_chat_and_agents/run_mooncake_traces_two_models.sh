@@ -69,8 +69,8 @@ DMODE=${RLKV_T292_MODE:-full}; case "$DMODE" in full|pilot|rate) ;; *) echo "RLK
 # measured on this SSD (the earlier drive's values do not carry over); filled from the measuring step's last line.
 case "$PHASE" in
   llama31) T292_P_US=243; T292_RS=2733;;   # T290-3 (lm_qt1vx)
-  qwen3)   T292_P_US=;    T292_RS=;;       # not measured on this SSD
-  mistral) T292_P_US=;    T292_RS=;;       # not measured on this SSD
+  qwen3)   T292_P_US=270; T292_RS=2765;;   # the measuring step, 12-27 (lm_rtq1wx)
+  mistral) T292_P_US=267; T292_RS=2636;;   # the measuring step, 12-28 (lm_rtm1mx)
 esac
 if [ "$DMODE" != rate ]; then   # T292-2
   [ -n "$T292_P_US" ] && [ -n "$T292_RS" ] || { echo "REFUSED: $PHASE has no constants measured on this SSD (T292-2). Run the measuring step first (RLKV_T292_MODE=rate) and put its two values in this runner's table."; exit 2; }

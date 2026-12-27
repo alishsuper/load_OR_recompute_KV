@@ -1,8 +1,11 @@
 # Kimi's Mooncake traces on Qwen3-8B and Mistral-7B, in the current setting (T292) -- REGISTRATION
 
-**Status: DRAFT until the pilot and the user's decisions (which arm is ours on the traces: s, b or both; the Llama-3.1-8B comparator on this SSD; one or two sessions).**
-No arm has run. The measuring step and the pilot (section 4) may run while this line reads DRAFT; neither is a result. The
-sessions, the arms and the readings become binding only when this line is rewritten to BINDING, before any session's first arm.
+**Status: BINDING since 2026-12-28, before any session's first arm (the user, 12-27: arms s b e a n; one session a model and trace; no new Llama-3.1-8B session).**
+No session arm has run. The two measuring steps ran on 12-27/28 (section 4); they are not results. The pilots run next; they are
+not results either, and they gate the sessions: a session starts only if its model's pilot shows the four things of section 4,
+and otherwise a dated amendment to this note precedes any session. The draft of 12-27 said the status would change after the
+pilot; it changes before it because the user decided the three open points on 12-27 and asked for the sessions to follow the
+pilots without a stop. Nothing in sections 5 to 8 was written with a pilot's or a session's number in hand.
 
 Words: *the preload* is the read of a waiting request's SSD part into CPU memory before its admission; *load or recompute* is the
 choice made at admission; *never load* recomputes every prefix. The repository's code and older notes number the two decisions; this
@@ -55,8 +58,8 @@ before (their RAG runs used 8,192).
 The runner is T275's with named changes (`experiments/mooncake_traces_chat_and_agents/run_mooncake_traces_two_models.sh`, T292-1
 to T292-6): the model is an argument (its phase line, its arm letter, its tokenizer's workloads); the setting is fixed to the
 current one (the T500, the reading SSD-busy job at 128 threads, busy at 5 ms a read); the model's two constants on this SSD come
-from a table in the runner (Llama-3.1-8B: 243 us a token, 2,733 MB/s; Qwen3-8B and Mistral-7B: not measured yet, so every mode but
-the measuring one refuses them); the arms are selected from s, b, e, a, n; a start that is refused stops the session and the
+from a table in the runner (Llama-3.1-8B: 243 us a token, 2,733 MB/s; Qwen3-8B: 270 and 2,765; Mistral-7B: 267 and 2,636, from the measuring steps of
+section 4; a model without values is refused by every mode but the measuring one); the arms are selected from s, b, e, a, n; a start that is refused stops the session and the
 launcher. Everything else -- arm environments, banners' preflight, the effect gate, the arm verdict, the other jobs' check -- is
 the donor's.
 
@@ -71,12 +74,20 @@ median quiet read rate in MB/s); a price inside the effect gate's band. The two 
 before the pilot. Open point for the user: for Llama-3.1-8B the table keeps the model's earlier price (243) although the same
 step's median read 256; whether Qwen3-8B and Mistral-7B take the step's median or their earlier 267 is decided with the values in hand.
 
+**Done 12-27/28.** Qwen3-8B (`lm_rtq1wx_s16b4`): 270 us a token, 2,765 MB/s. Mistral-7B (`lm_rtm1mx_s16b4`): 267 us a token,
+2,636 MB/s. Both arms: 280 requests, no client error. The table takes the step's medians for both models (for Mistral-7B the
+median equals its earlier price; for Qwen3-8B it is 3 us above it).
+
 **The pilot** (`RLKV_T292_MODE=pilot`, a model at a time, the chat trace). Arms s and n, 600 requests each, three phases of 200
 (q s q). It must show: the model serves the trace at the 32k window with no request refused for length and no out-of-memory
 abort; every banner check, the effect gate and the other jobs' check pass on both arms; arm s makes decisions with an SSD part
 and loads some of them; the time an arm takes (for the hours of section 5). No number of a pilot is a result or enters a reading.
 
 ## 5. Arms and sessions (open where a decision is open)
+
+**Decided (the user, 12-27):** both forms of ours, so the arms of a session are s b e a n; one session a model and trace,
+forward: Qwen3-8B chat `lm_tcq1`, tool-agent `lm_ttq1`; Mistral-7B chat `lm_tcm1`, tool-agent `lm_ttm1` (20 arms, about 40 h);
+no new Llama-3.1-8B session -- option (i) below. The table and the two points under it are kept as they were written.
 
 Arm n runs in every session. Times: a chat arm about 2.3 h, a tool-agent arm about 1.7 h (Llama-3.1-8B's; the pilot corrects them).
 

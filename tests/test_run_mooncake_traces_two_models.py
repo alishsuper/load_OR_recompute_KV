@@ -162,7 +162,9 @@ class TheSettingIsFixed(unittest.TestCase):
                     rc, out, left = run_refusal(RUNNER_PATH, [m, "conv", "zx", "forward"], RLKV_T292_MODE=mode)
                     self.assertEqual(rc, 2, out); self.assertIn(f"REFUSED: {m} has no constants measured on this SSD", out)
                     self.assertIn("RLKV_T292_MODE=rate", out); self.assertEqual(left, [])
-        for old in ("RLKV_SCHED_OFFLINE_RS_MBPS=2198", "RLKV_SCHED_OFFLINE_RS_MBPS=1376", "RLKV_SCHED_OFFLINE_RS_MBPS=2182", "=267"):
+        # 12-28: the measuring steps filled the table (lm_rtq1wx: 270 us, 2,765 MB/s; lm_rtm1mx: 267 us, 2,636 MB/s)
+        self.assertRegex(RUN, r"(?m)^  qwen3\)   T292_P_US=270; T292_RS=2765;;"); self.assertRegex(RUN, r"(?m)^  mistral\) T292_P_US=267; T292_RS=2636;;")
+        for old in ("RLKV_SCHED_OFFLINE_RS_MBPS=2198", "RLKV_SCHED_OFFLINE_RS_MBPS=1376", "RLKV_SCHED_OFFLINE_RS_MBPS=2182", "T292_RS=1376", "T292_RS=2182"):
             self.assertNotIn(old, "\n".join(code(RUN)), "the earlier drive's constants are not carried over")
 
     def test_a_model_without_constants_is_refused_whatever_the_table_holds(self):
@@ -450,8 +452,10 @@ class TheReader(unittest.TestCase):
 
 class TheRegistration(unittest.TestCase):
     def test_it_is_a_draft_that_names_what_is_open(self):
-        self.assertRegex(NOTE, r"(?m)^\*\*Status: DRAFT until the pilot and the user's decisions \(which arm is ours on the traces: s, b or both; "
-                               r"the Llama-3\.1-8B comparator on this SSD; one or two sessions\)\.\*\*$")
+        # 12-28: BINDING on the user's word of 12-27 (the three decisions the draft named are made in the status line)
+        self.assertRegex(NOTE, r"(?m)^\*\*Status: BINDING since 2026-12-28, before any session's first arm \(the user, 12-27: arms s b e a n; "
+                               r"one session a model and trace; no new Llama-3\.1-8B session\)\.\*\*$")
+        self.assertEqual(M.SESSIONS, {("qwen3", "conv"): ["lm_tcq1"], ("qwen3", "tool"): ["lm_ttq1"], ("mistral", "conv"): ["lm_tcm1"], ("mistral", "tool"): ["lm_ttm1"]})
 
     def test_the_readings_and_the_sections(self):
         for s in ("## 1. The question", "## 2. The case", "## 3. What changes", "## 4. The measuring step and the pilot", "## 5. Arms and sessions",

@@ -103,7 +103,7 @@ Run logs, go / hold markers (`logs/T275_GO`), systemd units (`rlkv-t262-<arm>`) 
 | `experiments/mooncake_traces_chat_and_agents/run_mooncake_traces_two_models.sh` | T292 | (new, 12-27: the chat and tool-agent traces on Qwen3-8B and Mistral-7B in the current setting) |
 | `experiments/mooncake_traces_chat_and_agents/launch_mooncake_traces_two_models.sh` | T292 | (new, 12-27) |
 | `tools/analysis/analyze_mooncake_traces_two_models.py` | T292 | (new, 12-27) |
-| `docs/notes/mooncake_traces_two_models_2026-12-27.md` | T292 | (new, 12-27: a DRAFT until the pilot and the user's decisions) |
+| `docs/notes/mooncake_traces_two_models_2026-12-27.md` | T292 | (new, 12-27; BINDING since 12-28: arms s b e a n, one session a model and trace) |
 | `tests/test_run_mooncake_traces_two_models.py` | T292 | (new, 12-27: the runner, the launcher, the reader, the registration) |
 
 ## Tools (readers)
