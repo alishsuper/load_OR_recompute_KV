@@ -26,3 +26,24 @@ arms in this order: `s` (as above), `b` = s + both switches, `n` always recomput
 **Runner** `run_mooncake_traces.sh conv <suffix>` with `RLKV_TRACE_FIX=1`; **launcher** `launch_mooncake_traces_fix.sh` (go marker
 `logs/T277_GO`; waits for step 21 and step 28's heavy pilot). **Session** lm_tf1 (forward). **Registration**
 `docs/notes/mooncake_traces_fix_test_2026-12-04.md`. **Reader** `tools/analysis/analyze_mooncake_traces_fix.py`.
+
+## The traces on Qwen3-8B and Mistral-7B (T292, registration a DRAFT, 12-27)
+
+**What it tests.** Do the traces' results on Llama-3.1-8B hold on two more models, in the current setting (the T500, the reading
+SSD-busy job at 128 threads, up to 16 clients, the same ten phases)? Arms selected from `s` (both decisions, the preload at
+arrival), `b` (s + the fix test's two switches), `e` offline estimate, `a` always load, `n` never load; `n` is always run.
+
+**Runner** `run_mooncake_traces_two_models.sh <qwen3|mistral|llama31> <conv|tool> <suffix> <forward|reverse>` with
+`RLKV_T292_MODE=full|pilot|rate` and, in mode full, `RLKV_T292_ARMS="s b e a n"`. The setting is fixed in the runner; the
+model's two constants on this SSD come from the runner's table, and a model without them is refused in every mode but `rate`
+(the measuring step: arm x, 280 requests of the model's RAG workload, no other job; its last line gives the two values).
+`pilot`: arms s and n, 600 requests, phases q s q; never a result.
+**Launcher** `launch_mooncake_traces_two_models.sh` (go marker `logs/T292_GO`; `logs/T292_RESUME`; sessions from
+`RLKV_T292_SESSIONS="model trace suffix order|..."`, no default; mode full needs the registration to read BINDING; it stops
+before the next session at `logs/T292_HOLD`, `logs/ARM_ALERT`, `logs/GPU_HOLD`, `logs/DRIVE_HOLD` or a runner that did not exit 0).
+**Workloads** `data/workload/mcconv2000sp32q`, `mctool2000sp32q` (Qwen3-8B's tokenizer), `mcconv2000sp32m`, `mctool2000sp32m`
+(Mistral-7B's), `...32t` (Llama-3.1-8B's). **Registration** `docs/notes/mooncake_traces_two_models_2026-12-27.md`.
+**Reader** `tools/analysis/analyze_mooncake_traces_two_models.py` (`--session`, `--pilot`, `--rate`).
+
+Status 12-27: built; nothing run. Open: which arm is ours on the traces (s, b or both), the Llama-3.1-8B comparator on this
+SSD, one or two sessions.

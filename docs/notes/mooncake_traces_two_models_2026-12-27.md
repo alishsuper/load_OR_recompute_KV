@@ -1,0 +1,136 @@
+# Kimi's Mooncake traces on Qwen3-8B and Mistral-7B, in the current setting (T292) -- REGISTRATION
+
+**Status: DRAFT until the pilot and the user's decisions (which arm is ours on the traces: s, b or both; the Llama-3.1-8B comparator on this SSD; one or two sessions).**
+No arm has run. The measuring step and the pilot (section 4) may run while this line reads DRAFT; neither is a result. The
+sessions, the arms and the readings become binding only when this line is rewritten to BINDING, before any session's first arm.
+
+Words: *the preload* is the read of a waiting request's SSD part into CPU memory before its admission; *load or recompute* is the
+choice made at admission; *never load* recomputes every prefix. The repository's code and older notes number the two decisions; this
+note does not.
+
+## 1. The question
+
+On Llama-3.1-8B, with Kimi's public Mooncake traces (multi-turn chat and tool-agent) under a load that changes within the run, our
+rule was the fastest policy over the run and far ahead of always load and of the offline estimate. Does that hold on two more
+models, Qwen3-8B and Mistral-7B, in the setting the latest runs use?
+
+## 2. The case (no engine time: the earlier results at their source, and the workloads' manifests)
+
+**The traces on Llama-3.1-8B (T275; `docs/notes/mooncake_traces_chat_and_agents_2026-11-30.md`, section 7; re-read 12-27 with
+`tools/analysis/analyze_mooncake_traces.py --session`).** Setting: the earlier tier SSD, the SSD-busy job a writer, up to 16
+clients, 4 running slots, a 4 GB CPU tier a GPU, 2,000 requests in ten phases of 200 (q s c b q c s q b q), the 32k window. Two
+sessions a trace, pooled; TTFT per request, seconds:
+
+| trace | s | e | a | n | s - n, whole run | s - a, whole run (a session) |
+|---|---|---|---|---|---|---|
+| chat | 41.01 | 53.52 | 52.87 | 41.62 | -0.61 +- 0.34 | -11.62 +- 1.74, -12.09 +- 1.79 |
+| tool-agent | 19.29 | 23.04 | 22.95 | 19.83 | -0.54 +- 0.23 | -3.50 +- 0.64, -3.82 +- 0.71 |
+
+The registered reading there: s FOLLOWS the best baseline (n) on both traces. s was behind n while the SSD was busy (chat +3.37,
+tool-agent +0.49) and ahead of it while quiet or CPU-busy.
+
+**Run-to-run spread of those sessions (the bars of section 6 rest on it).** s - n over the whole run, a session at a time: chat
+-0.56 +- 0.43 and -0.66 +- 0.41 (the two sessions differ by 0.10 s); tool-agent -0.73 +- 0.26 and -0.34 +- 0.35 (they differ by
+0.39 s). Both differences are inside two of the sessions' combined 25-request block standard errors (1.19 s and 0.87 s). So the
+block standard error covers the run-to-run spread seen, and a bar of two standard errors is not narrower than that spread.
+
+**The fix test in the current setting (T277, session lm_tf2; `docs/notes/mooncake_traces_fix_test_2026-12-04.md`).** The chat
+trace on Llama-3.1-8B, on the T500 with the reading SSD-busy job, arms s, b, n: b - s -0.55 +- 0.35 over the whole run, -3.63 +-
+0.96 while the SSD is busy, +0.93 +- 0.89 while both are busy; b - n -1.92 +- 0.34; s - n -1.37 +- 0.47. Its formal status:
+not formally read; see the fix-test note. It is the only trace session in the current setting, and it is one session of one trace.
+
+**The four new workloads** (`tools/run/trace_workload.py --n 2000 --start 1000 --order spread --max-tokens 32000`, verified with
+`--verify`; manifests in `data/workload/`): `mcconv2000sp32q`, `mctool2000sp32q` (Qwen3-8B's tokenizer), `mcconv2000sp32m`,
+`mctool2000sp32m` (Mistral-7B's). The same trace window and the same block structure as Llama-3.1-8B's `...32t`: 2,000 requests,
+spread order (at least 131,072 tokens and 65,536 new tokens between a request and its session source), 512-token blocks; chat
+26,352 distinct blocks, every request starting with the shared block, 188 over-window requests left out; tool-agent 13,567
+distinct blocks, 41.5 % starting with the shared block, 94 left out. Only the tokenizer that cuts our text differs.
+
+**The models.** Qwen3-8B: a 40,960-token window, 147,456 bytes of prefix KV cache per token (Llama-3.1-8B and Mistral-7B:
+131,072). Mistral-7B-Instruct-v0.3: a 32,768-token window, exactly the serving window. Neither was served at this window here
+before (their RAG runs used 8,192).
+
+## 3. What changes against T275
+
+The runner is T275's with named changes (`experiments/mooncake_traces_chat_and_agents/run_mooncake_traces_two_models.sh`, T292-1
+to T292-6): the model is an argument (its phase line, its arm letter, its tokenizer's workloads); the setting is fixed to the
+current one (the T500, the reading SSD-busy job at 128 threads, busy at 5 ms a read); the model's two constants on this SSD come
+from a table in the runner (Llama-3.1-8B: 243 us a token, 2,733 MB/s; Qwen3-8B and Mistral-7B: not measured yet, so every mode but
+the measuring one refuses them); the arms are selected from s, b, e, a, n; a start that is refused stops the session and the
+launcher. Everything else -- arm environments, banners' preflight, the effect gate, the arm verdict, the other jobs' check -- is
+the donor's.
+
+## 4. The measuring step and the pilot (before any session; never results)
+
+**The measuring step** (`RLKV_T292_MODE=rate`, a model at a time). One arm, x, 280 requests of the model's RAG workload
+(`hiloc4800` for Qwen3-8B, `hiloc4800MiL` for Mistral-7B), no other job, served at the sessions' 32k window. The same procedure
+gave Llama-3.1-8B's values on this SSD. The RAG workload and not the trace: the reading takes the medians over the first 250
+requests and needs 30 decisions and 10 measured reads there; the trace in the spread order reuses little that early (T275's
+pilot: 34 decisions in 400 requests). It must show: a last line with two values (the median recompute price in us a token, the
+median quiet read rate in MB/s); a price inside the effect gate's band. The two values go into the runner's table in a commit
+before the pilot. Open point for the user: for Llama-3.1-8B the table keeps the model's earlier price (243) although the same
+step's median read 256; whether Qwen3-8B and Mistral-7B take the step's median or their earlier 267 is decided with the values in hand.
+
+**The pilot** (`RLKV_T292_MODE=pilot`, a model at a time, the chat trace). Arms s and n, 600 requests each, three phases of 200
+(q s q). It must show: the model serves the trace at the 32k window with no request refused for length and no out-of-memory
+abort; every banner check, the effect gate and the other jobs' check pass on both arms; arm s makes decisions with an SSD part
+and loads some of them; the time an arm takes (for the hours of section 5). No number of a pilot is a result or enters a reading.
+
+## 5. Arms and sessions (open where a decision is open)
+
+Arm n runs in every session. Times: a chat arm about 2.3 h, a tool-agent arm about 1.7 h (Llama-3.1-8B's; the pilot corrects them).
+
+| open decision | option | arms a session | GPU time, both models, one session a trace |
+|---|---|---|---|
+| which arm is ours | s (as the main run) | s e a n | about 32 h |
+| | b (s + the two fixes) | b e a n | about 32 h |
+| | both | s b e a n | about 40 h |
+
+- **One or two sessions a trace.** Two (forward, reverse) doubles the hours above: about 64 h, or 80 h with both arms. One
+  session reads against its own block standard error only; a second lets the technical trigger of section 6 be checked.
+- **The Llama-3.1-8B comparator on this SSD.** (i) None new: T275's sessions (the earlier SSD, the writer) and lm_tf2 (current
+  setting, chat only, s b n) are cited with their settings. (ii) One session a trace on Llama-3.1-8B in the current setting with
+  the chosen arms: about 16 h (four arms) or 20 h (five).
+- Before the sessions: the measuring step about 0.7 h a model, the pilot about 2 h a model.
+
+Session names proposed (unused: no result file, no log, no mention): Qwen3-8B chat lm_tcq1 / lm_tcq2, tool-agent lm_ttq1 /
+lm_ttq2; Mistral-7B lm_tcm1 / lm_tcm2, lm_ttm1 / lm_ttm2; Llama-3.1-8B lm_tcv1 / lm_tcv2, lm_ttv1 / lm_ttv2; pilots lm_tcqp1,
+lm_tcmp1; measuring steps lm_rtq1, lm_rtm1. The first session of a trace runs forward, the second reverse.
+
+## 6. The readings (`tools/analysis/analyze_mooncake_traces_two_models.py`; a model and a trace at a time, pooled over its sessions)
+
+TTFT per request, joined by index within a session; +- the 25-request block standard error over all the sessions' blocks. The bar
+is two standard errors (section 2: not narrower than the run-to-run spread of T275's sessions).
+
+- **T1, ours over the whole run** -- for each of s and b that ran, against the best baseline that ran (by pooled mean): **LEADS**
+  if ours - best < 0 beyond the bar, **FOLLOWS** within it, **BEHIND** beyond it the other way. T1 fails if BEHIND.
+- **T2, the two fixes where the SSD is busy** (only if s and b both run) -- b - s over the SSD-busy and both-busy phases: **MET**
+  if < 0 beyond the bar; NOT MET otherwise.
+- **T3, the two fixes where it is calm** (only if s and b both run) -- b - s over the quiet and CPU-busy phases: **MET** if not
+  above the bar. T3 fails if b is slower there beyond the bar.
+- **NOT READ**: an arm failed one of the main run's checks (banners, switches, the other jobs against the schedule, the SSD-busy
+  job not the reading one), ours lacks the no-probe banner, a fix banner on an arm other than b or missing on b, or the arms of
+  a session ran at different windows. **RUNNING**: an arm missing.
+- **A further session** only on a technical trigger, never on who won: an arm NOT READ, or two sessions whose ours - best differ
+  by more than two of their combined standard errors.
+- Described beside, not read: the means per condition, ours against each baseline per condition, the settled requests alone.
+
+## 7. Expected (written before any arm)
+
+- Qwen3-8B: probably the same direction as Llama-3.1-8B -- ours well ahead of always load and of the offline estimate, near never
+  load over the whole run -- with smaller gains: its prefix KV cache is 12.5 % larger per token, so each load reads more, and in
+  its RAG runs under the changing load ours read level with the best baseline, not ahead. T1 expected FOLLOWS or LEADS; BEHIND is possible where the SSD is busy
+  for long.
+- Mistral-7B: no evidence either way on the traces. Its window equals the serving window, so the longest requests leave the
+  least room; the pilot shows whether that matters.
+- The fixes (if b runs): on lm_tf2 they helped while the SSD was busy and not while both were busy; one session, not formally
+  read. No expectation is registered beyond "T3 holds".
+
+## 8. Limits
+
+- One box, two GPUs, three models at most; the traces carry Kimi's prefix structure with our text, not Kimi's prompts.
+- T275's sessions and these differ in the tier SSD and in the SSD-busy job (a writer there, a reader here); a model-to-model
+  comparison is clean only against a Llama-3.1-8B session in the current setting (section 5).
+- The constants of the offline estimate are measured on the RAG workload and used on the traces, as on Llama-3.1-8B.
+- With one session a trace the technical trigger between sessions cannot be checked.
+- A pilot's numbers are not results.

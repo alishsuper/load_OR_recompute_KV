@@ -100,6 +100,11 @@ Run logs, go / hold markers (`logs/T275_GO`), systemd units (`rlkv-t262-<arm>`) 
 | `tools/analysis/analyze_just_in_time_main_run.py` | T291 | (new, 12-26) |
 | `docs/notes/just_in_time_main_run_2026-12-26.md` | T291 | (new, 12-26) |
 | `tests/test_run_just_in_time_main_run.py` | T291 | (new, 12-26: the runner, the launcher, the reader, the registration) |
+| `experiments/mooncake_traces_chat_and_agents/run_mooncake_traces_two_models.sh` | T292 | (new, 12-27: the chat and tool-agent traces on Qwen3-8B and Mistral-7B in the current setting) |
+| `experiments/mooncake_traces_chat_and_agents/launch_mooncake_traces_two_models.sh` | T292 | (new, 12-27) |
+| `tools/analysis/analyze_mooncake_traces_two_models.py` | T292 | (new, 12-27) |
+| `docs/notes/mooncake_traces_two_models_2026-12-27.md` | T292 | (new, 12-27: a DRAFT until the pilot and the user's decisions) |
+| `tests/test_run_mooncake_traces_two_models.py` | T292 | (new, 12-27: the runner, the launcher, the reader, the registration) |
 
 ## Tools (readers)
 
