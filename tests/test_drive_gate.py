@@ -11,6 +11,7 @@ The calibration pass of 09-14 removed a rule: the await level. Healthy days 09-1
 await under LMCache's store-all arms, so an await bar cannot separate saturation from collapse; the test below keeps
 that fact on the record so the rule is not re-added.
 """
+import glob
 import os
 import shutil
 import subprocess
@@ -193,6 +194,35 @@ class StallRule(unittest.TestCase):
         self.assertEqual(dg.stall_verdict(s, now=1200, t_start=0)[0], "OK", "only post-warm-up samples are judged")
         s = series([1200] * 20 + [300] * 20)                      # healthy through the fill, stalled after
         self.assertEqual(dg.stall_verdict(s, now=1200, t_start=0)[0], "ABORT", "past the warm-up the stalls count")
+
+    def test_reads_only_does_not_judge_samples_that_move_mostly_writes(self):
+        # 12-28 (the trace runs): the arm's own stores keep the device utilised at a few hundred MB/s; those samples are not judged
+        def rw(pairs, start=0):
+            return [(start + i * 30, r + w, 150.0, 1.0, r, w) for i, (r, w) in enumerate(pairs)]
+        own = rw([(4400, 400)] * 60 + [(50, 250)] * 20)           # the reading job, then ten minutes of the arm's own writes
+        self.assertEqual(dg.stall_verdict([s[:4] for s in own], now=2400, t_start=0)[0], "ABORT", "as before without the mark")
+        v, d = dg.stall_verdict(own, now=2400, t_start=0, reads_only=True)
+        self.assertEqual(v, "OK", d); self.assertIn("reads only: 20 utilised sample(s) moving mostly writes not judged", d)
+        slow = rw([(4400, 400)] * 60 + [(250, 50)] * 20)          # reads themselves under the bar: still a stall
+        v, d = dg.stall_verdict(slow, now=2400, t_start=0, reads_only=True)
+        self.assertEqual(v, "ABORT", d); self.assertIn("20 of 20", d)
+        self.assertEqual(dg.arm_verdict(own, 2400, 0, reads_only=True)[0], "OK")
+        self.assertEqual(dg.arm_verdict([s[:4] for s in own], 2400, 0)[0], "ABORT")
+
+    def test_the_split_series_and_the_runners_mark(self):
+        rows = [(0, 0, 0, 0, 0, 0, 0, 0), (30, 10, 10, 2 * 10**6, 10**6, 100, 100, 30000)]
+        (t, mb, aw, ut), = dg.await_series(rows)
+        (t2, mb2, aw2, ut2, rd, wr), = dg.await_series(rows, split=True)
+        self.assertEqual((t, mb, aw, ut), (t2, mb2, aw2, ut2)); self.assertAlmostEqual(rd + wr, mb); self.assertAlmostEqual(rd, 2 * wr)
+        self.assertEqual(dg.READS_ONLY_MARK.format(arm="lm_x"), ".stall_reads_only_lm_x")
+        src = open(os.path.join(REPO, "tools", "guards", "drive_gate.py")).read()
+        self.assertIn('ro = os.path.exists(os.path.join(REPO, "logs", READS_ONLY_MARK.format(arm=args.arm)))', src)
+        self.assertIn("await_series(rows, split=ro), now, args.since, arm_marks(args.arm), bar, reads_only=ro)", src)
+        run = open(os.path.join(REPO, "experiments", "mooncake_traces_chat_and_agents", "run_mooncake_traces_two_models.sh")).read()
+        self.assertIn('[ "$DMODE" = rate ] || touch "logs/.stall_reads_only_${ARM}"', run)   # the traces only, never the RAG workload
+        for other in ("ttft_under_changing_load", "just_in_time_preload"):
+            for f in glob.glob(os.path.join(REPO, "experiments", other, "*.sh")):
+                self.assertNotIn("stall_reads_only", open(f).read(), f)
 
     def test_the_await_level_is_recorded_and_not_judged(self):
         s = series([1200] * 80, await_ms=1900.0)                  # the 09-12 level: banked-healthy under a deep queue

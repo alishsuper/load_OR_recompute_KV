@@ -37,7 +37,9 @@ arrival), `b` (s + the fix test's two switches), `e` offline estimate, `a` alway
 `RLKV_T292_MODE=full|pilot|rate` and, in mode full, `RLKV_T292_ARMS="s b e a n"`. The setting is fixed in the runner; the
 model's two constants on this SSD come from the runner's table, and a model without them is refused in every mode but `rate`
 (the measuring step: arm x, 280 requests of the model's RAG workload, no other job; its last line gives the two values).
-`pilot`: arms s and n, 600 requests, phases q s q; never a result.
+`pilot`: arms s and n, 600 requests, phases q s q; never a result. In modes pilot and full the runner writes
+`logs/.stall_reads_only_<arm>`: the drive gate's stall rule then judges only the samples that move mostly reads (the arm's own
+stores of new prefixes keep the SSD utilised on a trace; 12-28).
 **Launcher** `launch_mooncake_traces_two_models.sh` (go marker `logs/T292_GO`; `logs/T292_RESUME`; sessions from
 `RLKV_T292_SESSIONS="model trace suffix order|..."`, no default; mode full needs the registration to read BINDING; it stops
 before the next session at `logs/T292_HOLD`, `logs/ARM_ALERT`, `logs/GPU_HOLD`, `logs/DRIVE_HOLD` or a runner that did not exit 0).

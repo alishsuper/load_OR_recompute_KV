@@ -83,6 +83,17 @@ median equals its earlier price; for Qwen3-8B it is 3 us above it).
 abort; every banner check, the effect gate and the other jobs' check pass on both arms; arm s makes decisions with an SSD part
 and loads some of them; the time an arm takes (for the hours of section 5). No number of a pilot is a result or enters a reading.
 
+**Amendment, 2026-12-28 (before any session's first arm; the user's word of 12-28).** The first pilot (Qwen3-8B, `lm_tcqp1`)
+was ended in its arm s by the drive gate's low-throughput rule, about 590 requests into its 600, in the last quiet phase: the arm's own
+stores of new prefixes (about 450 MB/s on this trace) kept the tier SSD utilised while it moved under the rule's bar. Up to
+there the model served the trace at the 32k window, no request was refused for length, no out-of-memory abort, and every
+banner check and the effect gate passed. The trace stores new prefixes at this rate in every arm alike, so for the trace arms
+of this task (modes pilot and full; not the measuring step) that rule judges only the utilised samples that move at least
+as many bytes by reads as by writes (`tools/guards/drive_gate.py`, `reads_only`; the runner writes the arm's mark, T292-7).
+What this gives up: slow reads under a larger write stream are not seen by this rule. Loads compete with the arm's own stores
+in every arm; that is part of what is measured. The pilots are run again under new names (`lm_tcqp2`, then `lm_tcmp1`);
+`lm_tcqp1` is not a result and enters no reading. Sections 5 to 8 are unchanged.
+
 ## 5. Arms and sessions (open where a decision is open)
 
 **Decided (the user, 12-27):** both forms of ours, so the arms of a session are s b e a n; one session a model and trace,

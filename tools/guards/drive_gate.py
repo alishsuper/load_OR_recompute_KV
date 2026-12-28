@@ -308,10 +308,10 @@ def read_diskstats(dev, path="/proc/diskstats"):
     return None
 
 
-def await_series(rows):
+def await_series(rows, split=False):
     """rows: (t, rd_ios, wr_ios, rd_sec, wr_sec, rd_ticks, wr_ticks, io_ticks) in time order ->
     [(t, mbps, await_ms, util)] per interval. A counter that went backwards (a reboot) ends the interval without a
-    sample."""
+    sample. split (12-28): each sample also carries (read MB/s, write MB/s), for stall_verdict's reads_only."""
     out = []
     prev = None
     for r in rows:
@@ -323,7 +323,7 @@ def await_series(rows):
                 mbps = (d[2] + d[3]) * 512.0 / dt / 1e6
                 aw = (d[4] + d[5]) / ios if ios > 0 else 0.0
                 util = min(1.0, d[6] / (dt * 1000.0))
-                out.append((r[0], mbps, aw, util))
+                out.append((r[0], mbps, aw, util) + ((d[2] * 512.0 / dt / 1e6, d[3] * 512.0 / dt / 1e6) if split else ()))
         prev = r
     return out
 
@@ -366,19 +366,28 @@ def slope_verdict(marks):
     return "OK", detail
 
 
-def stall_verdict(series, now, t_start, stall_mbps=STALL_MBPS, window_s=WINDOW_S, warmup_s=WARMUP_S):
+def stall_verdict(series, now, t_start, stall_mbps=STALL_MBPS, window_s=WINDOW_S, warmup_s=WARMUP_S, reads_only=False):
     """(verdict, detail) from [(t, mbps, await, util)]: the share of UTILISED samples in the trailing window that
-    delivered under the stall bar."""
+    delivered under the stall bar. reads_only (12-28, the user's word; the trace runs, whose own stores of new prefixes
+    keep the device utilised at a few hundred MB/s in every arm alike): the series is await_series(rows, split=True) and
+    a utilised sample is judged only if it moved at least as many bytes by reads as by writes; the others are counted in
+    the detail and not judged. A read stall under a larger write stream is then not seen by this rule."""
     floor = t_start + warmup_s
-    win = [(mb, aw) for t, mb, aw, ut in series if now - window_s <= t <= now and t >= floor and ut >= UTIL_BUSY]
+    win = [s for s in series if now - window_s <= s[0] <= now and s[0] >= floor and s[3] >= UTIL_BUSY]
+    note = ""
+    if reads_only:
+        kept = [s for s in win if s[4] >= s[5]]
+        note = f"; reads only: {len(win) - len(kept)} utilised sample(s) moving mostly writes not judged"
+        win = kept
+    win = [(s[1], s[2]) for s in win]
     if len(win) < MIN_UTILISED:
-        return "OK", f"{len(win)} utilised samples in the trailing window (< {MIN_UTILISED}); the stall rule has nothing to judge"
+        return "OK", f"{len(win)} utilised samples in the trailing window (< {MIN_UTILISED}); the stall rule has nothing to judge" + note
     stalls = sum(1 for mb, _ in win if mb < stall_mbps)
     share = stalls / len(win)
     med_mb = st.median(mb for mb, _ in win)
     med_aw = st.median(aw for _, aw in win)
     detail = (f"{stalls} of {len(win)} utilised samples under {stall_mbps:.0f} MB/s ({share:.0%}); utilised median "
-              f"{med_mb:.0f} MB/s, await {med_aw:.0f} ms (recorded, not judged)")
+              f"{med_mb:.0f} MB/s, await {med_aw:.0f} ms (recorded, not judged)") + note
     if share >= ABORT_STALL_SHARE:
         return "ABORT", detail + f" -- >= {ABORT_STALL_SHARE:.0%}: the device is saturated and delivering stalls"
     if share >= WATCH_STALL_SHARE:
@@ -386,11 +395,14 @@ def stall_verdict(series, now, t_start, stall_mbps=STALL_MBPS, window_s=WINDOW_S
     return "OK", detail
 
 
-def arm_verdict(series, now, t_start, marks=None, stall_mbps=STALL_MBPS):
+READS_ONLY_MARK = ".stall_reads_only_{arm}"   # logs/<this>: written by a runner at the arm's start (12-28: the trace runs)
+
+
+def arm_verdict(series, now, t_start, marks=None, stall_mbps=STALL_MBPS, reads_only=False):
     """The in-arm verdict: the worse of the slope rule (our-tier marks) and the stall rule (any arm)."""
     rank = {"OK": 0, "WATCH": 1, "ABORT": 2}
     sv, sd = slope_verdict(marks or [])
-    tv, td = stall_verdict(series, now, t_start, stall_mbps)
+    tv, td = stall_verdict(series, now, t_start, stall_mbps, reads_only=reads_only)
     v = sv if rank[sv] >= rank[tv] else tv
     return v, f"slope: {sd} | stall: {td}"
 
@@ -411,7 +423,8 @@ def run_arm(args):
     now = args.now if args.now else time.time()
     base = baseline_p25_mbps(serial)
     bar = STALL_OF_BASELINE * base if base else STALL_MBPS
-    verdict, detail = arm_verdict(await_series(rows), now, args.since, arm_marks(args.arm), bar)
+    ro = os.path.exists(os.path.join(REPO, "logs", READS_ONLY_MARK.format(arm=args.arm)))   # the runner's mark, by arm
+    verdict, detail = arm_verdict(await_series(rows, split=ro), now, args.since, arm_marks(args.arm), bar, reads_only=ro)
     print(f"{verdict} {args.arm}: {detail}")
     return 2 if verdict == "ABORT" else 0
 

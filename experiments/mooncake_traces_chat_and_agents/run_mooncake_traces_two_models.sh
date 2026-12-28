@@ -286,6 +286,9 @@ lm_arm() { # tag disk_on extra_env
   tools/run/reap_shm.sh >> $LOG 2>&1
   tools/run/cool_down.sh auto 1200 "$LOG"
   rm -f "logs/.effect_fail_${ARM}"
+  # T292-7 (12-28): on a trace the arm's own stores of new prefixes keep the tier SSD utilised at a few hundred MB/s in every arm alike;
+  # the drive gate's stall rule judges the samples that move mostly reads (tools/guards/drive_gate.py, reads_only). Not on the RAG workload.
+  [ "$DMODE" = rate ] || touch "logs/.stall_reads_only_${ARM}"
   .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED for $ARM -- the arm is not started; logs/T292_HOLD set (the user decides)"; touch logs/T292_HOLD "logs/.effect_fail_${ARM}"; echo "T292_REFUSED_START $ARM $(date '+%m-%d %H:%M') the GPU preflight refused the start (another user's work on the GPUs?); see $LOG" >> logs/ARM_ALERT; return 1; }   # T292-5
   # T256 (4): the CPU job would slow another user's work -- look for 60 s; anyone above 50 % of a CPU stops the session
   if ! .venv/bin/python3 tools/cotenants/cpu_cotenant.py foreign --secs 60 --pct 50 >> $LOG 2>&1; then
