@@ -7,6 +7,9 @@ this project; **[abstract]** = only the abstract checked; **[unread]** = do not 
 This discipline exists because 2 of 9 tier claims were wrong on first pass (PCR "DRAM-only",
 Tutti "needs GDS") — see CONTRIBUTION_OPTIONS §9.4. **See §0 before writing any novelty sentence.**
 
+**Revised 2026-12-30:** the newest block of §0 is "THE 12-30 SWEEP". Two works (Cascade version 2, WicketKV) now make both of our
+decisions, and the sentence that says what is ours is narrower. Read that block before any older one.
+
 Our system for reference: vLLM 0.26 stock OffloadingConnector, GPU 16 GiB → DRAM 65 GiB →
 SSD 400 GiB, RAG workload, client-side idle-gated warming (no engine modification).
 
@@ -227,24 +230,115 @@ never declines, and its disk is simulated). The survey figures keep the old numb
 
 1. ~~"LMCache leaves the wait unused"~~ -> "LMCache **by default** leaves it unused; its multi-process connector has an opt-in
    `lmcache.mp.eager_prefetch` (PR #4116, 08-15; in our 0.5.4) that starts every hit's lookup and disk-to-CPU prefetch at enqueue,
-   with no check that it finishes." Verified in the installed code.
+   with no check that it finishes." Verified in the installed code. (**12-30:** since v0.5.7 a prefetch is admitted by CPU memory;
+   see the 12-30 block.)
 2. ~~"LMCache has no place for the decision"~~ -> "LMCache merged an EMPTY per-request load-vs-recompute policy slot on 10-14 (PR
    #5536, release candidate v0.5.7rc only): its built-in policy serves every lookup, runs before the prefetch without the hit length,
    and is 'pure (no I/O)'; its design doc gives our motivation." Not in the LMCache paper (last revised 2025-12-05).
 3. ~~"No system times a preload against the wait"~~ -> TempoKV does. Say: "none decides WHETHER the read pays against recomputing;
-   TempoKV times WHEN to stage, to save memory, and always loads."
+   TempoKV times WHEN to stage, to save memory, and always loads." (**Narrowed 12-30:** Cascade version 2 and WicketKV compare a
+   load with a recompute per request; see the 12-30 block.)
 4. ~~"No paper proposes an adaptive restore-or-recompute policy"~~ -> HotStorage'26 proposes one and simulates it. Say: "proposed
    and simulated (HotStorage'26); we measure it inside a running engine."
 
 **The survivor sentence:** one rule inside the serving engine, every input measured while serving (the drive's rate from the loads
 that just finished and a probe, the GPU's per-token price on its batch), deciding per hit whether to load nothing, the CPU part or
 all, and whether a preload fits the measured wait, with a gate on the measured share of preloads that finished.
+(**Replaced 12-30** by the survivor sentence of the 12-30 block: not every input is measured, and two parts of it are not ours alone.)
 
 **Also new, citable, not admitted:** "When the KV Cache Is Slower Than the GPU" (arXiv 2610.21500: a remote hit 0.88 s against 0.31 s
 to recompute, a fixed per-hit cost ~0.33 s -- beside T195), Range (2610.21241: restore time by object count), KVStream (2610.31827:
 "any static split misses it"), CrossKV (a thesis: a crossover from an offline fit), Cascade, LM-CXD, SARIA, Coda; shipped: Mooncake
 Store #4272 (promotion within the queueing window, no gate), SGLang RFC #45128 (open), Mooncake TENT's deadline drop (network only).
-All in `_considered`.
+All in `_considered`. (**Corrected 12-30:** Cascade has a version 2 that changes its verdict, and the SGLang RFC was closed after a
+prefetch mode shipped; see the 12-30 block.)
+
+### ⚠⚠ THE 12-30 SWEEP — two works now make both of our decisions; the claim is narrower
+
+A search on 2026-12-30 of what appeared since the 10-27 sweep: new arXiv papers, forward citations of the works in this map, the
+releases and pull requests of LMCache (v0.5.6 to v0.6.0), vLLM (v0.28 to v0.36) and SGLang (to v1.0.1), and the programs of SoCC '26
+and FAST '27. I read the two closest papers at the source (design and evaluation); every quotation in this block was found in the
+paper's text or in the release or pull-request text. **Words:** this block says "prefetch" for what this repository's older notes call "preload", and it
+names our two decisions by what they do (the prefetch during the wait; load or recompute), not by number.
+
+**The two closest works are now Cascade (version 2) and WicketKV.** Both prefetch during the wait, and both compare a load with a
+recompute for each request. Read both before writing any contribution sentence.
+
+| | **Cascade, version 2** (arXiv 2608.06557 v2, 23 Nov 2026; UBC and Microsoft) **[read 12-30]** | **WicketKV** (arXiv 2612.39579 v2, 27 Dec 2026; USTC) **[read 12-30]** | ours |
+|---|---|---|---|
+| the prefetch | at enqueue it "starts restoring its cached prefix at once", as many bytes as fit the request's latency budget | SGLang's own prefetch; on one GPU the prefetches of waiting requests are ordered by deadline | starts only if it pays against recomputing, ends within the estimated wait and makes no other prefetch late; a memory limit applies while it runs |
+| load or recompute | at admission, for the bytes not yet restored: "fetch or recompute, whichever is faster" | stops an SSD read that is already running and recomputes the rest, "only if waiting puts the deadline at risk and recomputation appears faster" | at admission, before a read starts: load nothing, the CPU part, or everything |
+| the load's side | a model: a fixed overhead per transfer and a bandwidth "that earlier transfers have not already claimed" | the read "uses measured service time" | measured while serving: the speed of our SSD reads in the last 20 s, their extra wait, the SSD's busy flag; the copy from CPU memory uses a fixed speed |
+| the recompute's side | "A predictor trained offline on execution profiles"; its inputs include "the number of running decodes" | "Using calibrated idle GPU recomputation cost", with a penalty for the requests that are running | measured while serving: the GPU's time per token, from the requests that just finished their prefill |
+| a TTFT target | needed for every request: the prefetch is sized by it | needed for every request class: a read is stopped only when the target is at risk | not needed: the faster way is taken for every request |
+| evaluation | built on vLLM and LMCache; the trace results are from a simulator ("we extend the Vidur simulator") | a real server (SGLang), a SATA SSD, mixed TTFT targets | a real server (vLLM and LMCache), with another job on the SSD and on the CPU |
+
+Two differences matter where another job uses the SSD or the CPU. (1) Cascade's speeds come from a model, so a job outside the server
+that slows the SSD is not seen by it; WicketKV sees such a job, because it measures the read, but its recompute time is a constant
+calibrated on an idle GPU. (2) With both, a request whose TTFT target is safe keeps loading, even if recomputing would be faster.
+WicketKV also names a weakness that our rule shares: "Changes in write traffic can therefore invalidate a read-time estimate made at
+prefetch launch." **We have no run against either system.**
+
+**Corrections to earlier blocks of this map:**
+
+1. **Cascade.** The 10-27 block lists it as citable and not close, and `data/related_top10.json` holds the verdict on version 1 (it
+   restores what fits the budget after the request leaves the queue; a simulation). Version 2 starts the restore at enqueue, chooses
+   fetch or recompute at admission, and is built on vLLM and LMCache. Its trace results are still simulated.
+2. **SGLang.** RFC #45128 was "open" on 10-27; it was closed on 2026-12-28 as inactive. A prefetch before admission did ship in v1.0.0
+   for the external linker (PR #45600, merged 2026-11-06): `--linker-load-mode {layer_wise,prefetch}`, off by default, with no test;
+   a recompute happens only after a failed read.
+3. **LMCache.** The 10-27 block says its opt-in prefetch at enqueue runs "with no check that it finishes". Since v0.5.7 (PR #5889,
+   merged 2026-10-21) a prefetch is admitted by CPU memory: it "Replaces the fixed limit of 8 concurrent L2 prefetch requests with
+   admission based on L1 memory" (`--l2-prefetch-inflight-watermark`, default 0.5). There is still no time or cost test. The load-policy
+   slot (PR #5536) is released, and in v0.6.0 its only built-in policy still "Serves every lookup unless the request sets
+   ``lmcache.skip_load``". Two pull requests that would add a choice are open, not merged: #5255 (a prefetch deadline with a recompute
+   fallback) and #7419 (experimental: a restore must beat the recompute on timings recorded beforehand).
+4. **vLLM.** Since v0.31 a request can carry `max_load_tokens`; the value 0 "disables external KV loading, so missing tokens are
+   recomputed". The client sets it and nothing is measured. No release through v0.36 ships a prefetch during the wait, or a rule
+   for load or recompute beyond this switch.
+
+**Sentences of ours to retire or narrow:**
+
+1. ~~"none decides WHETHER the read pays against recomputing"~~ (10-27, point 3) -> true only of the systems that always load
+   (CachedAttention, TempoKV, TENURE, TripleKV, SGLang). Cascade version 2 and WicketKV compare a load with a recompute per request.
+2. ~~"every input measured while serving"~~ (the 10-27 survivor sentence) -> not true of our own rule: the copy from CPU memory to
+   the GPU is priced at a fixed speed. Say "the SSD's speed and the GPU's time per token are measured while serving".
+3. ~~a prefetch that fits the measured wait, as a difference~~ -> TripleKV times its prefetch to a queueing delay "read live from
+   vLLM's counters", TempoKV to "the observed effective staging rate", Cascade to the latency budget. What none of them has is the
+   test whether the prefetch pays against recomputing.
+4. ~~the three-way choice (nothing, the CPU part, everything), as a difference~~ -> MTDS has full, partial and no load, and Cascade
+   restores a part of the prefix at enqueue and decides the rest at admission. ~~The memory limit for prefetches, as a difference~~ -> LMCache ships one (point 3 above).
+
+**The survivor sentence (replaces the one of 10-27):** one rule-based method inside a running server makes both decisions for each
+request. What no work in this map has together: the SSD's speed and the GPU's time per token are both measured while the server runs,
+no TTFT target is needed, and a prefetch starts only if it pays against recomputing. We claim no lower TTFT than any of these systems;
+our evaluation compares against never load, always load and an offline estimate in the style of Mooncake.
+
+**Also new, to cite, not close** (quotations checked in the text; I read TENURE and TripleKV at the passages quoted; the others were
+read by the search's readers and not yet in full by me):
+
+* **TENURE** (SoCC '26): a prefetch for the head of the queue only, "Tenure prefetches only the head-of-queue request"; it always
+  loads: "A prefix hit is loaded, not recomputed".
+* **TripleKV** (arXiv 2611.25112): times the SSD prefetch for an agent's next request to end at admission, from a predicted end of the
+  tool call and the queueing delay; it always loads.
+* **Tutti's public code** (`load_policy.py` at commit 12210b0; the paper is in §2): per request, a synchronous or an asynchronous load, from "EWMAs of
+  measured read time per chunk, compute time per token". These are the same two quantities our rule measures, used to choose HOW to
+  load, never whether; and "Async is the default."
+* **BraidKV** (arXiv 2612.16196): in which tier an agent's KV waits for its next turn, from a predicted tool-call time and a load-time
+  model whose parameters "are profiled offline and continuously updated at runtime to account for potential bandwidth contention".
+  It always loads.
+* **Premix** (arXiv 2612.17776; GPU and host memory only): "It also stages the objects that queued requests will soon need, loading
+  them from host memory in the service order of the queue while earlier batches run."
+* **"Building Agentic Inference Platforms: The Case for Storage"** (arXiv 2612.29155): a provisioning model, no rule at run time. It
+  says in words that the break-even moves with how busy the GPU is: "Below some level, retrieving cached state takes longer than
+  recomputing it", and "The floor therefore falls as a fleet gets busier".
+
+**Not read, do not cite yet** (title and authors only on 12-30): CascadeKV and KVFilter (FAST '27, February 2027) and MosaicKV
+(SoCC '26; not the arXiv 2607.00760 paper of the same name). **Venue:** Strata is listed in the OSDI '26 program.
+
+**Where this stands elsewhere.** The paper write-up carries the same table and claim (`slides/writeup/03_related_work.md`, outside
+git like the rest of `slides/`). NOT changed by this block: `data/related_top10.json` and the survey figures (both works would enter
+the ten; the re-rank is not done), and there is no note in `reference_notes/` and no PDF in `reference_papers/` for the two works yet.
 
 ### ⚠ The paper the professors matched us to (Mon 09-14): FairCache (TPDS 2026) — and the token-length rule they proposed instead
 
@@ -463,6 +557,9 @@ never claim beyond what ran.
 
 ## 8. The one-line competitor summary (for the meeting) — rewritten 08-27
 
+(**12-30:** the two works to name first are now Cascade version 2 and WicketKV; see "THE 12-30 SWEEP" in §0. The paragraph below is
+kept as it was written.)
+
 > **MTDS** already declines a hit when its *modelled* transfer time beats recompute — on vLLM, on
 > A10s — so the decision is not ours; **what it is worth**, measured against a clairvoyant bound and a
 > *real* transfer cost, still is. **IMPRESS** (FAST'25) and **Cache-Craft** (SIGMOD'25) both report
@@ -495,3 +592,7 @@ From reference lists and survey sections during the 08-27 pass. Ranked by what t
 CacheFlow (2604.25080), Mooncake (2407.00079, we have repo + abstract only), HyMCache (2607.18141),
 PEEK (2607.02525), SAE-Cache (2605.18825), Keepalive Economics (2607.19214) — several of these are
 cited above as **[read]** from HTML/source rather than from a PDF in the folder.
+
+**Added 12-30, title and authors only (no abstract or PDF found):** CascadeKV: Efficiently Cascading I/O Stages for Fast LLM KVCache
+Access (Beihang, FAST '27); KVFilter: Lifetime-Aware Flash Admission for Agentic LLM Serving (Seoul National University, FAST '27);
+MosaicKV: SLO-Aware KV-Cache Virtualization for Multi-Tenant LLM Serving in the Cloud (SoCC '26).
