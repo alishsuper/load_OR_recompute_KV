@@ -110,7 +110,7 @@ split only when balanced (Cake)** — complementary, not competing.
 3. **A real saturated device.** Cake never touches a device (simulated delay, 100 % precomputed hits, no
    writes); MTDS has a 2 TB SSD in the box but its decision never looks at it — the loader prices the PCIe
    hop, and the SSD is only where evictions go. We saturate a real consumer NVMe at a 400 GB working footprint, where the wait is
-   CPU-bound and the tail explodes (p99 5.9 → 61–78 s), and we destroyed a drive establishing it.
+   CPU-bound and the tail explodes (p99 5.9 → 61–78 s).
 
 **Discipline this imposes:** never write "no one decides whether a hit is worth taking" (MTDS does — a DRAM hit, on PCIe; say "no one declines a tier hit on a rate measured IN-RUN" instead — corrected 09-20: py-kvcache (2609.11744) declines an SSD hit on a break-even calibrated offline on the device) and
 never write "no one has considered compute-versus-load" (Cake's title is exactly that). The defensible
