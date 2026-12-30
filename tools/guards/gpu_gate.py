@@ -180,7 +180,9 @@ def arm_verdict(arm, procs, ok, my_uid=None):
 def run_launch(args):
     gpus, _ = gp.read_state(args.smi_file)
     procs, ok = read_procs(args.smi_file, args.proc_dir)
-    verdict, lines = launch_verdict(gpus, procs, ok, hold=os.path.exists(os.path.join(REPO, HOLD)))
+    # 12-30: --hold-file names another hold path (tests only). Without it the live logs/GPU_HOLD is read, as before.
+    hold = os.path.exists(args.hold_file) if args.hold_file else os.path.exists(os.path.join(REPO, HOLD))
+    verdict, lines = launch_verdict(gpus, procs, ok, hold=hold)
     for l in lines:
         print("  " + l)
     print(f"gpu gate: {verdict}")
@@ -201,6 +203,9 @@ def main(argv=None):
     ap.add_argument("--smi-file", default=None,
                     help="canned state (tests): the gpu block, ---PROCS---, then 'pid, mem_mib[, uid]' lines")
     ap.add_argument("--proc-dir", default="/proc", help="where ownership is resolved (tests point this elsewhere)")
+    ap.add_argument("--hold-file", default=None,
+                    help="the hold file --launch reads instead of logs/GPU_HOLD (tests point this elsewhere, so a test "
+                         "never reads the live hold)")
     a = ap.parse_args(argv)
     if a.arm:
         return run_arm(a)

@@ -54,7 +54,11 @@ class TheRunnerIsItsDonorButForTheNamedChanges(unittest.TestCase):
                    "say \"  T276: arm $K -- cpu-live banner", "say \"T260/T261/T267/T276 preflight PASSED", "LIST=",
                    "[ \"$T276_ARMS\" = \"s w\" ] && LIST=", "[ -f logs/T276_HOLD ]", "*e_s16b4)", "*x_s16b4|*j_s16b4|", "*vn_s16b4)", "*va_s16b4)",
                    "for ARM in $ARMS; do SL=logs/serve_lmcache_${ARM}.log   # T276-3", "say \"  T276 $ARM: cpu-live banner=",
-                   "tools/analysis/analyze_cpu_tier_rate_live.py", "echo \"=== T276 COMPLETE")
+                   "tools/analysis/analyze_cpu_tier_rate_live.py", "echo \"=== T276 COMPLETE",
+                   # 12-30: a refused start sets the hold and the alert, and the cell loop records that it stopped (as T292-5;
+                   # tests/test_refused_start_stops_the_two_older_launchers.py)
+                   "say \"PREFLIGHT FAILED for $ARM\"", "say \"$1 ABORTING: could not free the GPUs\"", "ARMS=\"\"",
+                   "[ -f logs/DRIVE_HOLD ] && { say")
         unexplained = [l for l in missing if not any(c in l for c in changed)]
         self.assertEqual(unexplained, [], "lines of the donor changed without being named here")
         self.assertLessEqual(len(missing), 30, "the runner is a copy with named changes, not a rewrite")

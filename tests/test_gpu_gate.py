@@ -135,14 +135,48 @@ class TheInArmVerdict(unittest.TestCase):
 
 
 class Cli(unittest.TestCase):
+    """12-30: every --launch call here names its own hold file. Before that the tool read the live logs/GPU_HOLD, so
+    test_exit_codes was red whenever the GPU keeper had stopped a run for another user's work -- and the launch gate, which
+    runs the whole suite, then refused a launch for a reason that had nothing to do with the code."""
+
+    def run_tool(self, args):
+        return subprocess.run([sys.executable, TOOL] + args, capture_output=True, text=True, timeout=120)
+
     def test_exit_codes(self):
+        no_hold = ["--hold-file", os.path.join(tempfile.mkdtemp(), "GPU_HOLD")]   # a path that does not exist
+
         def rc(args):
-            return subprocess.run([sys.executable, TOOL] + args, capture_output=True, timeout=120).returncode
-        self.assertEqual(rc(["--launch", "--smi-file", smi()]), 0)
-        self.assertEqual(rc(["--launch", "--smi-file", smi(IDLE_GPUS, f"9001, 400, {THEIRS}\n")]), 1)
+            return self.run_tool(args).returncode
+        self.assertEqual(rc(["--launch", "--smi-file", smi()] + no_hold), 0)
+        self.assertEqual(rc(["--launch", "--smi-file", smi(IDLE_GPUS, f"9001, 400, {THEIRS}\n")] + no_hold), 1)
         self.assertEqual(rc(["--arm", "a", "--smi-file", smi(ARM_GPUS, f"9001, 400, {THEIRS}\n")]), 2,
                          "the keeper keys on rc=2, exactly as it does for the drive gate")
         self.assertEqual(rc(["--arm", "a", "--smi-file", smi(ARM_GPUS, f"307888, 23716, {MINE}\n")]), 0)
+
+    def test_the_named_hold_file_decides_and_the_live_one_is_not_read(self):
+        d = tempfile.mkdtemp()
+        present, absent = os.path.join(d, "GPU_HOLD"), os.path.join(d, "no_such_hold")
+        open(present, "w").write("GPU_ABORT a test\n")
+        r = self.run_tool(["--launch", "--smi-file", smi(), "--hold-file", present])
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("GPU_HOLD", r.stdout)
+        r = self.run_tool(["--launch", "--smi-file", smi(), "--hold-file", absent])
+        self.assertEqual(r.returncode, 0, "idle GPUs and no hold at the named path: LAUNCH, whatever logs/GPU_HOLD holds\n" + r.stdout)
+
+    def test_no_launch_call_of_this_file_reads_the_live_hold(self):
+        """A --launch call without --hold-file reads logs/GPU_HOLD of the working repository."""
+        src = open(os.path.abspath(__file__)).read()
+        calls = [l for l in src.splitlines() if '"--launch"' in l and "[" in l and "calls = " not in l]
+        self.assertGreaterEqual(len(calls), 4)
+        for l in calls:
+            self.assertTrue("no_hold" in l or '"--hold-file"' in l, l.strip())
+
+    def test_without_the_option_the_live_hold_is_still_the_one_read(self):
+        src = open(TOOL).read()
+        self.assertIn('os.path.exists(args.hold_file) if args.hold_file else os.path.exists(os.path.join(REPO, HOLD))', src)
+        self.assertIn('ap.add_argument("--hold-file", default=None', src)
+        for caller in ("tools/guards/chain_gate.sh", "tools/guards/gpu_keeper.sh"):
+            self.assertNotIn("--hold-file", open(os.path.join(REPO, caller)).read(), caller + " reads the live hold")
 
 
 class TheKeeper(unittest.TestCase):

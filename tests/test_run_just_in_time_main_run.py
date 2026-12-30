@@ -57,10 +57,15 @@ class TheRunnerIsItsDonorButForTheNamedChanges(unittest.TestCase):
                    "say \"T290 the sweep over the number of clients", "say \"OTHER USER'S WORK", "touch logs/T290_HOLD",
                    "run_cell() { MNS=$2;", "for K in N A E X S; do", "say \"T260/T261/T267/T290 preflight PASSED", "LIST=",
                    "[ -f logs/T290_HOLD ]", "case \"$KIND\" in U) E=\"$ENV_U\";;", "*x_${TAG}|*s_${TAG})",
-                   "tools/analysis/analyze_client_count_sweep.py", "echo \"=== T290 COMPLETE")
+                   "tools/analysis/analyze_client_count_sweep.py", "echo \"=== T290 COMPLETE",
+                   # 12-30: both runners stop at the same four files and end a stopped session with exit 3 (as T292-5); the two
+                   # lines below differ only in the task's name and the note at the line's end
+                   "[ -f logs/ARM_ALERT ] && { say", "echo \"=== T290 STOPPED")
         unexplained = [l for l in missing if not any(c in l for c in changed)]
         self.assertEqual(unexplained, [], "lines of the donor changed without being named here")
-        self.assertLessEqual(len(missing), 16, "the runner is a copy with named changes, not a rewrite")
+        # 12-30: 16 -> 20. Four more lines carry the task's name since both runners stop at a refused start (the refused preflight,
+        # the GPUs that could not be freed, the alert read before a cell, the STOPPED line).
+        self.assertLessEqual(len(missing), 20, "the runner is a copy with named changes, not a rewrite")
 
     def test_the_header_names_each_change(self):
         head, body = RUN.split("\nPHASE=${1:?llama31}")

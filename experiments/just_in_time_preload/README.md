@@ -53,6 +53,12 @@ preloads), and what does it do to TTFT in the SSD-busy phases?
   launcher waits for any other experiment launcher, refuses on `logs/ARM_ALERT` or `logs/DRIVE_HOLD`, runs the launch gate, then
   the sessions. Launch log `logs/t291_launch.log`; chain logs `logs/t291_jit_main_run_<suffix>llama31_chain.log`; hold file
   `logs/T291_HOLD`.
+- **A refused start stops everything (12-30, as the trace runs on two models).** A GPU preflight that refuses an arm's start, or
+  GPUs that cannot be freed after a failed start, set `logs/T291_HOLD` and `logs/ARM_ALERT`. The runner reads `logs/T291_HOLD`,
+  `logs/ARM_ALERT`, `logs/GPU_HOLD` and `logs/DRIVE_HOLD` before every arm, stops there and exits 3; the launcher starts no
+  session after a runner that did not exit 0, nor while one of the four files exists. An arm that is started again under the
+  same name first loses the void marker of its earlier attempt, so the GPU keeper and the drive keeper judge it again.
+  Tests: `tests/test_refused_start_stops_the_two_older_launchers.py`, `tests/test_runners_clear_the_void_marker.py`.
 - **Runner:** `run_just_in_time_main_run.sh`, a copy of `experiments/client_count_sweep/run_client_count_sweep.sh` with named changes
   only (`tests/test_run_just_in_time_main_run.py` diffs the two): the level fixed at 16, the three arms, the preflight proof and
   the per-arm check of the two preload kinds, its names.

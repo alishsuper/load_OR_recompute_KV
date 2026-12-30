@@ -286,6 +286,9 @@ lm_arm() { # tag disk_on extra_env
   tools/run/reap_shm.sh >> $LOG 2>&1
   tools/run/cool_down.sh auto 1200 "$LOG"
   rm -f "logs/.effect_fail_${ARM}"
+  # 12-30: a void marker left by an earlier attempt of this arm is removed at the arm's start. While it exists the GPU keeper and the drive
+  # keeper do not judge the arm (they never judge again an attempt they voided), so a repeated arm ran without both guards.
+  if [ -f "logs/.substrate_void_${ARM}" ]; then say "  $ARM: the void marker of an earlier attempt is removed -- the GPU keeper and the drive keeper judge this attempt"; rm -f "logs/.substrate_void_${ARM}"; fi
   # T292-7 (12-28): on a trace the arm's own stores of new prefixes keep the tier SSD utilised at a few hundred MB/s in every arm alike;
   # the drive gate's stall rule judges the samples that move mostly reads (tools/guards/drive_gate.py, reads_only). Not on the RAG workload.
   [ "$DMODE" = rate ] || touch "logs/.stall_reads_only_${ARM}"

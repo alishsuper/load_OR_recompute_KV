@@ -40,6 +40,8 @@ model's two constants on this SSD come from the runner's table, and a model with
 `pilot`: arms s and n, 600 requests, phases q s q; never a result. In modes pilot and full the runner writes
 `logs/.stall_reads_only_<arm>`: the drive gate's stall rule then judges only the samples that move mostly reads (the arm's own
 stores of new prefixes keep the SSD utilised on a trace; 12-28).
+At an arm's start the runner removes the void marker (`logs/.substrate_void_<arm>`) of an earlier attempt of the same arm, so the
+GPU keeper and the drive keeper judge an arm that is run again (12-30; every runner does; `tests/test_runners_clear_the_void_marker.py`).
 **Launcher** `launch_mooncake_traces_two_models.sh` (go marker `logs/T292_GO`; `logs/T292_RESUME`; sessions from
 `RLKV_T292_SESSIONS="model trace suffix order|..."`, no default; mode full needs the registration to read BINDING; it stops
 before the next session at `logs/T292_HOLD`, `logs/ARM_ALERT`, `logs/GPU_HOLD`, `logs/DRIVE_HOLD` or a runner that did not exit 0).

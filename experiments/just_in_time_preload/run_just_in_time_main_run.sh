@@ -178,6 +178,11 @@
 #
 # PRE-REGISTERED in docs/notes/busy_cpu_2026-11-15.md.
 #
+# 12-30 (as the trace runner on two models, T292-5): A REFUSED START STOPS THE SESSION. A GPU preflight that refuses an arm's start,
+# or GPUs that could not be freed after a failed start, set logs/T291_HOLD and logs/ARM_ALERT; the cell loop reads logs/T291_HOLD,
+# logs/ARM_ALERT, logs/GPU_HOLD and logs/DRIVE_HOLD before every cell; a stopped session ends with "=== T291 STOPPED" and exit 3.
+# Before that a refused preflight only wrote a line and the next arm was offered to the same machine.
+#
 #   usage: experiments/just_in_time_preload/run_just_in_time_main_run.sh llama31 <suffix> forward|reverse
 PHASE=${1:?llama31}; SUFFIX=${2:?suffix, e.g. jr1}; ORDER=${3:-forward}; LEVEL=16   # T291-1: the level is not an argument
 [ $# -le 3 ] || { echo "three arguments (llama31 <suffix> forward|reverse): T291 runs at up to 16 clients only, '$4' is refused"; exit 2; }   # T291-1
@@ -389,7 +394,10 @@ lm_arm() { # tag disk_on extra_env
   tools/run/reap_shm.sh >> $LOG 2>&1
   tools/run/cool_down.sh auto 1200 "$LOG"
   rm -f "logs/.effect_fail_${ARM}"
-  .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED for $ARM"; return 1; }
+  # 12-30: a void marker left by an earlier attempt of this arm is removed at the arm's start. While it exists the GPU keeper and the drive
+  # keeper do not judge the arm (they never judge again an attempt they voided), so a repeated arm ran without both guards.
+  if [ -f "logs/.substrate_void_${ARM}" ]; then say "  $ARM: the void marker of an earlier attempt is removed -- the GPU keeper and the drive keeper judge this attempt"; rm -f "logs/.substrate_void_${ARM}"; fi
+  .venv/bin/python hw_etiquette.py >> $LOG 2>&1 || { say "PREFLIGHT FAILED for $ARM -- the arm is not started; logs/T291_HOLD set (the user decides)"; touch logs/T291_HOLD "logs/.effect_fail_${ARM}"; echo "T291_REFUSED_START $ARM $(date '+%m-%d %H:%M') the GPU preflight refused the start (another user's work on the GPUs?); see $LOG" >> logs/ARM_ALERT; return 1; }   # 12-30, as T292-5
   # T256 (4): the CPU job would slow another user's work -- look for 60 s; anyone above 50 % of a CPU stops the session
   if ! .venv/bin/python3 tools/cotenants/cpu_cotenant.py foreign --secs 60 --pct 50 >> $LOG 2>&1; then
     say "OTHER USER'S WORK on the CPU before $ARM -- the arm is not started; logs/T291_HOLD set (the user decides)"   # T291-5
@@ -491,7 +499,7 @@ lm_run() { # tag disk_on extra_env
     lm_arm "$@" && [ ! -f "logs/.effect_fail_$1" ] && { say "  BANKED $1"; .venv/bin/python3 tools/analysis/arm_verdict.py "$1" --lmcache >> $LOG 2>&1 || say "  ARM VERDICT VOID for $1 -- see the lines above; the analysis will refuse the set"; return 0; }
     [ -f "logs/.effect_fail_$1" ] && { say "$1 EFFECT GATE FAILED -- not retried"; rm -f "logs/.effect_fail_$1"; hard_teardown; return 1; }
     say "$1 attempt $ATTEMPT failed; teardown then retry"
-    hard_teardown || { say "$1 ABORTING: could not free the GPUs"; return 1; }
+    hard_teardown || { say "$1 ABORTING: could not free the GPUs -- logs/T291_HOLD set (the user decides)"; touch logs/T291_HOLD; echo "T291_GPUS_NOT_FREE $1 $(date '+%m-%d %H:%M') the GPUs could not be freed after a failed start; see $LOG" >> logs/ARM_ALERT; return 1; }   # 12-30, as T292-5
   done
   say "$1 GAVE UP after 3 attempts"; return 1
 }
@@ -567,12 +575,13 @@ TAG="s${LEVEL}b4"; SW="stoch_a_w${LEVEL}"   # T290-1: the level's load tag and s
 LIST="${LMP}${P}s_${TAG}|4|${SW}|${WL}|2000|SA ${LMP}${P}j_${TAG}|4|${SW}|${WL}|2000|SJ ${LMP}${P}n_${TAG}|4|${SW}|${WL}|2000|N"   # T291-2: three arms, 2,000 requests each
 [ "$ORDER" = reverse ] && LIST=$(echo $LIST | tr ' ' '\n' | tac | tr '\n' ' ')
 say "cell order ($ORDER): $(echo $LIST | tr ' ' '\n' | cut -d'|' -f1 | tr '\n' ' ')"
-ARMS=""
+ARMS=""; STOPPED=0   # 12-30, as T292-5: 1 when a hold or an alert ended the cell loop
 for C in $LIST; do
   IFS='|' read -r ARM MB LD WL NREQ KIND <<< "$C"
-  [ -f logs/T291_HOLD ] && { say "logs/T291_HOLD is set -- $ARM and the cells after it are not started"; break; }   # T256 (4); T291-5
-  [ -f logs/ARM_ALERT ] && { say "logs/ARM_ALERT is set -- $ARM and the cells after it are not started: $(head -c 160 logs/ARM_ALERT)"; break; }   # T291-5 (as T283-6)
-  [ -f logs/DRIVE_HOLD ] && { say "logs/DRIVE_HOLD is set (the drive keeper stopped an arm) -- $ARM and the cells after it are not started; the user decides"; break; }   # 12-04: T276 cl1 went on to its next cell after a drive abort
+  [ -f logs/T291_HOLD ] && { say "logs/T291_HOLD is set -- $ARM and the cells after it are not started"; STOPPED=1; break; }   # T256 (4); T291-5
+  [ -f logs/ARM_ALERT ] && { say "logs/ARM_ALERT is set -- $ARM and the cells after it are not started: $(head -c 160 logs/ARM_ALERT)"; STOPPED=1; break; }   # T291-5 (as T283-6)
+  [ -f logs/GPU_HOLD ] && { say "logs/GPU_HOLD is set -- $ARM and the cells after it are not started"; STOPPED=1; break; }   # 12-30, as T292-5
+  [ -f logs/DRIVE_HOLD ] && { say "logs/DRIVE_HOLD is set (the drive keeper stopped an arm) -- $ARM and the cells after it are not started; the user decides"; STOPPED=1; break; }   # 12-04: T276 cl1 went on to its next cell after a drive abort
   case "$KIND" in U) E="$ENV_U";; W) E="$ENV_W";; N) E="$ENV_N";; A) E="$ENV_A";; Z) E="$ENV_Z";; P) E="$ENV_P";; O) E="$ENV_O";; G) E="$ENV_G";; E) E="$ENV_E";; C) E="$ENV_C";; D) E="$ENV_D";; F) E="$ENV_F";; X) E="$ENV_X";; J) E="$ENV_J";; K) E="$ENV_K";; R) E="$ENV_R";; Q) E="$ENV_Q";; S) E="$ENV_S";; H) E="$ENV_H";; SA) E="$ENV_SA";; SJ) E="$ENV_SJ";; esac   # T221; T291-2
   run_cell "$ARM" "$MB" "$LD" "$WL" "$E" "$NREQ" "$KIND"; ARMS="$ARMS $ARM"
 done
@@ -607,4 +616,5 @@ done
 for ARM in $ARMS; do SL=logs/serve_lmcache_${ARM}.log; say "  T291 $ARM: just-in-time banner=$(grep -c 'PREFETCH JUST IN TIME ACTIVE' "$SL" 2>/dev/null) accounting banner=$(grep -c 'PREFETCH PINNED MEMORY ACCOUNTING ACTIVE' "$SL" 2>/dev/null) budget=$(wmax pf_budget_bytes "$SL") | held=$(wmax pf_jit_delayed "$SL") at once=$(wmax pf_jit_at_once "$SL") never started=$(wmax pf_jit_never "$SL") done / not done at admission=$(wmax pf_jit_done_at_adm "$SL")/$(wmax pf_jit_late_at_adm "$SL") | accepted=$(wmax pf_rr_started "$SL") no_room=$(wmax pf_no_room "$SL") unpinned at admission=$(wmax pf_unpinned_at_admission "$SL") stale=$(wmax pf_stale "$SL") late at dequeue=$(wmax pf_skip_late "$SL") | pinned MB x s=$(wmax pf_pin_mbs "$SL") with buffers in flight=$(wmax pf_hold_mbs "$SL") peak pinned bytes=$(wmax pf_pin_peak_bytes "$SL") | the store path's waits for room=$(grep -c 'No eviction candidates' "$SL" 2>/dev/null)"; done   # T291-5 (T283's line)
 say "analysis (the registration is printed before any number)"
 .venv/bin/python3 tools/analysis/analyze_just_in_time_main_run.py --session "$LMP" >> $LOG 2>&1 || say "analysis PENDING -- tools/analysis/analyze_just_in_time_main_run.py"   # T291-5
+[ "$STOPPED" = 1 ] && { echo "=== T291 STOPPED $PHASE $SUFFIX ($ARMS) -- a hold or an alert; the user decides ===" >> $LOG; exit 3; }   # 12-30, as T292-5
 echo "=== T291 COMPLETE $PHASE $SUFFIX up to $LEVEL clients tier=${LM_CPU_GB}GB ($ARMS) ===" >> $LOG

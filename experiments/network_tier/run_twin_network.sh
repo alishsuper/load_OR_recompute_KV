@@ -121,6 +121,9 @@ lm_arm() { # ARM KIND NREQ SCHEDULE PHASE_REQS
   tools/run/reap_shm.sh >> "$LOG" 2>&1
   tools/run/cool_down.sh auto 1200 "$LOG"
   rm -f "logs/.effect_fail_${ARM}"
+  # 12-30: a void marker left by an earlier attempt of this arm is removed at the arm's start. While it exists the GPU keeper and the drive
+  # keeper do not judge the arm (they never judge again an attempt they voided), so a repeated arm ran without both guards.
+  if [ -f "logs/.substrate_void_${ARM}" ]; then say "  $ARM: the void marker of an earlier attempt is removed -- the GPU keeper and the drive keeper judge this attempt"; rm -f "logs/.substrate_void_${ARM}"; fi
   .venv/bin/python hw_etiquette.py >> "$LOG" 2>&1 || { say "PREFLIGHT FAILED for $ARM"; return 1; }
   .venv/bin/python3 tools/run/check_mem_budget.py --cpu-gb "$LM_CPU_GB" --tp "$TP" >> "$LOG" 2>&1 || { say "MEM BUDGET REFUSED for $ARM"; return 1; }
   # an empty remote store before every arm: the server is CLEARED and must then report nothing stored

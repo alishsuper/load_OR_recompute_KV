@@ -12,6 +12,12 @@ ahead of never load at every level.
 changes (its header): the level as the fourth word (schedule `stoch_a_w<level>`, arm tag `_s<level>b4`), the five arms, the
 T500's constants refused if changed, the preflight over the five arms, the offered load declared for the checks, its own names.
 **Launcher** `launch_client_count_sweep.sh` (go marker `logs/T290_GO`; waits for any other launcher and a quiet machine).
+**A refused start stops everything (12-30, as the trace runs on two models).** A GPU preflight that refuses an arm's start, or GPUs
+that cannot be freed after a failed start, set `logs/T290_HOLD` and `logs/ARM_ALERT`. The runner reads `logs/T290_HOLD`,
+`logs/ARM_ALERT`, `logs/GPU_HOLD` and `logs/DRIVE_HOLD` before every arm, stops there and exits 3; the launcher starts no session
+after a runner that did not exit 0, nor while one of the four files exists. An arm that is started again under the same name
+first loses the void marker of its earlier attempt, so the GPU keeper and the drive keeper judge it again.
+Tests: `tests/test_refused_start_stops_the_two_older_launchers.py`, `tests/test_runners_clear_the_void_marker.py`.
 **Sessions** lm_k08 (up to 8), lm_k04 (up to 4), lm_k32 (up to 32), in that order, each `s x e a n`; about 9-10 h a level.
 `RLKV_T290_SESSIONS="llama31 k16 forward 16"` runs the 16-client level (only arm s exists there in this setting: lm_cn1, lm_cn2).
 

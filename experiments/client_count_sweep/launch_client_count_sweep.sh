@@ -5,6 +5,8 @@
 # T500 with the reading SSD-busy job. HELD: logs/T290_HOLD unless logs/T290_GO (the user's word). PREDECESSORS: any other experiment
 # launcher -- it waits while one runs; then the box must be quiet. A session is not started if logs/T290_HOLD, logs/ARM_ALERT or
 # logs/DRIVE_HOLD appeared. AFTER T290 THIS LAUNCHER STARTS NOTHING.
+# 12-30 (as the trace launcher, T292): a session is also not started while logs/GPU_HOLD exists, nor after a runner that did not
+# exit 0 (a refused start, a hold inside the session: the runner sets logs/T290_HOLD and logs/ARM_ALERT and exits 3).
 # RLKV_T290_SESSIONS="llama31 suffix order level|..." selects sessions (level 16 is allowed: "llama31 k16 forward 16");
 # logs/T290_RESUME lets a session with banked arms resume (banked arms are skipped by the runner).
 # REGISTERED in docs/notes/client_count_sweep_2026-12-23.md. Derived from experiments/cpu_tier_rate_live/launch_cpu_tier_rate_live.sh
@@ -120,12 +122,15 @@ systemctl --user reset-failed 2>/dev/null   # a stopped arm's leftover scope blo
 RC_ALL=0
 for SESSION in "${SESSIONS[@]}"; do
   set -- $SESSION; S_PHASE=$1; SFX=$2; S_ORDER=${3:-forward}; S_LEVEL=$4
-  if [ -f logs/T290_HOLD ]; then say "a hold appeared before $SFX -- stopping here"; break; fi   # the runner's own (another user's work) is the same file
+  if [ -f logs/T290_HOLD ]; then say "a hold appeared before $SFX -- stopping here"; RC_ALL=3; break; fi   # the runner's own (another user's work, a refused start) is the same file
   if [ -f logs/DRIVE_HOLD ]; then say "DRIVE_HOLD appeared before $SFX -- stopping: $(head -c 160 logs/DRIVE_HOLD)"; RC_ALL=1; break; fi
+  if [ -f logs/GPU_HOLD ]; then say "GPU_HOLD appeared before $SFX -- stopping: $(head -c 160 logs/GPU_HOLD)"; RC_ALL=1; break; fi   # 12-30, as T292
   if [ -f logs/ARM_ALERT ]; then say "ARM_ALERT appeared before $SFX -- stopping: $(head -c 160 logs/ARM_ALERT)"; RC_ALL=1; break; fi
   say "session $SFX: up to $S_LEVEL clients, cells $S_ORDER"
   bash "$RUNNER" "$S_PHASE" "$SFX" "$S_ORDER" "$S_LEVEL"; RC=$?
-  say "session $SFX: runner exit $RC"; [ "$RC" = 0 ] || RC_ALL=$RC
+  say "session $SFX: runner exit $RC"
+  # 12-30, as T292: a runner that did not exit 0 (a refused start, a hold, a refusal of its arguments) ends the launcher: the sessions after it are not started
+  if [ "$RC" != 0 ]; then RC_ALL=$RC; say "the runner did not exit 0 -- the sessions after $SFX are not started; the user decides"; break; fi
 done
 say "the reading: tools/analysis/analyze_client_count_sweep.py"
 .venv/bin/python3 tools/analysis/analyze_client_count_sweep.py >> "$LOG" 2>&1 || say "the analysis did not complete"
