@@ -27,6 +27,8 @@ The two newest experiments there: the changing-load run repeated at up to 4, 8, 
 decisions do when a request hardly waits ([`experiments/client_count_sweep/`](experiments/client_count_sweep/README.md); run 12-23 to 12-26),
 and the same run with the preload started just in time instead of at arrival (built 12-26, not run yet:
 [`experiments/just_in_time_preload/`](experiments/just_in_time_preload/README.md), its section on the main run).
+Built 12-31, not run yet: the same run with our two arms that make the choices of the two closest policies, beside ours
+([`experiments/closest_policies_stand_ins/`](experiments/closest_policies_stand_ins/README.md)).
 
 ## What is where
 

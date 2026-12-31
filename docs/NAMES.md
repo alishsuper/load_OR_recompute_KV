@@ -105,6 +105,11 @@ Run logs, go / hold markers (`logs/T275_GO`), systemd units (`rlkv-t262-<arm>`) 
 | `tools/analysis/analyze_mooncake_traces_two_models.py` | T292 | (new, 12-27) |
 | `docs/notes/mooncake_traces_two_models_2026-12-27.md` | T292 | (new, 12-27; BINDING since 12-28: arms s b e a n, one session a model and trace) |
 | `tests/test_run_mooncake_traces_two_models.py` | T292 | (new, 12-27: the runner, the launcher, the reader, the registration) |
+| `experiments/closest_policies_stand_ins/run_stand_ins_december.sh` | T293 | (new, 12-31: stand-ins for the two closest policies, in the December setting) |
+| `experiments/closest_policies_stand_ins/launch_stand_ins_december.sh` | T293 | (new, 12-31) |
+| `tools/analysis/analyze_stand_ins_december.py` | T293 | (new, 12-31) |
+| `docs/notes/closest_policies_stand_ins_2026-12-31.md` | T293 | (new, 12-31) |
+| `tests/test_run_stand_ins_december.py` | T293 | (new, 12-31: the runner, the launcher, the reader, the registration) |
 
 ## Tools (readers)
 
