@@ -93,3 +93,30 @@ expires); if S1 or S2 fails, the write-up's claim against the closest policies h
 One session and one model: a difference near its bar is a tie. h and q are our arms with the two policies' choices, not the
 authors' systems: their own constants, their eviction and their code are not reproduced. The three baselines are of another day.
 The both-busy phases are 400 of 2,000 requests, and their run-to-run range is the widest (2.6 s for ours).
+
+## 8. Result (2026-12-31, 23:29; session `lm_si1`, three arms, each PASS at its effect gate and its arm verdict)
+Read by `tools/analysis/analyze_stand_ins_december.py --session lm_si1`. Mean TTFT in s; a difference is the stand-in minus ours.
+
+| arm | whole | quiet | SSD busy | CPU busy | both busy |
+|---|---|---|---|---|---|
+| s both decisions (ours), the same-day control | 19.91 | 10.27 | 21.21 | 21.74 | 36.08 |
+| h always load + prefetch | 26.28 | 10.19 | 57.64 | 21.80 | 31.57 |
+| h - s | +6.37 +- 1.92 BEHIND | -0.07 +- 0.33 LEVEL | +36.43 +- 4.36 BEHIND | +0.06 +- 0.60 LEVEL | -4.50 +- 0.68 AHEAD |
+| q load or recompute (ours) + prefetch without checks | 20.61 | 9.94 | 31.68 | 21.30 | 30.18 |
+| q - s | +0.69 +- 0.84 LEVEL | -0.33 +- 0.25 LEVEL | +10.47 +- 2.57 BEHIND | -0.45 +- 0.31 LEVEL | -5.90 +- 0.86 AHEAD |
+
+- **S0 THE DAY DIFFERS.** Ours today minus ours of 12-25: -0.79 +- 0.20 s over the run against a range of 0.65 s (quiet and
+  SSD busy within their ranges; CPU busy -0.78 +- 0.22 and both busy -3.10 +- 0.64 outside). The three baselines of 12-25 are
+  therefore not compared with today's arms.
+- **S1 HOLDS.** h is 6.37 +- 1.92 s behind ours over the run.
+- **S2 HOLDS.** q is level with ours over the run (+0.69 +- 0.84 s).
+- **S3 SEEN.** Where both other jobs are busy h leads ours by 4.50 +- 0.68 s (bar 2.20 s).
+- **S4 AHEAD.** Where both other jobs are busy q leads ours by 5.90 +- 0.86 s.
+
+Described beside them. Of the 372 first decisions in the both-busy phases, ours served 86 from CPU memory, loaded 32 and
+recomputed 254; q, with the same choice at admission, served 272 from CPU memory, loaded 20 and recomputed 80: its prefetch
+had moved the hit before admission (over the run q started 1,445 prefetches, ours 923). The SSD speed our rule keeps from the
+start of a busy spell (section 2) is the likely cause on both sides of ours, the choice at admission and the check before a
+prefetch; the prefetch counts per phase were not read. In the SSD-busy phases the same unchecked prefetch costs q 10.47 s a
+request (108 served from CPU memory, 230 recomputed, against 24 and 314 for ours), and loading every hit costs h 36.43 s. One
+session, one model, one order of arms: section 7 applies.

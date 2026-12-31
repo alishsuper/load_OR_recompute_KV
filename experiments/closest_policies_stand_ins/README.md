@@ -22,4 +22,6 @@ them from the 12-25 session (lm_k16), and only when today's s lies within the da
 noise between sessions). **Reader** `tools/analysis/analyze_stand_ins_december.py` (`--session PREFIX`, `--noise`, `--json FILE`).
 **Tests** `tests/test_run_stand_ins_december.py`.
 
-Status 12-31: built and registered, nothing run.
+Status 12-31: run (session lm_si1, three arms, each passed its checks). Over the run always load + prefetch is 6.37 +- 1.92 s behind
+ours and load or recompute + prefetch without checks is level (+0.69 +- 0.84 s). Where both other jobs are busy they lead ours by
+4.50 +- 0.68 and 5.90 +- 0.86 s. The table and the readings: the registration's section 8.
