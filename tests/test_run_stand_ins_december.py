@@ -502,6 +502,7 @@ class TheRegistration(unittest.TestCase):
         for f in ("experiments/closest_policies_stand_ins/run_stand_ins_december.sh", "experiments/closest_policies_stand_ins/launch_stand_ins_december.sh",
                   "tools/analysis/analyze_stand_ins_december.py", "docs/notes/closest_policies_stand_ins_2026-12-31.md", "tests/test_run_stand_ins_december.py"):
             self.assertIn(f"| `{f}` | T293 |", names); self.assertTrue(os.path.exists(os.path.join(REPO, f)), f)
+        self.assertIn("`analyze_stand_ins_december.py`", read("tools", "README.md"), "the tools index lists every tool (the launch gate's suite was red on 12-31 17:17 without it)")
         own = read("experiments", "closest_policies_stand_ins", "README.md")
         for s in ("logs/T293_GO", "lm_si1", "docs/notes/closest_policies_stand_ins_2026-12-31.md", "analyze_stand_ins_december.py", "launch_stand_ins_december.sh"):
             self.assertIn(s, own)
