@@ -110,6 +110,11 @@ Run logs, go / hold markers (`logs/T275_GO`), systemd units (`rlkv-t262-<arm>`) 
 | `tools/analysis/analyze_stand_ins_december.py` | T293 | (new, 12-31) |
 | `docs/notes/closest_policies_stand_ins_2026-12-31.md` | T293 | (new, 12-31) |
 | `tests/test_run_stand_ins_december.py` | T293 | (new, 12-31: the runner, the launcher, the reader, the registration) |
+| `experiments/ssd_level_sweep/run_ssd_level_sweep.sh` | T294 | (new, 01-01: the sweep over how busy the SSD is) |
+| `experiments/ssd_level_sweep/launch_ssd_level_sweep.sh` | T294 | (new, 01-01) |
+| `tools/analysis/analyze_ssd_level_sweep.py` | T294 | (new, 01-01) |
+| `docs/notes/ssd_level_sweep_2027-01-01.md` | T294 | (new, 01-01) |
+| `tests/test_run_ssd_level_sweep.py` | T294 | (new, 01-01: the runner, the launcher, the reader, the registration) |
 
 ## Tools (readers)
 

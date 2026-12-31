@@ -78,11 +78,23 @@ def starts(schedule=SCHEDULE):
 
 
 READ_MIN_MBPS = 3000.0          # 12-16: the reading job's rate a start; calibrated 4,859 MB/s at 128 threads beside our loads
+READ_MIN_ENV = "RLKV_COTENANT_READ_MIN_MBPS"   # 01-01: a session whose reading job has fewer threads registers its own floor
+
+
+def read_floor():
+    """The lowest rate a start of the reading job may have: READ_MIN_MBPS, or the session's own (RLKV_COTENANT_READ_MIN_MBPS, MB/s;
+    the sweep over how busy the SSD is sets it by level: beside the CPU job the reading job is slower with fewer threads).
+    Anything but a positive number is the default."""
+    try:
+        v = float(os.environ.get(READ_MIN_ENV) or 0)
+    except ValueError:
+        v = 0.0
+    return v if v > 0 else READ_MIN_MBPS
 
 
 def ssd_job_bad(cot, want=None):
     """12-16: the SSD-busy job of the driver's log against the session's (RLKV_COTENANT_SSD_JOB: writer unless "reads"; threads
-    RLKV_COTENANT_READ_THREADS, default 128), and the reading job's rate a start. [] when they agree."""
+    RLKV_COTENANT_READ_THREADS, default 128), and the reading job's rate a start against read_floor(). [] when they agree."""
     want = want or os.environ.get("RLKV_COTENANT_SSD_JOB") or "writer"
     m = re.search(r"DRIVER START .*?(?: ssd_job=(\S+) read_threads=(\d+))?$", cot or "", re.M)
     if not m:
@@ -104,8 +116,8 @@ def ssd_job_bad(cot, want=None):
             o = re.search(r" SSD OFF at feed \S+ phase \d+ after (\d+) s", line)
             if o and done and int(o.group(1)) >= 30:
                 rate = int(done.group(1)) / 1e6 / int(o.group(1))
-                if rate < READ_MIN_MBPS:
-                    bad.append(f"the reading job read {rate:.0f} MB/s in a start, registered at least {READ_MIN_MBPS:.0f}")
+                if rate < read_floor():
+                    bad.append(f"the reading job read {rate:.0f} MB/s in a start, registered at least {read_floor():.0f}")
     return bad
 
 

@@ -106,4 +106,6 @@ hook switch differs; the arms are T289's. `docs/notes/network_busy_cache_drive_2
 runner, with `RLKV_T282_WRITERS=1`) make the job of the SSD-busy phases `tools/cotenants/read_cotenant.py`: 128 threads
 (`RLKV_COTENANT_READ_THREADS` / `RLKV_T282_READ_THREADS`) of random 1 MiB direct reads from its own 64 GB data set. Unset: the writer, as
 before. The runner proves the job before the first arm, the driver's start line names it, and the arm's effect check compares it with the
-session's. The levels: `docs/notes/ssd_busy_by_reads_2026-12-16.md`.
+session's. The levels: `docs/notes/ssd_busy_by_reads_2026-12-16.md`. The check also wants a lowest rate of the reading job in each of its
+starts: 3,000 MB/s, or the session's `RLKV_COTENANT_READ_MIN_MBPS` (01-01: the sweep over how busy the SSD is runs the job with fewer
+threads and exports the level's floor; `docs/notes/ssd_level_sweep_2027-01-01.md`, section 3).

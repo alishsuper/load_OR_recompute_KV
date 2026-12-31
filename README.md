@@ -29,6 +29,8 @@ and the same run with the preload started just in time instead of at arrival (bu
 [`experiments/just_in_time_preload/`](experiments/just_in_time_preload/README.md), its section on the main run).
 Built 12-31, not run yet: the same run with our two arms that make the choices of the two closest policies, beside ours
 ([`experiments/closest_policies_stand_ins/`](experiments/closest_policies_stand_ins/README.md)).
+Built 01-01, not run yet: the same run with the other job on the SSD at other strengths, to see where loading stops paying
+([`experiments/ssd_level_sweep/`](experiments/ssd_level_sweep/README.md)).
 
 ## What is where
 
