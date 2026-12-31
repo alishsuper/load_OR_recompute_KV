@@ -86,16 +86,61 @@ class TheClientsAreFixedAndTheSsdLevelIsTheFourthWord(unittest.TestCase):
         self.assertIn('echo "peak=$LEVEL slots=$MNS sched=$SCHED" > "logs/.offered_load_${ARM}"', RUN)
 
     def test_the_fourth_word_is_the_reading_jobs_threads(self):
-        self.assertIn("THREADS=${4:?the SSD level: the reading job's threads (4 8 16 32 48 64 80 96 112 128)}", RUN)
+        self.assertIn("THREADS=${4:?the SSD level, the threads of the reading job: 4 8 16 32 48 64 80 96 112 128}", RUN)
         self.assertIn('case "$THREADS" in 4|8|16|32|48|64|80|96|112|128) ;; *) echo "the SSD level must be', RUN)
         self.assertEqual(M.ALLOWED, (4, 8, 16, 32, 48, 64, 80, 96, 112, 128))
 
     def test_other_values_and_a_fifth_word_are_refused_before_anything_is_touched(self):
-        for words in (["0"], ["8"], ["24"], ["129"], ["256"], ["sixty"], [""], [], ["64", "16"]):
+        # each refusal is the runner's OWN line (its exit code and its words), not a later failure that happens to be non-zero
+        for words, rc, out, err in ((["0"], 2, "the SSD level must be", ""), (["24"], 2, "the SSD level must be", ""),
+                                    (["129"], 2, "the SSD level must be", ""), (["256"], 2, "the SSD level must be", ""),
+                                    (["sixty"], 2, "the SSD level must be", ""), (["64", "16"], 2, "four arguments", ""),
+                                    ([""], 1, "", "the SSD level, the threads of the reading job"),
+                                    ([], 1, "", "the SSD level, the threads of the reading job")):
             cwd = tempfile.mkdtemp()
             r = subprocess.run(["bash", RUNNER_PATH, "llama31", "zx1", "forward"] + words, capture_output=True, text=True, cwd=cwd, timeout=30)
-            self.assertNotEqual(r.returncode, 0, words)
+            self.assertEqual(r.returncode, rc, (words, r.stdout, r.stderr))
+            self.assertIn(out, r.stdout, words)
+            self.assertIn(err, r.stderr, words)
+            self.assertNotIn("command not found", r.stderr, words)
             self.assertEqual(os.listdir(cwd), [], f"a refused level wrote something: {words}")
+
+    def test_the_first_lines_run_and_set_every_name_the_rest_uses(self):
+        # 01-01: the first launch ended in one second. The fourth word's message carried an apostrophe and parentheses inside
+        # ${4:?...}; bash read on to the next apostrophe, 25 lines below, as ONE word -- `bash -n` passes, and the lines that
+        # check the level, name the log and the lock and define say() never ran. So the lines are RUN here, with every level.
+        first, _ = RUN.split('\nmkdir "$LOCK" 2>/dev/null', 1)
+        self.assertEqual(first.count("\n") - HEAD.count("\n"), 8, "the lines before the lock are the eight this test knows")
+        probe = first + '\necho "$PHASE|$SUFFIX|$ORDER|$THREADS|$LEVEL|$LMP|$LOG|$LOCK"\n'
+        for t in M.ALLOWED:
+            cwd = tempfile.mkdtemp()
+            sfx = "sl%03d" % t
+            r = subprocess.run(["bash", "-c", probe, "probe", "llama31", sfx, "reverse", str(t)], capture_output=True, text=True, cwd=cwd, timeout=30)
+            self.assertEqual((r.returncode, r.stderr), (0, ""), t)
+            self.assertEqual(r.stdout.strip(), f"llama31|{sfx}|reverse|{t}|16|lm_{sfx}|logs/t294_ssd_level_sweep_{sfx}llama31_chain.log|"
+                                               f"logs/.t294_ssd_level_sweep_{sfx}llama31.lock", t)
+            self.assertEqual(os.listdir(cwd), [], t)
+
+    def test_the_whole_runner_reaches_its_lock_line_with_a_good_level(self):
+        # the FILE itself, not a copy of its first lines: in a directory without logs/ the first thing a good level meets is the
+        # lock it cannot make -- with the lock's full name, so LOCK was set by the lines above it and nothing below it ran
+        for t in (16, 64, 128):
+            cwd = tempfile.mkdtemp()
+            r = subprocess.run(["bash", RUNNER_PATH, "llama31", "zx1", "forward", str(t)], capture_output=True, text=True, cwd=cwd, timeout=30)
+            self.assertEqual((r.returncode, r.stdout.strip(), r.stderr), (1, "another t294 chain holds logs/.t294_ssd_level_sweep_zx1llama31.lock", ""), t)
+            self.assertEqual(os.listdir(cwd), [], t)
+
+    def test_no_quote_or_bracket_inside_a_words_own_message(self):
+        # the cause, pinned as text: inside ${N:?message} an apostrophe opens a quoted string and a parenthesis is read by the shell
+        for name, text in (("runner", RUN), ("launcher", LAUNCH)):
+            for n, line in enumerate(text.split("\n"), 1):
+                if line.lstrip().startswith("#"):
+                    continue
+                for m in re.finditer(r"\$\{[0-9#@*]:[?=+-]([^}]*)\}", line):
+                    self.assertIsNone(re.search(r"['\"`()]", m.group(1)), f"{name} line {n}: {m.group(0)}")
+        # and by effect: the file up to and including the line of the four words is a whole script of its own
+        upto = HEAD + "\nPHASE=${1:?llama31}" + BODY.split("\n", 1)[0] + "\n"
+        self.assertEqual(subprocess.run(["bash", "-n"], input=upto, capture_output=True, text=True).returncode, 0)
 
     def test_the_level_is_exported_and_another_one_in_the_environment_is_refused(self):
         c = "\n".join(code(RUN))

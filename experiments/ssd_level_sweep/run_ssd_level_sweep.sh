@@ -184,7 +184,7 @@
 # Before that a refused preflight only wrote a line and the next arm was offered to the same machine.
 #
 #   usage: experiments/ssd_level_sweep/run_ssd_level_sweep.sh llama31 <suffix> forward|reverse <the reading job's threads: 4|8|16|32|48|64|80|96|112|128>
-PHASE=${1:?llama31}; SUFFIX=${2:?suffix, e.g. sl064}; ORDER=${3:-forward}; THREADS=${4:?the SSD level: the reading job's threads (4 8 16 32 48 64 80 96 112 128)}   # T294-2
+PHASE=${1:?llama31}; SUFFIX=${2:?suffix, e.g. sl064}; ORDER=${3:-forward}; THREADS=${4:?the SSD level, the threads of the reading job: 4 8 16 32 48 64 80 96 112 128}   # T294-2
 [ $# -le 4 ] || { echo "four arguments: llama31 <suffix> forward|reverse <threads>; the number of clients is fixed at 16 (T294-1)"; exit 2; }
 case "$THREADS" in 4|8|16|32|48|64|80|96|112|128) ;; *) echo "the SSD level must be 4, 8, 16, 32, 48, 64, 80, 96, 112 or 128 reading threads, not '$THREADS'"; exit 2;; esac   # T294-2
 LEVEL=16   # T294-1: up to 16 clients, the level of the runs the sweep is read beside
