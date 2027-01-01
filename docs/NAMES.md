@@ -105,6 +105,7 @@ Run logs, go / hold markers (`logs/T275_GO`), systemd units (`rlkv-t262-<arm>`) 
 | `tools/analysis/analyze_mooncake_traces_two_models.py` | T292 | (new, 12-27) |
 | `docs/notes/mooncake_traces_two_models_2026-12-27.md` | T292 | (new, 12-27; BINDING since 12-28: arms s b e a n, one session a model and trace) |
 | `tests/test_run_mooncake_traces_two_models.py` | T292 | (new, 12-27: the runner, the launcher, the reader, the registration) |
+| `tests/test_effect_gate_nothing_on_the_ssd_yet.py` | T292 | (new, 01-01: the effect gate's fit check while no chunk is on the SSD yet) |
 | `experiments/closest_policies_stand_ins/run_stand_ins_december.sh` | T293 | (new, 12-31: stand-ins for the two closest policies, in the December setting) |
 | `experiments/closest_policies_stand_ins/launch_stand_ins_december.sh` | T293 | (new, 12-31) |
 | `tools/analysis/analyze_stand_ins_december.py` | T293 | (new, 12-31) |

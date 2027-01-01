@@ -156,3 +156,21 @@ is two standard errors (section 2: not narrower than the run-to-run spread of T2
 - The constants of the offline estimate are measured on the RAG workload and used on the traces, as on Llama-3.1-8B.
 - With one session a trace the technical trigger between sessions cannot be checked.
 - A pilot's numbers are not results.
+
+## Amendment 2027-01-01 (the user, 01-01: the run check below is changed and the session runs again)
+
+- **What happened (12-31 15:40):** in the Mistral-7B tool-agent session `lm_ttm1` the arms s and b were each ended at the
+  300-request check of the run ("the levers fit each hit to its predicted wait: pf_fit_checked=0"), and the launcher stopped. No
+  arm of that session is saved; its two started arms are not results and are not read.
+- **The cause, read from the serving logs:** on this trace and model no chunk had left CPU memory for the SSD by request 300 (the
+  workers had answered 270 lookups at arrival and found no chunk on the SSD; the first hit with a part on the SSD came at about
+  request 298), so there was no hit to weigh. On Qwen3-8B the first such hit came at about request 175 and the check passed.
+- **The change (`tools/guards/effect_gate.py`, `tests/test_effect_gate_nothing_on_the_ssd_yet.py`):** while an arm is running, its
+  workers have answered lookups and none has found a chunk on the SSD, the check is a NOTE, judged again at the 1,500-request check
+  and at the end of the arm; at the end the same reading still FAILS, and so does an arm whose workers never answered a lookup. No
+  serving-path file and no reading of section 6 changes.
+- **The session:** Mistral-7B on the tool-agent trace runs once more under the unused name `lm_ttm2`, forward, arms s b e a n,
+  everything else as registered in section 5. `tools/analysis/analyze_mooncake_traces_two_models.py` reads `lm_ttm2` for this
+  model and trace. The three saved sessions (`lm_tcq1`, `lm_ttq1`, `lm_tcm1`) are unchanged.
+- **Limit added:** the arms of this fourth session run under the changed check, the fifteen saved arms ran under the earlier one;
+  the check decides only whether an arm is ended early, not what is measured.

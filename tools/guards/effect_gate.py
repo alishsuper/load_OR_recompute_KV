@@ -1016,10 +1016,20 @@ def _judge(arm, text, n, lmcache=False):
                 if n >= 300:
                     (ok if seen > 0 else fail)(f"the levers' admission rate is fed: pf_admits_seen={seen} (arrivals with no rate yet: "
                                                f"{_max_counter(text, 'pf_no_rate') or 0})" + ("" if seen > 0 else " -- the schedule wrap is inert"))
-                    (ok if fit > 0 else (note if fw else fail))(f"the levers fit each hit to its predicted wait: pf_fit_checked={fit} (nothing fits "
+                    # 12-31 (T292, Mistral on the agent trace: lm_ttm1ms and lm_ttm1mb were ended at 300 requests): the worker weighs a hit
+                    # only after its lookup at arrival found one of the hit's chunks on the SSD (after_prefetch_lookup returns before the
+                    # fit when the hit has no disk key). While the arm is still RUNNING, the workers have answered lookups and none has
+                    # found a chunk on the SSD, there is nothing to weigh: a NOTE, judged at the next check point and at the end. At the
+                    # END the same reading is still a FAIL, and so is an arm whose workers never answered a lookup at all.
+                    lk, dk = _max_counter(text, "pf_lookups") or 0, _max_counter(text, "pf_disk_keys") or 0
+                    nothing_on_ssd_yet = (not ended) and lk > 0 and dk == 0
+                    (ok if fit > 0 else (note if (fw or nothing_on_ssd_yet) else fail))(f"the levers fit each hit to its predicted wait: pf_fit_checked={fit} (nothing fits "
                                               f"{_max_counter(text, 'pf_skip_no_fit') or 0}, trimmed {_max_counter(text, 'pf_trimmed') or 0}, "
                                               f"late {_max_counter(text, 'pf_skip_late') or 0}, no drive rate {_max_counter(text, 'pf_skip_no_rate') or 0})"
-                                              + ("" if fit > 0 else (by_design if fw else " -- the worker never weighed a hit; the arm is not the levers")))
+                                              + ("" if fit > 0 else (by_design if fw else (
+                                                  f" -- {lk} lookup(s) at arrival, none found a chunk on the SSD yet (pf_disk_keys=0): nothing to weigh; "
+                                                  "judged at the next check point and at the end of the arm" if nothing_on_ssd_yet
+                                                  else " -- the worker never weighed a hit; the arm is not the levers"))))
                 pn = _max_counter(text, "pf_pred_n") or 0
                 if pn:
                     note(f"the wait predictor at admission: predicted {(_max_counter(text, 'pf_pred_ms_sum') or 0) / pn / 1000.0:.2f} s, "

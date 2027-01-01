@@ -455,7 +455,11 @@ class TheRegistration(unittest.TestCase):
         # 12-28: BINDING on the user's word of 12-27 (the three decisions the draft named are made in the status line)
         self.assertRegex(NOTE, r"(?m)^\*\*Status: BINDING since 2026-12-28, before any session's first arm \(the user, 12-27: arms s b e a n; "
                                r"one session a model and trace; no new Llama-3\.1-8B session\)\.\*\*$")
-        self.assertEqual(M.SESSIONS, {("qwen3", "conv"): ["lm_tcq1"], ("qwen3", "tool"): ["lm_ttq1"], ("mistral", "conv"): ["lm_tcm1"], ("mistral", "tool"): ["lm_ttm1"]})
+        # 01-01: lm_ttm1 saved no arm (two arms ended at the 300-request check while nothing was on the SSD yet); the session runs again as lm_ttm2
+        self.assertEqual(M.SESSIONS, {("qwen3", "conv"): ["lm_tcq1"], ("qwen3", "tool"): ["lm_ttq1"], ("mistral", "conv"): ["lm_tcm1"], ("mistral", "tool"): ["lm_ttm2"]})
+        self.assertIn("## Amendment 2027-01-01", NOTE)
+        for s in ("runs once more under the unused name `lm_ttm2`", "at the end the same reading still FAILS", "its two started arms are not results"):
+            self.assertIn(s, NOTE)
 
     def test_the_readings_and_the_sections(self):
         for s in ("## 1. The question", "## 2. The case", "## 3. What changes", "## 4. The measuring step and the pilot", "## 5. Arms and sessions",
