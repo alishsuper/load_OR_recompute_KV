@@ -49,5 +49,6 @@ before the next session at `logs/T292_HOLD`, `logs/ARM_ALERT`, `logs/GPU_HOLD`, 
 (Mistral-7B's), `...32t` (Llama-3.1-8B's). **Registration** `docs/notes/mooncake_traces_two_models_2026-12-27.md`.
 **Reader** `tools/analysis/analyze_mooncake_traces_two_models.py` (`--session`, `--pilot`, `--rate`).
 
-Status 12-27: built; nothing run. Open: which arm is ours on the traces (s, b or both), the Llama-3.1-8B comparator on this
-SSD, one or two sessions.
+Status 01-01: run 12-28 to 12-31 with arms s b e a n, one session a model and trace, and no new Llama-3.1-8B session (decided
+12-27). Three of the four sessions are saved (Qwen3-8B chat and tool-agent, Mistral-7B chat); the Mistral-7B tool-agent session
+is open.
