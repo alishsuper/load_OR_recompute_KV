@@ -144,3 +144,42 @@ kind of other job (random 1 MiB direct reads) that takes the whole drive at ever
 or one that writes, is not tested. The levels after the first depend on what the sessions before them read: a wrong L1 word
 sends the next session to the other half, and the 128-thread end of the bracket is of another day. The SSD-busy phases are 400
 of 2,000 requests.
+
+## 8. Result (2027-01-01, 21:52; sessions `lm_sl064`, `lm_sl032`, `lm_sl016`; 12 arms, each PASS at its effect gate and its arm verdict)
+Read by `tools/analysis/analyze_ssd_level_sweep.py`. Mean TTFT in s over 2,000 requests an arm; a difference is the first arm minus the
+second, paired by request, with its standard error. The 128-thread rows are the session of 12-25 (`lm_k16`), another day.
+
+While the SSD is busy (the reading job alone):
+
+| reading threads | session | a load got, MB/s | a load pays above, MB/s | always load | offline estimate | never load | ours | always load - never load | L1 | ours loaded |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 16 (01-01) | `lm_sl016` | 380 | 235 | 18.73 | 18.70 | 20.98 | 14.00 | -2.25 +- 0.26 | LOADING PAYS | 100 % of 138 |
+| 32 (01-01) | `lm_sl032` | 263 | 221 | 25.64 | 25.44 | 21.06 | 19.94 | +4.59 +- 0.49 | RECOMPUTING PAYS | 1 % of 316 |
+| 64 (01-01) | `lm_sl064` | 146 | 225 | 40.32 | 41.72 | 21.01 | 20.49 | +19.31 +- 1.46 | RECOMPUTING PAYS | 1 % of 316 |
+| 128 (12-25) | `lm_k16` | 114 | 214 | 71.35 | 66.12 | 21.08 | 21.10 | +50.27 +- 3.30 | RECOMPUTING PAYS | 1 % of 320 |
+
+The whole run:
+
+| reading threads | always load | offline estimate | never load | ours | ours - the fastest baseline | that baseline | always load - never load |
+|---|---|---|---|---|---|---|---|
+| 16 (01-01) | 19.45 | 19.46 | 24.13 | 17.13 | -2.32 +- 0.23 | always load | -4.68 +- 0.31 |
+| 32 (01-01) | 20.86 | 21.04 | 24.20 | 18.29 | -2.57 +- 0.24 | always load | -3.34 +- 0.49 |
+| 64 (01-01) | 24.11 | 24.56 | 24.25 | 19.10 | -5.00 +- 0.79 | always load | -0.15 +- 1.04 |
+| 128 (12-25) | 30.98 | 30.04 | 24.88 | 20.70 | -4.17 +- 0.46 | never load | +6.12 +- 2.31 |
+
+- **L1, which choice pays while the SSD is busy.** 64 threads RECOMPUTING PAYS (+19.31 +- 1.46 s); 32 threads RECOMPUTING PAYS (+4.59 +- 0.49 s); 16 threads LOADING PAYS (-2.25 +- 0.26 s).
+- **L2, ours against the fastest baseline while the SSD is busy.** 64 threads FOLLOWS (-0.52 +- 0.20 s against never load); 32 threads FOLLOWS (-1.11 +- 0.50 s against never load); 16 threads FOLLOWS (-4.70 +- 0.26 s against the offline estimate).
+- **L3, the rule's choice against L1.** 64 threads AGREES (ours loaded 1 % of the hits with a part on the SSD); 32 threads AGREES (ours loaded 1 % of the hits with a part on the SSD); 16 threads AGREES (ours loaded 100 % of the hits with a part on the SSD).
+- **L4, ours against the fastest baseline over the whole run.** 64 threads FOLLOWS (-5.00 +- 0.79 s against always load); 32 threads FOLLOWS (-2.57 +- 0.24 s against always load); 16 threads FOLLOWS (-2.32 +- 0.23 s against always load).
+- **The crossing.** Recomputing does not pay at 16 reading threads and pays from 32 on. No further session by the registered rule: the 3 registered sessions are read: the crossing lies between 16 and 32 threads.
+
+- **Where our rule switches.** Our rule counts the SSD as busy when a read of the tier drive takes 5 ms or more (section 4). In the
+  SSD-busy phases of our arm a read took 3.29 ms at 16 threads (every sample under 5 ms), 6.43 ms at 32 (2 % under 5 ms) and
+  13.46 ms at 64 (none). At 16 threads the rule therefore held the drive's quiet rate, 2,733 MB/s, and loaded every hit with a part
+  on the SSD; at 32 and 64 it held a measured rate (216 and 114 MB/s, each under the rate where a load pays) and recomputed. Both
+  choices agree with L1. At 16 threads the held rate is about seven times what a load got there (380 MB/s): the choice is right, the
+  number is too high.
+- **What this does not show.** No level between 16 and 32 threads was run, so where in that range loading stops paying, and
+  whether the 5 ms limit lies on the same side of it, is open. At 32 threads a load got 263 MB/s, above the 221 MB/s where a load
+  pays by its bytes alone, and always load is still 4.59 s behind never load there: the bytes alone do not explain that level (the
+  reader's break-even column counts nothing else). One session a level; the 128-thread row is of another day.

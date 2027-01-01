@@ -24,4 +24,6 @@ reader prints it). The 128-thread level is not re-run: the reader shows the 12-2
 sweep's). **Reader** `tools/analysis/analyze_ssd_level_sweep.py` (`--session PREFIX [THREADS]`, `--json FILE`).
 **Tests** `tests/test_run_ssd_level_sweep.py`.
 
-Status 01-01: built and registered, nothing run.
+Status 01-01: run, three sessions (lm_sl064, lm_sl032, lm_sl016), twelve arms. While the SSD is busy recomputing pays at 64 and 32
+reading threads and loading pays at 16; load-or-recompute recomputes at 64 and 32 and loads at 16. The result is section 8 of the
+registration. A fourth session, or a level under 16 threads, is not part of the task.
