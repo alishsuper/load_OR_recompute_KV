@@ -11,6 +11,9 @@
 # still runs and still has the final word; this only moves the CHEAP failures to the front.
 #
 # These are the invariant//contract tests -- they touch no engine, no GPU and no disk of consequence.
+#
+# 2027-01-01: tests.test_tools_index joins them. Twice (11-23, 12-31) a new tool without its row in tools/README.md was found
+# only by the launch gate's full suite, about 85 minutes in; here the commit that adds the tool is refused at once.
 set -u
 cd "$(dirname "$0")/../.." || exit 2
 PY=.venv/bin/python3
@@ -19,6 +22,7 @@ tests.test_summary_tables
 tests.test_provenance_covers_tier
 tests.test_derive_status
 tests.test_no_self_matching_detectors
+tests.test_tools_index
 tests.test_hooks_are_tracked"
 SEL=""
 for m in $FAST; do

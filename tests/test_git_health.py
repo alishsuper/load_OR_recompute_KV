@@ -146,6 +146,13 @@ class TheFastGateComesFirst(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertLess(dt, 30.0, f"the fast gate took {dt:.1f}s; it exists to be cheap")
 
+    def test_the_tools_index_is_one_of_them(self):
+        """01-01: twice (11-23, 12-31) a new tool without its row in tools/README.md was found only by the launch gate's full
+        suite, about 85 minutes in. The quick checks run the index test, so the commit that adds such a tool is refused at once."""
+        body = open(F, encoding="utf-8").read()
+        mods = [m.strip('"\'') for m in re.findall(r"^tests\.\S+", body, re.M)]
+        self.assertIn("tests.test_tools_index", mods)
+
     def test_it_only_selects_modules_that_exist(self):
         """A typo'd module name would make unittest error and refuse every commit."""
         body = open(F, encoding="utf-8").read()
